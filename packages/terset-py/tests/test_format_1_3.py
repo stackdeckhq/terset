@@ -49,7 +49,22 @@ class FormatOneThreeTests(unittest.TestCase):
                 self.assertEqual(str(read.exception), str(rules.exception))
 
     def test_blank_named_row_has_one_absent_positional_cell(self):
-        rows = [{"field": "a: 7", "a": 1, "b": 2, "c": 3, "d": 4}, {"field": 2}, {"field": 3}, {"field": 4}, {}]
-        text = '[5]\nfield\tname=value\n"a: 7"\ta=1\tb=2\tc=3\td=4\n2\n3\n4\n'
+        field = "x" * 100
+        rows = [{field: "a: 7", "a": 1, "b": 2, "c": 3, "d": 4}, {field: 2}, {field: 3}, {field: 4}, {}]
+        text = f'[5]\n{field}\tname=value\n"a: 7"\ta=1\tb=2\tc=3\td=4\n2\n3\n4\n'
         self.assertEqual(decode(text), rows)
         self.assertEqual(encode(rows, format="1.3"), text)
+
+    def test_mixed_split_byte_margin(self):
+        for length in (127, 128):
+            with self.subTest(length=length):
+                field = "x" * length
+                rows = [
+                    {"event": "one", field: 1, "a": 2, "b": 3, "c": 4, "d": 5},
+                    {"event": "two", field: 6}, {"event": "three"}, {"event": "four", field: 7}, {"event": "five"},
+                ]
+                text = encode(rows, format="1.3")
+                mixed = f"[5]\nevent\t{field}\tname=value\none\t1\ta=2\tb=3\tc=4\td=5\ntwo\t6\nthree\t\nfour\t7\nfive\t"
+                legacy = encode(rows, format="1.2")
+                self.assertEqual(len(legacy.encode("utf-8")) - len(mixed.encode("utf-8")), 2 * length)
+                self.assertEqual(text, mixed if length == 128 else encode(rows, format="1.0"))

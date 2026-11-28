@@ -37,8 +37,9 @@ it("rejects every noncanonical format 1.3 document", () => {
 });
 
 it("fits both rules for a table that mixes empty and named cells", () => {
-  const text = "[4]\nevent\ta\tname=value\none\t1\tb=2\tc=3\td=4\te=5\ntwo\t6\nthree\t\nfour\t7";
-  assert.equal(rulesFor(text), [
+  const mixed = cases.find(({ name }) => name === "the smallest eligible split uses both empty and named cells");
+  assert.ok(mixed);
+  assert.equal(rulesFor(mixed.encoded), [
     "Tables use tab-separated headers and rows.",
     "Empty cells mean absent.",
     "After the header columns, a row lists its other fields as name=value. A field a row does not list is absent.",
@@ -46,8 +47,9 @@ it("fits both rules for a table that mixes empty and named cells", () => {
 });
 
 it("reads a blank named row as one absent positional cell", () => {
-  const rows = [{ field: "a: 7", a: 1, b: 2, c: 3, d: 4 }, { field: 2 }, { field: 3 }, { field: 4 }, {}];
-  const text = '[5]\nfield\tname=value\n"a: 7"\ta=1\tb=2\tc=3\td=4\n2\n3\n4\n';
+  const field = "x".repeat(100);
+  const rows = [{ [field]: "a: 7", a: 1, b: 2, c: 3, d: 4 }, { [field]: 2 }, { [field]: 3 }, { [field]: 4 }, {}];
+  const text = `[5]\n${field}\tname=value\n"a: 7"\ta=1\tb=2\tc=3\td=4\n2\n3\n4\n`;
   assert.deepEqual(decode(text), rows);
   assert.equal(encode(rows, { format: "1.3" }), text);
 });
@@ -58,4 +60,20 @@ it("matches Python's format 1.3 text and fitted rules", () => {
   const python = spawnSync("python3", ["-B", script, "1.3"], { input: JSON.stringify(texts), encoding: "utf8" });
   assert.equal(python.status, 0, python.stderr);
   assert.deepEqual(JSON.parse(python.stdout), texts.map(rulesFor));
+});
+
+it("requires a mixed split to save at least 256 bytes over the 1.2 split", () => {
+  for (const length of [127, 128]) {
+    const field = "x".repeat(length);
+    const rows = [
+      { event: "one", [field]: 1, a: 2, b: 3, c: 4, d: 5 },
+      { event: "two", [field]: 6 }, { event: "three" }, { event: "four", [field]: 7 }, { event: "five" },
+    ];
+    const text = encode(rows, { format: "1.3" });
+    const mixed = `[5]\nevent\t${field}\tname=value\none\t1\ta=2\tb=3\tc=4\td=5\ntwo\t6\nthree\t\nfour\t7\nfive\t`;
+    const legacy = encode(rows, { format: "1.2" });
+    assert.equal(Buffer.byteLength(legacy) - Buffer.byteLength(mixed), 2 * length);
+    if (length === 128) assert.equal(text, mixed);
+    else assert.equal(text, encode(rows, { format: "1.0" }));
+  }
 });

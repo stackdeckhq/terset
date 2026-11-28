@@ -8,6 +8,7 @@ export type JsonRoot = JsonObject | JsonValue[];
 const MAX_JSON_DEPTH = 500;
 const MAX_HEADER_SEGMENTS = 8;
 const MIN_PATH_SAVINGS_BYTES = 256;
+const MIN_MIXED_SAVINGS_BYTES = 256;
 const DEPTH_ERROR = "Maximum JSON depth is 500.";
 
 /** Format version to write. The decoder accepts all four versions. */
@@ -163,12 +164,16 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
   const loneAdjustment = lone && firstSparse <= 1 ? columnBytes(first[0]!, true, loneIds, true) - position[0]! : 0;
   let namedBytes = named.reduce((sum, bytes) => sum + bytes, 0);
   let positionalBytes = position.slice(0, firstSparse).reduce((sum, bytes) => sum + bytes, 0);
+  let legacyBytes = 0;
   let best = { split: firstSparse, bytes: Infinity };
   for (let split = firstSparse; split <= fields.length; split++) {
     const adjustment = split === 0 ? emptyRows : split === 1 ? loneAdjustment : 0;
     const marker = split < fields.length ? markerBytes : 0;
     const bytes = base + positionalBytes + namedBytes + marker + adjustment;
-    if (bytes < best.bytes) best = { split, bytes };
+    if (split === firstSparse) legacyBytes = bytes;
+    // A mixed table needs both the empty-cell and named-cell rules.
+    const mixed = split > firstSparse && split < fields.length;
+    if (bytes < best.bytes && (!mixed || legacyBytes - bytes >= MIN_MIXED_SAVINGS_BYTES)) best = { split, bytes };
     positionalBytes += position[split] ?? 0;
     namedBytes -= named[split - firstSparse] ?? 0;
   }

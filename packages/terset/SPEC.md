@@ -274,9 +274,13 @@ as positional columns and the remaining fields as named cells. An absent
 positional field writes an empty cell. Omit `name=value` when there are no
 named fields.
 
-Choose the candidate with the fewest UTF-8 bytes across the header and
-rows, including tabs, LF and any markers. On a tie choose the smaller `k`.
-Apply the ordinary table selection and JSON fallback to the chosen table.
+Measure each candidate in UTF-8 bytes across the header and rows, including
+tabs, LF and any markers. A candidate with both empty positional and named
+cells must save at least 256 bytes over the 1.2 split. The mixed layout needs
+both rule sentences, and a smaller byte saving can still cost more prompt
+tokens. Among eligible candidates, choose the fewest bytes. On a tie choose
+the smaller `k`. Apply the ordinary table selection and JSON fallback to the
+chosen table.
 
 A nested column flattens when every row has the object (the existing rule),
 or when at least two rows have it and every present value is an object with

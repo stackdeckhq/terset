@@ -20,6 +20,7 @@ _MAX_JSON_DEPTH = 500
 _MAX_HEADER_SEGMENTS = 8
 _MAX_ENTRY_SEGMENTS = 8
 _MIN_PATH_SAVINGS_BYTES = 256
+_MIN_MIXED_SAVINGS_BYTES = 256
 _DEPTH_ERROR = "Maximum JSON depth is 500."
 _HeaderTrie: TypeAlias = "dict[str, _HeaderTrie | None]"
 
@@ -315,12 +316,17 @@ def _sparse_split(rows: list[JsonObject], groups: list[list[_Column]], values: l
     lone_adjustment = column_bytes(groups[0][0], True, lone_ids, True) - position[0] if lone and first_sparse <= 1 else 0
     named_bytes = sum(named)
     positional_bytes = sum(position[:first_sparse])
+    legacy_size = 0
     best_split, best_size = first_sparse, None
     for split in range(first_sparse, len(fields) + 1):
         adjustment = empty_rows if split == 0 else lone_adjustment if split == 1 else 0
         marker = marker_bytes if split < len(fields) else 0
         size = base + positional_bytes + named_bytes + marker + adjustment
-        if best_size is None or size < best_size:
+        if split == first_sparse:
+            legacy_size = size
+        # A mixed table needs both the empty-cell and named-cell rules.
+        mixed = first_sparse < split < len(fields)
+        if (best_size is None or size < best_size) and (not mixed or legacy_size - size >= _MIN_MIXED_SAVINGS_BYTES):
             best_split, best_size = split, size
         if split < len(fields):
             positional_bytes += position[split]

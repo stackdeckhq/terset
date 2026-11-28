@@ -171,8 +171,10 @@ documents that match none of the three versions.
 ## Format 1.3
 
 Format 1.3 picks the smallest table by UTF-8 bytes, trying every split
-from the first sparse field through a fully positional table. Ties keep
-the earlier split. Nested positional columns can now span absent objects.
+from the first sparse field through a fully positional table. A split with
+both empty positional and named cells must save at least 256 bytes over the
+1.2 split. Ties keep the earlier split. Nested positional columns can span
+absent objects when at least two rows contain the object.
 
 Run the same checks in `1.3/` with format `"1.3"`. If a case has an
 `encoded12` string, also check it against the 1.2 encoder and decode it

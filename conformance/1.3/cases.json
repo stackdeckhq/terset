@@ -26,12 +26,14 @@
     "encoded": "[4]\nevent\tname=value\none\ta=1\tb=2\tc=3\td=4\te=5\ntwo\ta=6\nthree\nfour"
   },
   {
-    "name": "the smallest split uses both empty and named cells",
+    "name": "the smallest eligible split uses both empty and named cells",
     "input": [
-      {"event":"one","a":1,"b":2,"c":3,"d":4,"e":5},
-      {"event":"two","a":6}, {"event":"three"}, {"event":"four","a":7}
+      {"event":"one","deploymentEventStatusReportedByTheRegionalServiceAfterApplyingTheCurrentRevisionAndCompletingTheAutomaticVerificationChecksForThisEvent":1,"b":2,"c":3,"d":4,"e":5},
+      {"event":"two","deploymentEventStatusReportedByTheRegionalServiceAfterApplyingTheCurrentRevisionAndCompletingTheAutomaticVerificationChecksForThisEvent":6},
+      {"event":"three"},
+      {"event":"four","deploymentEventStatusReportedByTheRegionalServiceAfterApplyingTheCurrentRevisionAndCompletingTheAutomaticVerificationChecksForThisEvent":7}
     ],
-    "encoded": "[4]\nevent\ta\tname=value\none\t1\tb=2\tc=3\td=4\te=5\ntwo\t6\nthree\t\nfour\t7"
+    "encoded": "[4]\nevent\tdeploymentEventStatusReportedByTheRegionalServiceAfterApplyingTheCurrentRevisionAndCompletingTheAutomaticVerificationChecksForThisEvent\tname=value\none\t1\tb=2\tc=3\td=4\te=5\ntwo\t6\nthree\t\nfour\t7"
   },
   {
     "name": "one present object stays in a JSON cell",
