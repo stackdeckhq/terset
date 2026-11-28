@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { decode, encode, rulesFor, type JsonRoot } from "../src/index.ts";
 
 const suite = new URL("../../../conformance/1.3/", import.meta.url);
@@ -48,4 +50,12 @@ it("reads a blank named row as one absent positional cell", () => {
   const text = '[5]\nfield\tname=value\n"a: 7"\ta=1\tb=2\tc=3\td=4\n2\n3\n4\n';
   assert.deepEqual(decode(text), rows);
   assert.equal(encode(rows, { format: "1.3" }), text);
+});
+
+it("matches Python's format 1.3 text and fitted rules", () => {
+  const texts = cases.map(({ input }) => encode(input, { format: "1.3" }));
+  const script = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
+  const python = spawnSync("python3", ["-B", script, "1.3"], { input: JSON.stringify(texts), encoding: "utf8" });
+  assert.equal(python.status, 0, python.stderr);
+  assert.deepEqual(JSON.parse(python.stdout), texts.map(rulesFor));
 });

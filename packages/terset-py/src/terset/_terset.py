@@ -23,7 +23,7 @@ _MIN_PATH_SAVINGS_BYTES = 256
 _DEPTH_ERROR = "Maximum JSON depth is 500."
 _HeaderTrie: TypeAlias = "dict[str, _HeaderTrie | None]"
 
-FormatVersion: TypeAlias = Literal["1.0", "1.1", "1.2"]
+FormatVersion: TypeAlias = Literal["1.0", "1.1", "1.2", "1.3"]
 
 _FITTED_RULES = [
     ("table", "Tables use tab-separated headers and rows."),
@@ -201,22 +201,24 @@ def _segment(key: str) -> bool:
     return bool(_KEY.fullmatch(key)) and "." not in key
 
 
-_MISSING = object()
-_Column: TypeAlias = "tuple[list[str], list[JsonValue | object]]"
+_Column: TypeAlias = "tuple[list[str], dict[int, JsonValue]]"
 
 
-def _flatten(path: list[str], values: list[JsonValue | object]) -> list[_Column]:
-    first = values[0]
+def _flatten(path: list[str], values: dict[int, JsonValue], min_present: int) -> list[_Column]:
+    if len(values) < min_present:
+        return [(path, values)]
+    first = next(iter(values.values()))
     if len(path) >= _MAX_HEADER_SEGMENTS or not all(_segment(key) for key in path) or not isinstance(first, dict):
         return [(path, values)]
     keys = _keys(first)
     if not keys or not all(_segment(key) for key in keys) or not all(
-        isinstance(value, dict) and _keys(value) == keys for value in values
+        isinstance(value, dict) and _keys(value) == keys for value in values.values()
     ):
         return [(path, values)]
     columns: list[_Column] = []
     for key in keys:
-        columns.extend(_flatten(path + [key], [cast(JsonObject, value)[key] for value in values]))
+        children = {index: cast(JsonObject, value)[key] for index, value in values.items()}
+        columns.extend(_flatten(path + [key], children, min_present))
     return columns
 
 
@@ -261,16 +263,73 @@ def _header(rows: list[JsonObject]) -> list[str] | None:
     return order if len(order) == len(fields) else None
 
 
-def _first_sparse(rows: list[JsonObject], fields: list[str]) -> int:
-    """Index of the first header field that some row lacks, or the field count."""
-    counts: dict[str, int] = {}
-    for row in rows:
-        for key in row:
-            counts[key] = counts.get(key, 0) + 1
-    return next((index for index, field in enumerate(fields) if counts.get(field) != len(rows)), len(fields))
+def _column_heading(path: list[str], typed_id: bool) -> str:
+    if len(path) > 1:
+        return ".".join(path)
+    field = path[0]
+    return _quote(field) if typed_id or "." in field else _key(field)
 
 
-def _table(value: list[JsonObject], keyed: bool, named: bool, entry_keys: list[str] | None = None,
+def _positional_cell(value: JsonValue, raw_id: bool, lone: bool, write_cell: Callable[[JsonValue], str]) -> str:
+    if isinstance(value, str):
+        if raw_id:
+            return _unicode(value)
+        if lone and _ENTRY.fullmatch(value):
+            return _quote(value)
+    return write_cell(value)
+
+
+def _named_key(field: str) -> str:
+    return field if _segment(field) else _quote(field)
+
+
+def _sparse_split(rows: list[JsonObject], groups: list[list[_Column]], values: list[dict[int, JsonValue]],
+                  fields: list[str], first_sparse: int, entry_keys: list[str] | None, ids: bool,
+                  lone_ids: bool, write_cell: Callable[[JsonValue], str]) -> tuple[int, int]:
+    keyed = entry_keys is not None
+    # Count a tab with each cell. Removing the leading tab on each nonempty
+    # line cancels the row LFs and leaves one extra tab on the header.
+    base = -1 if entry_keys is None else len("@key") + sum(1 + len(_unicode(key).encode("utf-8")) for key in entry_keys)
+    marker_bytes = 1 + len(_NAMED_MARKER)
+    empty_rows = sum(not row for row in rows) if not keyed and first_sparse == 0 else 0
+    named = []
+    for field, present in zip(fields[first_sparse:], values[first_sparse:]):
+        name_bytes = len(_named_key(field).encode("utf-8")) + 2  # Tab and equals sign.
+        named.append(sum(name_bytes + len(write_cell(value).encode("utf-8")) for value in present.values()))
+
+    def column_bytes(column: _Column, leading: bool, raw_id: bool, lone: bool) -> int:
+        path, present = column
+        heading = _column_heading(path, leading and not keyed and path[0] == "id" and not raw_id)
+        return 1 + len(heading.encode("utf-8")) + len(rows) + sum(
+            len(_positional_cell(value, raw_id, lone, write_cell).encode("utf-8")) for value in present.values()
+        )
+
+    position = []
+    for index, group in enumerate(groups):
+        size = 0
+        for column_index, column in enumerate(group):
+            leading = index == 0 and column_index == 0
+            size += column_bytes(column, leading, leading and ids, False)
+        position.append(size)
+    lone = not keyed and len(groups[0]) == 1
+    lone_adjustment = column_bytes(groups[0][0], True, lone_ids, True) - position[0] if lone and first_sparse <= 1 else 0
+    named_bytes = sum(named)
+    positional_bytes = sum(position[:first_sparse])
+    best_split, best_size = first_sparse, None
+    for split in range(first_sparse, len(fields) + 1):
+        adjustment = empty_rows if split == 0 else lone_adjustment if split == 1 else 0
+        marker = marker_bytes if split < len(fields) else 0
+        size = base + positional_bytes + named_bytes + marker + adjustment
+        if best_size is None or size < best_size:
+            best_split, best_size = split, size
+        if split < len(fields):
+            positional_bytes += position[split]
+            named_bytes -= named[split - first_sparse]
+    assert best_size is not None
+    return best_split, best_size
+
+
+def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_keys: list[str] | None = None,
            max_bytes: int | float = math.inf, write_cell: Callable[[JsonValue], str] = _cell) -> str | None:
     if len(value) < 2:
         return None
@@ -278,52 +337,53 @@ def _table(value: list[JsonObject], keyed: bool, named: bool, entry_keys: list[s
     fields = _header(rows)
     if fields is None:
         return None
-    # Format 1.1 keeps the fields before the first sparse one as positional
-    # columns and writes every later field a row has as a name=value cell.
-    split = _first_sparse(rows, fields) if named else len(fields)
-    has_named = split < len(fields)
-    # Flattening can only add columns. Tabs alone rule out wide sparse tables.
-    # Named cells write only present fields, so their size stays linear.
-    if not has_named and len(rows) * (len(fields) - 1) >= max_bytes:
-        return None
-    columns: list[_Column] = []
-    for field in fields[:split]:
-        columns.extend(_flatten([field], [row.get(field, _MISSING) for row in rows]))
-    lone = len(columns) == 1
-    ids = not keyed and bool(columns) and len(columns[0][0]) == 1 and fields[0] == "id" and all(
-        _keys(row)[:1] == ["id"] and isinstance(row.get("id"), str)
-        and _safe_id(cast(str, row["id"]))
-        and (not lone or not _ENTRY.fullmatch(cast(str, row["id"]))) for row in rows
+    sparse = format == "1.3"
+    # Keep only present values so measuring a wide sparse table does not
+    # allocate or visit the full grid of potential cells.
+    by_field: dict[str, dict[int, JsonValue]] = {field: {} for field in fields}
+    for index, row in enumerate(rows):
+        for key, child in row.items():
+            by_field[key][index] = child
+    values = list(by_field.values())
+    split = len(fields) if format == "1.0" else next(
+        (index for index, present in enumerate(values) if len(present) < len(rows)), len(fields)
     )
-    headings = []
-    for index, (path, _) in enumerate(columns):
-        field = path[0]
-        headings.append(".".join(path) if len(path) > 1 else _quote(field)
-                        if "." in field or (index == 0 and field == "id" and not ids and not keyed) else _key(field))
-    if has_named:
+    if not sparse and split == len(fields) and len(rows) * (len(fields) - 1) >= max_bytes:
+        return None
+    width = len(fields) if sparse else split
+    min_present = 2 if sparse else len(rows)
+    groups = [_flatten([field], present, min_present) for field, present in zip(fields[:width], values)]
+    ids = not keyed and bool(groups) and len(groups[0][0][0]) == 1 and fields[0] == "id" and all(
+        _keys(row)[:1] == ["id"] and isinstance(row.get("id"), str)
+        and _safe_id(cast(str, row["id"])) for row in rows
+    )
+    lone_ids = ids and all(not _ENTRY.fullmatch(cast(str, row["id"])) for row in rows)
+    if sparse and split < len(fields):
+        split, size = _sparse_split(rows, groups, values, fields, split, entry_keys, ids, lone_ids, write_cell)
+        if size >= max_bytes:
+            return None
+    columns = [column for group in groups[:split] for column in group]
+    lone = not keyed and len(columns) == 1
+    raw_ids = lone_ids if lone else ids
+    headings = [_column_heading(path, index == 0 and not keyed and fields[0] == "id" and not raw_ids)
+                for index, (path, _) in enumerate(columns)]
+    if split < len(fields):
         headings.append(_NAMED_MARKER)
     if keyed:
         headings.insert(0, "@key")
     # A name is one field, never a path, so dotted names need quotes.
-    names = {field: field if _segment(field) else _quote(field) for field in fields[split:]}
+    names = {field: _named_key(field) for field in fields[split:]}
     lines = ["\t".join(headings)]
     for row_index in range(len(rows)):
         cells: list[str] = []
-        for index, (_, values) in enumerate(columns):
-            entry = values[row_index]
-            if entry is _MISSING:
+        for index, (_, present) in enumerate(columns):
+            if row_index not in present:
                 cells.append("")
-            elif index == 0 and ids:
-                cells.append(_unicode(cast(str, entry)))
-            elif not keyed and lone and isinstance(entry, str) and _ENTRY.fullmatch(entry):
-                cells.append(_quote(entry))
             else:
-                cells.append(write_cell(cast(JsonValue, entry)))
-        if has_named:
-            # Each row's own key order fits the header, so its positional
-            # fields come first and its other fields follow in header order.
+                cells.append(_positional_cell(present[row_index], index == 0 and raw_ids, lone, write_cell))
+        if names:
             row = rows[row_index]
-            cells.extend(f"{names[key]}={write_cell(row[key])}" for key in _keys(row)[split:])
+            cells.extend(f"{names[key]}={write_cell(row[key])}" for key in _keys(row) if key in names)
         if keyed:
             if entry_keys is None:
                 raise TypeError("Missing entry keys.")
@@ -332,13 +392,13 @@ def _table(value: list[JsonObject], keyed: bool, named: bool, entry_keys: list[s
     return "\n".join(lines)
 
 
-def _list_table(value: JsonValue, named: bool, size: int | None = None,
+def _list_table(value: JsonValue, format: FormatVersion, size: int | None = None,
                 write_cell: Callable[[JsonValue], str] = _cell) -> str | None:
     if not isinstance(value, list) or not all(isinstance(row, dict) for row in value):
         return None
     if size is None:
         size = len(_json(value).encode("utf-8"))
-    text = _table(cast(list[JsonObject], value), False, named, max_bytes=size, write_cell=write_cell)
+    text = _table(cast(list[JsonObject], value), False, format, max_bytes=size, write_cell=write_cell)
     return text if text is not None and len(text.encode("utf-8")) < size else None
 
 
@@ -388,10 +448,10 @@ _CLOSE_OBJECT = _measured("}")
 _VALUE_PREFIX = _measured(": ")
 
 
-def _entry_form(name: _Text, value: JsonValue, compact: _Text, named: bool,
+def _entry_form(name: _Text, value: JsonValue, compact: _Text, format: FormatVersion,
                 write_cell: Callable[[JsonValue], str]) -> _Text:
     if isinstance(value, list):
-        body = _list_table(value, named, compact.size, write_cell)
+        body = _list_table(value, format, compact.size, write_cell)
         if body is not None:
             return _join([name, _measured(f"[{len(value)}]:\n{body}")])
     scalar = _measured(_unicode(value)) if isinstance(value, str) and _bare(value) else compact
@@ -402,14 +462,14 @@ def _entry_form(name: _Text, value: JsonValue, compact: _Text, named: bool,
     rows = [value[key] for key in keys]
     if len(keys) < 2 or not all(_safe_id(key) and not _ENTRY.fullmatch(key) for key in keys) or not all(isinstance(row, dict) for row in rows):
         return fallback
-    body = _table(cast(list[JsonObject], rows), True, named, keys, fallback.size, write_cell)
+    body = _table(cast(list[JsonObject], rows), True, format, keys, fallback.size, write_cell)
     if body is None:
         return fallback
     keyed = _join([name, _measured(f"{{{len(keys)}}}:\n{body}")])
     return keyed if keyed.size < fallback.size else fallback
 
 
-def _plan_entry(name: _Text, value: JsonValue, remaining: int, compact: dict[int, _Text],
+def _plan_entry(name: _Text, value: JsonValue, remaining: int, format: FormatVersion, compact: dict[int, _Text],
                 write_cell: Callable[[JsonValue], str]) -> tuple[_Text, _Text, _Text]:
     path = None
     if remaining > 0 and isinstance(value, dict) and value:
@@ -418,7 +478,7 @@ def _plan_entry(name: _Text, value: JsonValue, remaining: int, compact: dict[int
         for key in _keys(value):
             quoted = _quote(key)
             child_name = _join([name, _SLASH, _measured(key if _KEY.fullmatch(key) else quoted)])
-            child_json, _, child_entry = _plan_entry(child_name, value[key], remaining - 1, compact, write_cell)
+            child_json, _, child_entry = _plan_entry(child_name, value[key], remaining - 1, format, compact, write_cell)
             fields.append(_join([_measured(quoted + ":"), child_json]))
             entries.append(child_entry)
         json_text = _join([_OPEN_OBJECT, _join(fields, _COMMA), _CLOSE_OBJECT])
@@ -428,35 +488,35 @@ def _plan_entry(name: _Text, value: JsonValue, remaining: int, compact: dict[int
         json_text = cached if cached is not None else _measured(_json(value))
     if isinstance(value, (dict, list)):
         compact[id(value)] = json_text
-    base = _entry_form(name, value, json_text, True, write_cell)
+    base = _entry_form(name, value, json_text, format, write_cell)
     return json_text, base, path if path is not None and path.size < base.size else base
 
 
 def encode(value: JsonInputRoot, *, format: FormatVersion = "1.2") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
-    Format "1.2" (default) adds path entries. Format "1.1" uses named
-    cells. Format "1.0" uses empty cells. All three versions decode.
+    Format "1.3" adds sparse positional columns. Format "1.2" (default)
+    adds path entries. Format "1.1" uses named cells. Format "1.0" uses
+    empty cells. All four versions decode.
 
     Numbers use JavaScript binary64 semantics. Integers must be exactly
     representable as binary64; negative zero and non-finite values fail.
     """
-    if not isinstance(format, str) or format not in ("1.0", "1.1", "1.2"):
-        raise TypeError('format must be "1.0", "1.1" or "1.2".')
-    named = format != "1.0"
+    if not isinstance(format, str) or format not in ("1.0", "1.1", "1.2", "1.3"):
+        raise TypeError('format must be "1.0", "1.1", "1.2" or "1.3".')
     _validate(value)
     # Validation restricts the read-only input interface to JSON's concrete
     # built-in containers. The decoder always returns those concrete types.
     root = cast(JsonRoot, value)
     if isinstance(root, list):
-        table = _list_table(root, named)
+        table = _list_table(root, format)
         return f"[{len(root)}]\n{table}" if table is not None else _json(root)
     if not isinstance(root, dict):
         raise TypeError("Terset requires a root object or array.")
     if not root:
         return "{}"
-    if format != "1.2":
-        return "\n".join(_render(_entry_form(_measured(_key(key)), root[key], _measured(_json(root[key])), named, _cell))
+    if format in ("1.0", "1.1"):
+        return "\n".join(_render(_entry_form(_measured(_key(key)), root[key], _measured(_json(root[key])), format, _cell))
                          for key in _keys(root))
     compact: dict[int, _Text] = {}
 
@@ -471,7 +531,7 @@ def encode(value: JsonInputRoot, *, format: FormatVersion = "1.2") -> str:
         json_text.parts = text
         return text
 
-    plans = [_plan_entry(_measured(_key(key)), root[key], _MAX_ENTRY_SEGMENTS - 1, compact, write_cell)
+    plans = [_plan_entry(_measured(_key(key)), root[key], _MAX_ENTRY_SEGMENTS - 1, format, compact, write_cell)
              for key in _keys(root)]
     # Both candidates use the same line breaks between root entries.
     savings = sum(base.size - entry.size for _, base, entry in plans)
@@ -690,7 +750,7 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
             raise ValueError("Row count mismatch.")
         line = lines[start + 1 + index]
         # A named list row with no positional columns and no fields is empty.
-        cells = [] if named and line == "" else line.split("\t")
+        cells = [] if named and not fields and not keyed and line == "" else line.split("\t")
         expected = len(fields) + int(keyed)
         if (len(cells) < expected) if named else (len(cells) != expected):
             raise ValueError("Wrong cell count.")
@@ -699,8 +759,6 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
         for column, (path, raw) in enumerate(zip(paths, cells)):
             if column == 0 and ids and not raw:
                 raise ValueError("Missing string id.")
-            if named and not raw:
-                raise ValueError("Empty values are allowed only as absent table cells.")
             if not (column == 0 and ids):
                 _note_cell(raw, features)
             if raw:
@@ -785,7 +843,8 @@ def _read_document(text: str, features: set[str] | None = None) -> JsonRoot:
             _set_entry_path(result, path, entry, parents)
     # Whole-document comparison also detects interleaved paths and versions.
     try:
-        canonical = encode(result) == text if has_paths else (
+        canonical = encode(result, format="1.3") == text or (
+            encode(result, format="1.2") == text if has_paths else
             encode(result, format="1.1") == text or encode(result, format="1.0") == text
         )
     except (TypeError, RecursionError) as error:
