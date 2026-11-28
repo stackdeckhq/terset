@@ -1,8 +1,9 @@
 # Terset conformance
 
 This is the language-neutral suite for the [Terset format](../packages/terset/SPEC.md).
-This folder holds the Format 1.0 suite. The `1.1/` and `1.2/` folders hold
-the suites for [Format 1.1](#format-11) and [Format 1.2](#format-12).
+This folder holds the Format 1.0 suite. The versioned folders hold the
+suites for [Format 1.1](#format-11), [Format 1.2](#format-12) and
+[Format 1.3](#format-13).
 JavaScript and Python are two separate implementations, each with its own
 encoder and decoder. Both run every encode, decode and rejection case here
 in CI. The tests use only their language's standard library.
@@ -166,6 +167,17 @@ The files in `1.2/` have the same shapes as those in `1.1/`. Run the
 same checks with format `"1.2"`. A 1.2 decoder must also keep accepting
 the canonical 1.0 and 1.1 texts with their original key order. It rejects
 documents that match none of the three versions.
+
+## Format 1.3
+
+Format 1.3 picks the smallest table by UTF-8 bytes, trying every split
+from the first sparse field through a fully positional table. Ties keep
+the earlier split. Nested positional columns can now span absent objects.
+
+Run the same checks in `1.3/` with format `"1.3"`. If a case has an
+`encoded12` string, also check it against the 1.2 encoder and decode it
+to the same value. Keep running all earlier suites, including their
+rejections, against the 1.3 decoder.
 
 ## Run the package tests
 

@@ -31,7 +31,9 @@ Format 1.2 is the default in both packages. It adds path entries for fields
 inside objects when the document meets the byte margin in "Path entries".
 A bare slash between keys is new syntax that 1.0 and 1.1 decoders reject.
 A 1.2 decoder accepts the canonical text of any of the three versions.
-The 1.2 suite lives in `conformance/1.2/`. The rules below apply to all
+The 1.2 suite lives in `conformance/1.2/`. Format 1.3 adds sparse
+positional columns and allows nested columns across absent objects.
+Its suite lives in `conformance/1.3/`. The rules below apply to all
 versions unless they name a version.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
@@ -157,7 +159,7 @@ not smaller. Inside a root object this is a `key: JSON` line. At the root
 it is the JSON array itself.
 
 Tables are chosen only at the root or as entries. In 1.0 and 1.1, entries
-are direct fields of a root object. In 1.2 they can also be path entries.
+are direct fields of a root object. Starting in 1.2 they can also be path entries.
 Lists inside table cells stay compact JSON. Terset does no sorting, no
 column reordering beyond the header rule above, and no constant hoisting.
 
@@ -175,7 +177,7 @@ map stays compact JSON. A keyed table is selected only when its complete
 named block is strictly shorter in UTF-8 bytes than `key: JSON`. A tie
 keeps compact JSON.
 
-For either table kind, a column becomes nested columns when every row
+In formats 1.0 through 1.2, a column becomes nested columns when every row
 contains an object there with the same nonempty key list in the same
 order. All path segments must be simple keys without a dot. Expand those
 keys in place and apply the same rule recursively, up to 8 path segments.
@@ -262,6 +264,31 @@ At the eighth segment use the 1.1 entry. Table rules inside that
 entry still apply, including the separate limit on header paths.
 Path entries never occur inside a table, JSON cell or root array.
 
+### Sparse tables (format 1.3)
+
+Let `k` be the number of header fields to write as positional columns,
+before expanding nested columns. Consider every `k` from the first sparse
+field's zero-based index through the field count, inclusive. With no sparse
+fields, use the field count. For each candidate, write the first `k` fields
+as positional columns and the remaining fields as named cells. An absent
+positional field writes an empty cell. Omit `name=value` when there are no
+named fields.
+
+Choose the candidate with the fewest UTF-8 bytes across the header and
+rows, including tabs, LF and any markers. On a tie choose the smaller `k`.
+Apply the ordinary table selection and JSON fallback to the chosen table.
+
+A positional field expands into nested columns if at least one row contains
+the field and all present values satisfy the nested column rule above. They
+must be objects with the same nonempty key list in the same order. An absent
+object writes empty cells for all its descendant columns. Apply the same
+rule recursively, including when an ancestor is absent. An all-empty group
+leaves the object absent. A present object supplies every cell in its group.
+Named cells still hold their objects in JSON.
+
+Path selection uses the same procedure and 256-byte margin as 1.2. Use the
+1.3 table rules for each entry, including the baseline without path entries.
+
 ## Grammar
 
 The following describes the line framing. Cell and selection rules above
@@ -291,11 +318,12 @@ name        = segment | quoted-key
 
 `key` is a simple key or JSON string. `segment` is a simple key without
 a dot. A quoted column always names one literal field. In a named row, the
-items are one nonempty cell per positional column, then the named cells.
-The empty `named-row` is allowed only when there are no positional columns.
+items are one cell per positional column, then the named cells. Starting in
+1.3 the positional cells may be empty. A blank named row holds zero cells
+when there are no positional columns and one empty cell when there is one.
 There is no format switch or reader for uncounted tables.
 
-In 1.2, replace the leading `key` in each `field` alternative with
+Starting in 1.2, replace the leading `key` in each `field` alternative with
 `entry-name`.
 
 ```text
@@ -326,13 +354,14 @@ the encoder would choose JSON. An LF that represents an absent final
 one-column cell is data and must be kept. A decoder may implement canonical
 validation without calling an encoder, but must accept the same texts.
 
-A header whose last cell is `name=value` marks a named table. A decoder
-must reject an empty positional cell, a named cell without `=`, a bare name
+A header whose last cell is `name=value` marks a named table. Before 1.3,
+a decoder must reject an empty positional cell in a named table. In all
+versions it must reject a named cell without `=`, a bare name
 that is not a simple key without a dot, an empty value, a field named twice
 in one row, named cells out of header order and a marker the encoder would
 not write.
 
-The 1.2 decoder builds objects for the parent segments of a path. The
+Starting in 1.2, the decoder builds objects for the parent segments of a path. The
 first occurrence of a parent places it in member order, subject to the
 array-index order in "Data". Reject a duplicate path and any path that
 tries to enter a complete scalar, JSON or table entry. Reject assigning
@@ -341,10 +370,11 @@ longer than eight segments and paths with missing or invalid keys.
 
 All the entries under an expanded parent form one contiguous group,
 including the rows of its tables. A decoder rejects interleaved groups.
-For a document with a path entry, the whole text must match the canonical
-1.2 encoding of its value. This rejects a document that falls short of the
-byte margin or mixes paths with 1.0 empty cells. A document without a path
-entry must match the canonical 1.1 or 1.0 encoding of its value.
+A 1.3 decoder requires a document with a path entry to match the canonical
+1.3 or 1.2 encoding of its value. A document without a path entry must
+match the canonical 1.3, 1.1 or 1.0 encoding. A 1.2 decoder uses the same
+checks with 1.3 omitted. These checks reject noncanonical splits, partial
+empty nested groups and path documents that fall short of the byte margin.
 
 ## Limits
 
