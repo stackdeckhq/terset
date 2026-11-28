@@ -22,3 +22,12 @@ it("decodes 20,000 flat and dotted columns within the wide-header bound", () => 
     assert.ok(performance.now() - start < 750);
   }
 });
+
+it("chooses a split without walking the sparse row by column grid", () => {
+  const rows = Array.from({ length: 20_000 }, (_, index) => ({ [`field_${index}`]: index, shared: index }));
+  const start = performance.now();
+  const text = encode(rows, { format: "1.3" });
+  assert.ok(text.startsWith("[20000]\nname=value\nfield_0=0\tshared=0\n"));
+  assert.deepEqual(decode(text), rows);
+  assert.ok(performance.now() - start < 2_000);
+});

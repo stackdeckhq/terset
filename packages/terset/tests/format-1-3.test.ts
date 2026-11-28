@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { it } from "node:test";
+import { decode, encode, rulesFor, type JsonRoot } from "../src/index.ts";
+
+const suite = new URL("../../../conformance/1.3/", import.meta.url);
+const read = (file: string): unknown => JSON.parse(readFileSync(new URL(file, suite), "utf8"));
+const cases = read("cases.json") as { name: string; input: JsonRoot; encoded: string; encoded12?: string }[];
+const rejections = read("rejections.json") as string[];
+
+it("identifies the format 1.3 conformance suite", () => {
+  assert.deepEqual(read("manifest.json"), { formatVersion: "1.3" });
+});
+
+for (const { name, input, encoded, encoded12 } of cases) {
+  it("encodes and decodes format 1.3: " + name, () => {
+    const legacy = encode(input, { format: "1.2" });
+    if (encoded12 !== undefined) {
+      assert.equal(legacy, encoded12);
+      assert.equal(JSON.stringify(decode(encoded12)), JSON.stringify(input));
+    }
+    assert.equal(encode(input, { format: "1.3" }), encoded);
+    const decoded = decode(encoded);
+    assert.equal(JSON.stringify(decoded), JSON.stringify(input));
+    assert.equal(encode(decoded, { format: "1.3" }), encoded);
+    assert.ok(Buffer.byteLength(encoded) <= Buffer.byteLength(legacy));
+  });
+}
+
+it("rejects every noncanonical format 1.3 document", () => {
+  for (const text of rejections) {
+    assert.throws(() => decode(text), SyntaxError, JSON.stringify(text));
+    assert.throws(() => rulesFor(text), SyntaxError, JSON.stringify(text));
+  }
+});
+
+it("fits both rules for a table that mixes empty and named cells", () => {
+  const text = "[4]\nevent\ta\tname=value\none\t1\tb=2\tc=3\td=4\te=5\ntwo\t6\nthree\t\nfour\t7";
+  assert.equal(rulesFor(text), [
+    "Tables use tab-separated headers and rows.",
+    "Empty cells mean absent.",
+    "After the header columns, a row lists its other fields as name=value. A field a row does not list is absent.",
+  ].join(" "));
+});
+
+it("reads a blank named row as one absent positional cell", () => {
+  const rows = [{ field: "a: 7", a: 1, b: 2, c: 3, d: 4 }, { field: 2 }, { field: 3 }, { field: 4 }, {}];
+  const text = '[5]\nfield\tname=value\n"a: 7"\ta=1\tb=2\tc=3\td=4\n2\n3\n4\n';
+  assert.deepEqual(decode(text), rows);
+  assert.equal(encode(rows, { format: "1.3" }), text);
+});

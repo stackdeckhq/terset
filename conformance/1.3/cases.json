@@ -7,7 +7,7 @@
       {"event":"marker"},
       {"event":"deploy","status":"ok","service":"web","region":"west","revision":3}
     ],
-    "encoded": "[4]\nevent\tstatus\tservice\tregion\trevision\ndeploy\tok\tapi\twest\t1\ndeploy\tok\tweb\teast\t2\nmarker\t\t\t\ndeploy\tok\tweb\twest\t3"
+    "encoded": "[4]\nevent\tstatus\tservice\tregion\trevision\ndeploy\tok\tapi\twest\t1\ndeploy\tok\tweb\teast\t2\nmarker\t\t\t\t\ndeploy\tok\tweb\twest\t3"
   },
   {
     "name": "named cells still win when fields rarely occur",
@@ -34,7 +34,15 @@
     "encoded": "[4]\nevent\ta\tname=value\none\t1\tb=2\tc=3\td=4\te=5\ntwo\t6\nthree\t\nfour\t7"
   },
   {
-    "name": "an absent object leaves all its nested cells empty",
+    "name": "one present object stays in a JSON cell",
+    "input": {"events":[
+      {"event":"marker"}, {"event":"deploy","where":{"city":"Oslo","zone":1}},
+      {"event":"marker"}
+    ]},
+    "encoded": "events[3]:\nevent\twhere\nmarker\t\ndeploy\t{\"city\":\"Oslo\",\"zone\":1}\nmarker\t"
+  },
+  {
+    "name": "two present objects flatten across an absent row",
     "input": {"events":[
       {"event":"marker"}, {"event":"deploy","where":{"city":"Oslo","zone":1}},
       {"event":"deploy","where":{"city":"Riga","zone":2}}

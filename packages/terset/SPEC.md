@@ -278,13 +278,16 @@ Choose the candidate with the fewest UTF-8 bytes across the header and
 rows, including tabs, LF and any markers. On a tie choose the smaller `k`.
 Apply the ordinary table selection and JSON fallback to the chosen table.
 
-A positional field expands into nested columns if at least one row contains
-the field and all present values satisfy the nested column rule above. They
-must be objects with the same nonempty key list in the same order. An absent
-object writes empty cells for all its descendant columns. Apply the same
-rule recursively, including when an ancestor is absent. An all-empty group
-leaves the object absent. A present object supplies every cell in its group.
-Named cells still hold their objects in JSON.
+A nested column flattens when every row has the object (the existing rule),
+or when at least two rows have it and every present value is an object with
+the same non-empty key list. Apply it at every nesting level, counting rows
+where that sub-object is present. A single present object saves little and
+the shortest form would collide with an existing rejection.
+
+The keys of all present objects must be in the same order. An absent object
+writes empty cells for all its descendant columns. An all-empty group leaves
+the object absent. A present object supplies every cell in its group. Named
+cells still hold their objects in JSON.
 
 Path selection uses the same procedure and 256-byte margin as 1.2. Use the
 1.3 table rules for each entry, including the baseline without path entries.
