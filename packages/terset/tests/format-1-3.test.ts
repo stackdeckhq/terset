@@ -14,6 +14,12 @@ it("identifies the format 1.3 conformance suite", () => {
   assert.deepEqual(read("manifest.json"), { formatVersion: "1.3" });
 });
 
+it("writes format 1.3 by default and can still pin 1.2", () => {
+  const rows = [{ event: "deploy", status: "ok" }, { event: "marker" }];
+  assert.equal(encode(rows), "[2]\nevent\tstatus\ndeploy\tok\nmarker\t");
+  assert.equal(encode(rows, { format: "1.2" }), "[2]\nevent\tname=value\ndeploy\tstatus=ok\nmarker");
+});
+
 for (const { name, input, encoded, encoded12 } of cases) {
   it("encodes and decodes format 1.3: " + name, () => {
     const legacy = encode(input, { format: "1.2" });

@@ -19,7 +19,7 @@ function rowIndex(id: string): number {
   return index;
 }
 
-/** A field's cell in a row: its column, or its name=value cell. -1 when the row lacks the field. */
+/** A field's positional or named cell. A named field can have no cell. */
 function cellIndex(parts: readonly string[], field: string): number {
   const column = ORDERS_TABLE.fields.indexOf(field);
   if (column >= 0) return column;
@@ -53,8 +53,10 @@ function TersetRow({ id, field }: { readonly id: string; readonly field: string 
 
 function arrow(id: string, field: string): string {
   const row = rowIndex(id);
-  const found = cellIndex(ORDERS_TABLE.rows[row] ?? [], field) >= 0;
-  return `Row ${String(row + 1)}, ${found ? '' : 'no '}${field} cell`;
+  const cells = ORDERS_TABLE.rows[row] ?? [];
+  const cell = cells[cellIndex(cells, field)];
+  const label = cell === undefined ? 'no ' : cell === '' ? 'empty ' : '';
+  return `Row ${String(row + 1)}, ${label}${field} cell`;
 }
 
 const K = ({ children }: { readonly children: string }) => <span className="k">&quot;{children}&quot;</span>;

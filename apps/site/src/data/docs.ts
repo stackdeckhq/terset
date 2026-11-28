@@ -44,7 +44,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes. Format 1.1 text also decodes. Write 1.1 with \`encode(value, { format: "1.1" })\` in JavaScript or \`encode(value, format="1.1")\` in Python. Use \`"1.0"\` for 1.0 text.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 and 1.2. Pin 1.2 with \`encode(value, { format: "1.2" })\` in JavaScript or \`encode(value, format="1.2")\` in Python.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript and Python. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
@@ -191,7 +191,7 @@ const messages = [
 
 console.log(text);
 console.log(JSON.stringify(decode(text)) === JSON.stringify(data)); // true`,
-    output: 'team: core\nusers[3]:\nid\tname\tname=value\nu1\tAda\trole=admin\nu2\tBen\trole=ops\nu3\tChen\ntrue',
+    output: 'team: core\nusers[3]:\nid\tname\trole\nu1\tAda\tadmin\nu2\tBen\tops\nu3\tChen\t\ntrue',
   },
   py: {
     filename: 'example.py',
@@ -216,7 +216,7 @@ messages = [
 
 print(text)
 print(decode(text) == data)  # True`,
-    output: 'team: core\nusers[3]:\nid\tname\tname=value\nu1\tAda\trole=admin\nu2\tBen\trole=ops\nu3\tChen\nTrue',
+    output: 'team: core\nusers[3]:\nid\tname\trole\nu1\tAda\tadmin\nu2\tBen\tops\nu3\tChen\t\nTrue',
   },
 };
 
@@ -278,7 +278,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'uneven',
     title: 'Uneven rows',
-    about: 'Fields every row has are columns. The other fields follow as `name=value` cells, only in the rows that have them.',
+    about: 'A sparse field can stay in a column. An empty cell means the field is absent. A table can also put sparse fields after the columns as `name=value` cells.',
     value: {
       users: [
         { id: 'u1', name: 'Ada', role: 'admin' },
@@ -290,7 +290,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'nested',
     title: 'Nested objects',
-    about: 'When every row has the same nested keys, they become dotted columns.',
+    about: 'When at least two rows contain an object with the same ordered keys, those keys can become dotted columns. Rows without the object leave those cells empty.',
     value: {
       orders: [
         { id: 'o1', ship: { city: 'Lisbon', zip: '1100' } },
@@ -314,7 +314,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'path',
     title: 'Path entries',
-    about: 'A slash separates nested keys, so `forecast/hours` is the list `hours` inside `forecast`. Format 1.2 uses paths only when the whole document saves at least 256 UTF-8 bytes over format 1.1. A smaller document keeps the nested object as JSON.',
+    about: 'A slash separates nested keys, so `forecast/hours` is the list `hours` inside `forecast`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.',
     value: {
       forecast: {
         hours: [
@@ -346,7 +346,7 @@ export const RULES_INTRO: readonly string[] = [
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
   { when: 'Any table is present', adds: 'The tables sentence.' },
-  { when: 'A table cell is empty (format 1.0 text)', adds: 'The empty cells sentence.' },
+  { when: 'A table cell is empty', adds: 'The empty cells sentence.' },
   { when: 'A table header ends with `name=value`', adds: 'The `name=value` sentence.' },
   { when: 'A table cell or entry value is a quoted string', adds: 'The quotes sentence.' },
   { when: 'A table cell holds a JSON array or object', adds: 'The nested cells sentence.' },
@@ -419,7 +419,7 @@ export const COMPARE_TOON_SHAPE = 'When records skip a field or hold a list, TOO
 export const COMPARE_CSV = 'It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.';
 
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
-export const FAQ_STABLE = `**Is it stable?** Format ${FROZEN_FORMAT} is frozen. Formats 1.0 and 1.1 still decode. The encoder writes format ${DEFAULT_FORMAT}. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
+export const FAQ_STABLE = `**Is it stable?** Format ${FROZEN_FORMAT} is frozen. Formats 1.0 through ${DEFAULT_FORMAT} decode. The encoder writes format ${DEFAULT_FORMAT}. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
 export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send the full `RULES` there instead.';
 

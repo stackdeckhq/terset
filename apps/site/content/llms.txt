@@ -4,7 +4,7 @@
 
 {{FORMAT}}
 
-In format 1.2, `a/b: 1` means `{"a":{"b":1}}`. The encoder uses paths only when the whole document saves at least 256 UTF-8 bytes over format 1.1. Both packages pass the shared format tests in `conformance/`.
+Read `a/b: 1` as `{"a":{"b":1}}`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths. Both packages pass the shared format tests in `conformance/`.
 
 {{RELEASE}}.
 

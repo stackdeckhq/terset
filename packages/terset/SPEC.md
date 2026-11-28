@@ -1,6 +1,6 @@
 # Terset format
 
-Format version 1.2
+Format version 1.3
 
 TERse SETs. Terset writes a JSON object or array as short lines. Any list of
 two or more objects becomes one tab-separated table when that is smaller
@@ -27,22 +27,25 @@ on request. A 1.1 decoder accepts the canonical 1.1 text of a value and the
 canonical 1.0 text of the same value. It rejects a document that mixes the
 two. The 1.1 suite lives in `conformance/1.1/`.
 
-Format 1.2 is the default in both packages. It adds path entries for fields
+Format 1.2 adds path entries for fields
 inside objects when the document meets the byte margin in "Path entries".
 A bare slash between keys is new syntax that 1.0 and 1.1 decoders reject.
 A 1.2 decoder accepts the canonical text of any of the three versions.
-The 1.2 suite lives in `conformance/1.2/`. Format 1.3 adds sparse
-positional columns and allows nested columns across absent objects.
-Its suite lives in `conformance/1.3/`. The rules below apply to all
-versions unless they name a version.
+The 1.2 suite lives in `conformance/1.2/`.
+
+Format 1.3 is the default in both packages. It adds sparse positional
+columns and allows nested columns across absent objects. A 1.3 decoder
+accepts the canonical text of all four versions. Its suite lives in
+`conformance/1.3/`. The rules below apply to all versions unless they
+name a version.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
 by date. The current guidance below is dated 2026-11-28. Performance and
 package APIs are also outside the freeze. In the current packages, use
-`encode(value, { format: "1.1" })` in JavaScript or
-`encode(value, format="1.1")` in Python to write 1.1 text. Use
-`"1.0"` for 1.0 text.
+`encode(value, { format: "1.2" })` in JavaScript or
+`encode(value, format="1.2")` in Python to pin 1.2 text. Use `"1.1"`
+or `"1.0"` to write either earlier version.
 
 Error message wording is outside the freeze. The current package tests pin
 JavaScript `SyntaxError` and Python `ValueError` for rejected text. The
@@ -319,7 +322,7 @@ row         = optional-cell (TAB optional-cell)*
 keyed-row   = entry-key TAB row
 named-row   = "" | item (TAB item)*
 keyed-named-row = entry-key (TAB item)*
-item        = cell | name "=" cell
+item        = optional-cell | name "=" cell
 name        = segment | quoted-key
 ```
 

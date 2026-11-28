@@ -56,7 +56,7 @@ describe('tokenize', () => {
   const UNEVEN_USERS: JsonRoot = { users: [{ id: 'u1', name: '42', tags: ['x'] }, { id: 'u2', name: 'Bo' }, { id: 'u3', name: 'Cy' }] };
 
   it('marks quoted text, nested JSON and named cells', () => {
-    const text = encode(UNEVEN_USERS);
+    const text = encode(UNEVEN_USERS, { format: '1.2' });
     expect(tables(text)).toEqual([{ key: 'users', fields: ['id', 'name'], named: true, rows: [['u1', '"42"', 'tags=["x"]'], ['u2', 'Bo'], ['u3', 'Cy']] }]);
     expect(classes(text, 'header')).toEqual([['fd', 'fd', 'p']]);
     expect(classes(text, 'row')).toEqual([['id', 'qt', 'fd', 'p', 'json'], ['id', 'st'], ['id', 'st']]);
@@ -67,14 +67,16 @@ describe('tokenize', () => {
     expect(html).not.toContain('class="mk id"');
   });
 
-  it('still reads empty cells in format 1.0 text', () => {
-    const text = encode(UNEVEN_USERS, { format: '1.0' });
-    expect(tables(text)[0]?.named).toBe(false);
-    expect(classes(text, 'row')).toEqual([['id', 'qt', 'json'], ['id', 'st', 'ab'], ['id', 'st', 'ab']]);
+  it('reads empty cells in format 1.0 and 1.3 text', () => {
+    for (const format of ['1.0', '1.3'] as const) {
+      const text = encode(UNEVEN_USERS, { format });
+      expect(tables(text)[0]?.named).toBe(false);
+      expect(classes(text, 'row')).toEqual([['id', 'qt', 'json'], ['id', 'st', 'ab'], ['id', 'st', 'ab']]);
+    }
   });
 
   it('reads quoted names, a header of only name=value and empty records', () => {
-    const text = encode([{ 'a b': 'some text' }, {}, { c: 'more text here' }, { 'a b': 'again text' }]);
+    const text = encode([{ 'a b': 'some text' }, {}, { c: 'more text here' }, { 'a b': 'again text' }], { format: '1.2' });
     expect(text).toBe('[4]\nname=value\n"a b"=some text\n\nc=more text here\n"a b"=again text');
     expect(tokenize(text).map((line) => line.kind)).toEqual(['list', 'header', 'row', 'row', 'row', 'row']);
     expect(tables(text)).toEqual([{ key: '', fields: [], named: true, rows: [['"a b"=some text'], [], ['c=more text here'], ['"a b"=again text']] }]);
@@ -85,7 +87,7 @@ describe('tokenize', () => {
   });
 
   it('tallies named cell names once per row that writes them', () => {
-    const text = encode(UNEVEN_USERS);
+    const text = encode(UNEVEN_USERS, { format: '1.2' });
     expect(Object.fromEntries(tersetKeyTally(text))).toEqual({ users: 1, id: 1, name: 1, tags: 1 });
   });
 
@@ -114,9 +116,10 @@ describe('highlight with align', () => {
   });
 
   it('boxes every column of a named table, so the named cells start in one place', () => {
+    const named = encode(value, { format: '1.2' });
     // users[3]: / id name name=value / u1 Ada role=admin / u2 Ben / u3 Chen role=ops team=core
-    expect(text).toBe('users[3]:\nid\tname\tname=value\nu1\tAda\trole=admin\nu2\tBen\nu3\tChen\trole=ops\tteam=core');
-    expect(widthsOf(highlight(text, { align: true }))).toEqual([[], ['2', '4'], ['2', '4'], ['2', '4'], ['2', '4']]);
+    expect(named).toBe('users[3]:\nid\tname\tname=value\nu1\tAda\trole=admin\nu2\tBen\nu3\tChen\trole=ops\tteam=core');
+    expect(widthsOf(highlight(named, { align: true }))).toEqual([[], ['2', '4'], ['2', '4'], ['2', '4'], ['2', '4']]);
   });
 
   it('gives every cell but the last its column width in format 1.0 text', () => {

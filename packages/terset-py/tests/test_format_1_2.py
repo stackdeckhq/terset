@@ -39,11 +39,10 @@ class FormatOneTwoTests(unittest.TestCase):
         for case in json.loads((SUITE / "cases.json").read_text(encoding="utf-8"), parse_int=float):
             with self.subTest(case=case["name"]):
                 value, text = case["input"], case["encoded"]
-                self.assertEqual(encode(value), text)
                 self.assertEqual(encode(value, format="1.2"), text)
                 decoded = decode(text)
                 self.assert_value_and_key_order(decoded, key_order(value))
-                self.assertEqual(encode(decoded), text)
+                self.assertEqual(encode(decoded, format="1.2"), text)
                 legacy = encode(value, format="1.1")
                 self.assertLessEqual(len(text.encode("utf-8")), len(legacy.encode("utf-8")))
                 self.assert_value_and_key_order(decode(legacy), decoded)
@@ -91,5 +90,5 @@ class FormatOneTwoTests(unittest.TestCase):
         value = {"a": {"b": {"c": {"d": {"e": {"f": {"g": {"h": json.loads(compact)}}}}}}}}
         legacy = encode(value, format="1.1")
         started = time.perf_counter()
-        self.assertEqual(encode(value), legacy)
+        self.assertEqual(encode(value, format="1.2"), legacy)
         self.assertLess(time.perf_counter() - started, 4)

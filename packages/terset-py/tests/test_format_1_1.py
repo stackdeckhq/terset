@@ -42,7 +42,7 @@ class FormatOneOneTests(unittest.TestCase):
 
     def test_mixed_versions_are_rejected(self):
         value = {"x": [{"a": 1, "b": 2}, {"a": 3}], "y": [{"a": 1, "b": 2}, {"a": 3}]}
-        named = encode(value)
+        named = encode(value, format="1.1")
         legacy = encode(value, format="1.0")
         self.assertEqual(decode(named), value)
         self.assertEqual(decode(legacy), value)
@@ -65,7 +65,7 @@ class FormatOneOneTests(unittest.TestCase):
     def test_wide_sparse_lists_in_linear_time(self):
         rows = [{f"field_{index}": index, "shared": index} for index in range(20_000)]
         started = time.perf_counter()
-        text = encode(rows)
+        text = encode(rows, format="1.1")
         self.assertLess(time.perf_counter() - started, 4)
         self.assertTrue(text.startswith("[20000]\nname=value\nfield_0=0\tshared=0\n"))
         self.assertEqual(decode(text), rows)

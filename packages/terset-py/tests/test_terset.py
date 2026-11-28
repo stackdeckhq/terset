@@ -136,13 +136,18 @@ class ConformanceTests(unittest.TestCase):
 
     def test_header_fits_every_row_order(self):
         skipped = [{"key": "a", "text": "A", "maxLength": 30}, {"key": "b", "text": "B", "description": "D", "maxLength": 61}]
-        self.assertEqual(encode(skipped, format="1.0"), "[2]\nkey\ttext\tdescription\tmaxLength\na\tA\t\t30\nb\tB\tD\t61")
-        self.assertEqual(encode([{"a": 1, "b": 2}, {"c": 3, "a": 4}], format="1.0"), "[2]\nc\ta\tb\n\t1\t2\n3\t4\t")
+        reordered = [{"a": 1, "b": 2}, {"c": 3, "a": 4}]
+        skipped_text = "[2]\nkey\ttext\tdescription\tmaxLength\na\tA\t\t30\nb\tB\tD\t61"
+        reordered_text = "[2]\nc\ta\tb\n\t1\t2\n3\t4\t"
+        self.assertEqual(encode(skipped, format="1.0"), skipped_text)
+        self.assertEqual(encode(reordered, format="1.0"), reordered_text)
         self.assertEqual(encode([{"a": 1, "c": 2}, {"b": 3, "c": 4}], format="1.0"), "[2]\na\tb\tc\n1\t\t2\n\t3\t4")
         self.assertEqual(encode({"people": {"ada": {"a": 1, "c": 2}, "lin": {"b": 3, "c": 4}}}, format="1.0"), "people{2}:\n@key\ta\tb\tc\nada\t1\t\t2\nlin\t\t3\t4")
-        self.assertEqual(encode(skipped), "[2]\nkey\ttext\tname=value\na\tA\tmaxLength=30\nb\tB\tdescription=D\tmaxLength=61")
-        self.assertEqual(encode([{"a": 1, "b": 2}, {"c": 3, "a": 4}]), "[2]\nname=value\na=1\tb=2\nc=3\ta=4")
-        for value in (skipped, [{"a": 1, "b": 2}, {"c": 3, "a": 4}]):
+        self.assertEqual(encode(skipped), skipped_text)
+        self.assertEqual(encode(reordered), reordered_text)
+        self.assertEqual(encode(skipped, format="1.2"), "[2]\nkey\ttext\tname=value\na\tA\tmaxLength=30\nb\tB\tdescription=D\tmaxLength=61")
+        self.assertEqual(encode(reordered, format="1.2"), "[2]\nname=value\na=1\tb=2\nc=3\ta=4")
+        for value in (skipped, reordered):
             self.assertEqual(json.dumps(decode(encode(value))), json.dumps(value))
             self.assertEqual(json.dumps(decode(encode(value, format="1.0"))), json.dumps(value))
         conflict = [{"a": 1, "b": 2}, {"b": 3, "a": 4}]

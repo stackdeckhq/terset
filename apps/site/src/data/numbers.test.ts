@@ -167,7 +167,7 @@ describe('bench numbers', () => {
     expect(list.filter((line) => line.includes('Plain CSV is'))).toHaveLength(2);
     expect(list.join(' ')).not.toContain('smaller than or equal to');
     expect(csvNote(BENCH)).toBe(
-      'Plain CSV is 9 to 88 tokens smaller on 2 flat, uniform lists, because it needs no rules line. It has no types, it merges null, absent and empty text, and it cannot hold nesting. On orders with line items it is larger: 4,769 vs 4,055.',
+      'Plain CSV is 9 to 88 tokens smaller on 2 flat, uniform lists, because it needs no rules line. It has no types, it merges null, absent and empty text, and it cannot hold nesting. On orders with line items it is larger: 4,769 vs 3,899.',
     );
   });
 

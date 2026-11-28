@@ -4,12 +4,13 @@ import { ACCURACY } from './accuracy.ts';
 import { formatCount } from './bench.ts';
 import { STRESS, stressHeldOutNote } from './stress.ts';
 import { SWEEP } from './sweep.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 
 /**
  * What the numbers are and are not checked against. /benchmark shows it in the Accuracy method
  * fold, /benchmark.md under the accuracy method; both sit after the sweep and real sections.
  */
-export const TUNING_DETAIL = `The rules line was tuned with the ${String(SWEEP.cases.length)} sample case shapes and the TOON question set in view. So they are not independent checks of it. The sweep across ${formatCount(SWEEP.seeds)} seeds draws new data for the same shapes. ${stressHeldOutNote(STRESS)} The Real data section gives offline counts for Terset 1.2.`;
+export const TUNING_DETAIL = `The rules line was tuned with the ${String(SWEEP.cases.length)} sample case shapes and the TOON question set in view. So they are not independent checks of it. The sweep across ${formatCount(SWEEP.seeds)} seeds draws new data for the same shapes. ${stressHeldOutNote(STRESS)} The Real data section gives offline counts for Terset ${DEFAULT_FORMAT}.`;
 
 /**
  * The short form of TUNING_DETAIL, open near the first result on /benchmark: which results had

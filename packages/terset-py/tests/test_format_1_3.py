@@ -14,6 +14,11 @@ from test_format_1_2 import key_order  # noqa: E402
 
 
 class FormatOneThreeTests(unittest.TestCase):
+    def test_default_format_and_legacy_pin(self):
+        rows = [{"event": "deploy", "status": "ok"}, {"event": "marker"}]
+        self.assertEqual(encode(rows), "[2]\nevent\tstatus\ndeploy\tok\nmarker\t")
+        self.assertEqual(encode(rows, format="1.2"), "[2]\nevent\tname=value\ndeploy\tstatus=ok\nmarker")
+
     def assert_value_and_key_order(self, actual, expected):
         self.assertEqual(actual, expected)
         if isinstance(expected, dict):

@@ -34,7 +34,7 @@ it("still writes and reads format 1.0 sparse tables", () => {
 
 it("rejects a document that mixes 1.0 and 1.1 tables", () => {
   const value = { x: [{ a: 1, b: 2 }, { a: 3 }], y: [{ a: 1, b: 2 }, { a: 3 }] };
-  const named = encode(value);
+  const named = encode(value, { format: "1.1" });
   const legacy = encode(value, { format: "1.0" });
   assert.deepEqual(decode(named), value);
   assert.deepEqual(decode(legacy), value);
@@ -68,7 +68,7 @@ it("validates the format option", () => {
 it("encodes wide sparse lists in linear time", () => {
   const rows = Array.from({ length: 20_000 }, (_, index) => ({ [`field_${index}`]: index, shared: index }));
   const started = performance.now();
-  const text = encode(rows);
+  const text = encode(rows, { format: "1.1" });
   assert.ok(performance.now() - started < 2_000, "wide sparse encode took too long");
   assert.ok(text.startsWith("[20000]\nname=value\nfield_0=0\tshared=0\n"));
   assert.deepEqual(decode(text), rows);

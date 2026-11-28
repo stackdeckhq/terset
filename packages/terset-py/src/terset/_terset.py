@@ -498,10 +498,10 @@ def _plan_entry(name: _Text, value: JsonValue, remaining: int, format: FormatVer
     return json_text, base, path if path is not None and path.size < base.size else base
 
 
-def encode(value: JsonInputRoot, *, format: FormatVersion = "1.2") -> str:
+def encode(value: JsonInputRoot, *, format: FormatVersion = "1.3") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
-    Format "1.3" adds sparse positional columns. Format "1.2" (default)
+    Format "1.3" (default) adds sparse positional columns. Format "1.2"
     adds path entries. Format "1.1" uses named cells. Format "1.0" uses
     empty cells. All four versions decode.
 

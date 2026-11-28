@@ -5,6 +5,7 @@
 import raw from './real-data.json' with { type: 'json' };
 import { formatCount, pct } from './bench.ts';
 import type { RealData } from './real-data-schema.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 
 /** The committed counts. */
 export const REAL: RealData = raw;
@@ -71,5 +72,5 @@ export function realIntro(data: RealData): string {
 /** Where the data comes from, when it was frozen, and how it was counted. */
 export function realMethod(data: RealData): string {
   const days = [...new Set(data.files.map((file) => file.fetched))].join(' and ');
-  return `The files are the USGS earthquake feed for one day and the National Weather Service forecast grid for one square in Washington, DC. Both are US public domain. They were fetched and frozen on ${days}, before any count. \`pnpm real\` counts them as the sample table does. The offline counts use Terset 1.2 with rulesFor(text) and the smaller of TOON's comma and tab forms. It writes \`${REAL_FILE}\`. Sources and hashes are in \`${REAL_RECORD}\`.`;
+  return `The files are the USGS earthquake feed for one day and the National Weather Service forecast grid for one square in Washington, DC. Both are US public domain. They were fetched and frozen on ${days}, before any count. \`pnpm real\` counts them as the sample table does. The offline counts use Terset ${DEFAULT_FORMAT} with rulesFor(text) and the smaller of TOON's comma and tab forms. It writes \`${REAL_FILE}\`. Sources and hashes are in \`${REAL_RECORD}\`.`;
 }

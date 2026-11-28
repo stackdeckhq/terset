@@ -16,10 +16,10 @@ describe('worked example', () => {
     expect(WORKED_EXAMPLE.rules).not.toBe('');
   });
 
-  it('has a record with a missing field, so named cells show and that row has no role cell', () => {
+  it('keeps the role column and leaves it empty for a record with no role', () => {
     const lines = WORKED_EXAMPLE.terset.split('\n');
-    expect(lines).toContain('id\tname\tname=value');
-    expect(lines.find((line) => line.startsWith('u4\t'))).not.toContain('role=');
+    expect(lines).toContain('id\tname\trole\tactive\tlogins\tnote');
+    expect(lines.find((line) => line.startsWith('u4\t'))).toBe('u4\tDara\t\ttrue\t12\ton leave');
   });
 
   it('decodes back to the input, key order included', () => {

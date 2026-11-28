@@ -1,20 +1,18 @@
-import { headerOrder } from "./header-order.ts";
-import { KEY, MAX_ENTRY_SEGMENTS, keyText, matchEntry, object, quotedEnd, readKey, set, setEntryPath, setPath } from "./entry-syntax.ts";
+import { KEY, MAX_ENTRY_SEGMENTS, MAX_HEADER_SEGMENTS, NAMED_MARKER, keyText, matchEntry, object, quotedEnd, readKey, set, setEntryPath, setPath, simpleSegment } from "./entry-syntax.ts";
+import { safeId, table } from "./table-encode.ts";
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
 export type JsonObject = { [key: string]: JsonValue };
 export type JsonRoot = JsonObject | JsonValue[];
 
 const MAX_JSON_DEPTH = 500;
-const MAX_HEADER_SEGMENTS = 8;
 const MIN_PATH_SAVINGS_BYTES = 256;
-const MIN_MIXED_SAVINGS_BYTES = 256;
 const DEPTH_ERROR = "Maximum JSON depth is 500.";
 
 /** Format version to write. The decoder accepts all four versions. */
 export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3";
 export interface EncodeOptions {
-  /** "1.2" (default) adds path entries. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.3" (default) adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
 
@@ -34,9 +32,6 @@ const fittedRules: readonly [feature: RuleFeature, sentence: string][] = [
 /** The one rules line a model needs to read Terset text. Put it once, before the data. */
 export const RULES = fittedRules.map(([, sentence]) => sentence).join(" ");
 
-/** Ends the header of a table whose rows carry name=value cells. */
-const NAMED_MARKER = "name=value";
-
 /** The rules needed by this canonical text. Rejects the same text as decode. */
 export function rulesFor(text: string): string {
   const features = new Set<RuleFeature>();
@@ -47,12 +42,8 @@ export function rulesFor(text: string): string {
 
 // Each digit run has one way to match, so a failed match costs linear time.
 const NUMBER_LIKE = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/;
-// Under /u, this surrogate range matches only unpaired code units. Paired
-// astral text stays bare; lone surrogates need JSON escapes for UTF-8 safety.
-const TROUBLE = /[\u0000-\u001f\u007f\u0085\u2028\u2029\ud800-\udfff]/u;
-
 function bare(text: string): boolean {
-  return text.length > 0 && text.trim() === text && !TROUBLE.test(text)
+  return safeId(text)
     && !/^["{[]/.test(text) && !NUMBER_LIKE.test(text)
     && !["true", "false", "null", "undefined", "NaN", "Infinity", "-Infinity"].includes(text);
 }
@@ -88,150 +79,7 @@ function validate(value: unknown, depth = 0, ancestors = new Set<object>()): ass
   ancestors.delete(value);
 }
 
-function safeId(text: string): boolean {
-  return text.length > 0 && text.trim() === text && !TROUBLE.test(text);
-}
-
 const utf8 = new TextEncoder();
-
-function simpleSegment(key: string): boolean {
-  return KEY.test(key) && !key.includes(".");
-}
-
-interface Column { path: string[]; values: Map<number, JsonValue> }
-
-function flatten(column: Column, minPresent: number): Column[] {
-  if (column.values.size < minPresent) return [column];
-  const first = column.values.values().next().value;
-  if (column.path.length >= MAX_HEADER_SEGMENTS || !column.path.every(simpleSegment) || !object(first)) return [column];
-  const keys = Object.keys(first);
-  if (!keys.length || !keys.every(simpleSegment)) return [column];
-  const signature = JSON.stringify(keys);
-  const objects = new Map<number, JsonObject>();
-  for (const [index, value] of column.values) {
-    if (!object(value) || JSON.stringify(Object.keys(value)) !== signature) return [column];
-    objects.set(index, value);
-  }
-  return keys.flatMap(key => flatten({
-    path: [...column.path, key],
-    values: new Map(Array.from(objects, ([index, value]) => [index, value[key]!])),
-  }, minPresent));
-}
-
-function columnHeading(column: Column, typedId: boolean): string {
-  if (column.path.length > 1) return column.path.join(".");
-  const field = column.path[0]!;
-  return typedId || field.includes(".") ? JSON.stringify(field) : keyText(field);
-}
-
-function positionalCell(value: JsonValue, id: boolean, lone: boolean, writeCell: typeof cell): string {
-  if (typeof value === "string") {
-    if (id) return value;
-    if (lone && matchEntry(value)) return JSON.stringify(value);
-  }
-  return writeCell(value);
-}
-
-function namedKey(field: string): string {
-  return simpleSegment(field) ? field : JSON.stringify(field);
-}
-
-function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number, JsonValue>[], fields: string[],
-  firstSparse: number, entryKeys: string[], ids: boolean, loneIds: boolean, writeCell: typeof cell): { split: number; bytes: number } {
-  const keyed = entryKeys.length > 0;
-  // Count a tab with each cell. Removing the leading tab on each nonempty
-  // line cancels the row LFs and leaves one extra tab on the header.
-  const base = keyed ? "@key".length + entryKeys.reduce((bytes, key) => bytes + 1 + utf8.encode(key).length, 0) : -1;
-  const markerBytes = 1 + NAMED_MARKER.length;
-  const emptyRows = !keyed && firstSparse === 0 ? rows.filter(row => !Object.keys(row).length).length : 0;
-  const named = fields.slice(firstSparse).map((field, index) => {
-    const nameBytes = utf8.encode(namedKey(field)).length + 2; // Tab and equals sign.
-    let bytes = 0;
-    for (const value of values[firstSparse + index]!.values()) bytes += nameBytes + utf8.encode(writeCell(value)).length;
-    return bytes;
-  });
-  const columnBytes = (column: Column, leading: boolean, rawId: boolean, lone: boolean): number => {
-    let bytes = 1 + utf8.encode(columnHeading(column, leading && !keyed && column.path[0] === "id" && !rawId)).length + rows.length;
-    for (const value of column.values.values()) bytes += utf8.encode(positionalCell(value, rawId, lone, writeCell)).length;
-    return bytes;
-  };
-  const first = groups[0]!;
-  const lone = !keyed && first.length === 1;
-  const position = groups.map((group, index) => group.reduce((bytes, column, columnIndex) => {
-    const leading = index === 0 && columnIndex === 0;
-    return bytes + columnBytes(column, leading, leading && ids, false);
-  }, 0));
-  const loneAdjustment = lone && firstSparse <= 1 ? columnBytes(first[0]!, true, loneIds, true) - position[0]! : 0;
-  let namedBytes = named.reduce((sum, bytes) => sum + bytes, 0);
-  let positionalBytes = position.slice(0, firstSparse).reduce((sum, bytes) => sum + bytes, 0);
-  let legacyBytes = 0;
-  let best = { split: firstSparse, bytes: Infinity };
-  for (let split = firstSparse; split <= fields.length; split++) {
-    const adjustment = split === 0 ? emptyRows : split === 1 ? loneAdjustment : 0;
-    const marker = split < fields.length ? markerBytes : 0;
-    const bytes = base + positionalBytes + namedBytes + marker + adjustment;
-    if (split === firstSparse) legacyBytes = bytes;
-    // A mixed table needs both the empty-cell and named-cell rules.
-    const mixed = split > firstSparse && split < fields.length;
-    if (bytes < best.bytes && (!mixed || legacyBytes - bytes >= MIN_MIXED_SAVINGS_BYTES)) best = { split, bytes };
-    positionalBytes += position[split] ?? 0;
-    namedBytes -= named[split - firstSparse] ?? 0;
-  }
-  return best;
-}
-
-function table(rows: JsonObject[], keyed: boolean, format: FormatVersion, entryKeys: string[], maxBytes: number, writeCell = cell): string | null {
-  const fields = headerOrder(rows);
-  if (!fields) return null;
-  const sparse = format === "1.3";
-  // Keep only present values so measuring a wide sparse table does not
-  // allocate or visit the full grid of potential cells.
-  const byField = new Map(fields.map(field => [field, new Map<number, JsonValue>()]));
-  for (const [index, row] of rows.entries()) {
-    for (const [key, value] of Object.entries(row)) byField.get(key)!.set(index, value);
-  }
-  const values = [...byField.values()];
-  const firstSparse = format === "1.0" ? -1 : values.findIndex(column => column.size < rows.length);
-  let split = firstSparse < 0 ? fields.length : firstSparse;
-  if (!sparse && split === fields.length && rows.length * (fields.length - 1) >= maxBytes) return null;
-  const groups = fields.slice(0, sparse ? fields.length : split).map((field, index) => {
-    const column = { path: [field], values: values[index]! };
-    return flatten(column, sparse ? 2 : rows.length);
-  });
-  const first = groups[0]?.[0];
-  const ids = !keyed && first?.path.length === 1 && fields[0] === "id"
-    && rows.every(row => Object.keys(row)[0] === "id" && typeof row.id === "string" && safeId(row.id));
-  const loneIds = ids && [...first!.values.values()].every(value => typeof value === "string" && !matchEntry(value));
-  if (sparse && firstSparse >= 0) {
-    const best = sparseSplit(rows, groups, values, fields, firstSparse, entryKeys, ids, loneIds, writeCell);
-    if (best.bytes >= maxBytes) return null;
-    split = best.split;
-  }
-  const columns = groups.slice(0, split).flat();
-  const lone = !keyed && columns.length === 1;
-  const rawIds = lone ? loneIds : ids;
-  const headings = columns.map((column, index) => columnHeading(column, index === 0 && !keyed && fields[0] === "id" && !rawIds));
-  if (split < fields.length) headings.push(NAMED_MARKER);
-  if (keyed) headings.unshift("@key");
-  // A name is one field, never a path, so dotted names need quotes.
-  const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
-  const lines = [headings.join("\t")];
-  for (let index = 0; index < rows.length; index++) {
-    const cells = columns.map((column, position) => {
-      const value = column.values.get(index);
-      return value === undefined ? "" : positionalCell(value, position === 0 && rawIds, lone, writeCell);
-    });
-    if (names.size) {
-      for (const [key, value] of Object.entries(rows[index]!)) {
-        const name = names.get(key);
-        if (name !== undefined) cells.push(`${name}=${writeCell(value)}`);
-      }
-    }
-    if (keyed) cells.unshift(entryKeys[index]!);
-    lines.push(cells.join("\t"));
-  }
-  return lines.join("\n");
-}
 
 function listTable(value: JsonValue, format: FormatVersion, bytes?: number, writeCell = cell): string | null {
   if (!Array.isArray(value) || !value.every(object)) return null;
@@ -320,7 +168,7 @@ function planEntry(name: Text, value: JsonValue, remaining: number, format: Form
 export function encode(value: JsonRoot, options: EncodeOptions = {}): string {
   const given: unknown = options;
   if (typeof given !== "object" || given === null || Array.isArray(given)) throw new TypeError("Expected an options object.");
-  const { format = "1.2" } = given as { format?: unknown };
+  const { format = "1.3" } = given as { format?: unknown };
   if (format !== "1.0" && format !== "1.1" && format !== "1.2" && format !== "1.3") {
     throw new TypeError('format must be "1.0", "1.1", "1.2" or "1.3".');
   }
