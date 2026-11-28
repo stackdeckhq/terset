@@ -320,15 +320,17 @@ named-header = [header TAB] "name=value"
 column      = quoted-key | segment ("." segment)*
 row         = optional-cell (TAB optional-cell)*
 keyed-row   = entry-key TAB row
-named-row   = "" | item (TAB item)*
-keyed-named-row = entry-key (TAB item)*
-item        = optional-cell | name "=" cell
+named-row   = row (TAB named-cell)* | [named-cell (TAB named-cell)*]
+keyed-named-row = entry-key [TAB row] (TAB named-cell)*
+named-cell  = name "=" cell
 name        = segment | quoted-key
 ```
 
 `key` is a simple key or JSON string. `segment` is a simple key without
 a dot. A quoted column always names one literal field. In a named row, the
-items are one cell per positional column, then the named cells. Starting in
+items are one cell per positional column, then the named cells. The first
+`named-row` form applies when the header has positional columns. The second
+applies when the header is `name=value` alone. Starting in
 1.3 the positional cells may be empty. A blank named row holds zero cells
 when there are no positional columns and one empty cell when there is one.
 There is no format switch or reader for uncounted tables.
