@@ -5,11 +5,11 @@
   "[4]\nref\torder\tpause\tresume\tname=value\na\t1\t\t\npause=1\nresume=2\nb\t4\t\t",
   "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nx=1\ty=2\tz=3\tw=4\n12:00\tOak\t3\tSkies",
   "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nx=1\ty=2\tz=3\tw=4\tindex=5\n12:00\tOak\t3\tSkies",
-  "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\ntime=10:00\n12:00\tOak\t3\tSkies",
-  "[4]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nindex=2\n\t\t3\t\n12:00\tOak\t4\tSkies",
-  "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nindex\n12:00\tOak\t3\tSkies",
-  "[3]\ntime\troom\tbreak_no\tindex\tsession\tseats\tname=value\n09:00\tOak\t\t1\tMaps\t18\nbreak_no=1\tindex=2\tindex=3\n11:00\tPine\t\t3\tSkies\t20",
-  "[3]\ntime\troom\tbreak_no\tindex\tsession\tseats\tname=value\n09:00\tOak\t\t1\tMaps\t18\n\"break_no\"=1\tindex=2\n11:00\tPine\t\t3\tSkies\t20",
-  "[3]\ntime\troom\tbreak_no\tindex\tsession\tseats\tname=value\n09:00\tOak\t\t1\tMaps\t18\nroom=Oak\tbreak_no=1\tindex=2\n11:00\tPine\t\t3\tSkies\t20",
-  "[3]\ntime\troom\tbreak_no\tindex\tsession\tseats\tname=value\n09:00\tOak\t\t1\tMaps\t18\n\n11:00\tPine\t\t3\tSkies\t20"
+  "[3]\ntime\troom\tindex\tsession\tname=value\ntime=09:00\tOak\t1\tMaps\ntime=10:00\ntime=12:00\tOak\t3\tSkies",
+  "[4]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\tindex=1\tMaps\nindex=2\n\t\tindex=3\t\n12:00\tOak\tindex=4\tSkies",
+  "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\tindex=1\tMaps\nindex\n12:00\tOak\tindex=3\tSkies",
+  "[3]\ntime\troom\tindex\tsession\tseats\tname=value\n09:00\tOak\tindex=1\tMaps\t18\nbreak_no=1\tindex=2\tindex=3\n11:00\tPine\tindex=3\tSkies\t20",
+  "[3]\ntime\troom\tindex\tsession\tseats\tname=value\n09:00\tOak\tindex=1\tMaps\t18\n\"break_no\"=1\tindex=2\n11:00\tPine\tindex=3\tSkies\t20",
+  "[3]\ntime\troom\tindex\tsession\tseats\tname=value\n09:00\troom=Oak\tindex=1\tMaps\t18\nroom=Oak\tbreak_no=1\tindex=2\n11:00\troom=Pine\tindex=3\tSkies\t20",
+  "[3]\ntime\troom\tindex\tsession\tseats\tname=value\n09:00\tOak\tindex=1\tMaps\t18\n\n11:00\tPine\tindex=3\tSkies\t20"
 ]
