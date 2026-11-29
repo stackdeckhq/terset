@@ -1,9 +1,15 @@
 import type { JsonObject, JsonValue } from "./terset.ts";
 
 export const MAX_ENTRY_SEGMENTS = 8;
+export const MAX_HEADER_SEGMENTS = 8;
+export const NAMED_MARKER = "name=value";
 export const KEY = /^[A-Za-z_$][A-Za-z0-9_$.-]*$/;
 const ENTRY_KEY = /^[A-Za-z_$][A-Za-z0-9_$.-]*/;
 const ENTRY_TAIL = /^(?:\[(\d+)\]|\{(\d+)\})?:([\s\S]*)$/;
+
+export function simpleSegment(key: string): boolean {
+  return KEY.test(key) && !key.includes(".");
+}
 
 interface Entry { keys: string[]; listCount: string | undefined; keyedCount: string | undefined; rest: string }
 

@@ -10,11 +10,10 @@ const rejections = read("rejections.json") as string[];
 
 for (const { name, input, encoded } of cases) {
   it("encodes and decodes format 1.2: " + name, () => {
-    assert.equal(encode(input), encoded);
     assert.equal(encode(input, { format: "1.2" }), encoded);
     const decoded = decode(encoded);
     assert.equal(JSON.stringify(decoded), JSON.stringify(input));
-    assert.equal(encode(decoded), encoded);
+    assert.equal(encode(decoded, { format: "1.2" }), encoded);
     const legacy = encode(input, { format: "1.1" });
     assert.ok(Buffer.byteLength(encoded) <= Buffer.byteLength(legacy));
     assert.equal(JSON.stringify(decode(legacy)), JSON.stringify(input));
@@ -61,6 +60,6 @@ it("encodes wide values at the end of deep object paths", () => {
   const input = { a: { b: { c: { d: { e: { f: { g: { h: leaf } } } } } } } };
   const legacy = encode(input, { format: "1.1" });
   const start = performance.now();
-  assert.equal(encode(input), legacy);
+  assert.equal(encode(input, { format: "1.2" }), legacy);
   assert.ok(performance.now() - start < 2_000);
 });

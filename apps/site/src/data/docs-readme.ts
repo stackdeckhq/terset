@@ -39,6 +39,7 @@ import {
 import type { DocLang } from './docs.ts';
 import { PRICES } from './prices.ts';
 import { SITE_URL, TAGLINE } from './site.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 import { WORKED_EXAMPLE, WORKED_README_PLACEMENT, workedExampleAtSize } from './worked-example.ts';
 import type { WorkedExample } from './worked-example.ts';
 
@@ -170,6 +171,9 @@ function largerExample(): readonly string[] {
 /** The "See it" example: JSON in, the Terset text and rules line out, and where they go. */
 function seeIt(): string {
   const example = WORKED_EXAMPLE;
+  const measured = exampleCounts(example);
+  const saving = measured.jsonTokens - measured.promptTokens;
+  const comparison = saving === 0 ? 'the same number of tokens' : `${String(Math.abs(saving))} ${saving > 0 ? 'fewer' : 'more'} tokens`;
   return [
     `[${CONVERTER_LABEL}](${CONVERTER_URL})`,
     'The same data, as compact JSON and as Terset.',
@@ -180,8 +184,8 @@ function seeIt(): string {
     fence('text', example.rules),
     `${WORKED_README_PLACEMENT} The [benchmark page](${SITE_URL}/benchmark#what-gets-sent) shows the full prompt.`,
     'Counts use the `o200k_base` tokenizer. The rules line and the data are counted together with a newline between them.',
-    exampleCounts(example).table,
-    'Four records do not save enough tokens to pay for the rules line.',
+    measured.table,
+    `With the rules included, four records use ${comparison} in Terset.`,
     ...largerExample(),
   ].join('\n\n');
 }
@@ -211,7 +215,7 @@ function pitch(): string {
   const { o200k, claude } = readmeCounters();
   const open = benchTotals(o200k);
   const own = benchTotals(claude);
-  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset 1.2 used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than TOON's best form, counted with the \`${o200k.name}\` tokenizer. The saved ${claude.label} counts for Terset 1.1 show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
+  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than TOON's best form, counted with the \`${o200k.name}\` tokenizer. The saved ${claude.label} counts for Terset 1.1 show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
   return [PITCH_INTRO, [tokens, ...PITCH_HIGHLIGHTS.map((item) => `- **${item.title}** ${item.text}`)].join('\n')].join('\n\n');
 }
 
@@ -246,7 +250,7 @@ function benchSummary(): string {
     `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its fitted rules line. ${TOON_BEST_NOTE}`,
     [`| Format | ${o200k.name} | ${claude.label} |`, '| --- | --- | --- |', ...rows.map(([name, key]) => `| ${name} | ${formatCount(open[key])} | ${formatCount(own[key])} |`)].join('\n'),
     [o200k, claude].map((counter) => `- ${counterLosses(counter)}`).join('\n'),
-    `The \`${o200k.name}\` tokenizer counts Terset 1.2. The saved ${claude.label} token counts use Terset 1.1. Open the section below for every case, the input cost and the method.`,
+    `The \`${o200k.name}\` tokenizer counts Terset ${DEFAULT_FORMAT}. The saved ${claude.label} token counts use Terset 1.1. Open the section below for every case, the input cost and the method.`,
   ].join('\n\n');
 }
 

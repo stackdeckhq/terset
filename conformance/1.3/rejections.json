@@ -1,0 +1,6 @@
+[
+  "events[3]:\nevent\twhere.city\twhere.zone\nmarker\tOslo\t\ndeploy\tOslo\t1\ndeploy\tRiga\t2",
+  "[4]\nevent\ta\tname=value\none\t1\tb=2\tc=3\td=4\te=5\ntwo\t\nthree\t\nfour\t",
+  "[2]\nevent\tname=value\none\ntwo",
+  "[4]\nevent\ta\tb\tname=value\none\t1\t2\tc=3\td=4\te=5\ntwo\t6\t\nthree\t\t\nfour\t7\t"
+]

@@ -14,6 +14,7 @@ import type { ClaudeCounts, ClaudeReady, ClaudeRow } from './claude-counts-schem
 import type { Price, Prices } from './prices.ts';
 import { SAMPLE_IDS } from './samples.ts';
 import type { SampleId } from './samples.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 
 export type CounterId = 'o200k' | 'claude';
 
@@ -99,7 +100,7 @@ export function countersHeadline(bench: BenchFile, counters: Counters | null): s
 }
 
 function countedTwoWays(claude: Counter): string {
-  return `The o200k_base counts use Terset 1.2. The saved ${claude.price.model} token counts use Terset 1.1.`;
+  return `The o200k_base counts use Terset ${DEFAULT_FORMAT}. The saved ${claude.price.model} token counts use Terset 1.1.`;
 }
 
 /** Which counters made the numbers, in one or two plain sentences. */

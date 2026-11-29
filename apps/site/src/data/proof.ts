@@ -9,6 +9,7 @@ import { FORMAT_LABELS, INPUT_TOKENS_LINE, KIND_LABELS, countWord, formatRow, pe
 import { benchHeadline, formatCount, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { CounterId, Counters } from './numbers.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 
 /** The tokenizer behind each model's input tokens. */
 const MODEL_TOKENIZERS: Readonly<Record<string, string>> = {
@@ -271,7 +272,7 @@ export function smallerThanToon(file: AccuracyFile, counters: Counters | null): 
     total,
     text: `Smaller than TOON on ${String(smaller)} of ${String(total)} data sets`,
     tokenizer: OPENAI_TOKENIZER,
-    note: `The ${String(cases.length)} offline sample cases use Terset 1.2 on o200k_base. The ${String(rows.length)} benchmark data sets use Terset 1.1 as ${model.name} reported them.`,
+    note: `The ${String(cases.length)} offline sample cases use Terset ${DEFAULT_FORMAT} on o200k_base. The ${String(rows.length)} benchmark data sets use Terset 1.1 as ${model.name} reported them.`,
   };
 }
 

@@ -100,8 +100,8 @@ Both flags reject unknown names and duplicates. A saved run refuses a changed
 selection. Comparisons use questions complete in every selected format.
 Savings cells stay blank when compact JSON is absent.
 
-New runs use Terset format 1.2 by default. Use `--terset-format 1.0` or
-`--terset-format 1.1` to write older text. A saved run uses its recorded format.
+New runs use Terset format 1.3 by default. Use `--terset-format 1.0`,
+`--terset-format 1.1` or `--terset-format 1.2` to write older text. A saved run uses its recorded format.
 
 `--suite toon|stress|real|real-400|real-400-pilot` selects frozen inputs. The default is `toon`, with the
 same data, questions, prompts and fingerprints as existing runs. Dataset names

@@ -11,7 +11,7 @@ import { PACKAGE_VERSION, REPO_URL } from './site.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 /** Every format version the packages read, oldest first. */
-export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2'] as const satisfies readonly FormatVersion[];
+export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3'] as const satisfies readonly FormatVersion[];
 
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
 export const FROZEN_FORMAT: FormatVersion = '1.0';
@@ -49,7 +49,8 @@ function suite(version: FormatVersion, path: string): ConformanceSuite {
 
 /** One shared suite per format version, in FORMAT_VERSIONS order. */
 export const CONFORMANCE_SUITES: readonly ConformanceSuite[] = [
-  suite('1.0', 'conformance/'), suite('1.1', 'conformance/1.1/'), suite('1.2', 'conformance/1.2/'),
+  suite('1.0', 'conformance/'), suite('1.1', 'conformance/1.1/'),
+  suite('1.2', 'conformance/1.2/'), suite('1.3', 'conformance/1.3/'),
 ];
 
 /** A second spelling of the same value, and the error `decode` throws for it. */
@@ -103,7 +104,8 @@ export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.i
 const VERSION_STATUS: Readonly<Record<FormatVersion, string>> = {
   '1.0': 'Frozen. The current packages still read and write it.',
   '1.1': 'Adds named cells for fields only some rows have. The current packages still read and write it.',
-  '1.2': 'The default. Uses slash-separated keys when the document saves at least 256 UTF-8 bytes over 1.1.',
+  '1.2': 'Adds slash-separated keys when the document saves at least 256 UTF-8 bytes over 1.1.',
+  '1.3': 'The default. Keeps sparse fields in table columns when that saves space. Nested columns can span absent objects.',
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {
@@ -137,7 +139,7 @@ function exampleMarkdown(example: FormatExample): string {
     `Quotes spell the same value a second way: \`${rejection.spelled}\` in place of \`${rejection.line}\`. That is not the text \`encode\` writes, so \`decode\` rejects it:`,
     fence('text', `SyntaxError: ${rejection.message}`),
     'Python raises `ValueError` with the same message. Each format version has one canonical text per value.',
-    'In a 1.2 document that clears the byte margin, `a/b: 1` means `{"a":{"b":1}}`. The slash separates the two keys.',
+    'An empty cell means the field is absent. In a document that clears the path byte margin, `a/b: 1` means `{"a":{"b":1}}`.',
   ].join('\n\n');
 }
 

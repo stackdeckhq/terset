@@ -12,7 +12,7 @@
       "toon": 814,
       "csv": 513,
       "csvExact": false,
-      "terset": 547
+      "terset": 519
     },
     {
       "name": "UI text, uniform rows",
@@ -112,14 +112,14 @@
       "toon": 4982,
       "csv": 4769,
       "csvExact": false,
-      "terset": 4055
+      "terset": 3899
     }
   ],
   "samples": {
     "orders": {
       "json": 356,
       "toon": 405,
-      "terset": 342
+      "terset": 314
     },
     "servers": {
       "json": 420,

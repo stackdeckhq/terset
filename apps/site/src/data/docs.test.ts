@@ -73,9 +73,9 @@ describe('README blocks', () => {
     const tables = section.split('\n\n').filter((paragraph) => paragraph.startsWith('| Format | Bytes | Tokens |'));
     expect(tables.map((table) => table.split('\n').slice(2))).toEqual([four.rows, ten.rows]);
     expect(four.dataTokens).toBeLessThan(four.jsonTokens);
-    // Strictly greater: at break-even the sentence below would be false.
-    expect(four.promptTokens).toBeGreaterThan(four.jsonTokens);
-    expect(section).toContain('Four records do not save enough tokens to pay for the rules line.');
+    const fourSaving = four.jsonTokens - four.promptTokens;
+    expect(fourSaving).toBeGreaterThan(0);
+    expect(section).toContain(`With the rules included, four records use ${String(fourSaving)} fewer tokens in Terset.`);
     const saving = ten.jsonTokens - ten.promptTokens;
     expect(saving).toBeGreaterThan(0);
     expect(section).toContain(`Repeat the same record shapes to make 10 users, each with a unique ID. With the rules included, Terset uses ${String(saving)} fewer tokens.`);
@@ -173,26 +173,30 @@ describe('cheat sheet', () => {
 
 describe('package facts', () => {
   it('explains why the count line can make a tiny table larger than JSON', () => {
-    const value = [{ a: 1, b: 2 }, { b: 2 }];
+    const field = 'x'.repeat(28);
+    const value = [{ [field]: { x: 1, y: 2, z: 3 } }, { [field]: { x: 4, y: 5, z: 6 } }];
     const text = encode(value);
     expect(text).toMatch(/^\[2\]\n/u);
-    expect(Buffer.byteLength(text)).toBe(26);
-    expect(Buffer.byteLength(JSON.stringify(value))).toBe(23);
+    expect(Buffer.byteLength(text)).toBe(108);
+    expect(Buffer.byteLength(JSON.stringify(value))).toBe(107);
     const summary = API.find((entry) => entry.id === 'encode')?.summary;
     expect(summary).toContain('For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON.');
     expect(summary).toContain('The list check excludes the count line, so a tiny list table can be larger than compact JSON.');
   });
 
   it('explains why keyed maps compare the complete field', () => {
-    const value = { longRootName: { a: { a: 1, b: 2 }, b: { b: 2, c: 1 } } };
+    const field = 'x'.repeat(27);
+    const value = { longRootName: { a: { [field]: { x: 1, y: 2, z: 3 } }, b: { [field]: { x: 4, y: 5, z: 6 } } } };
     const fallback = `longRootName: ${JSON.stringify(value.longRootName)}`;
+    const table = `longRootName{2}:\n@key\t${field}.x\t${field}.y\t${field}.z\na\t1\t2\t3\nb\t4\t5\t6`;
+    expect(Buffer.byteLength(table)).toBe(Buffer.byteLength(fallback));
     expect(encode(value)).toBe(fallback);
     expect(runPy(`from terset import encode\nprint(encode(${JSON.stringify(value)}))`)).toBe(fallback);
     const summary = API.find((entry) => entry.id === 'encode')?.summary;
     expect(summary).toContain('A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON.');
     const rows = Array.from({ length: 44 }, () => ({ v: 1 }));
     const shorterName = { m: value.longRootName, t: { rows } };
-    const paths = 'm/a/a: 1\nm/a/b: 2\nm/b/b: 2\nm/b/c: 1\nt/rows[44]:\nv' + '\n1'.repeat(rows.length);
+    const paths = `m/a/${field}: {"x":1,"y":2,"z":3}\nm/b/${field}: {"x":4,"y":5,"z":6}\nt/rows[44]:\nv` + '\n1'.repeat(rows.length);
     expect(encode(shorterName)).toBe(paths);
     expect(runPy(`from terset import encode\nprint(encode(${JSON.stringify(shorterName)}))`)).toBe(paths);
   });

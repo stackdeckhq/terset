@@ -52,16 +52,16 @@ export const API: readonly ApiEntry[] = [
   {
     id: 'encode',
     name: { js: 'encode', py: 'encode' },
-    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Format 1.2 uses slash-separated path entries only when the whole document saves at least 256 UTF-8 bytes over format 1.1.',
-    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: 'encode(value: JsonInputRoot, *, format: FormatVersion = "1.2") -> str' },
+    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Format 1.3 can keep sparse fields as columns with empty cells. Slash-separated paths must save at least 256 UTF-8 bytes over the same format without paths.',
+    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: 'encode(value: JsonInputRoot, *, format: FormatVersion = "1.3") -> str' },
     params: {
       js: [
         { name: 'value', type: 'JsonRoot', about: 'A plain JSON object or array.' },
-        { name: 'options.format', type: 'FormatVersion', about: 'Defaults to `"1.2"`. Pass `"1.1"` for named cells without path entries or `"1.0"` for empty cells.' },
+        { name: 'options.format', type: 'FormatVersion', about: 'Defaults to `"1.3"`. Pass `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
       ],
       py: [
         { name: 'value', type: 'JsonInputRoot', about: 'A `dict` or `list` of JSON values.' },
-        { name: 'format', type: 'FormatVersion', about: 'Keyword only. Defaults to `"1.2"`. Pass `"1.1"` for named cells without path entries or `"1.0"` for empty cells.' },
+        { name: 'format', type: 'FormatVersion', about: 'Keyword only. Defaults to `"1.3"`. Pass `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
       ],
     },
     returns: { js: '`string`: Terset text. A root array that cannot be a table is written as JSON.', py: '`str`: Terset text. A root list that cannot be a table is written as JSON.' },
@@ -106,7 +106,7 @@ print(encode([
   {
     id: 'decode',
     name: { js: 'decode', py: 'decode' },
-    summary: 'Turns Terset text back into the same value, key order included. It reads the canonical text from formats 1.0, 1.1 and 1.2.',
+    summary: 'Turns Terset text back into the same value, key order included. It reads the canonical text from formats 1.0 through 1.3.',
     signature: { js: 'decode(text: string): JsonRoot', py: 'decode(text: str) -> JsonRoot' },
     params: { js: TEXT_PARAM('string'), py: TEXT_PARAM('str') },
     returns: { js: '`JsonRoot`: the object or array.', py: '`JsonRoot`: the `dict` or `list`.' },
@@ -215,14 +215,14 @@ print(rules_for("name: Ada") == "")  # True, no table means no rules`,
       js: `type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
 type JsonObject = { [key: string]: JsonValue };
 type JsonRoot = JsonObject | JsonValue[];
-type FormatVersion = "1.0" | "1.1" | "1.2";
+type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3";
 type EncodeOptions = { format?: FormatVersion };`,
       py: `JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
 JsonObject = dict[str, JsonValue]
 JsonRoot = JsonObject | list[JsonValue]
 JsonInputValue = None | bool | int | float | str | Sequence[JsonInputValue] | Mapping[str, JsonInputValue]
 JsonInputRoot = Mapping[str, JsonInputValue] | Sequence[JsonInputValue]
-FormatVersion = Literal["1.0", "1.1", "1.2"]`,
+FormatVersion = Literal["1.0", "1.1", "1.2", "1.3"]`,
     },
     params: { js: [], py: [] },
     returns: { js: 'Types only. Nothing exists at run time.', py: 'Type aliases, importable at run time.' },

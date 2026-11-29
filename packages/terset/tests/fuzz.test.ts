@@ -64,6 +64,7 @@ it("round-trips 30,000 seeded JSON object and array roots weighted toward genera
       : Object.fromEntries(Array.from({ length: 1 + Math.floor(random() * 5) }, () => [pick(random, KEYS), random() < 0.75 ? rows(random) : value(random, 4)]));
     try {
       const text = encode(input);
+      const v12 = encode(input, { format: "1.2" });
       const v11 = encode(input, { format: "1.1" });
       const rules11 = rulesFor(v11);
       assert.equal(rules11, encoderRules(input));
@@ -71,12 +72,13 @@ it("round-trips 30,000 seeded JSON object and array roots weighted toward genera
       texts.push(text);
       fitted.push(rules);
       if (rules.includes(SENTENCES.path)) paths++;
-      if (text !== v11) assert.ok(Buffer.byteLength(v11) - Buffer.byteLength(text) >= 256);
+      if (v12 !== v11) assert.ok(Buffer.byteLength(v11) - Buffer.byteLength(v12) >= 256);
       if (Array.isArray(input) ? /^\[\d+\]\n/.test(text) : text.includes(":\n")) tables++;
       assert.deepEqual(decode(text), input);
       assert.equal(JSON.stringify(decode(text)), JSON.stringify(input));
       assert.deepEqual(decode(Buffer.from(text, "utf8").toString("utf8")), input);
       assert.equal(encode(input), text);
+      assert.equal(JSON.stringify(decode(v12)), JSON.stringify(input));
       assert.equal(JSON.stringify(decode(v11)), JSON.stringify(input));
       const legacy = encode(input, { format: "1.0" });
       assert.equal(rulesFor(legacy), encoderRules(input, "1.0"));

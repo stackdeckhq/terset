@@ -27,7 +27,7 @@ export interface WorkedExample {
   readonly userParts: { readonly before: string; readonly after: string };
 }
 
-/** Four made-up users. Dara has no role, so her row has no role cell. */
+/** Four made-up users. Dara has no role, so her role cell is empty. */
 const INPUT = {
   team: 'core',
   users: [
@@ -81,7 +81,7 @@ export function workedExampleAtSize(count: number): WorkedExample {
 /** Section title on /benchmark and in benchmark.md. */
 export const WORKED_TITLE = 'What gets sent';
 
-export const WORKED_INTRO = 'One small input, and the prompt the accuracy test builds from it.';
+export const WORKED_INTRO = 'A small input encoded by the current package, in the prompt layout used by the accuracy test.';
 
 /**
  * Where each part goes in the accuracy test, and how the token counts send it.

@@ -14,12 +14,15 @@ describe('Terset package integration', () => {
     expect(JSON.stringify(decode('terset', text))).toBe(JSON.stringify(dataset.data));
   });
 
-  it('defaults to format 1.2 and accepts the older format on request', () => {
-    const data = { a: { b: Array.from({ length: 32 }, () => ({ x: 1, y: 2 })) } };
+  it('defaults to format 1.3 and accepts older formats on request', () => {
+    const data = { events: [{ event: 'deploy', status: 'ok' }, { event: 'marker' }] };
     const text = encode('terset', data);
-    expect(text).toBe('a/b[32]:\nx\ty' + '\n1\t2'.repeat(32));
-    expect(primerFor('terset', text)).toContain('Key a/b is field b in object a.');
-    expect(encode('terset', data, tersetFormatSchema.parse('1.1'))).toBe(`a: ${JSON.stringify(data.a)}`);
+    expect(text).toBe('events[2]:\nevent\tstatus\ndeploy\tok\nmarker\t');
+    expect(primerFor('terset', text)).toContain('Empty cells mean absent.');
+    expect(encode('terset', data, tersetFormatSchema.parse('1.3'))).toBe(text);
+    const legacy = 'events[2]:\nevent\tname=value\ndeploy\tstatus=ok\nmarker';
+    expect(encode('terset', data, tersetFormatSchema.parse('1.2'))).toBe(legacy);
+    expect(encode('terset', data, tersetFormatSchema.parse('1.1'))).toBe(legacy);
   });
 
   it('uses the fitted package primer and supports only the four formats', () => {
