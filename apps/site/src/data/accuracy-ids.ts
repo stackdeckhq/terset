@@ -20,3 +20,6 @@ export const ACCURACY_KINDS = [
   'structure-width-mismatch',
   'structure-missing-fields',
 ] as const;
+
+/** The deploy log formats in the order the site shows them. Terset 1.2 and 1.3 come from separate runs. */
+export const MIXED_ROWS_FORMATS = ['json-compact', 'toon', 'terset-1.2', 'terset-1.3'] as const;

@@ -15,9 +15,6 @@ const Paired = Weather12.paired.element.omit({ inputTokensFewerPct: true }).exte
   comparisonFormat: z.enum(['json-compact', 'toon', 'terset-1.2']),
 });
 
-/** The formats in the order the site shows them. Terset 1.2 and 1.3 come from separate runs. */
-export const MIXED_ROWS_FORMATS = ['json-compact', 'toon', 'terset-1.2', 'terset-1.3'] as const;
-
 export const MixedRowsAccuracyFileSchema = z.strictObject({
   suite: z.literal('mixed-rows'),
   dataset: z.literal('deploy-log'),

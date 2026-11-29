@@ -4,7 +4,7 @@
 // here. A claim the data no longer supports throws instead of printing.
 import { formatCount } from './bench.ts';
 import type { MixedRowsAccuracyFile } from './mixed-rows-accuracy.ts';
-import { MIXED_ROWS_FORMATS } from './mixed-rows-accuracy-schema.ts';
+import { MIXED_ROWS_FORMATS } from './accuracy-ids.ts';
 import { BASE_REFERENCE, WORKLOAD_MODEL_NAMES, blob, listPhrase } from './workload.ts';
 
 type Model = MixedRowsAccuracyFile['models'][number];
