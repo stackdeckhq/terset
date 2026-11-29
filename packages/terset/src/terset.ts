@@ -305,7 +305,11 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
     }
   }
   const prefixes = breaks.size ? fields.map(field => field + "=") : [];
-  if (breaks.size) features?.add("breakRow");
+  // A break row leaves header columns out, so it also states that missing cells mean absent.
+  if (breaks.size) {
+    features?.add("empty");
+    features?.add("breakRow");
+  }
   const result: JsonRoot = keyed ? {} : [];
   const expected = fields.length + (keyed ? 1 : 0);
   for (let index = 0; index < count; index++) {

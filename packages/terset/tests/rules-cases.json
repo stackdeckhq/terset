@@ -2,14 +2,14 @@
   {
     "name": "a labeled quoted value triggers the quoted rule and the label rule comes last",
     "text": "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\tindex=\"01\"\tMaps\nindex=2\n12:00\tOak\tindex=3\tSkies",
-    "features": ["table", "named", "breakRow", "quoted", "labeledCell"],
-    "rules": "Tables use tab-separated headers and rows. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. A cell written as name=value under its own column belongs to that column."
+    "features": ["table", "empty", "named", "breakRow", "quoted", "labeledCell"],
+    "rules": "Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. A cell written as name=value under its own column belongs to that column."
   },
   {
     "name": "short breaks without shared columns omit the labeled cell rule",
     "text": "[4]\nref\torder\tname=value\na\t1\npause=1\nresume=2\nb\t4",
-    "features": ["table", "named", "breakRow"],
-    "rules": "Tables use tab-separated headers and rows. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value."
+    "features": ["table", "empty", "named", "breakRow"],
+    "rules": "Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value."
   },
   {
     "name": "no table",

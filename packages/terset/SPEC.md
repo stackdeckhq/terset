@@ -470,7 +470,7 @@ keep this order and join with single spaces:
 | Order | Trigger | Sentence |
 | --- | --- | --- |
 | 1 | Any table | Tables use tab-separated headers and rows. |
-| 2 | Any empty table cell, excluding the string id column | Empty cells mean absent. |
+| 2 | Any empty table cell, excluding the string id column, or any break row written entirely as named cells | Empty cells mean absent. |
 | 3 | Any table header that ends with `name=value` | After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. |
 | 4 | Any break row written entirely as named cells | A row with fewer cells than the header lists all its fields as name=value. |
 | 5 | Any table cell, named or labeled value, or entry value that starts with a double quote | JSON quotes distinguish numeric, boolean or null text from scalars. |

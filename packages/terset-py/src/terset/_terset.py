@@ -816,7 +816,9 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
             breaks[index] = row
             _label_columns(row, trie, labeled)
     prefixes = [field + "=" for field in fields] if breaks else []
+    # A break row leaves header columns out, so it also states that missing cells mean absent.
     if breaks and features is not None:
+        features.add("empty")
         features.add("breakRow")
     result: JsonRoot = {} if keyed else []
     expected = len(fields) + int(keyed)
