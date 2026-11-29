@@ -111,10 +111,10 @@ New runs use Terset format 1.4 by default. Use `--terset-format 1.3`
 to reproduce 1.3 text. You can also pin 1.2, 1.1 or 1.0. A saved run
 uses its recorded format.
 
-`--suite toon|stress|real|real-400|real-400-pilot|mixed-rows` selects frozen inputs. The default is `toon`, with the
+`--suite toon|stress|real|real-400|real-400-pilot|mixed-rows|budgets` selects frozen inputs. The default is `toon`, with the
 same data, questions, prompts and fingerprints as existing runs. Dataset names
 are validated within the selected suite. Results record the suite, input
-hashes and source. TOON records the upstream commit. Stress and mixed-rows
+hashes and source. TOON records the upstream commit. Stress, mixed-rows and budgets
 record the generator path and hash, seed and reference date. Real records the generator
 path and hash and both original file hashes. A saved run refuses a different
 plan.
@@ -129,7 +129,7 @@ pnpm bench --suite stress --dry-run
 Plans also list reserved dollars per model and in total. Input cost uses
 `ceil(estimate × margin) + allowance` per call. Output cost reserves the full
 `--per-call-max-output-tokens` cap for every call. The default is 8192 for
-`real-400`, `real-400-pilot` and `mixed-rows`. Other suites default to 128. Supply the cap
+`real-400`, `real-400-pilot`, `mixed-rows` and `budgets`. Other suites default to 128. Supply the cap
 intended for the measured run, for example 2048. Prices come from the selected
 config. A reservation is a spending estimate, with the same limits described
 under Budgets and resume.
@@ -184,6 +184,17 @@ other formats. See the [freeze record](data/mixed-rows/README.md).
 
 ```sh
 pnpm bench --suite mixed-rows --formats json-compact,toon,terset --dry-run
+```
+
+## Budgets suite
+
+`budgets` has six invented production budgets with categories, accounts and
+lines. Each budget has 30 questions about fields, totals, counts, filters
+and order. See the [freeze record](data/budgets/README.md) for the shapes
+and question counts.
+
+```sh
+pnpm bench --suite budgets --formats json-compact,toon,terset --dry-run
 ```
 
 ## HTTP client
