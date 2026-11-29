@@ -13,7 +13,7 @@ import { README_FILES, README_IDS, readBlocks } from './docs-readme.ts';
 import { DOC_LANGS, FAQ_STABLE, FORMAT_LINE, IMPLEMENTATIONS, INSTALL, LANG_LABELS, REGISTRY_URLS, implementationsMarkdown } from './docs.ts';
 import { GENERATED } from './generated.ts';
 import { PACKAGE_VERSION, REPO_URL } from './site.ts';
-import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FORMAT_EXAMPLE, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, VERSIONS_TEXT, formatDoc } from './versions.ts';
+import { CHILD_MARGIN_BYTES, CONFORMANCE_SUITES, DEFAULT_FORMAT, DEFAULT_FORMAT_SINCE, FORMAT_EXAMPLE, PREVIOUS_FORMAT, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, VERSIONS_TEXT, formatDoc } from './versions.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
@@ -76,6 +76,16 @@ describe('format versions', () => {
     expect(JS_SOURCE).toContain(`const { format = "${DEFAULT_FORMAT}" }`);
     expect(PY_SOURCE).toContain(`format: FormatVersion = "${DEFAULT_FORMAT}"`);
     expect(runPython().defaultText).toBe(FORMAT_EXAMPLE.terset);
+  });
+
+  it('names the release that first reads the default format, the format before it and the child table margin', () => {
+    const changelog = read('CHANGELOG.md');
+    const section = changelog.split(`## ${DEFAULT_FORMAT_SINCE}\n`)[1]?.split('\n## ')[0] ?? '';
+    expect(section).toContain(`write format ${DEFAULT_FORMAT} by default`);
+    expect(section).toContain(`Decoders older than ${DEFAULT_FORMAT_SINCE} reject text that uses child tables`);
+    expect(section).toContain(`\`format: "${PREVIOUS_FORMAT}"\``);
+    expect(JS_SOURCE).toContain(`const MIN_CHILD_SAVINGS_BYTES = ${String(CHILD_MARGIN_BYTES)};`);
+    expect(PY_SOURCE).toContain(`_MIN_CHILD_SAVINGS_BYTES = ${String(CHILD_MARGIN_BYTES)}`);
   });
 
   it('names as frozen the version SPEC.md freezes, and only that one', () => {

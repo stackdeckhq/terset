@@ -111,6 +111,25 @@ const CHILD_PROBE = { orders: [
 ] };
 export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE, ...CHILD_PROBE });
 
+/** The format before the default, for readers on an older package. */
+export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
+  const previous = FORMAT_VERSIONS[FORMAT_VERSIONS.indexOf(DEFAULT_FORMAT) - 1];
+  if (previous === undefined) throw new Error('The default format has no earlier version');
+  return previous;
+})();
+
+/** The first package version that reads the default format. versions.test.ts checks it against CHANGELOG.md. */
+export const DEFAULT_FORMAT_SINCE = '0.7.0';
+
+/** The bytes child tables must save before the encoder writes them. versions.test.ts checks it against both packages. */
+export const CHILD_MARGIN_BYTES = 256;
+
+/** When lists inside rows stay JSON. */
+export const CHILD_MARGIN_LINE = `Lists of records inside rows stay JSON unless child tables save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`;
+
+/** The caveat for readers on an older package, with the option that keeps them working. */
+export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject child tables. For them, pass format "${PREVIOUS_FORMAT}" to encode.`;
+
 const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
   '1.0': 'Frozen. The current packages still read and write it.',
   '1.1': 'Adds named cells for fields only some rows have. The current packages still read and write it.',

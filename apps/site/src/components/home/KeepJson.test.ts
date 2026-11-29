@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BENCH } from '../../data/numbers.ts';
 import { SAMPLES } from '../../data/samples.ts';
+import { CHILD_MARGIN_LINE, OLD_READER_LINE } from '../../data/versions.ts';
 import { encode, rulesFor } from '../../lib/format.ts';
 import { KeepJson, configWhy } from './KeepJson.tsx';
 
@@ -25,5 +26,12 @@ describe('when to keep JSON', () => {
     const html = renderToStaticMarkup(createElement(KeepJson));
     expect(html).toContain(configWhy(config));
     expect(html).not.toContain('pure cost');
+  });
+
+  it('says when lists stay JSON and what older readers need, not that lists always stay JSON', () => {
+    const html = renderToStaticMarkup(createElement(KeepJson));
+    expect(html).toContain(CHILD_MARGIN_LINE);
+    expect(html).toContain(OLD_READER_LINE.replaceAll('"', '&quot;'));
+    expect(html).not.toContain('stays JSON inside its cell');
   });
 });
