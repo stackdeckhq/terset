@@ -173,7 +173,7 @@ describe('stress section', () => {
 
   it('states where Terset missed, in plain words', () => {
     expect(stressLimit(FIXTURE)).toBe(`${HEADLINE} ${WEAK_SPOT}`);
-    expect(stressKeepElse(FIXTURE)).toBe('Long lists on Haiku: Terset got 24 of 30 questions, where pretty JSON got 27.');
+    expect(stressKeepElse(FIXTURE)).toBe('Long lists on Haiku, in earlier runs with Terset 1.1: Terset got 24 of 30 questions, where pretty JSON got 27.');
     const tie = changed((copy) => { setGroup(copy, 'claude-haiku-5-5', 'toon', 0, 27); });
     expect(() => stressKeepElse(tie)).toThrow(/no longer supports it/u);
   });

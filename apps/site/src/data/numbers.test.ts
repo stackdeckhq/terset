@@ -177,7 +177,7 @@ describe('bench numbers', () => {
     expect(all.slice(0, benchmarkKeepElse(BENCH_FILE, COUNTERS).length)).toEqual(benchmarkKeepElse(BENCH_FILE, COUNTERS));
     expect(realKeepElse(REAL)).toEqual([]);
     expect(all).toHaveLength(benchmarkKeepElse(BENCH_FILE, COUNTERS).length + 1);
-    expect(all.at(-1)).toBe('Long lists on Haiku: Terset got 24 of 30 questions, where pretty JSON got 27.');
+    expect(all.at(-1)).toBe('Long lists on Haiku, in earlier runs with Terset 1.1: Terset got 24 of 30 questions, where pretty JSON got 27.');
     expect(benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE)).toContain(`## When to keep something else\n\n${all.map((line) => `- ${line}`).join('\n')}\n`);
   });
 

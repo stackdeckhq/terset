@@ -187,7 +187,7 @@ export function stressFoldAbout(file: StressAccuracyFile): string {
  */
 export function stressKeepElse(file: StressAccuracyFile): string {
   const { haiku, leader } = stressLimitParts(file);
-  return `Long lists on Haiku: Terset got ${stressResultScore(stressRow(haiku, 'terset'), 'scale')} questions, where ${formatName(leader.format)} got ${formatCount(stressGroup(leader, 'scale').correct)}.`;
+  return `Long lists on Haiku, in earlier runs with Terset ${STRESS_TERSET_FORMAT}: Terset got ${stressResultScore(stressRow(haiku, 'terset'), 'scale')} questions, where ${formatName(leader.format)} got ${formatCount(stressGroup(leader, 'scale').correct)}.`;
 }
 
 /** A format's name inside a sentence, as the notes write them: "pretty JSON", "TOON". */
