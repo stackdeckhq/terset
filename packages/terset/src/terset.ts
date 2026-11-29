@@ -281,7 +281,7 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
     // A named list row with no positional columns and no fields is empty.
     const cells = named && fields.length === 0 && !keyed && line === "" ? [] : line.split("\t");
     const expected = fields.length + (keyed ? 1 : 0);
-    const breakRow = named && !keyed && fields.length >= 4 && cells.length < expected;
+    const breakRow = named && !keyed && cells.length < expected;
     if (!breakRow && (named ? cells.length < expected : cells.length !== expected)) throw new SyntaxError("Wrong cell count.");
     if (breakRow) features?.add("breakRow");
     const positionalCount = breakRow ? 0 : paths.length;

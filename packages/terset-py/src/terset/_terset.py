@@ -372,7 +372,20 @@ def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_ke
         if split_bytes >= max_bytes:
             return None
     columns = [column for group in groups[:split] for column in group]
-    break_rows = format == "1.4" and not keyed and len(columns) >= 4 and first_sparse == 0
+    break_rows: set[int] = set()
+    widest_break = 0
+    if format == "1.4" and not keyed and len(columns) >= 4 and first_sparse == 0:
+        for row_index, row in enumerate(rows):
+            if row_index in columns[0][1] or not 0 < len(row) < len(columns):
+                continue
+            filled = sum(row_index in present for _, present in columns)
+            if filled * 2 < len(columns):
+                break_rows.add(row_index)
+                widest_break = max(widest_break, len(row))
+    if break_rows:
+        live = [(path, present) for path, present in columns if any(index not in break_rows for index in present)]
+        if len(live) > widest_break:
+            columns = live
     lone = not keyed and len(columns) == 1
     raw_ids = lone_ids if lone else ids
     headings = [_column_heading(path, index == 0 and not keyed and fields[0] == "id" and not raw_ids)
@@ -382,14 +395,10 @@ def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_ke
     # A name is one field, never a path, so dotted names need quotes.
     names = {field: _named_key(field) for field in fields[split:]}
     lines = [""]
-    has_break_row = False
     for row_index, row in enumerate(rows):
-        if break_rows and row_index not in columns[0][1] and 0 < len(row) < len(columns):
-            filled = sum(row_index in present for _, present in columns)
-            if filled * 2 < len(columns):
-                lines.append("\t".join(f"{_named_key(key)}={write_cell(row[key])}" for key in _keys(row)))
-                has_break_row = True
-                continue
+        if row_index in break_rows:
+            lines.append("\t".join(f"{_named_key(key)}={write_cell(row[key])}" for key in _keys(row)))
+            continue
         cells: list[str] = []
         for index, (_, present) in enumerate(columns):
             if row_index not in present:
@@ -403,12 +412,12 @@ def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_ke
                 raise TypeError("Missing entry keys.")
             cells.insert(0, _unicode(entry_keys[row_index]))
         lines.append("\t".join(cells))
-    if has_break_row or split < len(fields):
+    if break_rows or split < len(fields):
         headings.append(_NAMED_MARKER)
     lines[0] = "\t".join(headings)
     text = "\n".join(lines)
     # Keep table and path selection on the 1.3 byte counts.
-    if has_break_row:
+    if break_rows:
         assert split_bytes is not None
         return _Text(split_bytes, text)
     return _measured(text)
@@ -774,7 +783,7 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
         # A named list row with no positional columns and no fields is empty.
         cells = [] if named and not fields and not keyed and line == "" else line.split("\t")
         expected = len(fields) + int(keyed)
-        break_row = named and not keyed and len(fields) >= 4 and len(cells) < expected
+        break_row = named and not keyed and len(cells) < expected
         if not break_row and (len(cells) < expected if named else len(cells) != expected):
             raise ValueError("Wrong cell count.")
         if break_row and features is not None:

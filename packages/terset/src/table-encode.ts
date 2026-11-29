@@ -126,8 +126,28 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
     split = best.split;
     splitBytes = best.bytes;
   }
-  const columns = groups.slice(0, split).flat();
-  const breakRows = format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0;
+  let columns = groups.slice(0, split).flat();
+  const breakRows = new Set<number>();
+  let widestBreak = 0;
+  if (format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0) {
+    for (const [index, row] of rows.entries()) {
+      if (columns[0]!.values.has(index)) continue;
+      const size = Object.keys(row).length;
+      if (size === 0 || size >= columns.length) continue;
+      const filled = columns.filter(column => column.values.has(index)).length;
+      if (filled * 2 < columns.length) {
+        breakRows.add(index);
+        widestBreak = Math.max(widestBreak, size);
+      }
+    }
+  }
+  if (breakRows.size) {
+    const live = columns.filter(column => {
+      for (const index of column.values.keys()) if (!breakRows.has(index)) return true;
+      return false;
+    });
+    if (live.length > widestBreak) columns = live;
+  }
   const lone = !keyed && columns.length === 1;
   const rawIds = lone ? loneIds : ids;
   const headings = columns.map((column, index) => columnHeading(column, index === 0 && !keyed && fields[0] === "id" && !rawIds));
@@ -135,19 +155,11 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
   // A name is one field, never a path, so dotted names need quotes.
   const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
   const lines = [""];
-  let hasBreakRow = false;
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index]!;
-    if (breakRows && !columns[0]!.values.has(index)) {
-      const entries = Object.entries(row);
-      if (entries.length > 0 && entries.length < columns.length) {
-        const filled = columns.filter(column => column.values.has(index)).length;
-        if (filled * 2 < columns.length) {
-          lines.push(entries.map(([key, value]) => namedKey(key) + "=" + writeCell(value)).join("\t"));
-          hasBreakRow = true;
-          continue;
-        }
-      }
+    if (breakRows.has(index)) {
+      lines.push(Object.entries(row).map(([key, value]) => namedKey(key) + "=" + writeCell(value)).join("\t"));
+      continue;
     }
     const cells = columns.map((column, position) => {
       const value = column.values.get(index);
@@ -162,9 +174,9 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
     if (keyed) cells.unshift(entryKeys[index]!);
     lines.push(cells.join("\t"));
   }
-  if (hasBreakRow || split < fields.length) headings.push(NAMED_MARKER);
+  if (breakRows.size || split < fields.length) headings.push(NAMED_MARKER);
   lines[0] = headings.join("\t");
   const parts = lines.join("\n");
   // Keep table and path selection on the 1.3 byte counts.
-  return { bytes: hasBreakRow ? splitBytes! : utf8.encode(parts).length, parts };
+  return { bytes: breakRows.size ? splitBytes! : utf8.encode(parts).length, parts };
 }

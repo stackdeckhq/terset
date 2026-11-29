@@ -32,12 +32,12 @@ it("writes numbered conference breaks between full schedule rows", () => {
   ]);
   assert.deepEqual(text.split("\n"), [
     "[5]",
-    "time\troom\tbreak_no\tnumber\tsession\ttrack\tseats\tname=value",
-    "09:00\tOak\t\t1\tPaper maps\tFieldwork\t18",
+    "time\troom\tnumber\tsession\ttrack\tseats\tname=value",
+    "09:00\tOak\t1\tPaper maps\tFieldwork\t18",
     "break_no=1\tnumber=2",
-    "10:30\tPine\t\t3\tNight skies\tFieldwork\t20",
+    "10:30\tPine\t3\tNight skies\tFieldwork\t20",
     "break_no=2\tnumber=4",
-    "13:00\tOak\t\t5\tRiver stones\tGeology\t17",
+    "13:00\tOak\t5\tRiver stones\tGeology\t17",
   ]);
   assert.equal(JSON.stringify(decode(text)), JSON.stringify(rows));
 });

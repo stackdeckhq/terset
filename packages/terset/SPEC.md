@@ -321,8 +321,12 @@ Write one `name=value` cell for every field in the row's own key order.
 The same name and value rules as in "Named cells" apply, including for
 objects and fields after the split. The row has no positional cells.
 Add the `name=value` marker to the header when the table has any such
-row, even when the split has no named fields. Every other row keeps its
-1.3 form, including empty objects and rows of keyed tables.
+row, even when the split has no named fields.
+
+After selecting the break rows, drop any positional column that no
+positional row fills. Drop these columns together only if every break
+row still has fewer cells than the reduced positional width. Otherwise
+keep every column. Select the break rows once using the original header.
 
 ## Grammar
 

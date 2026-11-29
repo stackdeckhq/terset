@@ -1,12 +1,24 @@
 [
   {
+    "name": "columns used only by breaks are dropped even below four columns",
+    "input": [{"ref":"a","order":1},{"pause":1},{"resume":2},{"ref":"b","order":4}],
+    "encoded": "[4]\nref\torder\tname=value\na\t1\npause=1\nresume=2\nb\t4",
+    "encoded13": "[4]\nref\torder\tpause\tresume\na\t1\t\t\n\t\t1\t\n\t\t\t2\nb\t4\t\t"
+  },
+  {
+    "name": "all dead columns stay when dropping them would make a break full width",
+    "input": [{"ref":"a","index":1},{"pause":1,"index":2},{"flag":true},{"shift":2},{"ref":"b","index":5}],
+    "encoded": "[5]\nref\tpause\tindex\tflag\tshift\tname=value\na\t\t1\t\t\npause=1\tindex=2\nflag=true\nshift=2\nb\t\t5\t\t",
+    "encoded13": "[5]\nref\tpause\tindex\tflag\tshift\na\t\t1\t\t\n\t1\t2\t\t\n\t\t\ttrue\t\n\t\t\t\t2\nb\t\t5\t\t"
+  },
+  {
     "name": "a numbered break precedes a shared index in the header",
     "input": [
       {"time":"09:00","room":"Oak","index":1,"session":"Maps","seats":18},
       {"break_no":1,"index":2},
       {"time":"11:00","room":"Pine","index":3,"session":"Skies","seats":20}
     ],
-    "encoded": "[3]\ntime\troom\tbreak_no\tindex\tsession\tseats\tname=value\n09:00\tOak\t\t1\tMaps\t18\nbreak_no=1\tindex=2\n11:00\tPine\t\t3\tSkies\t20",
+    "encoded": "[3]\ntime\troom\tindex\tsession\tseats\tname=value\n09:00\tOak\t1\tMaps\t18\nbreak_no=1\tindex=2\n11:00\tPine\t3\tSkies\t20",
     "encoded13": "[3]\ntime\troom\tbreak_no\tindex\tsession\tseats\n09:00\tOak\t\t1\tMaps\t18\n\t\t1\t2\t\t\n11:00\tPine\t\t3\tSkies\t20"
   },
   {
