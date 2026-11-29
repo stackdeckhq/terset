@@ -34,6 +34,7 @@ import {
   underJson,
 } from './numbers.ts';
 import { PricesSchema } from './prices-schema.ts';
+import { DEFAULT_FORMAT, FORMAT_VERSIONS } from './versions.ts';
 
 const BENCHMARK_ROUTE = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
 
@@ -56,6 +57,18 @@ function withRows(change: (rows: ClaudeReady['rows']) => ClaudeReady['rows']): C
 const benchRows = (rows: ClaudeReady['rows']): ClaudeReady['rows'] => rows.filter((row) => row.source === 'benchmark');
 
 describe('Claude counts paired with the bench file', () => {
+  it('names the default format once for both counters', () => {
+    const counters = buildCounters(bench(), claude(), PRICES);
+    if (counters === null || counters.claude === null) throw new Error('should pair');
+    const both = `Both counts use Terset ${DEFAULT_FORMAT}.`;
+    expect(countersNote(bench(), counters)).toContain(both);
+    expect(countersPageNote(bench(), counters)).toMatch(new RegExp(`^${both.replaceAll('.', '\\.')} `, 'u'));
+    expect(claudeMethod(claude())[0]).toContain(`with Terset ${DEFAULT_FORMAT}.`);
+    for (const text of [countersNote(bench(), counters), countersPageNote(bench(), counters), ...claudeMethod(claude())]) {
+      for (const older of FORMAT_VERSIONS.filter((version) => version !== DEFAULT_FORMAT)) expect(text).not.toContain(`Terset ${older}`);
+    }
+  });
+
   it('describes the rules actually used by the saved measurement', () => {
     expect(claudeMethod(claude()).join('\n')).toContain('rulesFor(text)');
     expect(claudeMethod({ ...claude(), rulesMode: 'full' }).join('\n')).toContain('full RULES line');
@@ -181,12 +194,12 @@ describe('/benchmark lines under the sample cases card', () => {
     const counters = buildCounters(bench(), claude(), PRICES);
     if (counters === null || counters.claude === null) throw new Error('should pair');
     const line = sampleTotalsLine(bench(), counters);
-    expect(line).toBe("Over all 11 cases, Terset totals 28.3% fewer tokens than compact JSON and 8.5% fewer than TOON's best on o200k_base, and 31.4% and 3.8% fewer on Claude.");
+    expect(line).toBe("Over all 11 cases, Terset totals 28.3% fewer tokens than compact JSON and 8.5% fewer than TOON's best on o200k_base, and 33.7% and 7.0% fewer on Claude.");
     // The same rounding as the full totals in the fold.
     expect(counterTotals(counters.o200k)).toContain('28.3% fewer than compact JSON');
     expect(counterTotals(counters.o200k)).toContain("8.5% fewer than TOON's best");
-    expect(counterTotals(counters.claude)).toContain('31.4% fewer than compact JSON');
-    expect(counterTotals(counters.claude)).toContain("3.8% fewer than TOON's best");
+    expect(counterTotals(counters.claude)).toContain('33.7% fewer than compact JSON');
+    expect(counterTotals(counters.claude)).toContain("7.0% fewer than TOON's best");
     expect(sampleTotalsLine({ status: 'pending', reason: 'Not run yet.' }, null)).toBe('');
   });
 
@@ -263,7 +276,7 @@ describe('input cost at list price', () => {
         expect(centsDelta(cents(terset), cents(json))).toBe(delta);
       }
     }
-    expect(costTotalsRow(counters.claude)).toEqual(['Total', '$236.19', '$344.41', '$108.22 less']);
+    expect(costTotalsRow(counters.claude)).toEqual(['Total', '$228.23', '$344.41', '$116.18 less']);
     expect(costTotalsRow(counters.o200k)).toEqual(['Total', '$84.27', '$117.62', '$33.35 less']);
   });
 });

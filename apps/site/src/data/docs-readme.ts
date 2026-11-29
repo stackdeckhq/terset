@@ -12,7 +12,7 @@ import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotal
 import type { BenchFile } from './bench.ts';
 import { benchmarkKeepElse, benchmarkMethod } from './benchmark-doc.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
-import { COST_TABLE_HEAD, buildCounters, costMethod, costTableRows, costTotalsRow, counterLosses, priceLine } from './counters.ts';
+import { BOTH_COUNTS_FORMAT, COST_TABLE_HEAD, buildCounters, costMethod, costTableRows, costTotalsRow, counterLosses, priceLine } from './counters.ts';
 import type { Counter } from './counters.ts';
 import {
   BADGES,
@@ -217,7 +217,7 @@ function pitch(): string {
   const { o200k, claude } = readmeCounters();
   const open = benchTotals(o200k);
   const own = benchTotals(claude);
-  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than TOON's best form, counted with the \`${o200k.name}\` tokenizer. The saved ${claude.label} counts for Terset 1.1 show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
+  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than TOON's best form, counted with the \`${o200k.name}\` tokenizer. The saved ${claude.label} counts show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
   return [PITCH_INTRO, [tokens, ...PITCH_HIGHLIGHTS.map((item) => `- **${item.title}** ${item.text}`)].join('\n')].join('\n\n');
 }
 
@@ -252,7 +252,7 @@ function benchSummary(): string {
     `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its fitted rules line. ${TOON_BEST_NOTE}`,
     [`| Format | ${o200k.name} | ${claude.label} |`, '| --- | --- | --- |', ...rows.map(([name, key]) => `| ${name} | ${formatCount(open[key])} | ${formatCount(own[key])} |`)].join('\n'),
     [o200k, claude].map((counter) => `- ${counterLosses(counter)}`).join('\n'),
-    `The \`${o200k.name}\` tokenizer counts Terset ${DEFAULT_FORMAT}. The saved ${claude.label} token counts use Terset 1.1. Open the section below for every case, the input cost and the method.`,
+    `${BOTH_COUNTS_FORMAT} Open the section below for every case, the input cost and the method.`,
   ].join('\n\n');
 }
 

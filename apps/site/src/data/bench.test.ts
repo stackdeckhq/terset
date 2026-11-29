@@ -27,7 +27,7 @@ describe('the losses line', () => {
     if (claude === null || claude === undefined) throw new Error('the committed Claude counts should be ready');
     const line = lossesLine(claude);
     expect(line).toMatch(/^TOON's best is smaller than Terset on 1 case: Deep nested config\. /u);
-    expect(line).toContain("The 2 file-list cases hold 56% of Terset's total.");
+    expect(line).toContain("The 2 file-list cases hold 58% of Terset's total.");
   });
 
   it('says there are none when TOON is never smaller', () => {

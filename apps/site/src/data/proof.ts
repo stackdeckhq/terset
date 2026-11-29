@@ -309,7 +309,7 @@ export function homeHeadline(bench: BenchFile, counters: Counters | null, id: Co
   if (json * 2 <= total) throw new Error(`The home headline needs Terset under compact JSON in most cases, but ${where} compact JSON in ${String(json)} of ${String(total)}`);
   return {
     title: `Fewer tokens than TOON in ${String(toon)} of ${String(total)} cases.`,
-    tag: id === 'o200k' ? OPENAI_TOKENIZER : `${counter.label}, Terset 1.1`,
+    tag: id === 'o200k' ? OPENAI_TOKENIZER : `${counter.label}, Terset ${DEFAULT_FORMAT}`,
     line: `Fewer than compact JSON in ${String(json)} of ${String(total)}.`,
   };
 }

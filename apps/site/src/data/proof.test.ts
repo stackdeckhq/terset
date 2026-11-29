@@ -6,6 +6,7 @@ import { accuracyOverlapLine } from './accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from './accuracy.ts';
 import { BENCH, COUNTERS, benchHeadline, counterSummary, underJson, underToon } from './numbers.ts';
 import type { CaseRow, Counters } from './numbers.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 import { bigNumbers, bigNumbersNote, compare, costBars, costNote, datasetRows, datasetScale, datasetSummary, homeHeadline, proofHeading, proofLines, smallerThanToon } from './proof.ts';
 
 const FIXTURE = ACCURACY_FIXTURE;
@@ -194,10 +195,10 @@ describe('home headline', () => {
     expect(underToon(claude)).toBe(10);
     expect(homeHeadline(BENCH, counters, 'claude')).toEqual({
       title: `Fewer tokens than TOON in ${String(underToon(claude))} of ${String(claude.cases.length)} cases.`,
-      tag: `${claude.label}, Terset 1.1`,
+      tag: `${claude.label}, Terset ${DEFAULT_FORMAT}`,
       line: `Fewer than compact JSON in ${String(underJson(claude))} of ${String(claude.cases.length)}.`,
     });
-    expect(homeHeadline(BENCH, counters, 'claude')).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.1', line: 'Fewer than compact JSON in 10 of 11.' });
+    expect(homeHeadline(BENCH, counters, 'claude')).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.5', line: 'Fewer than compact JSON in 10 of 11.' });
   });
 
   it('keeps a tie with TOON out of the Claude count', () => {
