@@ -734,10 +734,10 @@ def _child_table_candidate(root: JsonRoot, baseline: str) -> str:
     return "\n".join(parts)
 
 
-def encode(value: JsonInputRoot, *, format: FormatVersion = "1.4") -> str:
+def encode(value: JsonInputRoot, *, format: FormatVersion = "1.5") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
-    Format "1.5" adds child tables. Format "1.4" (default) adds break rows and labels shared and numeric
+    Format "1.5" (default) adds child tables. Format "1.4" adds break rows and labels shared and numeric
     columns after the first. Format "1.3" adds sparse positional columns.
     Format "1.2" adds path entries. Format "1.1" uses named cells.
     Format "1.0" uses empty cells. All six versions decode.

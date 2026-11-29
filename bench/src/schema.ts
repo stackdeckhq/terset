@@ -99,7 +99,7 @@ export type Encoders = z.infer<typeof encodersSchema>;
 export const tersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5']);
 export type TersetFormat = z.infer<typeof tersetFormatSchema>;
 // Published runs used format 1.1.
-export const DEFAULT_TERSET_FORMAT = '1.4' satisfies TersetFormat;
+export const DEFAULT_TERSET_FORMAT = '1.5' satisfies TersetFormat;
 export const tersetRulesSchema = z.enum(['on', 'off']);
 export type TersetRules = z.infer<typeof tersetRulesSchema>;
 export const resultSchema = z.object({

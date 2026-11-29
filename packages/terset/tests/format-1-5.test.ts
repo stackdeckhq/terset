@@ -31,7 +31,7 @@ const tagRule = "With several child columns, a tab and space mark the child fiel
 for (const { name, input, encoded, encoded14, childCandidate, childSavings } of cases) {
   it("encodes and decodes format 1.5: " + name, () => {
     const previous = encode(input, { format: "1.4" });
-    assert.equal(encode(input), previous);
+    assert.equal(encode(input), encoded);
     if (childSavings !== undefined) assert.equal(Buffer.byteLength(previous) - Buffer.byteLength(childCandidate ?? encoded), childSavings);
     else if (encoded14 !== undefined) assert.equal(previous, encoded14);
     else assert.ok(Buffer.byteLength(previous) - Buffer.byteLength(encoded) >= 256);
@@ -43,6 +43,7 @@ for (const { name, input, encoded, encoded14, childCandidate, childSavings } of 
     const decoded = decode(encoded);
     assert.deepEqual(decoded, input);
     assert.equal(JSON.stringify(decoded), JSON.stringify(input));
+    assert.equal(JSON.stringify(decode(previous)), JSON.stringify(input));
     assert.equal(encode(decoded, { format: "1.5" }), encoded);
   });
 }

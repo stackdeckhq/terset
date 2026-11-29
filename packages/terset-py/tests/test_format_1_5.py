@@ -21,7 +21,7 @@ class FormatOneFiveTests(unittest.TestCase):
             with self.subTest(case=case["name"]):
                 value, text = case["input"], case["encoded"]
                 previous = encode(value, format="1.4")
-                self.assertEqual(encode(value), previous)
+                self.assertEqual(encode(value), text)
                 if "childSavings" in case:
                     candidate = case.get("childCandidate", text)
                     self.assertEqual(len(previous.encode("utf-8")) - len(candidate.encode("utf-8")), case["childSavings"])
@@ -37,6 +37,7 @@ class FormatOneFiveTests(unittest.TestCase):
                 self.assertEqual(encode(value, format="1.5"), text)
                 decoded = decode(text)
                 self.assertEqual(json.dumps(decoded), json.dumps(value))
+                self.assertEqual(json.dumps(decode(previous)), json.dumps(value))
                 self.assertEqual(encode(decoded, format="1.5"), text)
 
     def test_shared_rejections(self):
