@@ -77,12 +77,16 @@ function joined(cells: readonly string[], tokensOf: (cell: string, index: number
   return cells.flatMap((cell, index) => (index === 0 ? tokensOf(cell, index) : [{ cls: 'tb', text: CELL_SEPARATOR }, ...tokensOf(cell, index)]));
 }
 
+function nameValueTokens(name: string, value: string): Token[] {
+  return [{ cls: 'fd', text: name }, { cls: 'p', text: '=' }, { cls: cellClass(value), text: value }];
+}
+
 /** A named cell as its name, the `=` and its value. */
 function namedTokens(cell: string): Token[] {
   const match = NAMED_CELL.exec(cell);
   if (match === null) return [{ cls: cellClass(cell), text: cell }];
   const [, written = '', value = ''] = match;
-  return [{ cls: 'fd', text: written }, { cls: 'p', text: '=' }, { cls: cellClass(value), text: value }];
+  return nameValueTokens(written, value);
 }
 
 /** Whether a line's cells fit the current table: exactly its columns, or its columns then named cells. */
@@ -99,6 +103,7 @@ export function tokenize(text: string): FormatLine[] {
   let named = false;
   let keyed = false;
   let bareId = false;
+  let prefixes: string[] = [];
   let remaining = 0;
   let expectHeader = false;
   for (const [index, raw] of lines.entries()) {
@@ -110,18 +115,27 @@ export function tokenize(text: string): FormatLine[] {
       keyed = cells[0] === '@key';
       // Only a bare `id` header makes the first column raw string ids. A quoted "id" keeps typed cells.
       bareId = cells[0] === 'id' || keyed;
+      const hasBreak = named && !keyed && width > 1 && lines.slice(index + 1, index + 1 + remaining).some((line) => {
+        const parts = line.split(CELL_SEPARATOR, width);
+        return parts.length < width && parts.every((part) => NAMED_CELL.test(part));
+      });
+      prefixes = hasBreak ? cells.slice(0, width).map((field) => field + '=') : [];
       const tokens = joined(cells, (cell, column) => [{ cls: column < width ? 'fd' : 'p', text: cell }]);
       out.push({ kind: 'header', raw, cells, positional: width, tokens });
       continue;
     }
     // A record with no columns and no named cells is an empty line.
     const rowCells = named && width === 0 && raw === '' ? [] : cells;
-    const breakRow = named && !keyed && width >= 4 && rowCells.length < width;
+    const breakRow = named && !keyed && rowCells.length < width;
     const positional = breakRow ? 0 : width;
     if (remaining > 0 && rowFits(rowCells, positional, named)) {
       remaining--;
       const tokens = joined(rowCells, (cell, column) => {
         if (column >= positional) return namedTokens(cell);
+        const prefix = prefixes[column];
+        if (prefix !== undefined && cell.startsWith(prefix)) {
+          return nameValueTokens(prefix.slice(0, -1), cell.slice(prefix.length));
+        }
         return [{ cls: column === 0 && bareId ? 'id' : cellClass(cell), text: cell }];
       });
       out.push({ kind: 'row', raw, cells: rowCells, positional, tokens });
@@ -206,7 +220,7 @@ export const MARKS: readonly Mark[] = [
   { id: 'hd', n: 2, sample: 'id  customer  ...', sampleClass: 'fd', about: 'The field names, written once, split by tabs.' },
   { id: 'id', n: 3, sample: 'ORD-20001', sampleClass: 'id', about: 'A bare id header means each row starts with its id as plain text.' },
   { id: 'js', n: 4, sample: '{"city":"Lisbon"}', sampleClass: 'json', about: 'Nested values without dotted columns stay JSON cells.' },
-  { id: 'nm', n: 5, sample: 'note=Gift wrap', sampleClass: 'fd', about: 'A field only some rows have follows the columns as name=value. A row without it lacks the field. null stays null.' },
+  { id: 'nm', n: 5, sample: 'note=Gift wrap', sampleClass: 'fd', about: 'A field can follow the columns as name=value. A break row lists all its fields this way. A label under its own column names that cell.' },
   { id: 'qt', n: 6, sample: '"42"', sampleClass: 'qt', about: 'Text that looks like a number, boolean or null gets JSON quotes.' },
 ];
 
@@ -365,11 +379,15 @@ export function jsonKeyTally(value: JsonValue): Map<string, number> {
   return counts;
 }
 
-/** How many times each key name is written in Terset text: root keys, header fields, named cell names and keys inside JSON cells. */
+/** How many times each key name is written in Terset text, including column labels and keys inside JSON cells. */
 export function tersetKeyTally(text: string): Map<string, number> {
   const counts = new Map<string, number>();
   const add = (key: string): void => {
     counts.set(key, (counts.get(key) ?? 0) + 1);
+  };
+  const addField = (written: string): void => {
+    if (written.startsWith('"')) add(fieldName(written));
+    else for (const part of written.split('.')) add(part);
   };
   let keyed = false;
   for (const line of tokenize(text)) {
@@ -378,15 +396,12 @@ export function tersetKeyTally(text: string): Map<string, number> {
     }
     if (line.kind === 'header') {
       keyed = line.cells[0] === '@key';
-      for (const cell of line.cells.slice(keyed ? 1 : 0, line.positional)) {
-        if (cell.startsWith('"')) add(fieldName(cell));
-        else for (const part of cell.split('.')) add(part);
-      }
+      for (const cell of line.cells.slice(keyed ? 1 : 0, line.positional)) addField(cell);
     }
     if (line.kind === 'row' && keyed && line.cells[0] !== undefined) add(line.cells[0]);
     for (const token of line.tokens) {
       if (token.cls === 'json') tallyValue(JSON.parse(token.text), counts);
-      else if (token.cls === 'fd' && line.kind === 'row') add(fieldName(token.text));
+      else if (token.cls === 'fd' && line.kind === 'row') addField(token.text);
     }
   }
   return counts;
