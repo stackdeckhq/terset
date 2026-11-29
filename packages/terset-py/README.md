@@ -322,7 +322,7 @@ How it was measured:
 - Pretty JSON is `JSON.stringify(value, null, 2)`, with a 2-space indent.
 - YAML is the `yaml` package, version 2.9.1, `stringify` with default options.
 - TOON is the `@toon-format/toon` package, version 4.4.0, the smaller of its comma and tab forms for each case.
-- Terset o200k_base counts include `rulesFor(text)`, fitted to each encoded text, once per prompt. The full `RULES` reference is 108 tokens. The Claude counts include `rulesFor(text)`, a newline and the data in one message.
+- Terset o200k_base counts include `rulesFor(text)`, fitted to each encoded text, once per prompt. The full `RULES` reference is 124 tokens. The Claude counts include `rulesFor(text)`, a newline and the data in one message.
 - Each Terset output is decoded and compared with its input before it is counted.
 
 How the cost was worked out:

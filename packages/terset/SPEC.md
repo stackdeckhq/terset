@@ -4,7 +4,8 @@ Format version 1.4
 
 TERse SETs. Terset writes a JSON object or array as short lines. Any list of
 two or more objects becomes one tab-separated table when that is smaller
-than compact JSON.
+than compact JSON. From 1.4, break rows are written after that choice, so
+a table with break rows can be a few bytes larger.
 
 ## Stability
 
