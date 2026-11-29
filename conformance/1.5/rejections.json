@@ -11,5 +11,35 @@
   "[2]\nx[]\n a\n\n \t x\n 1\n[]",
   "[2]\nx[]\n a[]\n  b[]\n   c[]\n    d\n\n \n  \n   \n    1\n[]",
   "[2]\nx[]\n a\n\n 1\n[{\"a\":2},{\"a\":3},{\"a\":4},{\"a\":5},{\"a\":6}]",
-  "[2]\nx[]\n \"source_purchase_order_line_reference_identifier_for_auditing\"\n\n 1\n 2\n 3\n 4\n 5\n 6\n[]"
+  "[2]\nx[]\n \"source_purchase_order_line_reference_identifier_for_auditing\"\n\n 1\n 2\n 3\n 4\n 5\n 6\n[]",
+  {
+    "name": "bad child indentation above the margin",
+    "validCase": "one child column keeps absent fields and ordinary list cells distinct",
+    "text": "[7]\nname\tlines[]\n source_purchase_order_line_reference_identifier_for_auditing\nA\n 1\n  2\n 3\n 4\n 5\n 6\nB\t\nC\t[]\nD\tnull\nE\t[7,8]\nF\t[{\"a\":9},10]\nG\n 11",
+    "message": "Unexpected child rows."
+  },
+  {
+    "name": "child row before its first parent above the margin",
+    "validCase": "one child column keeps absent fields and ordinary list cells distinct",
+    "text": "[7]\nname\tlines[]\n source_purchase_order_line_reference_identifier_for_auditing\n 0\nA\n 1\n 2\n 3\n 4\n 5\n 6\nB\t\nC\t[]\nD\tnull\nE\t[7,8]\nF\t[{\"a\":9},10]\nG\n 11",
+    "message": "Wrong child indentation or row count."
+  },
+  {
+    "name": "wrong nested tag above the margin",
+    "validCase": "nested tags mark siblings two spaces below the root",
+    "text": "[2]\nbatch[]\n lines[]\tnotes[]\n  source_purchase_order_line_reference_identifier_for_auditing\n  id\n\n \n  \t other\n  1\n  2\n  3\n  4\n  5\n  6\n  \t notes\n  true\n[]",
+    "message": "Invalid child group tag or order."
+  },
+  {
+    "name": "child row wider than its header above the margin",
+    "validCase": "one child column keeps absent fields and ordinary list cells distinct",
+    "text": "[7]\nname\tlines[]\n source_purchase_order_line_reference_identifier_for_auditing\nA\n 1\t2\n 2\n 3\n 4\n 5\n 6\nB\t\nC\t[]\nD\tnull\nE\t[7,8]\nF\t[{\"a\":9},10]\nG\n 11",
+    "message": "Wrong cell count."
+  },
+  {
+    "name": "noncanonical child column with a scalar above the margin",
+    "validCase": "a field with both list and scalar values stays in ordinary cells",
+    "text": "[2]\nx[]\tmixed[]\n source_purchase_order_line_reference_identifier_for_auditing\n a\n\n \t x\n 1\n 2\n 3\n 4\n 5\n 6\n \t mixed\n 1\n[]\t7",
+    "message": "Noncanonical Terset text."
+  }
 ]

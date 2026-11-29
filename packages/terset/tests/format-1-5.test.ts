@@ -9,17 +9,36 @@ import { seededChildCases } from "./seeded.ts";
 const suite = new URL("../../../conformance/1.5/", import.meta.url);
 const script = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
 const read = (file: string): unknown => JSON.parse(readFileSync(new URL(file, suite), "utf8"));
-const cases = read("cases.json") as { name: string; input: JsonRoot; encoded: string; encoded14?: string }[];
-const rejections = read("rejections.json") as string[];
+interface Case {
+  name: string;
+  input: JsonRoot;
+  encoded: string;
+  encoded14?: string;
+  childCandidate?: string;
+  childSavings?: number;
+}
+interface Rejection {
+  name: string;
+  validCase: string;
+  text: string;
+  message: string;
+}
+const cases = read("cases.json") as Case[];
+const rejections = read("rejections.json") as (string | Rejection)[];
 const childRule = "For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell.";
 const tagRule = "With several child columns, a tab and space mark the child field before its rows.";
 
-for (const { name, input, encoded, encoded14 } of cases) {
+for (const { name, input, encoded, encoded14, childCandidate, childSavings } of cases) {
   it("encodes and decodes format 1.5: " + name, () => {
     const previous = encode(input, { format: "1.4" });
     assert.equal(encode(input), previous);
-    if (encoded14 !== undefined) assert.equal(previous, encoded14);
+    if (childSavings !== undefined) assert.equal(Buffer.byteLength(previous) - Buffer.byteLength(childCandidate ?? encoded), childSavings);
+    else if (encoded14 !== undefined) assert.equal(previous, encoded14);
     else assert.ok(Buffer.byteLength(previous) - Buffer.byteLength(encoded) >= 256);
+    if (childCandidate !== undefined) {
+      assert.equal(previous, encoded);
+      assert.throws(() => decode(childCandidate), { name: "SyntaxError", message: "Noncanonical Terset text." });
+    }
     assert.equal(encode(input, { format: "1.5" }), encoded);
     const decoded = decode(encoded);
     assert.deepEqual(decoded, input);
@@ -28,10 +47,21 @@ for (const { name, input, encoded, encoded14 } of cases) {
   });
 }
 
-for (const [index, text] of rejections.entries()) {
-  it(`rejects noncanonical format 1.5 document ${index + 1}`, () => {
-    assert.throws(() => decode(text), SyntaxError);
-    assert.throws(() => rulesFor(text), SyntaxError);
+for (const [index, rejection] of rejections.entries()) {
+  const name = typeof rejection === "string" ? `noncanonical format 1.5 document ${index + 1}` : rejection.name;
+  it(`rejects ${name}`, () => {
+    if (typeof rejection === "string") {
+      assert.throws(() => decode(rejection), SyntaxError);
+      assert.throws(() => rulesFor(rejection), SyntaxError);
+      return;
+    }
+    const valid = cases.find(testCase => testCase.name === rejection.validCase);
+    assert.ok(valid);
+    const previous = encode(valid.input, { format: "1.4" });
+    assert.ok(Buffer.byteLength(previous) - Buffer.byteLength(rejection.text) >= 256);
+    const error = { name: "SyntaxError", message: rejection.message };
+    assert.throws(() => decode(rejection.text), error);
+    assert.throws(() => rulesFor(rejection.text), error);
   });
 }
 
@@ -57,12 +87,13 @@ it("matches Python's format 1.5 bytes, fitted rules and rejection messages", () 
   const python = spawnSync("python3", ["-B", script, "1.5"], { input: JSON.stringify(texts), encoding: "utf8" });
   assert.equal(python.status, 0, python.stderr);
   assert.deepEqual(JSON.parse(python.stdout), texts.map(rulesFor));
-  const failures = spawnSync("python3", ["-B", script, "--rejections"], { input: JSON.stringify(rejections), encoding: "utf8" });
+  const rejectedTexts = rejections.map(rejection => typeof rejection === "string" ? rejection : rejection.text);
+  const failures = spawnSync("python3", ["-B", script, "--rejections"], { input: JSON.stringify(rejectedTexts), encoding: "utf8" });
   assert.equal(failures.status, 0, failures.stderr);
   const messages: unknown = JSON.parse(failures.stdout);
   assert.ok(Array.isArray(messages));
-  assert.equal(messages.length, rejections.length);
-  for (const [index, text] of rejections.entries()) {
+  assert.equal(messages.length, rejectedTexts.length);
+  for (const [index, text] of rejectedTexts.entries()) {
     const message: unknown = messages[index];
     assert.ok(typeof message === "string");
     assert.throws(() => decode(text), { name: "SyntaxError", message });
