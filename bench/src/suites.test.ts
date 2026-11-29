@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import fakeModel from '../fixtures/fake-model.json' with { type: 'json' };
 import { main } from './cli.ts';
 import { fakeClient } from './clients.ts';
-import { DATASETS, QUESTIONS, hash, loadSuite, selectQuestions } from './data.ts';
+import { DATASETS, QUESTIONS, hash, loadSuite, selectQuestions, suiteNameSchema } from './data.ts';
 import { describePlan, fingerprint, plan } from './plan.ts';
 import { run } from './runner.ts';
 import { modelSchema, resultSchema } from './schema.ts';
@@ -92,6 +92,19 @@ it.each([['real-400', 400], ['real-400-pilot', 24]] as const)('loads %s with an 
   const output: string[] = [];
   await main(['--suite', name, '--formats', 'terset', '--limit', '1', '--dry-run'], text => output.push(text));
   expect(output[0]).toContain('Datasets: 2; questions: 2; planned calls: 2');
+  expect(output[0]).toContain('8192 output tokens per call');
+  expect(output[1]).toBe('Dry run: no calls made and no results written.');
+});
+
+it('loads mixed-rows and defaults to an 8192-token cap', async () => {
+  const suite = loadSuite(suiteNameSchema.parse('mixed-rows'));
+  expect(suite.datasetNames).toEqual(['deploy-log']);
+  expect(suite.questions).toHaveLength(200);
+  expect(resultSchema.shape.suite.parse('mixed-rows')).toBe('mixed-rows');
+  const output: string[] = [];
+  await main(['--suite', 'mixed-rows', '--datasets', 'deploy-log', '--formats', 'terset', '--limit', '1', '--dry-run'],
+    text => output.push(text));
+  expect(output[0]).toContain('Datasets: 1; questions: 1; planned calls: 1');
   expect(output[0]).toContain('8192 output tokens per call');
   expect(output[1]).toBe('Dry run: no calls made and no results written.');
 });

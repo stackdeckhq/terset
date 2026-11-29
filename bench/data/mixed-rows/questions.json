@@ -1,0 +1,1602 @@
+[
+  {
+    "id": "mixed-001",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #2 have service.team equal to \"discovery\" and an approvers entry with name \"Dara\"?",
+    "groundTruth": "2",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-002",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #6 have an approvers entry with name \"Ben\" and duration_min equal to 5?",
+    "groundTruth": "1",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-003",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #3 have service.name equal to \"search\" and env equal to \"prod\"?",
+    "groundTruth": "5",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-004",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #6 have service.team equal to \"identity\" and duration_min equal to 13?",
+    "groundTruth": "1",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-005",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #3 have env equal to \"prod\" and duration_min equal to 5?",
+    "groundTruth": "4",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-006",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #3 have duration_min equal to 3?",
+    "groundTruth": "13",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-007",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #6 have service.name equal to \"billing\"?",
+    "groundTruth": "7",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-008",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #3 have service.team equal to \"identity\" and env equal to \"prod\"?",
+    "groundTruth": "6",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-009",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #1 have status equal to \"failed\" and duration_min equal to 13?",
+    "groundTruth": "1",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-010",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #1 have service.name equal to \"gateway\" and an approvers entry with name \"Ana\"?",
+    "groundTruth": "8",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-011",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #3 have service.team equal to \"discovery\" and duration_min equal to 5?",
+    "groundTruth": "3",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-012",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #6 have an approvers entry with name \"Ben\"?",
+    "groundTruth": "5",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-013",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #4 have service.team equal to \"platform\" and an approvers entry with name \"Gus\"?",
+    "groundTruth": "2",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-014",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after shift change #7 have an approvers entry with name \"Ben\" and status equal to \"ok\"?",
+    "groundTruth": "1",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-015",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #6 that have status equal to \"failed\".",
+    "groundTruth": "e5dacc43,aa68a4c2,7e0f5f80,84faa2f1,684a2d04,588fc70b,5558eb18",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-016",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #3 that have service.team equal to \"payments\" and an approvers entry with name \"Gus\".",
+    "groundTruth": "3fffe5d8,f8abfaf0,15aa9d77,990e0f99,c631392c,ff35534f,588fc70b",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-017",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #5 that have service.team equal to \"discovery\" and status equal to \"ok\".",
+    "groundTruth": "02e530cc,6b3be732,73b7f865",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-018",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #2 that have an approvers entry with name \"Ben\" and status equal to \"ok\".",
+    "groundTruth": "64a5e9ae,ef23158e,311d551d,3fffe5d8,e5005a3e,d35f2f8f,de6db85a,6b3be732,6be336b5",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-019",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #7 that have an approvers entry with name \"Eli\".",
+    "groundTruth": "1abe6f21,e5ec8ea2,3e1cda7f,5558eb18,b8c5ecb3",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-020",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #3 that have service.name equal to \"billing\" and an approvers entry with name \"Ben\".",
+    "groundTruth": "3fffe5d8,5f43a801,aa68a4c2",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-021",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #1 that have an approvers entry with name \"Dara\" and duration_min equal to 13.",
+    "groundTruth": "c0cf6dfe,74410697,70e38223,15aa9d77,bcf87bc0,9e70f50f",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-022",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #5 that have duration_min equal to 8.",
+    "groundTruth": "02e530cc,437177c8,ef411719,84faa2f1,69e68e66,588fc70b",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-023",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #5 that have an approvers entry with name \"Chen\" and status equal to \"ok\".",
+    "groundTruth": "02e530cc,a9c0ea18,bcf87bc0,6be336b5,16395396",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-024",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #5 that have service.team equal to \"discovery\" and an approvers entry with name \"Chen\".",
+    "groundTruth": "02e530cc",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-025",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #1 that have service.name equal to \"billing\" and an approvers entry with name \"Eli\".",
+    "groundTruth": "c0cf6dfe,ac1f3724,aaeab3d6,ef23158e,3fffe5d8,84faa2f1,c631392c",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-026",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #1 that have service.team equal to \"payments\" and env equal to \"prod\".",
+    "groundTruth": "c0cf6dfe,3631c5f6,0800daeb,f8abfaf0,5f43a801,aa68a4c2,a9c0ea18",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-027",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #7 that have status equal to \"rolled_back\" and duration_min equal to 3.",
+    "groundTruth": "1abe6f21,2254f541",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-028",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #8 that have env equal to \"prod\".",
+    "groundTruth": "b8c5ecb3",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-029",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #6 that have service.name equal to \"auth\" and status equal to \"failed\".",
+    "groundTruth": "e5dacc43",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-030",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after shift change #4 that have service.name equal to \"mailer\" and env equal to \"staging\".",
+    "groundTruth": "d35f2f8f,de6db85a,52e8591b,5558eb18",
+    "type": "after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-031",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #6 have status equal to \"failed\"?",
+    "groundTruth": "12",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-032",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #4 have service.name equal to \"search\"?",
+    "groundTruth": "11",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-033",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #8 have an approvers entry with name \"Gus\"?",
+    "groundTruth": "20",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-034",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #6 have duration_min equal to 13?",
+    "groundTruth": "13",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-035",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #4 have env equal to \"staging\"?",
+    "groundTruth": "20",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-036",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #6 have service.name equal to \"search\"?",
+    "groundTruth": "14",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-037",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #8 have service.name equal to \"billing\"?",
+    "groundTruth": "19",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-038",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #4 have an approvers entry with name \"Eli\"?",
+    "groundTruth": "15",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-039",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #7 have service.name equal to \"gateway\"?",
+    "groundTruth": "16",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-040",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #2 have service.name equal to \"mailer\"?",
+    "groundTruth": "3",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-041",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #8 have an approvers entry with name \"Chen\"?",
+    "groundTruth": "23",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-042",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before shift change #3 have service.name equal to \"auth\"?",
+    "groundTruth": "7",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-043",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #3 that have service.team equal to \"identity\".",
+    "groundTruth": "e02163eb,8cde03f2,99f90bb4,fa17586f,9717f2af,6e2eff46,3b669025",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-044",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #2 that have duration_min equal to 13.",
+    "groundTruth": "e02163eb,c665560f,c0cf6dfe,74410697,70e38223",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-045",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #1 that have duration_min equal to 3.",
+    "groundTruth": "99f90bb4,f5c0f08c",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-046",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #4 that have service.team equal to \"platform\".",
+    "groundTruth": "74410697,9b63bc30,61ba7722,a5875ebd,64a5e9ae,69780ee6,d273a657",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-047",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #3 that have service.name equal to \"billing\".",
+    "groundTruth": "d3a44144,c0cf6dfe,3631c5f6,ac1f3724,0800daeb,aaeab3d6,ef23158e",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-048",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #3 that have service.team equal to \"platform\".",
+    "groundTruth": "74410697,9b63bc30,61ba7722,a5875ebd,64a5e9ae,69780ee6",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-049",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #2 that have duration_min equal to 2.",
+    "groundTruth": "19763a43,fa17586f,61ba7722",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-050",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #2 that have env equal to \"staging\".",
+    "groundTruth": "e02163eb,8cde03f2,99f90bb4,204f5cd4,f5c0f08c,a5875ebd,ac1f3724",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-051",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #2 that have an approvers entry with name \"Eli\".",
+    "groundTruth": "e02163eb,75e4200a,d3a44144,c0cf6dfe,9b63bc30,61ba7722,67a56b03,a5875ebd,ac1f3724",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-052",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #3 that have an approvers entry with name \"Ben\".",
+    "groundTruth": "8cde03f2,c0cf6dfe,74410697,9717f2af,64a5e9ae,3cb1dd20,8f00f694,ef23158e,311d551d",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-053",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #2 that have service.name equal to \"auth\".",
+    "groundTruth": "e02163eb,8cde03f2,99f90bb4,fa17586f,9717f2af",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-054",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before shift change #4 that have an approvers entry with name \"Gus\".",
+    "groundTruth": "67df92b5,d3a44144,9717f2af,3b669025,3fffe5d8,d273a657,109fa225,e5005a3e,759aa366",
+    "type": "before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-055",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #3 and #4 have an approvers entry with name \"Dara\"?",
+    "groundTruth": "2",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-056",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #1 and #2 have service.team equal to \"identity\"?",
+    "groundTruth": "1",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-057",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #4 and #6 have status equal to \"ok\"?",
+    "groundTruth": "11",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-058",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #4 and #7 have service.name equal to \"billing\"?",
+    "groundTruth": "8",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-059",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #3 and #7 have duration_min equal to 5?",
+    "groundTruth": "7",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-060",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #1 and #5 have env equal to \"staging\"?",
+    "groundTruth": "20",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-061",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #2 and #4 have service.team equal to \"discovery\"?",
+    "groundTruth": "6",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-062",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #2 and #8 have duration_min equal to 2?",
+    "groundTruth": "17",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-063",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #1 and #5 have service.name equal to \"billing\"?",
+    "groundTruth": "9",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-064",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #2 and #6 have duration_min equal to 2?",
+    "groundTruth": "9",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-065",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #5 and #7 have duration_min equal to 2?",
+    "groundTruth": "8",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-066",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #3 and #6 have service.team equal to \"discovery\"?",
+    "groundTruth": "6",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-067",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #7 and #8 have duration_min equal to 5?",
+    "groundTruth": "1",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-068",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between shift changes #1 and #8 have service.name equal to \"search\"?",
+    "groundTruth": "13",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-069",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #1 and #5 that have service.team equal to \"payments\".",
+    "groundTruth": "c0cf6dfe,3631c5f6,ac1f3724,0800daeb,aaeab3d6,ef23158e,3fffe5d8,f8abfaf0,5f43a801",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-070",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #6 and #8 that have service.team equal to \"identity\".",
+    "groundTruth": "e5dacc43,11adbfe7,bcf87bc0,e5ec8ea2",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-071",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #2 and #3 that have duration_min equal to 13.",
+    "groundTruth": "64a5e9ae,3cb1dd20,0800daeb,3b669025",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-072",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #3 and #7 that have duration_min equal to 3.",
+    "groundTruth": "3fffe5d8,0bccf47d,dd75607f,565ca512,0b815ec9,de6db85a,5d4bf755,7fa2d718,c631392c",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-073",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #1 and #2 that have status equal to \"ok\".",
+    "groundTruth": "c0cf6dfe,74410697,3631c5f6,9717f2af,61ba7722,ac1f3724,70e38223",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-074",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #3 and #4.",
+    "groundTruth": "3fffe5d8,d273a657,109fa225,e5005a3e,becbcff1,ba09ea60,0bccf47d,e9f31a5b,eaad9243,759aa366",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-075",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #6 and #7 that have duration_min equal to 2.",
+    "groundTruth": "e5dacc43,7e0f5f80,a9c0ea18,11adbfe7,470e396e,684a2d04",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-076",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #5 and #7 that have an approvers entry with name \"Chen\".",
+    "groundTruth": "02e530cc,a77c6698,aa68a4c2,a9c0ea18,bcf87bc0,470e396e",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-077",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #1 and #2 that have an approvers entry with name \"Eli\".",
+    "groundTruth": "c0cf6dfe,9b63bc30,61ba7722,67a56b03,a5875ebd,ac1f3724",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-078",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #4 and #5 that have env equal to \"staging\".",
+    "groundTruth": "d35f2f8f,dd75607f,de6db85a,c483cf0d,c284b067",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-079",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #1 and #2 that have service.name equal to \"billing\".",
+    "groundTruth": "c0cf6dfe,3631c5f6,ac1f3724",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-080",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between shift changes #7 and #8 that have an approvers entry with name \"Eli\".",
+    "groundTruth": "1abe6f21,e5ec8ea2,3e1cda7f,5558eb18",
+    "type": "between-shifts",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-081",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #1?",
+    "groundTruth": "c0cf6dfe",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-082",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #2?",
+    "groundTruth": "64a5e9ae",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-083",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #3?",
+    "groundTruth": "3fffe5d8",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-084",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #4?",
+    "groundTruth": "d35f2f8f",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-085",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #5?",
+    "groundTruth": "02e530cc",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-086",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #6?",
+    "groundTruth": "e5dacc43",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-087",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #7?",
+    "groundTruth": "1abe6f21",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-088",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the first deploy event after shift change #8?",
+    "groundTruth": "b8c5ecb3",
+    "type": "first-after-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-089",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #1?",
+    "groundTruth": "fa17586f",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-090",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #2?",
+    "groundTruth": "70e38223",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-091",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #3?",
+    "groundTruth": "3b669025",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-092",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #4?",
+    "groundTruth": "759aa366",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-093",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #5?",
+    "groundTruth": "e1fcc4f2",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-094",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #6?",
+    "groundTruth": "ef411719",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-095",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #7?",
+    "groundTruth": "684a2d04",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-096",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. What is the event_id of the last deploy event before shift change #8?",
+    "groundTruth": "5558eb18",
+    "type": "last-before-shift",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-097",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Load test window\" have env equal to \"staging\"?",
+    "groundTruth": "14",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-098",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Change freeze ends\" have service.name equal to \"gateway\"?",
+    "groundTruth": "13",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-099",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Quarter close\" have service.name equal to \"gateway\"?",
+    "groundTruth": "2",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-100",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Change freeze starts\" have service.name equal to \"mailer\"?",
+    "groundTruth": "12",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-101",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Change freeze starts\" have duration_min equal to 8?",
+    "groundTruth": "14",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-102",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Change freeze starts\" have service.team equal to \"payments\"?",
+    "groundTruth": "16",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-103",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Change freeze ends\" have an approvers entry with name \"Fay\"?",
+    "groundTruth": "15",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-104",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events after the note \"Change freeze starts\" have env equal to \"staging\"?",
+    "groundTruth": "36",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-105",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Quarter close\" that have service.name equal to \"mailer\".",
+    "groundTruth": "6be336b5,16395396,5558eb18",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-106",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Load test window\" that have service.team equal to \"platform\".",
+    "groundTruth": "f184c886,8dea61b5,ef411719,470e396e,684a2d04,1abe6f21,69e68e66,3e1cda7f,b8c5ecb3",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-107",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Quarter close\" that have service.team equal to \"platform\".",
+    "groundTruth": "3e1cda7f,b8c5ecb3",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-108",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Quarter close\" that have an approvers entry with name \"Ana\".",
+    "groundTruth": "588fc70b,b8c5ecb3",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-109",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Load test window\" that have duration_min equal to 8.",
+    "groundTruth": "ef411719,84faa2f1,69e68e66,588fc70b",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-110",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Change freeze ends\" that have duration_min equal to 13.",
+    "groundTruth": "d35f2f8f,f8abfaf0,e1fcc4f2,15aa9d77,bcf87bc0,ff35534f,9e70f50f",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-111",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Load test window\" that have service.team equal to \"discovery\".",
+    "groundTruth": "6b3be732,73b7f865,7e0f5f80,2254f541",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-112",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events after the note \"Load test window\" that have service.name equal to \"auth\".",
+    "groundTruth": "e5dacc43,11adbfe7,bcf87bc0,e5ec8ea2",
+    "type": "after-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-113",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Change freeze starts\" are there?",
+    "groundTruth": "17",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-114",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Load test window\" have service.team equal to \"platform\"?",
+    "groundTruth": "11",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-115",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Load test window\" have service.name equal to \"gateway\"?",
+    "groundTruth": "11",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-116",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Quarter close\" have service.team equal to \"platform\"?",
+    "groundTruth": "18",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-117",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Load test window\" have an approvers entry with name \"Gus\"?",
+    "groundTruth": "14",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-118",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Change freeze ends\" are there?",
+    "groundTruth": "38",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-119",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Quarter close\" have env equal to \"prod\"?",
+    "groundTruth": "43",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-120",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events before the note \"Load test window\" have an approvers entry with name \"Eli\"?",
+    "groundTruth": "18",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-121",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Change freeze starts\" that have service.name equal to \"billing\".",
+    "groundTruth": "d3a44144,c0cf6dfe,3631c5f6",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-122",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Change freeze starts\" that have service.team equal to \"growth\".",
+    "groundTruth": "67df92b5,f5c0f08c",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-123",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Change freeze starts\" that have an approvers entry with name \"Eli\".",
+    "groundTruth": "e02163eb,75e4200a,d3a44144,c0cf6dfe,9b63bc30,61ba7722",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-124",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Change freeze starts\" that have service.team equal to \"identity\".",
+    "groundTruth": "e02163eb,8cde03f2,99f90bb4,fa17586f,9717f2af",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-125",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Load test window\" that have duration_min equal to 2.",
+    "groundTruth": "19763a43,fa17586f,61ba7722,6e2eff46,a49b2ad9,d273a657,ba09ea60,eaad9243,5f43a801,c483cf0d",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-126",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Change freeze ends\" that have service.name equal to \"mailer\".",
+    "groundTruth": "67df92b5,f5c0f08c,67a56b03,3cb1dd20,311d551d,e5005a3e",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-127",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Change freeze starts\" that have service.team equal to \"discovery\".",
+    "groundTruth": "75e4200a,19763a43,204f5cd4,c665560f",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-128",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events before the note \"Change freeze ends\" that have service.name equal to \"auth\".",
+    "groundTruth": "e02163eb,8cde03f2,99f90bb4,fa17586f,9717f2af,6e2eff46,3b669025,becbcff1",
+    "type": "before-note",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-129",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Load test window\" and the note \"Quarter close\" have env equal to \"staging\"?",
+    "groundTruth": "11",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-130",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Change freeze starts\" and the note \"Load test window\" are there?",
+    "groundTruth": "42",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-131",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Change freeze starts\" and the note \"Quarter close\" have duration_min equal to 13?",
+    "groundTruth": "11",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-132",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Change freeze ends\" and the note \"Quarter close\" have status equal to \"ok\"?",
+    "groundTruth": "19",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-133",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Change freeze starts\" and the note \"Quarter close\" have service.team equal to \"identity\"?",
+    "groundTruth": "13",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-134",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Change freeze ends\" and the note \"Quarter close\" have an approvers entry with name \"Chen\"?",
+    "groundTruth": "12",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-135",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Change freeze ends\" and the note \"Quarter close\" have an approvers entry with name \"Fay\"?",
+    "groundTruth": "13",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-136",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events between the note \"Load test window\" and the note \"Quarter close\" have service.name equal to \"mailer\"?",
+    "groundTruth": "1",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-137",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Change freeze starts\" and the note \"Load test window\" that have service.name equal to \"gateway\".",
+    "groundTruth": "a5875ebd,64a5e9ae,69780ee6,d273a657,c284b067,e1fcc4f2,a77c6698,7fa2d718",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-138",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Change freeze ends\" and the note \"Load test window\" that have status equal to \"ok\".",
+    "groundTruth": "e9f31a5b,eaad9243,759aa366,d35f2f8f,de6db85a,c483cf0d,c284b067,e1fcc4f2,02e530cc,15aa9d77",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-139",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Load test window\" and the note \"Quarter close\" that have an approvers entry with name \"Eli\".",
+    "groundTruth": "f184c886,52e8591b,ef411719,e5dacc43,84faa2f1,bcf87bc0,c631392c,1abe6f21,e5ec8ea2",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-140",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Change freeze starts\" and the note \"Load test window\" that have duration_min equal to 13.",
+    "groundTruth": "70e38223,64a5e9ae,3cb1dd20,0800daeb,3b669025,d35f2f8f,f8abfaf0,e1fcc4f2,15aa9d77",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-141",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Change freeze ends\" and the note \"Load test window\" that have duration_min equal to 8.",
+    "groundTruth": "759aa366,c284b067,02e530cc,437177c8",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-142",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Change freeze ends\" and the note \"Load test window\" that have service.name equal to \"auth\".",
+    "groundTruth": "0bccf47d,eaad9243,dd75607f,565ca512,0b815ec9,437177c8",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-143",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Change freeze starts\" and the note \"Change freeze ends\" that have duration_min equal to 3.",
+    "groundTruth": "67a56b03,ac1f3724,aaeab3d6,311d551d,3fffe5d8",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-144",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events between the note \"Load test window\" and the note \"Quarter close\" that have status equal to \"rolled_back\".",
+    "groundTruth": "470e396e,c631392c,1abe6f21,69e68e66,e5ec8ea2,2254f541",
+    "type": "between-notes",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-145",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have an approvers entry with name \"Ben\"?",
+    "groundTruth": "22",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-146",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have duration_min equal to 2?",
+    "groundTruth": "21",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-147",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"growth\"?",
+    "groundTruth": "14",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-148",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"identity\"?",
+    "groundTruth": "18",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-149",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have status equal to \"failed\"?",
+    "groundTruth": "19",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-150",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have duration_min equal to 13?",
+    "groundTruth": "16",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-151",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have duration_min equal to 5?",
+    "groundTruth": "12",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-152",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"mailer\"?",
+    "groundTruth": "14",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-153",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have duration_min equal to 3?",
+    "groundTruth": "21",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-154",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have env equal to \"staging\"?",
+    "groundTruth": "41",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-155",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"search\"?",
+    "groundTruth": "17",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-156",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have env equal to \"prod\"?",
+    "groundTruth": "47",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-157",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"auth\"?",
+    "groundTruth": "18",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-158",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have an approvers entry with name \"Gus\"?",
+    "groundTruth": "20",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-159",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have an approvers entry with name \"Ana\"?",
+    "groundTruth": "32",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-160",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have an approvers entry with name \"Eli\"?",
+    "groundTruth": "30",
+    "type": "one-field",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-161",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"payments\" and env equal to \"staging\"?",
+    "groundTruth": "11",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-162",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have an approvers entry with name \"Ana\" and env equal to \"staging\"?",
+    "groundTruth": "12",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-163",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"platform\" and an approvers entry with name \"Dara\"?",
+    "groundTruth": "4",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-164",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"growth\" and duration_min equal to 2?",
+    "groundTruth": "4",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-165",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"auth\" and env equal to \"prod\"?",
+    "groundTruth": "8",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-166",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have env equal to \"staging\" and duration_min equal to 2?",
+    "groundTruth": "8",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-167",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"gateway\" and an approvers entry with name \"Ben\"?",
+    "groundTruth": "5",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-168",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"platform\" and duration_min equal to 3?",
+    "groundTruth": "4",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-169",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"growth\" and env equal to \"staging\"?",
+    "groundTruth": "7",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-170",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have env equal to \"staging\" and duration_min equal to 3?",
+    "groundTruth": "11",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-171",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have env equal to \"prod\" and status equal to \"failed\"?",
+    "groundTruth": "9",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-172",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"auth\" and env equal to \"staging\"?",
+    "groundTruth": "10",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-173",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have status equal to \"failed\" and duration_min equal to 2.",
+    "groundTruth": "6e2eff46,d273a657,ba09ea60,e5dacc43,7e0f5f80,684a2d04",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-174",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have an approvers entry with name \"Dara\" and env equal to \"staging\".",
+    "groundTruth": "6e2eff46,ba09ea60,dd75607f,15aa9d77,6b3be732,84faa2f1,bcf87bc0,9e70f50f,5558eb18",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-175",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.name equal to \"auth\" and an approvers entry with name \"Fay\".",
+    "groundTruth": "8cde03f2,0b815ec9,11adbfe7",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-176",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have an approvers entry with name \"Gus\" and status equal to \"rolled_back\".",
+    "groundTruth": "3b669025,f8abfaf0,c631392c",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-177",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have an approvers entry with name \"Ana\" and duration_min equal to 3.",
+    "groundTruth": "99f90bb4,f5c0f08c,3631c5f6,67a56b03,aaeab3d6,565ca512,0b815ec9,5d4bf755,2254f541",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-178",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.name equal to \"search\" and duration_min equal to 13.",
+    "groundTruth": "c665560f,70e38223",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-179",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"payments\" and duration_min equal to 3.",
+    "groundTruth": "3631c5f6,ac1f3724,aaeab3d6,3fffe5d8,c631392c",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-180",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.name equal to \"mailer\" and an approvers entry with name \"Chen\".",
+    "groundTruth": "67df92b5,f5c0f08c,de6db85a,6be336b5,16395396",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-181",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have an approvers entry with name \"Ana\" and status equal to \"rolled_back\".",
+    "groundTruth": "c665560f,67a56b03,0800daeb,565ca512,5f43a801,69e68e66,e5ec8ea2,2254f541",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-182",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"platform\" and status equal to \"rolled_back\".",
+    "groundTruth": "a5875ebd,a77c6698,7fa2d718,470e396e,1abe6f21,69e68e66",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-183",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have status equal to \"failed\" and duration_min equal to 5.",
+    "groundTruth": "8cde03f2,f184c886,990e0f99,aa68a4c2",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-184",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"discovery\" and duration_min equal to 5.",
+    "groundTruth": "204f5cd4,8f00f694,e9f31a5b,6b3be732,73b7f865",
+    "type": "two-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-185",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"gateway\" and an approvers entry with name \"Fay\" and duration_min equal to 3?",
+    "groundTruth": "2",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-186",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"discovery\" and an approvers entry with name \"Ana\" and duration_min equal to 3?",
+    "groundTruth": "1",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-187",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"identity\" and an approvers entry with name \"Dara\" and env equal to \"prod\"?",
+    "groundTruth": "5",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-188",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"mailer\" and an approvers entry with name \"Dara\" and duration_min equal to 3?",
+    "groundTruth": "1",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-189",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"auth\" and an approvers entry with name \"Eli\" and status equal to \"ok\"?",
+    "groundTruth": "3",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-190",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.name equal to \"mailer\" and env equal to \"prod\" and duration_min equal to 13?",
+    "groundTruth": "1",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-191",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have an approvers entry with name \"Eli\" and env equal to \"prod\" and duration_min equal to 13?",
+    "groundTruth": "1",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-192",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. How many deploy events have service.team equal to \"payments\" and an approvers entry with name \"Dara\" and duration_min equal to 8?",
+    "groundTruth": "1",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "integer"
+  },
+  {
+    "id": "mixed-193",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"platform\" and an approvers entry with name \"Ben\" and duration_min equal to 2.",
+    "groundTruth": "d273a657,684a2d04",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-194",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.name equal to \"mailer\" and an approvers entry with name \"Eli\" and duration_min equal to 3.",
+    "groundTruth": "67a56b03,5558eb18",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-195",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"discovery\" and status equal to \"ok\" and duration_min equal to 2.",
+    "groundTruth": "19763a43,a49b2ad9,c483cf0d",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-196",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"platform\" and an approvers entry with name \"Ana\" and duration_min equal to 8.",
+    "groundTruth": "69780ee6,ef411719,69e68e66",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-197",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"identity\" and an approvers entry with name \"Eli\" and duration_min equal to 13.",
+    "groundTruth": "e02163eb,bcf87bc0",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-198",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"growth\" and an approvers entry with name \"Dara\" and duration_min equal to 2.",
+    "groundTruth": "ba09ea60,16395396",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-199",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.name equal to \"auth\" and status equal to \"rolled_back\" and duration_min equal to 8.",
+    "groundTruth": "437177c8",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "mixed-200",
+    "prompt": "A deploy event is a row with event_id. A shift change is a row with shift_id. Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. Between excludes the two named rows. List the event_id values in log order for deploy events that have service.team equal to \"growth\" and an approvers entry with name \"Ana\" and status equal to \"failed\".",
+    "groundTruth": "5d4bf755",
+    "type": "three-fields",
+    "dataset": "deploy-log",
+    "answerType": "csv-list-ordered"
+  }
+]

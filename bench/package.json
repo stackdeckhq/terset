@@ -7,6 +7,7 @@
     "stress:freeze": "node src/stress/freeze.ts",
     "real:freeze": "node src/real/freeze.ts",
     "real-400:freeze": "node src/real/freeze-400.ts",
+    "mixed-rows:freeze": "node src/mixed-rows/freeze.ts",
     "test": "vitest run --root .. bench --maxWorkers=2"
   },
   "dependencies": {

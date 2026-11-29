@@ -94,6 +94,20 @@ export const SUITES: Record<SuiteName, SuiteRecord | null> = {
   },
   'real-400': real400Record('real-400', 'questions.json', '1d479996a56e0c2defbedceab2ae69bee4aebd442ed73edda9ef1381c6224d08'),
   'real-400-pilot': real400Record('real-400-pilot', 'pilot.json', 'e8d5216a21593f7d2fbd68c91f45ad59baa75f6f73b4c0a0f60b38bbe6aaf47c'),
+  'mixed-rows': {
+    name: 'mixed-rows',
+    paths: { 'datasets.json': '../data/mixed-rows/datasets.json', 'questions.json': '../data/mixed-rows/questions.json' },
+    hashes: {
+      'datasets.json': '8dbf8b1687841da36f16828bdcb567af4d3ec87f416c4eb29795836d0e70bc65',
+      'questions.json': 'f250a9407a73a13958cb6ca1f2fea0c36dde08ed9ff7be0be0dfb8fcf15ec38c',
+    },
+    datasetNames: ['deploy-log'],
+    source: {
+      generatorSource: 'bench/src/mixed-rows/generate.ts',
+      generatorSha256: 'c59690a4ef77b2734b059c1fde2deea6dc844e8cb7a23c02ebdad53a72ad254c',
+      seed: 20261128, referenceDate: '2026-11-28T00:00:00.000Z',
+    },
+  },
 };
 export class SuiteUnavailableError extends Error {
   constructor() { super('Stress suite is not frozen. Run the stress freeze step before selecting it.'); }
