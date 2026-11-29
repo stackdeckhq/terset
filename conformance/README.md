@@ -2,8 +2,8 @@
 
 This is the language-neutral suite for the [Terset format](../packages/terset/SPEC.md).
 This folder holds the Format 1.0 suite. The versioned folders hold the
-suites for [Format 1.1](#format-11), [Format 1.2](#format-12) and
-[Format 1.3](#format-13).
+suites for [Format 1.1](#format-11), [Format 1.2](#format-12),
+[Format 1.3](#format-13) and [Format 1.4](#format-14).
 JavaScript and Python are two separate implementations, each with its own
 encoder and decoder. Both run every encode, decode and rejection case here
 in CI. The tests use only their language's standard library.
@@ -29,7 +29,7 @@ An independent implementation can use its own exceptions and messages.
 `packages/terset/tests/rules-cases.json` is separate. Its shape is an array of
 `{ "name": string, "text": string, "rules": string, "features": string[] }`.
 It checks prompt guidance, not the frozen data format. `RULES`, `rulesFor`
-and `rules_for` remain tunable and versioned by date, currently 2026-11-28.
+and `rules_for` remain tunable and versioned by date, currently 2026-11-29.
 
 ## Values, numbers and order
 
@@ -180,6 +180,17 @@ Run the same checks in `1.3/` with format `"1.3"`. If a case has an
 `encoded12` string, also check it against the 1.2 encoder and decode it
 to the same value. Keep running all earlier suites, including their
 rejections, against the 1.3 decoder.
+
+## Format 1.4
+
+Format 1.4 writes sparse break rows as named cells in wide list tables.
+The split still follows the 1.3 rules. The cases cover the row width
+and sparsity checks, keyed tables, empty objects and nested columns.
+
+Run the same checks in `1.4/` with format `"1.4"`. Check 1.3 encoding
+against `encoded13` when present and against `encoded` otherwise.
+Decode both texts to the same value. Keep running all earlier suites,
+including their rejections, against the 1.4 decoder.
 
 ## Run the package tests
 

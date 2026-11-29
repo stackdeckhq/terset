@@ -1,6 +1,6 @@
 # Terset format
 
-Format version 1.3
+Format version 1.4
 
 TERse SETs. Terset writes a JSON object or array as short lines. Any list of
 two or more objects becomes one tab-separated table when that is smaller
@@ -33,19 +33,22 @@ A bare slash between keys is new syntax that 1.0 and 1.1 decoders reject.
 A 1.2 decoder accepts the canonical text of any of the three versions.
 The 1.2 suite lives in `conformance/1.2/`.
 
-Format 1.3 is the default in both packages. It adds sparse positional
-columns and allows nested columns across absent objects. A 1.3 decoder
-accepts the canonical text of all four versions. Its suite lives in
-`conformance/1.3/`. The rules below apply to all versions unless they
+Format 1.3 adds sparse positional columns and allows nested columns
+across absent objects. A 1.3 decoder accepts the canonical text of all
+four versions. Its suite lives in `conformance/1.3/`.
+
+Format 1.4 adds named rows for breaks in wide list tables. A 1.4 decoder
+accepts the canonical text of all five versions. Its suite lives in
+`conformance/1.4/`. The rules below apply to all versions unless they
 name a version.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
-by date. The current guidance below is dated 2026-11-28. Performance and
+by date. The current guidance below is dated 2026-11-29. Performance and
 package APIs are also outside the freeze. In the current packages, use
-`encode(value, { format: "1.2" })` in JavaScript or
-`encode(value, format="1.2")` in Python to pin 1.2 text. Use `"1.1"`
-or `"1.0"` to write either earlier version.
+`encode(value, { format: "1.3" })` in JavaScript or
+`encode(value, format="1.3")` in Python to pin 1.3 text. Use `"1.2"`,
+`"1.1"` or `"1.0"` to write an earlier version.
 
 Error message wording is outside the freeze. The current package tests pin
 JavaScript `SyntaxError` and Python `ValueError` for rejected text. The
@@ -299,6 +302,27 @@ cells still hold their objects in JSON.
 Path selection uses the same procedure and 256-byte margin as 1.2. Use the
 1.3 table rules for each entry, including the baseline without path entries.
 
+### Break rows (format 1.4)
+
+Choose tables, splits and path entries using the 1.3 rules before
+considering any break rows. Use the 1.3 bytes for those comparisons.
+Count the positional columns after flattening nested columns. Write a
+row entirely as named cells when all of the following hold:
+
+- The table is a list table with at least four positional columns.
+- The row lacks the first positional column's value.
+- Twice the number of filled positional cells is less than the number of
+  positional columns.
+- The row has at least one field and fewer fields than positional columns.
+  Count the row's own keys for this check.
+
+Write one `name=value` cell for every field in the row's own key order.
+The same name and value rules as in "Named cells" apply, including for
+objects and fields after the split. The row has no positional cells.
+Add the `name=value` marker to the header when the table has any such
+row, even when the split has no named fields. Every other row keeps its
+1.3 form, including empty objects and rows of keyed tables.
+
 ## Grammar
 
 The following describes the line framing. Cell and selection rules above
@@ -333,7 +357,10 @@ items are one cell per positional column, then the named cells. The first
 applies when the header is `name=value` alone. Starting in
 1.3 the positional cells may be empty. A blank named row holds zero cells
 when there are no positional columns and one empty cell when there is one.
-There is no format switch or reader for uncounted tables.
+In 1.4, a list table header ending in `name=value` can also use the
+second `named-row` form for a nonempty row with fewer cells than its
+positional column count. There is no format switch or reader for
+uncounted tables.
 
 Starting in 1.2, replace the leading `key` in each `field` alternative with
 `entry-name`.
@@ -370,8 +397,10 @@ A header whose last cell is `name=value` marks a named table. Before 1.3,
 a decoder must reject an empty positional cell in a named table. In all
 versions it must reject a named cell without `=`, a bare name
 that is not a simple key without a dot, an empty value, a field named twice
-in one row, named cells out of header order and a marker the encoder would
-not write.
+in one row, named tail cells out of header order and a marker the encoder
+would not write. A 1.4 decoder reads a short row of a named list table
+entirely as named cells and builds the object in cell order. It must
+reject the short form unless the encoder would choose it for that row.
 
 Starting in 1.2, the decoder builds objects for the parent segments of a path. The
 first occurrence of a parent places it in member order, subject to the
@@ -382,11 +411,12 @@ longer than eight segments and paths with missing or invalid keys.
 
 All the entries under an expanded parent form one contiguous group,
 including the rows of its tables. A decoder rejects interleaved groups.
-A 1.3 decoder requires a document with a path entry to match the canonical
-1.3 or 1.2 encoding of its value. A document without a path entry must
-match the canonical 1.3, 1.1 or 1.0 encoding. A 1.2 decoder uses the same
-checks with 1.3 omitted. These checks reject noncanonical splits, partial
-empty nested groups and path documents that fall short of the byte margin.
+A 1.4 decoder requires a document with a path entry to match the canonical
+1.4, 1.3 or 1.2 encoding of its value. A document without a path entry must
+match the canonical 1.4, 1.3, 1.1 or 1.0 encoding. Older decoders omit
+the versions newer than themselves. These checks reject noncanonical
+splits, partial empty nested groups and path documents that fall short of
+the byte margin.
 
 ## Limits
 
@@ -401,13 +431,13 @@ finite numbers keep their IEEE-754 value. Precision lost before encoding
 cannot come back. NFC and NFD text stay different code units, in values and
 in keys. Available memory and runtime stack limits also constrain input size.
 
-## Rules guidance, 2026-11-28
+## Rules guidance, 2026-11-29
 
 This section is outside the format freeze. No legend is written into the
 data. The package exports one rules line, `RULES`, to put once in a shared
 system prompt, outside the data:
 
-> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a.
+> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a.
 
 `rulesFor(text)` in JavaScript and `rules_for(text)` in Python return only
 the sentences whose constructs appear in canonical encoded text. Sentences
@@ -418,19 +448,20 @@ keep this order and join with single spaces:
 | 1 | Any table | Tables use tab-separated headers and rows. |
 | 2 | Any empty table cell, excluding the string id column | Empty cells mean absent. |
 | 3 | Any table header that ends with `name=value` | After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. |
-| 4 | Any table cell, named value or entry value that starts with a double quote | JSON quotes distinguish numeric, boolean or null text from scalars. |
-| 5 | Any table cell or named value that starts with `{` or `[` | Nested cells use JSON. |
-| 6 | A list table whose first header is bare `id` | A leading bare id header marks string IDs. |
-| 7 | Keyed table with its `@key` header | name{N} has N entries; the @key column holds each entry's key and is not a field. |
-| 8 | Unquoted dotted header path in either table kind | Header a.b is field b in object a. |
-| 9 | Slash between keys in an entry name | Key a/b is field b in object a. |
+| 4 | Any break row written entirely as named cells | A row with fewer cells than the header lists all its fields as name=value. |
+| 5 | Any table cell, named value or entry value that starts with a double quote | JSON quotes distinguish numeric, boolean or null text from scalars. |
+| 6 | Any table cell or named value that starts with `{` or `[` | Nested cells use JSON. |
+| 7 | A list table whose first header is bare `id` | A leading bare id header marks string IDs. |
+| 8 | Keyed table with its `@key` header | name{N} has N entries; the @key column holds each entry's key and is not a field. |
+| 9 | Unquoted dotted header path in either table kind | Header a.b is field b in object a. |
+| 10 | Slash between keys in an entry name | Key a/b is field b in object a. |
 
 Cells in a leading bare `id` column are raw strings and do not trigger
-sentences 4 or 5. Entry keys in the `@key` column are bare text and do not
+sentences 5 or 6. Entry keys in the `@key` column are bare text and do not
 trigger them either. Quoted header names and quoted names in named cells do
-not trigger sentence 4. Entry names with a slash inside a quoted key do
-not trigger sentence 9. JSON entries and root JSON arrays do not trigger
-sentence 5. Text with no trigger returns
+not trigger sentence 5. Entry names with a slash inside a quoted key do
+not trigger sentence 10. JSON entries and root JSON arrays do not trigger
+sentence 6. Text with no trigger returns
 the empty string `""`. Invalid text raises the same error as `decode`.
 A sender may send the full `RULES` line or the fitted line returned for the
 encoded text. Rules fixtures stay in `packages/terset/tests/rules-cases.json`

@@ -1,0 +1,7 @@
+[
+  "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nx=1\ty=2\tz=3\tw=4\n12:00\tOak\t3\tSkies",
+  "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nx=1\ty=2\tz=3\tw=4\tindex=5\n12:00\tOak\t3\tSkies",
+  "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\ntime=10:00\n12:00\tOak\t3\tSkies",
+  "[4]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nindex=2\n\t\t3\t\n12:00\tOak\t4\tSkies",
+  "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nindex\n12:00\tOak\t3\tSkies"
+]
