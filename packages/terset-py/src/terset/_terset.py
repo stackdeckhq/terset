@@ -22,7 +22,7 @@ _MAX_ENTRY_SEGMENTS = 8
 _MIN_PATH_SAVINGS_BYTES = 256
 _MIN_MIXED_SAVINGS_BYTES = 256
 _DEPTH_ERROR = "Maximum JSON depth is 500."
-_HeaderTrie: TypeAlias = "dict[str, _HeaderTrie | None]"
+_HeaderTrie: TypeAlias = "dict[str, _HeaderTrie | int]"
 
 FormatVersion: TypeAlias = Literal["1.0", "1.1", "1.2", "1.3", "1.4"]
 
@@ -390,6 +390,7 @@ def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_ke
     raw_ids = lone_ids if lone else ids
     headings = [_column_heading(path, index == 0 and not keyed and fields[0] == "id" and not raw_ids)
                 for index, (path, _) in enumerate(columns)]
+    labels = [any(index in break_rows for index in present) for _, present in columns] if break_rows else []
     if keyed:
         headings.insert(0, "@key")
     # A name is one field, never a path, so dotted names need quotes.
@@ -404,7 +405,15 @@ def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_ke
             if row_index not in present:
                 cells.append("")
             else:
-                cells.append(_positional_cell(present[row_index], index == 0 and raw_ids, lone, write_cell))
+                value = present[row_index]
+                raw = _positional_cell(value, index == 0 and raw_ids, lone, write_cell)
+                if break_rows:
+                    prefix = headings[index] + "="
+                    if labels[index]:
+                        raw = prefix + raw
+                    elif isinstance(value, str) and raw.startswith(prefix):
+                        raw = _quote(value)
+                cells.append(raw)
         if names:
             cells.extend(f"{names[key]}={write_cell(row[key])}" for key in _keys(row) if key in names)
         if keyed:
@@ -725,6 +734,22 @@ def _read_named_cell(text: str) -> tuple[str, str]:
     return _read_key(text[:end]), text[end + 1:]
 
 
+def _read_named_fields(cells: list[str], row: JsonObject, features: set[str] | None, path_entry: bool) -> None:
+    for cell in cells:
+        key, raw = _read_named_cell(cell)
+        _note_cell(raw, features)
+        _set(row, key, _read_cell(raw, path_entry=path_entry))
+
+
+def _label_columns(row: JsonObject, trie: _HeaderTrie, labeled: set[int]) -> None:
+    for key, value in row.items():
+        child = trie.get(key)
+        if isinstance(child, int):
+            labeled.add(child)
+        elif child is not None and isinstance(value, dict):
+            _label_columns(value, child, labeled)
+
+
 def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth: int, features: set[str] | None = None) -> JsonRoot:
     if start >= len(lines):
         raise ValueError("Missing table header.")
@@ -761,10 +786,10 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
             if position == len(path) - 1:
                 if segment in node:
                     raise ValueError("Duplicate or conflicting header.")
-                node[segment] = None
+                node[segment] = index
             elif segment in node:
                 child = node[segment]
-                if child is None:
+                if isinstance(child, int):
                     raise ValueError("Duplicate or conflicting header.")
                 node = child
             else:
@@ -774,34 +799,55 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
     ids = not keyed and bool(fields) and fields[0] == "id"
     if ids and features is not None:
         features.add("id")
-    result: JsonRoot = {} if keyed else []
     path_entry = row_depth > 2
+    if start + 1 + count > len(lines):
+        raise ValueError("Row count mismatch.")
+    breaks: dict[int, JsonObject] = {}
+    labeled: set[int] = set()
+    if named and not keyed and len(fields) > 1:
+        for index in range(count):
+            line = lines[start + 1 + index]
+            if line.count("\t") >= len(fields) - 1:
+                continue
+            row: JsonObject = {}
+            _read_named_fields(line.split("\t"), row, features, path_entry)
+            breaks[index] = row
+            _label_columns(row, trie, labeled)
+    prefixes = [field + "=" for field in fields] if breaks else []
+    if breaks and features is not None:
+        features.add("breakRow")
+    result: JsonRoot = {} if keyed else []
+    expected = len(fields) + int(keyed)
     for index in range(count):
-        if start + 1 + index >= len(lines):
-            raise ValueError("Row count mismatch.")
+        break_row = breaks.get(index)
+        if break_row is not None and isinstance(result, list):
+            result.append(break_row)
+            continue
         line = lines[start + 1 + index]
         # A named list row with no positional columns and no fields is empty.
         cells = [] if named and not fields and not keyed and line == "" else line.split("\t")
-        expected = len(fields) + int(keyed)
-        break_row = named and not keyed and len(cells) < expected
-        if not break_row and (len(cells) < expected if named else len(cells) != expected):
+        if len(cells) < expected if named else len(cells) != expected:
             raise ValueError("Wrong cell count.")
-        if break_row and features is not None:
-            features.add("breakRow")
-        positional_paths = [] if break_row else paths
         entry_key = cells.pop(0) if keyed else None
         row: JsonObject = {}
-        for column, (path, raw) in enumerate(zip(positional_paths, cells)):
-            if column == 0 and ids and not raw:
-                raise ValueError("Missing string id.")
+        for column, (path, raw) in enumerate(zip(paths, cells)):
+            if not raw:
+                if column == 0 and ids:
+                    raise ValueError("Missing string id.")
+                _note_cell(raw, features)
+                continue
+            if prefixes:
+                prefix = prefixes[column]
+                if column in labeled:
+                    if not raw.startswith(prefix):
+                        raise ValueError("Expected labeled cell with its column name.")
+                    raw = raw[len(prefix):]
+                elif raw.startswith(prefix):
+                    raise ValueError("Unexpected label in positional column.")
             if not (column == 0 and ids):
                 _note_cell(raw, features)
-            if raw:
-                _set_path(row, path, raw if column == 0 and ids else _read_cell(raw, path_entry=path_entry))
-        for raw_cell in cells[len(positional_paths):]:
-            key, raw = _read_named_cell(raw_cell)
-            _note_cell(raw, features)
-            _set(row, key, _read_cell(raw, path_entry=path_entry))
+            _set_path(row, path, raw if column == 0 and ids else _read_cell(raw, path_entry=path_entry))
+        _read_named_fields(cells[len(paths):], row, features, path_entry)
         if isinstance(result, list):
             result.append(row)
         else:

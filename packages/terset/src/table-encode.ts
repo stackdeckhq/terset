@@ -151,6 +151,10 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
   const lone = !keyed && columns.length === 1;
   const rawIds = lone ? loneIds : ids;
   const headings = columns.map((column, index) => columnHeading(column, index === 0 && !keyed && fields[0] === "id" && !rawIds));
+  const labels = breakRows.size ? columns.map((column, index) => {
+    for (const row of column.values.keys()) if (breakRows.has(row)) return headings[index]! + "=";
+    return undefined;
+  }) : [];
   if (keyed) headings.unshift("@key");
   // A name is one field, never a path, so dotted names need quotes.
   const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
@@ -163,7 +167,14 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
     }
     const cells = columns.map((column, position) => {
       const value = column.values.get(index);
-      return value === undefined ? "" : positionalCell(value, position === 0 && rawIds, lone, writeCell);
+      if (value === undefined) return "";
+      const raw = positionalCell(value, position === 0 && rawIds, lone, writeCell);
+      const label = labels[position];
+      if (label !== undefined) return label + raw;
+      if (breakRows.size && typeof value === "string" && raw.startsWith(headings[position]! + "=")) {
+        return JSON.stringify(value);
+      }
+      return raw;
     });
     if (names.size) {
       for (const [key, value] of Object.entries(row)) {

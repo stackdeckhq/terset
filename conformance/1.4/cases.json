@@ -1,5 +1,66 @@
 [
   {
+    "name": "a labeled index leaves an index lookalike in the note column bare",
+    "input": {"log":[
+      {"ref":"a1","seq":1,"index":1,"note":"index=9","area":"N"},
+      {"ref":"a2","seq":2,"index":2,"note":"x","area":"S"},
+      {"rest_id":1,"index":3},
+      {"ref":"a3","seq":3,"index":4,"note":"y","area":"N"},
+      {"ref":"a4","seq":4,"index":5,"note":"z","area":"S"}
+    ]},
+    "encoded": "log[5]:\nref\tseq\tindex\tnote\tarea\tname=value\na1\t1\tindex=1\tindex=9\tN\na2\t2\tindex=2\tx\tS\nrest_id=1\tindex=3\na3\t3\tindex=4\ty\tN\na4\t4\tindex=5\tz\tS",
+    "encoded13": "log[5]:\nref\tseq\trest_id\tindex\tnote\tarea\na1\t1\t\t1\tindex=9\tN\na2\t2\t\t2\tx\tS\n\t\t1\t3\t\t\na3\t3\t\t4\ty\tN\na4\t4\t\t5\tz\tS"
+  },
+  {
+    "name": "several field log breaks share the order column beside the sequence",
+    "input": {"field_log":[
+      {"ref":"r1","seq":1,"order":10,"area":"east","note":"clear"},
+      {"pause":1,"order":20},
+      {"ref":"r2","seq":2,"order":30,"area":"west","note":"area=west"},
+      {"pause":2,"order":40},
+      {"ref":"r3","seq":3,"order":50,"area":"east","note":"clear"},
+      {"pause":3,"order":60},
+      {"ref":"r4","seq":4,"order":70,"area":"south","note":"ready"}
+    ]},
+    "encoded": "field_log[7]:\nref\tseq\torder\tarea\tnote\tname=value\nr1\t1\torder=10\teast\tclear\npause=1\torder=20\nr2\t2\torder=30\twest\tarea=west\npause=2\torder=40\nr3\t3\torder=50\teast\tclear\npause=3\torder=60\nr4\t4\torder=70\tsouth\tready",
+    "encoded13": "field_log[7]:\nref\tseq\tpause\torder\tarea\tnote\nr1\t1\t\t10\teast\tclear\n\t\t1\t20\t\t\nr2\t2\t\t30\twest\tarea=west\n\t\t2\t40\t\t\nr3\t3\t\t50\teast\tclear\n\t\t3\t60\t\t\nr4\t4\t\t70\tsouth\tready"
+  },
+  {
+    "name": "a labeled cell retains its original value encoding and strips one prefix",
+    "input": [
+      {"ref":"a","room":"east","note":"note=ready","index":"index=9"},
+      {"index":2},
+      {"ref":"b","room":"west","note":"index=9","index":"3"}
+    ],
+    "encoded": "[3]\nref\troom\tnote\tindex\tname=value\na\teast\t\"note=ready\"\tindex=index=9\nindex=2\nb\twest\tindex=9\tindex=\"3\"",
+    "encoded13": "[3]\nref\troom\tnote\tindex\na\teast\tnote=ready\tindex=9\n\t\t\t2\nb\twest\tindex=9\t\"3\""
+  },
+  {
+    "name": "without a break a positional string can start with its own column name",
+    "input": [{"ref":"a","room":"east","note":"note=ready","index":1},{"ref":"b","room":"west","note":"index=9","index":2}],
+    "encoded": "[2]\nref\troom\tnote\tindex\na\teast\tnote=ready\t1\nb\twest\tindex=9\t2"
+  },
+  {
+    "name": "a named literal dotted key labels only the quoted column",
+    "input": [
+      {"ref":"a","gate":{"level":1},"gate.level":"low","area":"east"},
+      {"gate.level":"pause"},
+      {"ref":"b","gate":{"level":3},"gate.level":"high","area":"west"}
+    ],
+    "encoded": "[3]\nref\tgate.level\t\"gate.level\"\tarea\tname=value\na\t1\t\"gate.level\"=low\teast\n\"gate.level\"=pause\nb\t3\t\"gate.level\"=high\twest",
+    "encoded13": "[3]\nref\tgate.level\t\"gate.level\"\tarea\na\t1\tlow\teast\n\t\tpause\t\nb\t3\thigh\twest"
+  },
+  {
+    "name": "a named object labels the exact nested leaf and leaves a literal dotted key alone",
+    "input": [
+      {"ref":"a","gate":{"level":1},"gate.level":"low","area":"east"},
+      {"gate":{"level":2}},
+      {"ref":"b","gate":{"level":3},"gate.level":"high","area":"west"}
+    ],
+    "encoded": "[3]\nref\tgate.level\t\"gate.level\"\tarea\tname=value\na\tgate.level=1\tlow\teast\ngate={\"level\":2}\nb\tgate.level=3\thigh\twest",
+    "encoded13": "[3]\nref\tgate.level\t\"gate.level\"\tarea\na\t1\tlow\teast\n\t2\t\t\nb\t3\thigh\twest"
+  },
+  {
     "name": "columns used only by breaks are dropped even below four columns",
     "input": [{"ref":"a","order":1},{"pause":1},{"resume":2},{"ref":"b","order":4}],
     "encoded": "[4]\nref\torder\tname=value\na\t1\npause=1\nresume=2\nb\t4",
@@ -8,7 +69,7 @@
   {
     "name": "all dead columns stay when dropping them would make a break full width",
     "input": [{"ref":"a","index":1},{"pause":1,"index":2},{"flag":true},{"shift":2},{"ref":"b","index":5}],
-    "encoded": "[5]\nref\tpause\tindex\tflag\tshift\tname=value\na\t\t1\t\t\npause=1\tindex=2\nflag=true\nshift=2\nb\t\t5\t\t",
+    "encoded": "[5]\nref\tpause\tindex\tflag\tshift\tname=value\na\t\tindex=1\t\t\npause=1\tindex=2\nflag=true\nshift=2\nb\t\tindex=5\t\t",
     "encoded13": "[5]\nref\tpause\tindex\tflag\tshift\na\t\t1\t\t\n\t1\t2\t\t\n\t\t\ttrue\t\n\t\t\t\t2\nb\t\t5\t\t"
   },
   {
@@ -18,7 +79,7 @@
       {"break_no":1,"index":2},
       {"time":"11:00","room":"Pine","index":3,"session":"Skies","seats":20}
     ],
-    "encoded": "[3]\ntime\troom\tindex\tsession\tseats\tname=value\n09:00\tOak\t1\tMaps\t18\nbreak_no=1\tindex=2\n11:00\tPine\t3\tSkies\t20",
+    "encoded": "[3]\ntime\troom\tindex\tsession\tseats\tname=value\n09:00\tOak\tindex=1\tMaps\t18\nbreak_no=1\tindex=2\n11:00\tPine\tindex=3\tSkies\t20",
     "encoded13": "[3]\ntime\troom\tbreak_no\tindex\tsession\tseats\n09:00\tOak\t\t1\tMaps\t18\n\t\t1\t2\t\t\n11:00\tPine\t\t3\tSkies\t20"
   },
   {
@@ -33,7 +94,7 @@
       {"boardingTimePrintedOnTheEastboundTimetableForEachScheduledDeparture":6,"route":"fern","stop":"pond","run":6,"seats":12},
       {"boardingTimePrintedOnTheEastboundTimetableForEachScheduledDeparture":7,"route":"fern","stop":"pond","run":7,"seats":12}
     ],
-    "encoded": "[8]\nboardingTimePrintedOnTheEastboundTimetableForEachScheduledDeparture\troute\tstop\trun\tseats\tname=value\n1\tfern\tpond\t1\t12\t\"x.y\"={\"notice\":\"boarding\"}\tbay=2\tbag=true\tbike=1\tvan=2\tmap=3\n2\tfern\tpond\t2\t12\n3\tfern\tpond\t3\t12\nrun=9\t\"x.y\"={\"notice\":\"pause\"}\n4\tfern\tpond\t4\t12\n5\tfern\tpond\t5\t12\n6\tfern\tpond\t6\t12\n7\tfern\tpond\t7\t12",
+    "encoded": "[8]\nboardingTimePrintedOnTheEastboundTimetableForEachScheduledDeparture\troute\tstop\trun\tseats\tname=value\n1\tfern\tpond\trun=1\t12\t\"x.y\"={\"notice\":\"boarding\"}\tbay=2\tbag=true\tbike=1\tvan=2\tmap=3\n2\tfern\tpond\trun=2\t12\n3\tfern\tpond\trun=3\t12\nrun=9\t\"x.y\"={\"notice\":\"pause\"}\n4\tfern\tpond\trun=4\t12\n5\tfern\tpond\trun=5\t12\n6\tfern\tpond\trun=6\t12\n7\tfern\tpond\trun=7\t12",
     "encoded13": "[8]\nboardingTimePrintedOnTheEastboundTimetableForEachScheduledDeparture\troute\tstop\trun\tseats\tname=value\n1\tfern\tpond\t1\t12\t\"x.y\"={\"notice\":\"boarding\"}\tbay=2\tbag=true\tbike=1\tvan=2\tmap=3\n2\tfern\tpond\t2\t12\n3\tfern\tpond\t3\t12\n\t\t\t9\t\t\"x.y\"={\"notice\":\"pause\"}\n4\tfern\tpond\t4\t12\n5\tfern\tpond\t5\t12\n6\tfern\tpond\t6\t12\n7\tfern\tpond\t7\t12"
   },
   {
@@ -71,7 +132,7 @@
       {},
       {"time":"12:00","room":"Oak","index":3,"session":"Skies"}
     ]},
-    "encoded": "schedule[4]:\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nindex=2\n\t\t\t\n12:00\tOak\t3\tSkies",
+    "encoded": "schedule[4]:\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\tindex=1\tMaps\nindex=2\n\t\t\t\n12:00\tOak\tindex=3\tSkies",
     "encoded13": "schedule[4]:\ntime\troom\tindex\tsession\n09:00\tOak\t1\tMaps\n\t\t2\t\n\t\t\t\n12:00\tOak\t3\tSkies"
   },
   {
@@ -81,7 +142,7 @@
       {"index":2},
       {"gate":{"name":"Pine","level":2},"time":"12:00","index":3}
     ],
-    "encoded": "[3]\ngate.name\tgate.level\ttime\tindex\tname=value\nOak\t1\t09:00\t1\nindex=2\nPine\t2\t12:00\t3",
+    "encoded": "[3]\ngate.name\tgate.level\ttime\tindex\tname=value\nOak\t1\t09:00\tindex=1\nindex=2\nPine\t2\t12:00\tindex=3",
     "encoded13": "[3]\ngate.name\tgate.level\ttime\tindex\nOak\t1\t09:00\t1\n\t\t\t2\nPine\t2\t12:00\t3"
   },
   {
@@ -97,7 +158,7 @@
       {"time":1,"room":2,"index":7,"session":4},
       {"time":1,"room":2,"index":8,"session":4}
     ]}},
-    "encoded": "agenda/schedule[9]:\ntime\troom\tindex\tsession\tname=value\n1\t2\t1\t4\nindex=0\n1\t2\t2\t4\n1\t2\t3\t4\n1\t2\t4\t4\n1\t2\t5\t4\n1\t2\t6\t4\n1\t2\t7\t4\n1\t2\t8\t4",
+    "encoded": "agenda/schedule[9]:\ntime\troom\tindex\tsession\tname=value\n1\t2\tindex=1\t4\nindex=0\n1\t2\tindex=2\t4\n1\t2\tindex=3\t4\n1\t2\tindex=4\t4\n1\t2\tindex=5\t4\n1\t2\tindex=6\t4\n1\t2\tindex=7\t4\n1\t2\tindex=8\t4",
     "encoded13": "agenda/schedule[9]:\ntime\troom\tindex\tsession\n1\t2\t1\t4\n\t\t0\t\n1\t2\t2\t4\n1\t2\t3\t4\n1\t2\t4\t4\n1\t2\t5\t4\n1\t2\t6\t4\n1\t2\t7\t4\n1\t2\t8\t4"
   }
 ]

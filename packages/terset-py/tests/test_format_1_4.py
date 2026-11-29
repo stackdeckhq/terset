@@ -17,7 +17,7 @@ class FormatOneFourTests(unittest.TestCase):
         rows = [{"time": 9, "room": "Oak", "index": 1, "session": "Maps"},
                 {"index": 2},
                 {"time": 12, "room": "Pine", "index": 3, "session": "Skies"}]
-        self.assertEqual(encode(rows), "[3]\ntime\troom\tindex\tsession\tname=value\n9\tOak\t1\tMaps\nindex=2\n12\tPine\t3\tSkies")
+        self.assertEqual(encode(rows), "[3]\ntime\troom\tindex\tsession\tname=value\n9\tOak\tindex=1\tMaps\nindex=2\n12\tPine\tindex=3\tSkies")
 
     def test_shared_cases(self):
         self.assertEqual(json.loads((SUITE / "manifest.json").read_text(encoding="utf-8")), {"formatVersion": "1.4"})

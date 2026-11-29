@@ -234,7 +234,23 @@ function readNamedCell(text: string): [key: string, raw: string] {
   return [readKey(text.slice(0, end)), text.slice(end + 1)];
 }
 
-type HeaderTrie = Map<string, HeaderTrie | null>;
+function readNamedFields(cells: string[], start: number, row: JsonObject, features: Set<RuleFeature> | undefined): void {
+  for (let column = start; column < cells.length; column++) {
+    const [key, raw] = readNamedCell(cells[column]!);
+    noteCell(raw, features);
+    set(row, key, readCell(raw));
+  }
+}
+
+type HeaderTrie = Map<string, HeaderTrie | number>;
+
+function labelColumns(row: JsonObject, trie: HeaderTrie, labeled: Set<number>): void {
+  for (const [key, value] of Object.entries(row)) {
+    const child = trie.get(key);
+    if (typeof child === "number") labeled.add(child);
+    else if (child && object(value)) labelColumns(value, child, labeled);
+  }
+}
 
 function readTable(lines: string[], start: number, count: number, keyed: boolean, rowDepth: number, features?: Set<RuleFeature>): JsonRoot {
   const rawHeader = lines[start];
@@ -263,10 +279,10 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
       const child = node.get(segment);
       if (position === path.length - 1) {
         if (child !== undefined) throw new SyntaxError("Duplicate or conflicting header.");
-        node.set(segment, null);
+        node.set(segment, index);
       } else {
-        if (child === null) throw new SyntaxError("Duplicate or conflicting header.");
-        const next: HeaderTrie = child ?? new Map<string, HeaderTrie | null>();
+        if (typeof child === "number") throw new SyntaxError("Duplicate or conflicting header.");
+        const next: HeaderTrie = child ?? new Map();
         if (child === undefined) node.set(segment, next);
         node = next;
       }
@@ -274,30 +290,53 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
   }
   const ids = !keyed && fields[0] === "id";
   if (ids) features?.add("id");
+  if (start + 1 + count > lines.length) throw new SyntaxError("Row count mismatch.");
+  const breaks = new Map<number, JsonObject>();
+  const labeled = new Set<number>();
+  if (named && !keyed && fields.length > 1) {
+    for (let index = 0; index < count; index++) {
+      const cells = lines[start + 1 + index]!.split("\t", fields.length);
+      if (cells.length === fields.length) continue;
+      const row: JsonObject = {};
+      readNamedFields(cells, 0, row, features);
+      breaks.set(index, row);
+      labelColumns(row, trie, labeled);
+    }
+  }
+  const prefixes = breaks.size ? fields.map(field => field + "=") : [];
+  if (breaks.size) features?.add("breakRow");
   const result: JsonRoot = keyed ? {} : [];
+  const expected = fields.length + (keyed ? 1 : 0);
   for (let index = 0; index < count; index++) {
-    const line = lines[start + 1 + index];
-    if (line === undefined) throw new SyntaxError("Row count mismatch.");
+    const breakRow = breaks.get(index);
+    if (breakRow && Array.isArray(result)) {
+      result.push(breakRow);
+      continue;
+    }
+    const line = lines[start + 1 + index]!;
     // A named list row with no positional columns and no fields is empty.
     const cells = named && fields.length === 0 && !keyed && line === "" ? [] : line.split("\t");
-    const expected = fields.length + (keyed ? 1 : 0);
-    const breakRow = named && !keyed && cells.length < expected;
-    if (!breakRow && (named ? cells.length < expected : cells.length !== expected)) throw new SyntaxError("Wrong cell count.");
-    if (breakRow) features?.add("breakRow");
-    const positionalCount = breakRow ? 0 : paths.length;
+    if (named ? cells.length < expected : cells.length !== expected) throw new SyntaxError("Wrong cell count.");
     const entryKey = keyed ? cells.shift() : undefined;
     const row: JsonObject = {};
-    for (let column = 0; column < positionalCount; column++) {
-      const raw = cells[column]!;
-      if (column === 0 && ids && !raw) throw new SyntaxError("Missing string id.");
+    for (let column = 0; column < paths.length; column++) {
+      let raw = cells[column]!;
+      if (raw === "") {
+        if (column === 0 && ids) throw new SyntaxError("Missing string id.");
+        noteCell(raw, features);
+        continue;
+      }
+      const prefix = prefixes[column];
+      if (prefix !== undefined) {
+        if (labeled.has(column)) {
+          if (!raw.startsWith(prefix)) throw new SyntaxError("Expected labeled cell with its column name.");
+          raw = raw.slice(prefix.length);
+        } else if (raw.startsWith(prefix)) throw new SyntaxError("Unexpected label in positional column.");
+      }
       if (!(column === 0 && ids)) noteCell(raw, features);
-      if (raw !== "") setPath(row, paths[column]!, column === 0 && ids ? raw : readCell(raw));
+      setPath(row, paths[column]!, column === 0 && ids ? raw : readCell(raw));
     }
-    for (let column = positionalCount; column < cells.length; column++) {
-      const [key, raw] = readNamedCell(cells[column]!);
-      noteCell(raw, features);
-      set(row, key, readCell(raw));
-    }
+    readNamedFields(cells, paths.length, row, features);
     if (Array.isArray(result)) result.push(row);
     else {
       if (entryKey === undefined || !safeId(entryKey) || matchEntry(entryKey)) throw new SyntaxError("Invalid entry key.");

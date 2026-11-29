@@ -22,7 +22,7 @@ describe('Terset package integration', () => {
         { time: 12, room: 'Pine', index: 3, session: 'Skies' },
       ],
     };
-    const text = 'schedule[3]:\ntime\troom\tindex\tsession\tname=value\n9\tOak\t1\tMaps\nindex=2\n12\tPine\t3\tSkies';
+    const text = 'schedule[3]:\ntime\troom\tindex\tsession\tname=value\n9\tOak\tindex=1\tMaps\nindex=2\n12\tPine\tindex=3\tSkies';
     expect(encode('terset', data)).toBe(text);
     expect(encode('terset', data, tersetFormatSchema.parse('1.4'))).toBe(text);
     expect(primerFor('terset', text)).toContain('A row with fewer cells than the header lists all its fields as name=value.');

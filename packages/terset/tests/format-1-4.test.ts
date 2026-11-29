@@ -33,11 +33,11 @@ it("writes numbered conference breaks between full schedule rows", () => {
   assert.deepEqual(text.split("\n"), [
     "[5]",
     "time\troom\tnumber\tsession\ttrack\tseats\tname=value",
-    "09:00\tOak\t1\tPaper maps\tFieldwork\t18",
+    "09:00\tOak\tnumber=1\tPaper maps\tFieldwork\t18",
     "break_no=1\tnumber=2",
-    "10:30\tPine\t3\tNight skies\tFieldwork\t20",
+    "10:30\tPine\tnumber=3\tNight skies\tFieldwork\t20",
     "break_no=2\tnumber=4",
-    "13:00\tOak\t5\tRiver stones\tGeology\t17",
+    "13:00\tOak\tnumber=5\tRiver stones\tGeology\t17",
   ]);
   assert.equal(JSON.stringify(decode(text)), JSON.stringify(rows));
 });
@@ -53,12 +53,12 @@ for (const { name, input, encoded, encoded13 = encoded } of cases) {
   });
 }
 
-it("rejects every noncanonical format 1.4 document", () => {
-  for (const text of rejections) {
+for (const [index, text] of rejections.entries()) {
+  it(`rejects noncanonical format 1.4 document ${index + 1}`, () => {
     assert.throws(() => decode(text), SyntaxError, JSON.stringify(text));
     assert.throws(() => rulesFor(text), SyntaxError, JSON.stringify(text));
-  }
-});
+  });
+}
 
 it("keeps full-width positional strings that look like named cells", () => {
   const text = "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nx=1\ty=2\tz=3\tw=4\tv=5\n12:00\tOak\t3\tSkies";

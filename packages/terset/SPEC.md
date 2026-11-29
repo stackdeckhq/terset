@@ -4,8 +4,9 @@ Format version 1.4
 
 TERse SETs. Terset writes a JSON object or array as short lines. Any list of
 two or more objects becomes one tab-separated table when that is smaller
-than compact JSON. From 1.4, break rows are written after that choice, so
-a table with break rows can be a few bytes larger.
+than compact JSON. Format 1.4 measures that choice before writing break
+rows, removing unused columns or adding labels. The final table can be
+larger than compact JSON.
 
 ## Stability
 
@@ -39,7 +40,7 @@ across absent objects. A 1.3 decoder accepts the canonical text of all
 four versions. Its suite lives in `conformance/1.3/`.
 
 Format 1.4 is the default in both packages. It adds named rows for
-breaks in wide list tables. A 1.4 decoder accepts the canonical text of
+breaks in wide list tables and labels the columns they share. A 1.4 decoder accepts the canonical text of
 all five versions. Its suite lives in `conformance/1.4/`. The rules
 below apply to all versions unless they name a version.
 
@@ -328,6 +329,18 @@ positional row fills. Drop these columns together only if every break
 row still has fewer cells than the reduced positional width. Otherwise
 keep every column. Select the break rows once using the original header.
 
+After this step, a positional column is labeled if any break row carries
+its field. For a nested column, the break row must carry the same path in
+its object. A quoted literal dotted key and an unquoted dotted path are
+distinct. Write each filled cell in a labeled column as the exact header
+cell followed by `=` and the usual encoding of the value. Leave empty
+cells empty. A string `index=9` in a labeled `index` column is written
+`index=index=9`. In a different unlabeled column it stays bare. Quote a
+string in an unlabeled column if its bare form starts with that column's
+own header followed by `=`. The quotes distinguish the string from a label.
+
+Tables without break rows keep their 1.3 form, including keyed tables.
+
 ## Grammar
 
 The following describes the line framing. Cell and selection rules above
@@ -364,7 +377,8 @@ applies when the header is `name=value` alone. Starting in
 when there are no positional columns and one empty cell when there is one.
 In 1.4, a list table header ending in `name=value` can also use the
 second `named-row` form for a nonempty row with fewer cells than its
-positional column count. There is no format switch or reader for
+positional column count. In such a table, a labeled column uses
+`column "=" cell` for each filled positional cell. There is no format switch or reader for
 uncounted tables.
 
 Starting in 1.2, replace the leading `key` in each `field` alternative with
@@ -406,6 +420,11 @@ in one row, named tail cells out of header order and a marker the encoder
 would not write. A 1.4 decoder reads a short row of a named list table
 entirely as named cells and builds the object in cell order. It must
 reject the short form unless the encoder would choose it for that row.
+The decoder derives the labeled columns from those short rows. It
+requires the exact column prefix on each filled labeled cell and strips
+one prefix before decoding the value. It rejects a missing or wrong
+prefix, an unquoted prefix matching its own unlabeled column, and a
+column the encoder would drop.
 
 Starting in 1.2, the decoder builds objects for the parent segments of a path. The
 first occurrence of a parent places it in member order, subject to the
