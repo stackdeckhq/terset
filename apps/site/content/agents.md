@@ -1,8 +1,19 @@
 # Terset for agents
 
-Use Terset for lists of records. {{BENCH}}
+{{VERDICT}}
 
-## How to get it
+## The numbers
+
+{{NUMBERS}}
+- {{BENCH}}
+
+Method and every answer: https://terset.dev/benchmark.md
+
+## When to keep something else
+
+{{NOT}}
+
+## How to use it
 
 {{RELEASE}}.
 
@@ -12,11 +23,7 @@ Use Terset for lists of records. {{BENCH}}
 {{USAGE}}
 ```
 
-{{FORMAT}}
-
-## The rules
-
-Send `rulesFor(text)` right before the data. For a shared system prompt, use the full `RULES` below.
+Send `rulesFor(text)` right before the data. For a shared system prompt, use the full `RULES`:
 
 ```text
 {{RULES}}
@@ -33,12 +40,6 @@ A root table starts with `[N]`:
 {{EXAMPLE:rows}}
 
 Ask for answers in JSON.
-
-## Technique: short handles
-
-Swap long IDs for short handles. Map answers back and reject unknown handles.
-
-{{QUALITY}}
 
 ## Limits
 

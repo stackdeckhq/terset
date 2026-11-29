@@ -5,9 +5,15 @@ description: Read or write Terset, a compact format for JSON records in LLM prom
 
 # Terset
 
-Terset writes a set of JSON records as one terse table. A model reads the same data with fewer tokens. Decoding gives the same JSON back.
+{{VERDICT}}
 
-This is a skill file. Any agent harness that loads skill files can use it.
+{{NUMBERS}}
+
+Terset writes a set of JSON records as one terse table. Decoding gives the same JSON back. This is a skill file. Any agent harness that loads skill files can use it.
+
+## When to keep something else
+
+{{NOT}}
 
 ## Install
 
@@ -53,6 +59,5 @@ When ids are long, your code can swap them for 1, 2, 3 before the prompt and map
 - The root must be an object or an array.
 - A numeric `-0` and nesting deeper than 500 levels are explicit errors.
 - Lists inside rows stay JSON in their cells when child tables save fewer than 256 bytes across the document.
-- Compact JSON can be smaller for config with no lists and for tiny data.
 
 Full guide: https://terset.dev/agents.md

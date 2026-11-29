@@ -34,8 +34,8 @@ function formatLabels(file: BudgetsAccuracyFile): Readonly<Record<BudgetsFormat,
   };
 }
 
-/** The result in two lines: the token saving, then the scores. Throws when the scores stop supporting "the same within noise". */
-export function budgetsResultLines(file: BudgetsAccuracyFile): readonly string[] {
+/** "176 to 180 of 180". Throws when the scores stop supporting "the same within noise". */
+export function budgetsScoreRange(file: BudgetsAccuracyFile): string {
   const allCorrect = file.models.flatMap(({ scores }) => BUDGETS_FORMATS.map((format) => scores[format].correct));
   const low = Math.min(...allCorrect);
   const high = Math.max(...allCorrect);
@@ -43,12 +43,23 @@ export function budgetsResultLines(file: BudgetsAccuracyFile): readonly string[]
     throw new Error('The budgets results no longer support the same accuracy within noise');
   }
   const range = low === high ? formatCount(high) : `${formatCount(low)} to ${formatCount(high)}`;
+  return `${range} of ${formatCount(file.questions)}`;
+}
+
+const lowerFirst = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+/** "27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON", for Terset with its rules. */
+export function budgetsSaving(file: BudgetsAccuracyFile): string {
   const counts = file.offlineTokenTotals;
   const rules = counts['terset-rules'];
-  const lower = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+  return `${lowerFirst(compareTokens(rules, counts.toon, 'TOON'))} and ${lowerFirst(compareTokens(rules, counts['json-compact'], 'compact JSON'))}`;
+}
+
+/** The result in two lines: the token saving, then the scores. */
+export function budgetsResultLines(file: BudgetsAccuracyFile): readonly string[] {
   return [
-    `With its rules, Terset ${file.tersetFormat} sent ${lower(compareTokens(rules, counts.toon, 'TOON'))} and ${lower(compareTokens(rules, counts['json-compact'], 'compact JSON'))}.`,
-    `Scores were the same within noise: ${range} of ${formatCount(file.questions)}, with rules and without.`,
+    `With its rules, Terset ${file.tersetFormat} sent ${budgetsSaving(file)}.`,
+    `Scores were the same within noise: ${budgetsScoreRange(file)}, with rules and without.`,
   ];
 }
 
