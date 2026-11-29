@@ -59,7 +59,7 @@ export function budgetsHomeLine(file: BudgetsAccuracyFile): string {
   budgetsScoreRange(file);
   const counts = file.offlineTokenTotals;
   const saving = lowerFirst(compareTokens(counts['terset-rules'], counts.toon, 'TOON'));
-  return `On ${formatCount(file.datasets.length)} production budgets, Terset ${file.tersetFormat} with its rules sent ${saving}. Scores were the same within noise.`;
+  return `On ${formatCount(file.datasets.length)} invented budgets, Terset ${file.tersetFormat} with its rules sent ${saving}. Scores were the same within noise.`;
 }
 
 /** The result in two lines: the token saving, then the scores. */

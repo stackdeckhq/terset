@@ -12,7 +12,7 @@ describe('budgets benchmark', () => {
   it('gives the home page one short line from the budgets data', () => {
     const counts = BUDGETS_ACCURACY.offlineTokenTotals;
     expect(budgetsHomeLine(BUDGETS_ACCURACY)).toContain(compareTokens(counts['terset-rules'], counts.toon, 'TOON').replace('F', 'f'));
-    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('On 6 production budgets, Terset 1.5 with its rules sent 27.3% fewer tokens than TOON. Scores were the same within noise.');
+    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('On 6 invented budgets, Terset 1.5 with its rules sent 27.3% fewer tokens than TOON. Scores were the same within noise.');
   });
 
   it('publishes the budgets scores and both sets of answers in the Markdown route', () => {
