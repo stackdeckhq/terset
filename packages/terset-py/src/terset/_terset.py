@@ -536,9 +536,10 @@ def _plan_entry(name: _Text, value: JsonValue, remaining: int, format: FormatVer
 def encode(value: JsonInputRoot, *, format: FormatVersion = "1.4") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
-    Format "1.4" (default) adds named break rows. Format "1.3" adds sparse
-    positional columns. Format "1.2" adds path entries. Format "1.1" uses
-    named cells. Format "1.0" uses empty cells. All five versions decode.
+    Format "1.4" (default) adds named break rows and labels their shared
+    columns. Format "1.3" adds sparse positional columns. Format "1.2" adds
+    path entries. Format "1.1" uses named cells. Format "1.0" uses empty
+    cells. All five versions decode.
 
     Numbers use JavaScript binary64 semantics. Integers must be exactly
     representable as binary64; negative zero and non-finite values fail.

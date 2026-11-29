@@ -278,12 +278,24 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'uneven',
     title: 'Uneven rows',
-    about: 'A sparse field can stay in a column. An empty cell means the field is absent. A table can also put sparse fields after the columns as `name=value` cells. In 1.4, a short break row can list all its fields as `name=value`.',
+    about: 'A sparse field can stay in a column. An empty cell means the field is absent. A table can also put sparse fields after the columns as `name=value` cells.',
     value: {
       users: [
         { id: 'u1', name: 'Ada', role: 'admin' },
         { id: 'u2', name: 'Ben' },
         { id: 'u3', name: 'Chen', role: 'ops', team: 'core' },
+      ],
+    },
+  },
+  {
+    id: 'breaks',
+    title: 'Break rows',
+    about: 'In 1.4, a short break row can list all its fields as `name=value`. The break shares `index` with the other rows, so their index cells carry the label too. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
+    value: {
+      log: [
+        { ref: 'a', seq: 1, index: 1, note: 'index=9' },
+        { pause: 1, index: 2 },
+        { ref: 'b', seq: 2, index: 3, note: 'clear' },
       ],
     },
   },
@@ -355,6 +367,7 @@ export const RULES_PARTS: readonly { readonly when: string; readonly adds: strin
   { when: 'A keyed table `name{N}` is present', adds: 'The `@key` sentence.' },
   { when: 'A dotted header `a.b` is present', adds: 'The dotted header sentence.' },
   { when: 'An entry has a slash between keys, as in `a/b`', adds: 'The path entry sentence.' },
+  { when: 'A filled positional cell carries its column label, as in `index=3` under `index`', adds: 'The labeled cell sentence.' },
   { when: 'None of these', adds: 'Nothing. The rules are an empty string.' },
 ];
 
@@ -438,4 +451,8 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
 ];
 
 /** The short Reference section both package READMEs carry. */
-export const README_REFERENCE = `Every function, parameter, error and limit, for JavaScript and Python: [terset.dev/docs](${DOCS_URL}).\n\n${FORMAT_LINE}`;
+export const README_REFERENCE = [
+  `Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](${DOCS_URL}).`,
+  FORMAT_LINE,
+  'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. If a break shares a column, such as `index`, filled cells in that column carry its label, such as `index=3`.',
+].join('\n\n');

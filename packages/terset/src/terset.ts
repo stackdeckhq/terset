@@ -12,7 +12,7 @@ const DEPTH_ERROR = "Maximum JSON depth is 500.";
 /** Format version to write. The decoder accepts all five versions. */
 export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4";
 export interface EncodeOptions {
-  /** "1.4" (default) adds named break rows. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.4" (default) adds named break rows and labels their shared columns. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
 

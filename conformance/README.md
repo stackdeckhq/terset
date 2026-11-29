@@ -184,8 +184,10 @@ rejections, against the 1.3 decoder.
 ## Format 1.4
 
 Format 1.4 writes sparse break rows as named cells in wide list tables.
-The split still follows the 1.3 rules. The cases cover the row width
-and sparsity checks, keyed tables, empty objects and nested columns.
+The split still follows the 1.3 rules. The cases cover the row width and
+sparsity checks, the guard for dropping unused columns, and column labels
+that match exact field names and nested paths. Keyed tables and tables
+without breaks keep their 1.3 form.
 
 Run the same checks in `1.4/` with format `"1.4"`. Check 1.3 encoding
 against `encoded13` when present and against `encoded` otherwise.

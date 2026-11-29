@@ -433,9 +433,11 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 ## Reference
 
 <!-- docs:reference -->
-Every function, parameter, error and limit, for JavaScript and Python: [terset.dev/docs](https://terset.dev/docs).
+Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](https://terset.dev/docs).
 
 The encoder writes format version 1.4 by default. Text written in format 1.0 still decodes, as does text from 1.1, 1.2 and 1.3. Pin 1.3 with `encode(value, { format: "1.3" })` in JavaScript or `encode(value, format="1.3")` in Python.
+
+Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. If a break shares a column, such as `index`, filled cells in that column carry its label, such as `index=3`.
 <!-- /docs:reference -->
 
 <!-- docs:implementations -->
