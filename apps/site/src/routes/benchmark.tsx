@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { AccuracyTables, KindTable, PublishedRunsTable } from '../components/AccuracyTables.tsx';
 import { BenchChart } from '../components/BenchChart.tsx';
+import { BudgetsSection } from '../components/Budgets.tsx';
 import { CodeBlock, colorize } from '../components/CodeBlock.tsx';
 import { DocPage, docHead } from '../components/DocPage.tsx';
 import { Fold } from '../components/Fold.tsx';
@@ -13,6 +14,7 @@ import { SweepTable } from '../components/SweepTable.tsx';
 import { BigNumbers, CostBars, DatasetChart } from '../components/Proof.tsx';
 import { ACCURACY, accuracyIntro, accuracyMethod, accuracyOverlapLine } from '../data/accuracy.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
+import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
 import { benchmarkCostMethod, benchmarkKeepElseAll, benchmarkLimits, benchmarkLosses, benchmarkMethod, benchmarkSampleTotals, sampleTotalsLine } from '../data/benchmark-doc.ts';
 import { MIXED_ROWS_ACCURACY } from '../data/mixed-rows-accuracy.ts';
 import { BENCH, BENCH_FILE, CLAUDE, COUNTERS, countersHeadline, countersPageNote } from '../data/numbers.ts';
@@ -189,6 +191,7 @@ function BenchmarkPage() {
           </div>
         </section>
         <MixedRowsSection file={MIXED_ROWS_ACCURACY} />
+        <BudgetsSection file={BUDGETS_ACCURACY} />
         <section className="doc-section bench-sec" id="real-data" aria-labelledby="real-h">
           <h2 id="real-h" className="with-tag">
             Real data

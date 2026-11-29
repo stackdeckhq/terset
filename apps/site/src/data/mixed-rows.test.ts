@@ -28,29 +28,29 @@ describe('mixed-rows benchmark text', () => {
 
   it('states the cost result, then level accuracy, then TOON in both directions', () => {
     expect(mixedRowsResultLines(MIXED_ROWS_ACCURACY)).toEqual([
-      'Terset 1.3 cost the least per correct answer on both models: 30.4% less than compact JSON on Claude Opus 5.5 and 29.5% less on GPT 6.2 Sol.',
-      'Accuracy was about the same. Every format got between 196 and 200 of 200 right, and none of the paired tests found a statistically significant difference.',
+      'Terset 1.5 cost the least per correct answer on both models. It cost 38.9% less than compact JSON on Claude Opus 5.5 and 38.9% less on GPT 6.2 Sol.',
+      'The formats had the same accuracy within noise. Every format got between 196 and 200 of 200 right.',
       'TOON cost 6.2% less per correct answer than compact JSON on Claude Opus 5.5 and 12.8% more on GPT 6.2 Sol.',
     ]);
   });
 
-  it('refuses the cost claim when Terset 1.3 is not the cheapest per correct answer', () => {
+  it('refuses the cost claim when Terset 1.5 is not the cheapest per correct answer', () => {
     const file = structuredClone(MIXED_ROWS_ACCURACY);
     const sol = file.models[1];
     if (sol === undefined) throw new Error('No Sol model');
-    sol.scores['terset-1.3'].totalCost = sol.scores['json-compact'].totalCost * 2;
+    sol.scores['terset-1.5'].totalCost = sol.scores['json-compact'].totalCost * 2;
     expect(() => mixedRowsResultLines(file)).toThrow(/cost the least/u);
   });
 
-  it('refuses the accuracy claim when a paired test is significant', () => {
+  it.each(['paired', 'paired15'] as const)('refuses the accuracy claim when a test in %s is significant', (key) => {
     const file = structuredClone(MIXED_ROWS_ACCURACY);
-    const pair = file.models[0]?.paired[0];
+    const pair = file.models[0]?.[key][0];
     if (pair === undefined) throw new Error('No pair');
     pair.pValue = 0.01;
-    expect(() => mixedRowsResultLines(file)).toThrow(/about the same/u);
+    expect(() => mixedRowsResultLines(file)).toThrow(/same within noise/u);
   });
 
-  it('shows four formats per model with cost per correct answer against compact JSON', () => {
+  it('shows five formats per model with cost per correct answer against compact JSON', () => {
     const rows = mixedRowsScoreRows(MIXED_ROWS_ACCURACY);
     expect(MIXED_ROWS_HEAD).toEqual(['Model', 'Format', 'Correct', 'Input tokens', 'Cost per correct answer', 'vs compact JSON']);
     expect(rows).toEqual([
@@ -58,10 +58,12 @@ describe('mixed-rows benchmark text', () => {
       ['Claude Opus 5.5', 'TOON', '196 of 200', '1,957,069', '$0.0457', '6.2% lower'],
       ['Claude Opus 5.5', 'Terset 1.2', '200 of 200', '1,948,469', '$0.0451', '7.5% lower'],
       ['Claude Opus 5.5', 'Terset 1.3', '199 of 200', '1,367,869', '$0.0339', '30.4% lower'],
+      ['Claude Opus 5.5', 'Terset 1.5', '196 of 200', '1,172,869', '$0.0298', '38.9% lower'],
       ['GPT 6.2 Sol', 'Compact JSON', '200 of 200', '1,378,068', '$0.0144', '-'],
       ['GPT 6.2 Sol', 'TOON', '200 of 200', '1,567,468', '$0.0163', '12.8% higher'],
       ['GPT 6.2 Sol', 'Terset 1.2', '200 of 200', '1,271,868', '$0.0134', '7.4% lower'],
       ['GPT 6.2 Sol', 'Terset 1.3', '199 of 200', '958,068', '$0.0102', '29.5% lower'],
+      ['GPT 6.2 Sol', 'Terset 1.5', '200 of 200', '816,468', '$0.0088', '38.9% lower'],
     ]);
   });
 
@@ -72,15 +74,17 @@ describe('mixed-rows benchmark text', () => {
     expect(costPerCorrect(score)).toBeCloseTo(score.totalCost / 198, 12);
   });
 
-  it('links the answers and the report of all four runs', () => {
+  it('links the answers and the report of all five runs', () => {
     const links = mixedRowsLinks(MIXED_ROWS_ACCURACY);
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(10);
     expect(links[0]).toEqual({
       label: 'Claude Opus 5.5, compact JSON, TOON and Terset 1.2 answers',
       href: 'https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-11-29/mixed-rows-opus-2026-11-29.json',
     });
-    expect(links.at(-1)?.label).toBe('GPT 6.2 Sol, Terset 1.3 report');
-    expect(links.at(-1)?.href).toContain('mixed-rows-13-sol-2026-11-29.md');
+    expect(links[7]?.label).toBe('GPT 6.2 Sol, Terset 1.3 report');
+    expect(links[7]?.href).toContain('mixed-rows-13-sol-2026-11-29.md');
+    expect(links[8]?.href).toContain('deploy-log-15-rules.json');
+    expect(links[9]?.href).toContain('deploy-log-15-rules.md');
   });
 
   it('puts the section in benchmark.md after the stress test and before the method', () => {
@@ -95,6 +99,7 @@ describe('mixed-rows benchmark text', () => {
     for (const model of MIXED_ROWS_ACCURACY.models) {
       expect(readme).toContain(model.runs['1.2'].runId);
       expect(readme).toContain(model.runs['1.3'].runId);
+      expect(readme).toContain(model.runs['1.5'].runId);
     }
   });
 

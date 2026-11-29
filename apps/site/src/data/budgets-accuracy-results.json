@@ -1,0 +1,311 @@
+{
+  "suite": "budgets",
+  "tersetFormat": "1.5",
+  "questions": 180,
+  "perCallMaxOutputTokens": 8192,
+  "publishedRuns": {
+    "withRules": {
+      "runId": "budgets-15-rules-8k",
+      "runOn": "2026-11-29",
+      "publishedPath": "bench/published/2026-11-29"
+    },
+    "withoutRules": {
+      "runId": "budgets-15-norules-8k",
+      "runOn": "2026-11-29",
+      "publishedPath": "bench/published/2026-11-29"
+    }
+  },
+  "datasets": [
+    {
+      "name": "budget-uniform-80",
+      "questions": 30,
+      "offlineTokens": {
+        "json-compact": 2560,
+        "toon": 1850,
+        "terset-rules": 1621,
+        "terset-no-rules": 1586
+      }
+    },
+    {
+      "name": "budget-uniform-300",
+      "questions": 30,
+      "offlineTokens": {
+        "json-compact": 11006,
+        "toon": 7054,
+        "terset-rules": 6697,
+        "terset-no-rules": 6662
+      }
+    },
+    {
+      "name": "budget-notes",
+      "questions": 30,
+      "offlineTokens": {
+        "json-compact": 3385,
+        "toon": 4477,
+        "terset-rules": 2170,
+        "terset-no-rules": 2130
+      }
+    },
+    {
+      "name": "budget-fringe",
+      "questions": 30,
+      "offlineTokens": {
+        "json-compact": 4141,
+        "toon": 5463,
+        "terset-rules": 2538,
+        "terset-no-rules": 2488
+      }
+    },
+    {
+      "name": "budget-small-accounts",
+      "questions": 30,
+      "offlineTokens": {
+        "json-compact": 1495,
+        "toon": 1310,
+        "terset-rules": 953,
+        "terset-no-rules": 913
+      }
+    },
+    {
+      "name": "budget-payments",
+      "questions": 30,
+      "offlineTokens": {
+        "json-compact": 4879,
+        "toon": 3401,
+        "terset-rules": 3152,
+        "terset-no-rules": 3100
+      }
+    }
+  ],
+  "offlineTokenizer": "o200k_base",
+  "offlineTokenTotals": {
+    "json-compact": 27466,
+    "toon": 23555,
+    "terset-rules": 17131,
+    "terset-no-rules": 16879
+  },
+  "models": [
+    {
+      "id": "claude-opus-5-5",
+      "scores": {
+        "json-compact": {
+          "correct": 180,
+          "inputTokens": 1331999,
+          "outputTokens": 8969,
+          "totalCost": 5.507376
+        },
+        "toon": {
+          "correct": 176,
+          "inputTokens": 956279,
+          "outputTokens": 7759,
+          "totalCost": 3.980296
+        },
+        "terset-rules": {
+          "correct": 178,
+          "inputTokens": 700379,
+          "outputTokens": 7853,
+          "totalCost": 2.958576
+        },
+        "terset-no-rules": {
+          "correct": 179,
+          "inputTokens": 688769,
+          "outputTokens": 4947,
+          "totalCost": 2.854016
+        }
+      },
+      "datasetScores": [
+        {
+          "dataset": "budget-uniform-80",
+          "correct": {
+            "json-compact": 30,
+            "toon": 29,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-uniform-300",
+          "correct": {
+            "json-compact": 30,
+            "toon": 29,
+            "terset-rules": 29,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-notes",
+          "correct": {
+            "json-compact": 30,
+            "toon": 29,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-fringe",
+          "correct": {
+            "json-compact": 30,
+            "toon": 30,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-small-accounts",
+          "correct": {
+            "json-compact": 30,
+            "toon": 30,
+            "terset-rules": 29,
+            "terset-no-rules": 29
+          }
+        },
+        {
+          "dataset": "budget-payments",
+          "correct": {
+            "json-compact": 30,
+            "toon": 29,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        }
+      ],
+      "paired": [
+        {
+          "comparisonFormat": "json-compact",
+          "total": 180,
+          "tersetOnly": 0,
+          "otherOnly": 2,
+          "gapPoints": -1.1111111111111112,
+          "interval95Points": {
+            "lower": -4.436303764982585,
+            "upper": 2.3120131136204813
+          },
+          "pValue": 0.5
+        },
+        {
+          "comparisonFormat": "toon",
+          "total": 180,
+          "tersetOnly": 4,
+          "otherOnly": 2,
+          "gapPoints": 1.1111111111111112,
+          "interval95Points": {
+            "lower": -3.9444338585249206,
+            "upper": 6.047487345475777
+          },
+          "pValue": 0.6875
+        }
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "scores": {
+        "json-compact": {
+          "correct": 179,
+          "inputTokens": 844380,
+          "outputTokens": 3162,
+          "totalCost": 1.72038
+        },
+        "toon": {
+          "correct": 180,
+          "inputTokens": 740790,
+          "outputTokens": 2898,
+          "totalCost": 1.51056
+        },
+        "terset-rules": {
+          "correct": 180,
+          "inputTokens": 532530,
+          "outputTokens": 3037,
+          "totalCost": 1.09543
+        },
+        "terset-no-rules": {
+          "correct": 180,
+          "inputTokens": 524970,
+          "outputTokens": 3005,
+          "totalCost": 1.07999
+        }
+      },
+      "datasetScores": [
+        {
+          "dataset": "budget-uniform-80",
+          "correct": {
+            "json-compact": 30,
+            "toon": 30,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-uniform-300",
+          "correct": {
+            "json-compact": 29,
+            "toon": 30,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-notes",
+          "correct": {
+            "json-compact": 30,
+            "toon": 30,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-fringe",
+          "correct": {
+            "json-compact": 30,
+            "toon": 30,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-small-accounts",
+          "correct": {
+            "json-compact": 30,
+            "toon": 30,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        },
+        {
+          "dataset": "budget-payments",
+          "correct": {
+            "json-compact": 30,
+            "toon": 30,
+            "terset-rules": 30,
+            "terset-no-rules": 30
+          }
+        }
+      ],
+      "paired": [
+        {
+          "comparisonFormat": "json-compact",
+          "total": 180,
+          "tersetOnly": 1,
+          "otherOnly": 0,
+          "gapPoints": 0.5555555555555556,
+          "interval95Points": {
+            "lower": -2.398077325338699,
+            "upper": 3.49243277062965
+          },
+          "pValue": 1
+        },
+        {
+          "comparisonFormat": "toon",
+          "total": 180,
+          "tersetOnly": 0,
+          "otherOnly": 0,
+          "gapPoints": 0,
+          "interval95Points": {
+            "lower": -2.40506529350597,
+            "upper": 2.40506529350597
+          },
+          "pValue": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,12 @@
 // Validation and raw-row scoring shared by the publication scripts.
 import { z } from 'zod';
+import { readFileSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
+import type { Suite } from '../../../bench/src/data.ts';
+import { pairedComparisons } from '../../../bench/src/report.ts';
+import { modelSchema, resultSchema, rowSchema } from '../../../bench/src/schema.ts';
+import type { Row, TersetFormat, TersetRules } from '../../../bench/src/schema.ts';
+import { score } from '../../../bench/src/scoring.ts';
 import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFormat } from '../src/data/accuracy-schema.ts';
 
@@ -68,9 +75,9 @@ export interface RunScore {
   readonly totalCost: number;
 }
 
-/** The score of each format for this model, recomputed from the run's rows. */
-export function runScores(run: Pick<RunFile, 'rows' | 'summary'>, model: RunFile['models'][number], formats: readonly AccuracyFormat[]): RunScore[] {
-  const mine = run.rows.filter((row) => row.model === model.id);
+/** The score of each format for this model, overall or on one dataset. */
+export function runScores(run: Pick<RunFile, 'rows' | 'summary'>, model: RunFile['models'][number], formats: readonly AccuracyFormat[], dataset = 'ALL'): RunScore[] {
+  const mine = run.rows.filter((row) => row.model === model.id && (dataset === 'ALL' || row.dataset === dataset));
   return formats.map((format: AccuracyFormat): RunScore => {
     const rows = mine.filter((row) => row.format === format);
     if (new Set(rows.map((row) => row.questionId)).size !== rows.length) throw new Error(`${model.id} ${format}: a question was answered twice`);
@@ -79,8 +86,8 @@ export function runScores(run: Pick<RunFile, 'rows' | 'summary'>, model: RunFile
     const outputTokens = rows.reduce((sum, row) => sum + row.outputTokens, 0);
     const totalCost = (inputTokens * model.price.inputPerMillion + outputTokens * model.price.outputPerMillion) / 1_000_000;
     const { low, high } = wilson95(correct, rows.length);
-    const summary = run.summary.find((entry) => entry.model === model.id && entry.format === format && entry.dataset === 'ALL');
-    if (summary === undefined) throw new Error(`${model.id} ${format}: the run has no overall summary row`);
+    const summary = run.summary.find((entry) => entry.model === model.id && entry.format === format && entry.dataset === dataset);
+    if (summary === undefined) throw new Error(`${model.id} ${format}: the run has no ${dataset === 'ALL' ? 'overall' : dataset} summary row`);
     const m = summary.metrics;
     const agrees = m.correct === correct && m.total === rows.length && m.inputTokens === inputTokens && m.outputTokens === outputTokens && close(m.totalCost, totalCost) && m.wilson95 !== null && close(m.wilson95.lower, low) && close(m.wilson95.upper, high);
     if (!agrees) throw new Error(`${model.id} ${format}: the run's summary differs from the figures recomputed from its rows`);
@@ -111,4 +118,92 @@ export function validateRun(
     const answered = run.rows.some((row) => row.model === failure.model && row.format === failure.format && row.dataset === failure.dataset && row.questionId === failure.questionId);
     if (!answered) throw new Error(`${run.runId}: a failed request was never answered (${failure.model} ${failure.format} ${failure.dataset} ${failure.questionId})`);
   }
+}
+
+const FrozenRunFile = resultSchema.extend({
+  mode: z.literal('http'),
+  status: z.literal('complete'),
+  models: z.array(modelSchema).min(1),
+  rows: z.array(rowSchema.extend({ reservedInputTokens: Count })),
+  dataHashes: RunFile.shape.dataHashes,
+  generatorSource: z.string(),
+  generatorSha256: z.string(),
+  seed: z.number().int(),
+  referenceDate: z.string(),
+  tokenizer: z.literal('o200k_base'),
+  summary: RunFile.shape.summary,
+});
+
+export const FROZEN_RUN_OUTPUT_CAP = 8192;
+
+export interface FrozenRunSource {
+  readonly path: string;
+  readonly models: readonly string[];
+  readonly formats: readonly AccuracyFormat[];
+  readonly tersetFormat: TersetFormat;
+  readonly tersetRules: TersetRules;
+}
+
+/** Checks every model, format and question against the frozen suite before using its rows. */
+export function readFrozenRun(source: FrozenRunSource, suite: Suite, raw?: unknown) {
+  const file = new URL(`../../../${source.path}`, import.meta.url);
+  const run = FrozenRunFile.parse(raw ?? JSON.parse(readFileSync(file, 'utf8')));
+  if (run.runId !== basename(source.path, '.json')) throw new Error(`${source.path} holds run ${run.runId}`);
+  validateRun(run, source.models);
+  equalField(run.models.map(({ id }) => id).sort(), [...source.models].sort(), `${run.runId} models`);
+  equalField(run.suite, suite.name, `${run.runId} suite`);
+  equalField(run.tersetFormat, source.tersetFormat, `${run.runId} Terset format`);
+  equalField(run.tersetRules ?? 'on', source.tersetRules, `${run.runId} Terset rules`);
+  equalField(run.failures.length, 0, `${run.runId} failed calls`);
+  equalField(run.budgets.perCallMaxOutputTokens, FROZEN_RUN_OUTPUT_CAP, `${run.runId} output cap`);
+  equalField(run.budgetUsed.calls, run.rows.length, `${run.runId} charged calls`);
+  equalField(Object.entries(run.dataHashes).sort(), Object.entries(suite.hashes).sort(), `${run.runId} input hashes`);
+  if (!('seed' in suite.source)) throw new Error(`${suite.name}: expected a generated suite`);
+  equalField(run.generatorSource, suite.source.generatorSource, `${run.runId} generator source`);
+  equalField(run.generatorSha256, suite.source.generatorSha256, `${run.runId} generator hash`);
+  equalField(run.seed, suite.source.seed, `${run.runId} seed`);
+  equalField(run.referenceDate, suite.source.referenceDate, `${run.runId} reference date`);
+
+  const byId = new Map(suite.questions.map((question) => [question.id, question]));
+  const seen = new Set<string>();
+  for (const row of run.rows) {
+    const question = byId.get(row.questionId);
+    const key = `${row.model} ${row.format} ${row.questionId}`;
+    if (question?.dataset !== row.dataset || question.groundTruth !== row.expected || !source.formats.includes(row.format)) {
+      throw new Error(`${run.runId} ${key}: row differs from the frozen question`);
+    }
+    if (seen.has(key)) throw new Error(`${run.runId} ${key}: question was answered twice`);
+    seen.add(key);
+    if (row.correct !== score(row.text, question)) throw new Error(`${run.runId} ${key}: score differs from the run`);
+  }
+  if (seen.size !== suite.questions.length * source.formats.length * source.models.length) {
+    throw new Error(`${run.runId}: expected one row per model, format and frozen question`);
+  }
+
+  const publishedPath = dirname(source.path);
+  return { run, runLink: { runId: run.runId, runOn: basename(publishedPath), publishedPath } };
+}
+
+export function scoreForFormat(scores: readonly RunScore[], format: AccuracyFormat) {
+  const found = scores.find((entry) => entry.format === format);
+  if (found === undefined) throw new Error(`Missing ${format} score`);
+  const { correct, inputTokens, outputTokens, totalCost } = found;
+  return { correct, inputTokens, outputTokens, totalCost };
+}
+
+/** The shared paired statistics, with accuracy gaps and intervals in percentage points. */
+export function pairedPoints<Format extends string>(
+  rows: readonly (Pick<Row, 'model' | 'dataset' | 'questionId' | 'correct'> & { format: Format })[],
+  model: string,
+  formats: readonly Format[],
+) {
+  return pairedComparisons(rows, [model], formats)
+    .map(({ comparisonFormat, total, tersetOnly, otherOnly, gap, interval95, pValue }) => {
+      if (gap === null || interval95 === null) throw new Error(`${model}: no paired questions`);
+      return {
+        comparisonFormat, total, tersetOnly, otherOnly, pValue,
+        gapPoints: gap * 100,
+        interval95Points: { lower: interval95.lower * 100, upper: interval95.upper * 100 },
+      };
+    });
 }

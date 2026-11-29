@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MIXED_ROWS_ACCURACY_OUTPUT, MIXED_ROWS_PUBLISHED_RUNS, mixedRowsAccuracyText, readMixedRowsRun } from './accuracy-mixed-rows.ts';
+import { MIXED_ROWS_ACCURACY_OUTPUT, MIXED_ROWS_PUBLISHED_RUNS, mixedRowsAccuracyText } from './accuracy-mixed-rows.ts';
+import { readFrozenRun } from './accuracy-runs.ts';
 import { loadSuite } from '../../../bench/src/data.ts';
 import { MixedRowsAccuracyFileSchema } from '../src/data/mixed-rows-accuracy-schema.ts';
 
 describe('mixed-rows accuracy data', () => {
-  it('keeps the site data byte-identical to a rebuild from the four published runs', () => {
+  it('keeps the site data byte-identical to a rebuild from the five published runs', () => {
     expect(readFileSync(MIXED_ROWS_ACCURACY_OUTPUT, 'utf8')).toBe(mixedRowsAccuracyText());
   });
 
@@ -24,8 +25,8 @@ describe('mixed-rows accuracy data', () => {
     ]);
     expect(file.models.map(({ scores }) => Object.entries(scores).map(([format, { correct, inputTokens, totalCost }]) =>
       [format, correct, inputTokens, Number(totalCost.toFixed(4))]))).toEqual([
-      [['json-compact', 198, 2_109_669, 9.647], ['toon', 196, 1_957_069, 8.9561], ['terset-1.2', 200, 1_948_469, 9.0124], ['terset-1.3', 199, 1_367_869, 6.7439]],
-      [['json-compact', 200, 1_378_068, 2.8885], ['toon', 200, 1_567_468, 3.2591], ['terset-1.2', 200, 1_271_868, 2.6756], ['terset-1.3', 199, 958_068, 2.0262]],
+      [['json-compact', 198, 2_109_669, 9.647], ['toon', 196, 1_957_069, 8.9561], ['terset-1.2', 200, 1_948_469, 9.0124], ['terset-1.3', 199, 1_367_869, 6.7439], ['terset-1.5', 196, 1_172_869, 5.8364]],
+      [['json-compact', 200, 1_378_068, 2.8885], ['toon', 200, 1_567_468, 3.2591], ['terset-1.2', 200, 1_271_868, 2.6756], ['terset-1.3', 199, 958_068, 2.0262], ['terset-1.5', 200, 816_468, 1.7647]],
     ]);
   });
 
@@ -39,17 +40,28 @@ describe('mixed-rows accuracy data', () => {
     expect(file.models.flatMap(({ paired }) => paired.map(({ pValue }) => Number(pValue.toFixed(3))))).toEqual([1, 0.375, 1, 1, 1, 1]);
   });
 
-  it('links each model to its 1.2 run and its 1.3 run', () => {
+  it('pairs Terset 1.5 against the earlier formats on all frozen questions', () => {
     const file = MixedRowsAccuracyFileSchema.parse(JSON.parse(mixedRowsAccuracyText()));
-    expect(file.models.map(({ runs }) => [runs['1.2'].runId, runs['1.3'].runId])).toEqual([
-      ['mixed-rows-opus-2026-11-29', 'mixed-rows-13-opus-2026-11-29'],
-      ['mixed-rows-sol-2026-11-29', 'mixed-rows-13-sol-2026-11-29'],
+    expect(file.models.map(({ paired15 }) => paired15.map(({ comparisonFormat, total, tersetOnly, otherOnly }) =>
+      [comparisonFormat, total, tersetOnly, otherOnly]))).toEqual([
+      [['json-compact', 200, 2, 4], ['toon', 200, 4, 4], ['terset-1.2', 200, 0, 4], ['terset-1.3', 200, 1, 4]],
+      [['json-compact', 200, 0, 0], ['toon', 200, 0, 0], ['terset-1.2', 200, 0, 0], ['terset-1.3', 200, 1, 0]],
+    ]);
+    expect(file.models.map(({ scores }) => scores['terset-1.5'].outputTokens)).toEqual([57_244, 13_178]);
+  });
+
+  it('links each model to the earlier runs and the shared 1.5 run', () => {
+    const file = MixedRowsAccuracyFileSchema.parse(JSON.parse(mixedRowsAccuracyText()));
+    expect(file.models.map(({ runs }) => [runs['1.2'].runId, runs['1.3'].runId, runs['1.5'].runId])).toEqual([
+      ['mixed-rows-opus-2026-11-29', 'mixed-rows-13-opus-2026-11-29', 'deploy-log-15-rules'],
+      ['mixed-rows-sol-2026-11-29', 'mixed-rows-13-sol-2026-11-29', 'deploy-log-15-rules'],
     ]);
     expect(MIXED_ROWS_PUBLISHED_RUNS.map(({ path }) => path)).toEqual([
       'bench/published/2026-11-29/mixed-rows-opus-2026-11-29.json',
       'bench/published/2026-11-29/mixed-rows-13-opus-2026-11-29.json',
       'bench/published/2026-11-29/mixed-rows-sol-2026-11-29.json',
       'bench/published/2026-11-29/mixed-rows-13-sol-2026-11-29.json',
+      'bench/published/2026-11-29/deploy-log-15-rules.json',
     ]);
   });
 
@@ -64,9 +76,9 @@ describe('mixed-rows accuracy data', () => {
     const [row] = flipped.rows;
     if (row === undefined) throw new Error('No row');
     row.correct = !row.correct;
-    expect(() => readMixedRowsRun(source, suite, flipped)).toThrow(/score differs/u);
+    expect(() => readFrozenRun(source, suite, flipped)).toThrow(/score differs/u);
     const other = structuredClone(raw);
     other.tersetFormat = '1.1';
-    expect(() => readMixedRowsRun(source, suite, other)).toThrow(/Terset format/u);
+    expect(() => readFrozenRun(source, suite, other)).toThrow(/Terset format/u);
   });
 });

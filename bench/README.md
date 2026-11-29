@@ -46,6 +46,12 @@ the separate pilot for the 400-question run.
   `mixed-rows-13-sol-2026-11-29`, in Terset 1.3. Each answers the same 200
   questions on an invented deploy log, so the formats pair by question. All
   four used an 8,192-token output limit and completed without request failures.
+- [2026-11-29](published/2026-11-29), format 1.5. Each run includes both
+  models. `deploy-log-15-rules` answers the same mixed-rows questions in
+  Terset with rules. `budgets-15-rules-8k` answers the budgets questions in
+  compact JSON, TOON and Terset with rules. `budgets-15-norules-8k` answers
+  those questions in Terset without rules. All three used an 8,192-token
+  output limit and completed without request failures.
 
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
@@ -71,7 +77,9 @@ tokens come from each model's report, including Claude.
 
 `pnpm accuracy` also builds the 40-question and 400-question real data files,
 the weather comparison between formats 1.1 and 1.2, and the mixed-rows
-comparison between formats 1.2 and 1.3.
+comparison across formats 1.2, 1.3 and 1.5. It also builds the budgets
+comparison, including offline token counts. `pnpm accuracy:budgets` rebuilds
+only the budgets file.
 The 400-question file lists the pilot runs for reference. Its scores, token
 counts and paired comparisons use the full runs.
 

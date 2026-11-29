@@ -12,6 +12,8 @@ import type { Counter, Counters } from './counters.ts';
 import { BYTES, bytesLine } from './bytes.ts';
 import { MIXED_ROWS_ACCURACY } from './mixed-rows-accuracy.ts';
 import { mixedRowsMarkdown } from './mixed-rows.ts';
+import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
+import { budgetsMarkdown } from './budgets.ts';
 import { PRICES } from './prices.ts';
 import { proofLines } from './proof.ts';
 import { REAL, REAL_TABLE_HEAD, realIntro, realKeepElse, realLines, realMethod, realTableRows } from './real.ts';
@@ -217,6 +219,7 @@ export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CL
     ...accuracyMarkdown(accuracy, counters),
     ...stressMarkdown(stress),
     ...mixedRowsMarkdown(MIXED_ROWS_ACCURACY),
+    ...budgetsMarkdown(BUDGETS_ACCURACY),
     '## Method',
     bullets(benchmarkMethod(bench, claude)),
     ...(costLines.length > 0 ? ['## Cost method', bullets(costLines)] : []),

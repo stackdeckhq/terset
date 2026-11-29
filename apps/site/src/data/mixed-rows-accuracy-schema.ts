@@ -14,6 +14,7 @@ const Score = z.strictObject({
 const Paired = Weather12.paired.element.omit({ inputTokensFewerPct: true }).extend({
   comparisonFormat: z.enum(['json-compact', 'toon', 'terset-1.2']),
 });
+const Paired15 = Paired.extend({ comparisonFormat: z.enum(['json-compact', 'toon', 'terset-1.2', 'terset-1.3']) });
 
 export const MixedRowsAccuracyFileSchema = z.strictObject({
   suite: z.literal('mixed-rows'),
@@ -30,15 +31,18 @@ export const MixedRowsAccuracyFileSchema = z.strictObject({
   models: z.array(z.strictObject({
     id: z.enum(REAL_ACCURACY_MODELS),
     price: z.strictObject({ inputPerMillion: z.number().positive(), outputPerMillion: z.number().positive() }),
-    runs: z.strictObject({ '1.2': Run, '1.3': Run }),
+    runs: z.strictObject({ '1.2': Run, '1.3': Run, '1.5': Run }),
     scores: z.strictObject({
       'json-compact': Score,
       toon: Score,
       'terset-1.2': Score,
       'terset-1.3': Score,
+      'terset-1.5': Score,
     }),
     /** Terset 1.3 against each other format, on the same questions. */
     paired: z.array(Paired).length(3),
+    /** Terset 1.5 against each other format, on the same questions. */
+    paired15: z.array(Paired15).length(4),
   })).length(REAL_ACCURACY_MODELS.length),
 }).refine((file) => file.countQuestions + file.listQuestions === file.questions, 'Counts and lists must add up to every question')
   .refine((file) => file.deployEvents + file.shiftChanges + file.notes === file.logRows, 'Every log row must be a deploy event, a shift change or a note');

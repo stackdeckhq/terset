@@ -7,6 +7,8 @@ import type { z } from 'zod';
 import { ACCURACY } from './accuracy.ts';
 import { AccuracyFileSchema } from './accuracy-schema.ts';
 import { BenchFileSchema } from './bench-schema.ts';
+import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
+import { BudgetsAccuracyFileSchema } from './budgets-accuracy-schema.ts';
 import { BundleSizesSchema } from './bundle-sizes-schema.ts';
 import { BYTES } from './bytes.ts';
 import { BytesFileSchema } from './bytes-schema.ts';
@@ -50,6 +52,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/accuracy-results.json', AccuracyFileSchema, ACCURACY),
   check('src/data/accuracy-stress-results.json', StressAccuracyFileSchema, STRESS),
   check('src/data/bench-results.json', BenchFileSchema, BENCH_FILE),
+  check('src/data/budgets-accuracy-results.json', BudgetsAccuracyFileSchema, BUDGETS_ACCURACY),
   check('src/data/bundle-sizes.json', BundleSizesSchema, SIZE_BYTES),
   check('src/data/bytes-results.json', BytesFileSchema, BYTES),
   check('src/data/claude-counts.json', ClaudeCountsSchema, CLAUDE_FILE),
