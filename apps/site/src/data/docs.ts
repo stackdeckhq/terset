@@ -44,7 +44,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 and 1.2. Pin 1.2 with \`encode(value, { format: "1.2" })\` in JavaScript or \`encode(value, format="1.2")\` in Python.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1, 1.2 and 1.3. Pin 1.3 with \`encode(value, { format: "1.3" })\` in JavaScript or \`encode(value, format="1.3")\` in Python.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript and Python. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
@@ -278,7 +278,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'uneven',
     title: 'Uneven rows',
-    about: 'A sparse field can stay in a column. An empty cell means the field is absent. A table can also put sparse fields after the columns as `name=value` cells.',
+    about: 'A sparse field can stay in a column. An empty cell means the field is absent. A table can also put sparse fields after the columns as `name=value` cells. In 1.4, a short break row can list all its fields as `name=value`.',
     value: {
       users: [
         { id: 'u1', name: 'Ada', role: 'admin' },
@@ -348,6 +348,7 @@ export const RULES_PARTS: readonly { readonly when: string; readonly adds: strin
   { when: 'Any table is present', adds: 'The tables sentence.' },
   { when: 'A table cell is empty', adds: 'The empty cells sentence.' },
   { when: 'A table header ends with `name=value`', adds: 'The `name=value` sentence.' },
+  { when: 'A short break row lists all its fields as `name=value`', adds: 'The short row sentence.' },
   { when: 'A table cell or entry value is a quoted string', adds: 'The quotes sentence.' },
   { when: 'A table cell holds a JSON array or object', adds: 'The nested cells sentence.' },
   { when: 'A list table starts with a bare `id` header', adds: 'The `id` header sentence.' },

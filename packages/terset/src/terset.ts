@@ -12,7 +12,7 @@ const DEPTH_ERROR = "Maximum JSON depth is 500.";
 /** Format version to write. The decoder accepts all five versions. */
 export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4";
 export interface EncodeOptions {
-  /** "1.4" adds named break rows. "1.3" (default) adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.4" (default) adds named break rows. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
 
@@ -169,7 +169,7 @@ function planEntry(name: Text, value: JsonValue, remaining: number, format: Form
 export function encode(value: JsonRoot, options: EncodeOptions = {}): string {
   const given: unknown = options;
   if (typeof given !== "object" || given === null || Array.isArray(given)) throw new TypeError("Expected an options object.");
-  const { format = "1.3" } = given as { format?: unknown };
+  const { format = "1.4" } = given as { format?: unknown };
   if (format !== "1.0" && format !== "1.1" && format !== "1.2" && format !== "1.3" && format !== "1.4") {
     throw new TypeError('format must be "1.0", "1.1", "1.2", "1.3" or "1.4".');
   }

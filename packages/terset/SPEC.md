@@ -37,10 +37,10 @@ Format 1.3 adds sparse positional columns and allows nested columns
 across absent objects. A 1.3 decoder accepts the canonical text of all
 four versions. Its suite lives in `conformance/1.3/`.
 
-Format 1.4 adds named rows for breaks in wide list tables. A 1.4 decoder
-accepts the canonical text of all five versions. Its suite lives in
-`conformance/1.4/`. The rules below apply to all versions unless they
-name a version.
+Format 1.4 is the default in both packages. It adds named rows for
+breaks in wide list tables. A 1.4 decoder accepts the canonical text of
+all five versions. Its suite lives in `conformance/1.4/`. The rules
+below apply to all versions unless they name a version.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned

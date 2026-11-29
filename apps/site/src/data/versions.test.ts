@@ -71,7 +71,7 @@ describe('format versions', () => {
   });
 
   it('names as the default the version encode writes with no option, in both packages', () => {
-    expect(DEFAULT_FORMAT).toBe('1.3');
+    expect(DEFAULT_FORMAT).toBe('1.4');
     expect(encode(FORMAT_EXAMPLE.input)).toBe(encode(FORMAT_EXAMPLE.input, { format: DEFAULT_FORMAT }));
     expect(JS_SOURCE).toContain(`const { format = "${DEFAULT_FORMAT}" }`);
     expect(PY_SOURCE).toContain(`format: FormatVersion = "${DEFAULT_FORMAT}"`);
@@ -164,7 +164,7 @@ describe('implementations list', () => {
     }
     expect(read('packages/terset/package.json')).toContain(`"name": "${IMPLEMENTATIONS[0]?.packageName ?? ''}"`);
     expect(read('packages/terset-py/pyproject.toml')).toContain(`name = "${IMPLEMENTATIONS[1]?.packageName ?? ''}"`);
-    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, and 1.3');
+    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, and 1.4');
     expect(implementationsMarkdown()).toContain(`Passes the ${VERSIONS_TEXT} suites`);
   });
 

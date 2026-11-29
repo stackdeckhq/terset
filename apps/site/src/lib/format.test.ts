@@ -75,6 +75,17 @@ describe('tokenize', () => {
     }
   });
 
+  it('reads a named break and the rows after it in the same table', () => {
+    const text = 'schedule[3]:\ntime\troom\tindex\tsession\tname=value\n9\tOak\t1\tMaps\nindex=2\n12\tPine\t3\tSkies';
+    expect(tokenize(text).map((line) => [line.kind, line.positional])).toEqual([
+      ['list', 0], ['header', 4], ['row', 4], ['row', 0], ['row', 4],
+    ]);
+    expect(classes(text, 'row')).toEqual([
+      ['nu', 'st', 'nu', 'st'], ['fd', 'p', 'nu'], ['nu', 'st', 'nu', 'st'],
+    ]);
+    expect(tersetKeyTally(text).get('index')).toBe(2);
+  });
+
   it('reads quoted names, a header of only name=value and empty records', () => {
     const text = encode([{ 'a b': 'some text' }, {}, { c: 'more text here' }, { 'a b': 'again text' }], { format: '1.2' });
     expect(text).toBe('[4]\nname=value\n"a b"=some text\n\nc=more text here\n"a b"=again text');

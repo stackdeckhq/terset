@@ -19,14 +19,14 @@
 <p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/#b2">Try it with your JSON</a></p>
 <!-- /docs:header -->
 
-The encoder writes Terset 1.3 by default. The decoder reads formats 1.0
-through 1.3. To pin 1.2 output, pass `{ format: "1.2" }` to `encode`.
-The format option also accepts `"1.1"` and `"1.0"`.
+The encoder writes Terset 1.4 by default. The decoder reads formats 1.0
+through 1.4. To pin 1.3 output, pass `{ format: "1.3" }` to `encode`.
+The format option also accepts `"1.2"`, `"1.1"` and `"1.0"`.
 
 <!-- docs:pitch -->
 JSON repeats every key in every record, and a model reads each repeat as input tokens. Terset writes a list of records as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.
 
-- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.3 used 26.8% fewer tokens than compact JSON and 6.6% fewer than TOON's best form, counted with the `o200k_base` tokenizer. The saved Claude Opus 5.5 counts for Terset 1.1 show 31.4% and 3.8% fewer tokens. [See the benchmark](#benchmark).
+- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.4 used 26.8% fewer tokens than compact JSON and 6.6% fewer than TOON's best form, counted with the `o200k_base` tokenizer. The saved Claude Opus 5.5 counts for Terset 1.1 show 31.4% and 3.8% fewer tokens. [See the benchmark](#benchmark).
 - **Lossless.** `decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.
 - **Uneven records keep their table.** A record can skip a field or hold a list and still be one row.
 - **Same text from JavaScript and Python.** Both packages pass the same format tests.
@@ -206,7 +206,7 @@ Never write Terset by hand. Always use `encode`.
 - **The `id` column.** A bare `id` header first in a list table marks string ids, so `007` stays `007`. An unflattened first `id` column in a list table that does not meet the string-id rules is written `"id"` and keeps typed cells. Uniform objects can expand into dotted columns. Keyed tables use ordinary typed cells for `id`.
 - **Dotted columns.** Objects with the same ordered keys can become columns such as `address.city`. At least two rows must contain the object. Rows without it leave those cells empty. A literal dotted field name is quoted.
 - **Path entries.** A slash separates nested keys, as in `a/b: 1`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.
-- **Counts are checked.** The decoder rejects missing or extra rows. It reads the canonical text for formats 1.0 through 1.3.
+- **Counts are checked.** The decoder rejects missing or extra rows. It reads the canonical text for formats 1.0 through 1.4.
 - **Where tables go.** Tables can appear at the root, under a field or under a path such as `a/b[3]:`. The encoder keeps key and column order.
 
 Full rules: [terset.dev/format](https://terset.dev/format).
@@ -227,7 +227,7 @@ Total tokens over all 11 cases. Lower is better. Terset counts include its fitte
 - o200k_base: TOON's best is smaller than Terset on 2 cases: Translation batch; Reviews, long text. The 2 file-list cases hold 57% of Terset's total. Per case, the median saving is 24.7% against compact JSON and 7.3% against TOON's best.
 - Claude: TOON's best is smaller than Terset on 1 case: Deep nested config. The 2 file-list cases hold 56% of Terset's total. Per case, the median saving is 27.9% against compact JSON and 3.5% against TOON's best.
 
-The `o200k_base` tokenizer counts Terset 1.3. The saved Claude Opus 5.5 token counts use Terset 1.1. Open the section below for every case, the input cost and the method.
+The `o200k_base` tokenizer counts Terset 1.4. The saved Claude Opus 5.5 token counts use Terset 1.1. Open the section below for every case, the input cost and the method.
 <!-- /docs:bench-summary -->
 
 <details>
@@ -323,7 +323,7 @@ GPT 6.1 Sol at $2 per million input tokens, context up to 272K, on the
 
 How it was measured:
 
-- The `o200k_base` counts use Terset 1.3 and run locally.
+- The `o200k_base` counts use Terset 1.4 and run locally.
 - The Claude counts come from Anthropic's token count endpoint for `claude-opus-5-5`, run on 2026-11-19 UTC with Terset 1.1.
 - Each text is sent as one user message. The same run also counts the one-letter text "a", which comes back as 9 tokens. Its 8 tokens of fixed message framing are taken off every count, assuming "a" itself is 1 token.
 - Every Claude case was made from the same input as the o200k_base case of the same name. The build checks this by comparing the compact JSON counted locally with o200k_base.
@@ -421,7 +421,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 ## FAQ
 
 <!-- docs:faq -->
-**Is it stable?** Format 1.0 is frozen. Formats 1.0 through 1.3 decode. The encoder writes format 1.3. The packages are at 0.x, so their API can still change.
+**Is it stable?** Format 1.0 is frozen. Formats 1.0 through 1.4 decode. The encoder writes format 1.4. The packages are at 0.x, so their API can still change.
 
 **Does it change answer accuracy?** Each model answered the same 244 questions in each format. The runs used Terset 1.1. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 
@@ -435,16 +435,16 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 <!-- docs:reference -->
 Every function, parameter, error and limit, for JavaScript and Python: [terset.dev/docs](https://terset.dev/docs).
 
-The encoder writes format version 1.3 by default. Text written in format 1.0 still decodes, as does text from 1.1 and 1.2. Pin 1.2 with `encode(value, { format: "1.2" })` in JavaScript or `encode(value, format="1.2")` in Python.
+The encoder writes format version 1.4 by default. Text written in format 1.0 still decodes, as does text from 1.1, 1.2 and 1.3. Pin 1.3 with `encode(value, { format: "1.3" })` in JavaScript or `encode(value, format="1.3")` in Python.
 <!-- /docs:reference -->
 
 <!-- docs:implementations -->
 | Language | Package | Install | Conformance |
 | --- | --- | --- | --- |
-| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, and 1.3 suites |
-| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, and 1.3 suites |
+| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, and 1.4 suites |
+| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, and 1.4 suites |
 
-Both packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, and [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3.
+Both packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, and [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4.
 <!-- /docs:implementations -->
 
 ## For agents

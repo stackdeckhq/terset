@@ -50,7 +50,7 @@ export interface FormatLine {
   readonly tokens: readonly Token[];
 }
 
-/** The last header cell of a table whose rows end in `name=value` cells (format 1.1). */
+/** The last header cell of a table that uses `name=value` cells. */
 export const NAMED_MARKER = 'name=value';
 // A name is one field: a simple key without a dot, or a JSON string.
 const NAMED_CELL = /^("(?:[^"\\]|\\.)*"|[A-Za-z_$][A-Za-z0-9_$-]*)=([\s\S]*)$/u;
@@ -97,6 +97,7 @@ export function tokenize(text: string): FormatLine[] {
   const lines = text.split('\n');
   let width = 0;
   let named = false;
+  let keyed = false;
   let bareId = false;
   let remaining = 0;
   let expectHeader = false;
@@ -106,21 +107,24 @@ export function tokenize(text: string): FormatLine[] {
       expectHeader = false;
       named = cells.at(-1) === NAMED_MARKER;
       width = named ? cells.length - 1 : cells.length;
+      keyed = cells[0] === '@key';
       // Only a bare `id` header makes the first column raw string ids. A quoted "id" keeps typed cells.
-      bareId = cells[0] === 'id' || cells[0] === '@key';
+      bareId = cells[0] === 'id' || keyed;
       const tokens = joined(cells, (cell, column) => [{ cls: column < width ? 'fd' : 'p', text: cell }]);
       out.push({ kind: 'header', raw, cells, positional: width, tokens });
       continue;
     }
     // A record with no columns and no named cells is an empty line.
     const rowCells = named && width === 0 && raw === '' ? [] : cells;
-    if (remaining > 0 && rowFits(rowCells, width, named)) {
+    const breakRow = named && !keyed && width >= 4 && rowCells.length < width;
+    const positional = breakRow ? 0 : width;
+    if (remaining > 0 && rowFits(rowCells, positional, named)) {
       remaining--;
       const tokens = joined(rowCells, (cell, column) => {
-        if (column >= width) return namedTokens(cell);
+        if (column >= positional) return namedTokens(cell);
         return [{ cls: column === 0 && bareId ? 'id' : cellClass(cell), text: cell }];
       });
-      out.push({ kind: 'row', raw, cells: rowCells, positional: width, tokens });
+      out.push({ kind: 'row', raw, cells: rowCells, positional, tokens });
       continue;
     }
     width = 0;
@@ -166,9 +170,9 @@ export interface Table {
   readonly key: string;
   /** The header columns, without the `name=value` marker. */
   readonly fields: readonly string[];
-  /** Whether rows end in `name=value` cells for the fields only some records have. */
+  /** Whether the table uses `name=value` cells. */
   readonly named: boolean;
-  /** Raw row cells: one per column, then any named cells as written. */
+  /** Raw row cells as written, including short rows of named cells. */
   readonly rows: readonly (readonly string[])[];
 }
 
