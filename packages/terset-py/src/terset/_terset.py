@@ -412,14 +412,14 @@ def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_ke
             if row_index not in present:
                 cells.append("")
             else:
-                value = present[row_index]
-                raw = _positional_cell(value, index == 0 and raw_ids, lone, write_cell)
+                cell = present[row_index]
+                raw = _positional_cell(cell, index == 0 and raw_ids, lone, write_cell)
                 if break_rows:
                     prefix = headings[index] + "="
                     if labels[index]:
                         raw = prefix + raw
-                    elif isinstance(value, str) and raw.startswith(prefix):
-                        raw = _quote(value)
+                    elif isinstance(cell, str) and raw.startswith(prefix):
+                        raw = _quote(cell)
                 cells.append(raw)
         if names:
             cells.extend(f"{names[key]}={write_cell(row[key])}" for key in _keys(row) if key in names)
@@ -807,9 +807,9 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
             line = lines[start + 1 + index]
             if line.count("\t") >= len(fields) - 1:
                 continue
-            row: JsonObject = {}
-            _read_named_fields(line.split("\t"), row, features, path_entry)
-            breaks[index] = row
+            named_row: JsonObject = {}
+            _read_named_fields(line.split("\t"), named_row, features, path_entry)
+            breaks[index] = named_row
     prefixes = [field + "=" for field in fields] if breaks else []
     # A break row leaves header columns out, so it also states that missing cells mean absent.
     if breaks and features is not None:
