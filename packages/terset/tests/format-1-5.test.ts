@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { decode, encode, rulesFor, type JsonRoot } from "../src/index.ts";
 
 const suite = new URL("../../../conformance/1.5/", import.meta.url);
@@ -46,4 +48,22 @@ it("fits the child and tag rules to the syntax used", () => {
     childRule,
   ].join(" "));
   assert.equal(rulesFor(cases[5]!.encoded), "Tables use tab-separated headers and rows. Nested cells use JSON.");
+});
+
+it("matches Python's format 1.5 bytes, fitted rules and rejection messages", () => {
+  const script = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
+  const texts = cases.map(({ encoded }) => encoded);
+  const python = spawnSync("python3", ["-B", script, "1.5"], { input: JSON.stringify(texts), encoding: "utf8" });
+  assert.equal(python.status, 0, python.stderr);
+  assert.deepEqual(JSON.parse(python.stdout), texts.map(rulesFor));
+  const failures = spawnSync("python3", ["-B", script, "--rejections"], { input: JSON.stringify(rejections), encoding: "utf8" });
+  assert.equal(failures.status, 0, failures.stderr);
+  const messages: unknown = JSON.parse(failures.stdout);
+  assert.ok(Array.isArray(messages));
+  assert.equal(messages.length, rejections.length);
+  for (const [index, text] of rejections.entries()) {
+    const message: unknown = messages[index];
+    assert.ok(typeof message === "string");
+    assert.throws(() => decode(text), { name: "SyntaxError", message });
+  }
 });

@@ -105,11 +105,12 @@ class ConformanceTests(unittest.TestCase):
 
     def test_rules_match_typescript(self):
         source = (PACKAGE.parent / "terset/src/terset.ts").read_text(encoding="utf-8")
-        block = re.search(r"const fittedRules[^=]*= \[\n(.*?)\n\];", source, re.S)
-        self.assertIsNotNone(block)
-        typescript = [(feature, json.loads(sentence)) for feature, sentence in re.findall(r'\["(\w+)", (".*")\],', block[1])]
-        self.assertEqual(typescript, _FITTED_RULES)
-        self.assertEqual(RULES, " ".join(sentence for _, sentence in typescript))
+        blocks = re.findall(r"const (?:legacyRules|fittedRules)[^=]*= \[\n(.*?)\n\];", source, re.S)
+        self.assertEqual(len(blocks), 2)
+        legacy, child = [[(feature, json.loads(sentence))
+                          for feature, sentence in re.findall(r'\["(\w+)", (".*")\],', block)] for block in blocks]
+        self.assertEqual(legacy + child, _FITTED_RULES)
+        self.assertEqual(RULES, " ".join(sentence for _, sentence in legacy))
 
     def test_types_and_number_rendering(self):
         self.assertEqual(encode({"a": True, "b": False, "c": None, "d": 1.0}),

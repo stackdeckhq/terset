@@ -62,12 +62,13 @@ function runPython(): PythonRun {
 }
 
 describe('format versions', () => {
-  it('lists the versions both packages type as FormatVersion', () => {
+  it('lists the published versions and checks the packages also type the opt-in format', () => {
     const js = /^export type FormatVersion = ([^;]+);$/mu.exec(JS_SOURCE)?.[1] ?? '';
     const py = /^FormatVersion: TypeAlias = Literal\[([^\]]+)\]$/mu.exec(PY_SOURCE)?.[1] ?? '';
     const versions = (union: string): string[] => [...union.matchAll(/"(\d+\.\d+)"/gu)].map((match) => match[1] ?? '');
-    expect(versions(js)).toEqual([...FORMAT_VERSIONS]);
-    expect(versions(py)).toEqual([...FORMAT_VERSIONS]);
+    const packageFormats = [...FORMAT_VERSIONS, '1.5'];
+    expect(versions(js)).toEqual(packageFormats);
+    expect(versions(py)).toEqual(packageFormats);
   });
 
   it('names as the default the version encode writes with no option, in both packages', () => {

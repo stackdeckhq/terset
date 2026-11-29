@@ -10,7 +10,7 @@ import type { Doc } from '../lib/markdown.ts';
 import { PACKAGE_VERSION, REPO_URL } from './site.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
-/** Every format version the packages read, oldest first. */
+/** Published format versions, oldest first. */
 export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4'] as const satisfies readonly FormatVersion[];
 
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
@@ -107,7 +107,7 @@ const BREAK_PROBE = { schedule: [
 ] };
 export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE });
 
-const VERSION_STATUS: Readonly<Record<FormatVersion, string>> = {
+const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
   '1.0': 'Frozen. The current packages still read and write it.',
   '1.1': 'Adds named cells for fields only some rows have. The current packages still read and write it.',
   '1.2': 'Adds slash-separated keys when the document saves at least 256 UTF-8 bytes over 1.1.',
