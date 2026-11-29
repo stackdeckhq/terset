@@ -24,6 +24,9 @@ describe('mixed-rows benchmark text', () => {
     expect(intro).toContain('8 shift changes and 4 notes');
     expect(intro).toContain('100 ask for a count and 100 ask for a list of event ids in log order');
     expect(intro).toContain('8,192');
+    // No older version reads as the one built for this data.
+    expect(intro).not.toMatch(/Format 1\.[0-4]/u);
+    expect(intro).toContain('Rows marked older');
   });
 
   it('states the cost result, then level accuracy, then TOON in both directions', () => {
@@ -50,20 +53,20 @@ describe('mixed-rows benchmark text', () => {
     expect(() => mixedRowsResultLines(file)).toThrow(/same within noise/u);
   });
 
-  it('shows five formats per model with cost per correct answer against compact JSON', () => {
+  it('shows five formats per model, the current Terset before the older ones, with cost per correct answer against compact JSON', () => {
     const rows = mixedRowsScoreRows(MIXED_ROWS_ACCURACY);
     expect(MIXED_ROWS_HEAD).toEqual(['Model', 'Format', 'Correct', 'Input tokens', 'Cost per correct answer', 'vs compact JSON']);
     expect(rows).toEqual([
       ['Claude Opus 5.5', 'Compact JSON', '198 of 200', '2,109,669', '$0.0487', '-'],
       ['Claude Opus 5.5', 'TOON', '196 of 200', '1,957,069', '$0.0457', '6.2% lower'],
-      ['Claude Opus 5.5', 'Terset 1.2', '200 of 200', '1,948,469', '$0.0451', '7.5% lower'],
-      ['Claude Opus 5.5', 'Terset 1.3', '199 of 200', '1,367,869', '$0.0339', '30.4% lower'],
       ['Claude Opus 5.5', 'Terset 1.5', '196 of 200', '1,172,869', '$0.0298', '38.9% lower'],
+      ['Claude Opus 5.5', 'Terset 1.3 (older)', '199 of 200', '1,367,869', '$0.0339', '30.4% lower'],
+      ['Claude Opus 5.5', 'Terset 1.2 (older)', '200 of 200', '1,948,469', '$0.0451', '7.5% lower'],
       ['GPT 6.2 Sol', 'Compact JSON', '200 of 200', '1,378,068', '$0.0144', '-'],
       ['GPT 6.2 Sol', 'TOON', '200 of 200', '1,567,468', '$0.0163', '12.8% higher'],
-      ['GPT 6.2 Sol', 'Terset 1.2', '200 of 200', '1,271,868', '$0.0134', '7.4% lower'],
-      ['GPT 6.2 Sol', 'Terset 1.3', '199 of 200', '958,068', '$0.0102', '29.5% lower'],
       ['GPT 6.2 Sol', 'Terset 1.5', '200 of 200', '816,468', '$0.0088', '38.9% lower'],
+      ['GPT 6.2 Sol', 'Terset 1.3 (older)', '199 of 200', '958,068', '$0.0102', '29.5% lower'],
+      ['GPT 6.2 Sol', 'Terset 1.2 (older)', '200 of 200', '1,271,868', '$0.0134', '7.4% lower'],
     ]);
   });
 
@@ -77,14 +80,15 @@ describe('mixed-rows benchmark text', () => {
   it('links the answers and the report of all five runs', () => {
     const links = mixedRowsLinks(MIXED_ROWS_ACCURACY);
     expect(links).toHaveLength(10);
-    expect(links[0]).toEqual({
-      label: 'Claude Opus 5.5, compact JSON, TOON and Terset 1.2 answers',
+    expect(links[0]?.label).toBe('Terset 1.5 answers for both models');
+    expect(links[0]?.href).toContain('deploy-log-15-rules.json');
+    expect(links[1]?.href).toContain('deploy-log-15-rules.md');
+    expect(links[2]).toEqual({
+      label: 'Claude Opus 5.5, compact JSON, TOON and Terset 1.2 (older) answers',
       href: 'https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-11-29/mixed-rows-opus-2026-11-29.json',
     });
-    expect(links[7]?.label).toBe('GPT 6.2 Sol, Terset 1.3 report');
-    expect(links[7]?.href).toContain('mixed-rows-13-sol-2026-11-29.md');
-    expect(links[8]?.href).toContain('deploy-log-15-rules.json');
-    expect(links[9]?.href).toContain('deploy-log-15-rules.md');
+    expect(links[9]?.label).toBe('GPT 6.2 Sol, Terset 1.3 (older) report');
+    expect(links[9]?.href).toContain('mixed-rows-13-sol-2026-11-29.md');
   });
 
   it('puts the section in benchmark.md after the stress test and before the method', () => {
