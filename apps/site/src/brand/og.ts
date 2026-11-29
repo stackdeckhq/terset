@@ -1,10 +1,12 @@
 // The share image (og:image and twitter:image): one text constant, one layout and the
 // SVG built from both. scripts/build-brand.ts writes public/brand/og.svg from ogSvg(),
 // and a browser renders that file to the PNG named by OG_IMAGE_PATH, at 1200x630.
-// The numbers repeat figures the README states, so og.test.ts fails when they drift from the data.
+// The numbers repeat figures the site states, so og.test.ts fails when they drift from the data.
 import raw from '../data/bench-results.json' with { type: 'json' };
 import { benchTotals, pct, underToon } from '../data/bench.ts';
 import type { BenchFile } from '../data/bench.ts';
+import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
+import type { BudgetsAccuracyFile } from '../data/budgets-accuracy.ts';
 import { THEME_COLORS } from '../theme.ts';
 import { GRID, HEADER, bareSvg } from './mark.ts';
 
@@ -18,20 +20,22 @@ function offlineStats(bench: BenchFile) {
   ];
 }
 
+/** The default format's budgets result: Terset with its rules against TOON. */
+function budgetsStat(file: BudgetsAccuracyFile) {
+  const counts = file.offlineTokenTotals;
+  return { value: pct(counts['terset-rules'], counts.toon).replace(/^−/u, ''), label: 'fewer than TOON on budgets', win: true };
+}
+
 /** Every word in the image. The test reads the data and checks each number here. */
 export const OG_TEXT = {
   name: 'terset',
   headline: ['Same data.', 'Fewer tokens.'],
   sub: 'Open source. On npm and PyPI.',
-  stats: [
-    ...offlineStats(raw as BenchFile),
-    // Overlapping ranges do not prove equal accuracy, so the label states only the overlap.
-    { value: '242 of 244', label: 'Right in 1.1. Ranges overlap.', win: false },
-  ],
+  stats: [...offlineStats(raw as BenchFile), budgetsStat(BUDGETS_ACCURACY)],
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v11.png';
+export const OG_IMAGE_PATH = '/og-v12.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,
