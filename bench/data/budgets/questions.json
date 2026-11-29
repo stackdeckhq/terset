@@ -1,0 +1,1442 @@
+[
+  {
+    "id": "budget-uniform-80-01",
+    "dataset": "budget-uniform-80",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L110-05\"?",
+    "groundTruth": "Equipment hire",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-02",
+    "dataset": "budget-uniform-80",
+    "type": "line-field",
+    "prompt": "What is the quantity of line \"L120-10\"?",
+    "groundTruth": "7",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-03",
+    "dataset": "budget-uniform-80",
+    "type": "line-field",
+    "prompt": "What is the unit of line \"L210-01\"?",
+    "groundTruth": "lot",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-04",
+    "dataset": "budget-uniform-80",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L330-07\"?",
+    "groundTruth": "675",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-05",
+    "dataset": "budget-uniform-80",
+    "type": "line-field",
+    "prompt": "What is the total of line \"L330-06\"?",
+    "groundTruth": "2450",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-06",
+    "dataset": "budget-uniform-80",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A120\"?",
+    "groundTruth": "Casting",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-07",
+    "dataset": "budget-uniform-80",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A110\"?",
+    "groundTruth": "50875",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-08",
+    "dataset": "budget-uniform-80",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A210\"?",
+    "groundTruth": "Camera",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-09",
+    "dataset": "budget-uniform-80",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A330\"?",
+    "groundTruth": "22525",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-10",
+    "dataset": "budget-uniform-80",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Preparation\"?",
+    "groundTruth": "133525",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-11",
+    "dataset": "budget-uniform-80",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Principal Photography\"?",
+    "groundTruth": "73750",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-12",
+    "dataset": "budget-uniform-80",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Finishing\"?",
+    "groundTruth": "84000",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-13",
+    "dataset": "budget-uniform-80",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A110\"?",
+    "groundTruth": "12",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-14",
+    "dataset": "budget-uniform-80",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A120\"?",
+    "groundTruth": "11",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-15",
+    "dataset": "budget-uniform-80",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A210\"?",
+    "groundTruth": "9",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-16",
+    "dataset": "budget-uniform-80",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A330\"?",
+    "groundTruth": "10",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-17",
+    "dataset": "budget-uniform-80",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A110\"?",
+    "groundTruth": "78",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-18",
+    "dataset": "budget-uniform-80",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A210\"?",
+    "groundTruth": "43",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-19",
+    "dataset": "budget-uniform-80",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A330\"?",
+    "groundTruth": "59",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-20",
+    "dataset": "budget-uniform-80",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A110\" where quantity is greater than 2.",
+    "groundTruth": "L110-07,L110-05,L110-12,L110-10,L110-01,L110-08,L110-04,L110-03,L110-02,L110-11",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-uniform-80-21",
+    "dataset": "budget-uniform-80",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A210\" where unit is \"day\".",
+    "groundTruth": "L210-05,L210-07,L210-03,L210-02,L210-04",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-uniform-80-22",
+    "dataset": "budget-uniform-80",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A330\" where quantity is greater than 1.",
+    "groundTruth": "L330-07,L330-10,L330-03,L330-05,L330-04,L330-01,L330-08,L330-02,L330-06",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-uniform-80-23",
+    "dataset": "budget-uniform-80",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A110\"?",
+    "groundTruth": "L110-07",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-24",
+    "dataset": "budget-uniform-80",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A330\"?",
+    "groundTruth": "L330-04",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-25",
+    "dataset": "budget-uniform-80",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A110\"?",
+    "groundTruth": "L110-07",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-26",
+    "dataset": "budget-uniform-80",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A110\"?",
+    "groundTruth": "L110-11",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-27",
+    "dataset": "budget-uniform-80",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A330\"?",
+    "groundTruth": "L330-07",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-28",
+    "dataset": "budget-uniform-80",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A330\"?",
+    "groundTruth": "L330-06",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-80-29",
+    "dataset": "budget-uniform-80",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L110-11\"?",
+    "groundTruth": "950",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-80-30",
+    "dataset": "budget-uniform-80",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L330-07\"?",
+    "groundTruth": "Crew allocation",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-01",
+    "dataset": "budget-uniform-300",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L110-16\"?",
+    "groundTruth": "Equipment hire",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-02",
+    "dataset": "budget-uniform-300",
+    "type": "line-field",
+    "prompt": "What is the quantity of line \"L120-07\"?",
+    "groundTruth": "2",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-03",
+    "dataset": "budget-uniform-300",
+    "type": "line-field",
+    "prompt": "What is the unit of line \"L210-14\"?",
+    "groundTruth": "hour",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-04",
+    "dataset": "budget-uniform-300",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L430-12\"?",
+    "groundTruth": "425",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-05",
+    "dataset": "budget-uniform-300",
+    "type": "line-field",
+    "prompt": "What is the total of line \"L430-05\"?",
+    "groundTruth": "7750",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-06",
+    "dataset": "budget-uniform-300",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A120\"?",
+    "groundTruth": "Casting",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-07",
+    "dataset": "budget-uniform-300",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A110\"?",
+    "groundTruth": "170725",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-08",
+    "dataset": "budget-uniform-300",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A210\"?",
+    "groundTruth": "Camera",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-09",
+    "dataset": "budget-uniform-300",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A430\"?",
+    "groundTruth": "53850",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-10",
+    "dataset": "budget-uniform-300",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Preparation\"?",
+    "groundTruth": "296900",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-11",
+    "dataset": "budget-uniform-300",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Principal Photography\"?",
+    "groundTruth": "242550",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-12",
+    "dataset": "budget-uniform-300",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Delivery\"?",
+    "groundTruth": "166300",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-13",
+    "dataset": "budget-uniform-300",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A110\"?",
+    "groundTruth": "52",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-14",
+    "dataset": "budget-uniform-300",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A120\"?",
+    "groundTruth": "14",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-15",
+    "dataset": "budget-uniform-300",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A210\"?",
+    "groundTruth": "43",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-16",
+    "dataset": "budget-uniform-300",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A430\"?",
+    "groundTruth": "16",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-17",
+    "dataset": "budget-uniform-300",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A110\"?",
+    "groundTruth": "328",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-18",
+    "dataset": "budget-uniform-300",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A210\"?",
+    "groundTruth": "266",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-19",
+    "dataset": "budget-uniform-300",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A430\"?",
+    "groundTruth": "107",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-20",
+    "dataset": "budget-uniform-300",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A110\" where quantity is greater than 9.",
+    "groundTruth": "L110-28,L110-30,L110-17,L110-32,L110-39,L110-07,L110-05,L110-02,L110-12",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-uniform-300-21",
+    "dataset": "budget-uniform-300",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A210\" where unit is \"week\".",
+    "groundTruth": "L210-03,L210-20,L210-22,L210-38,L210-27,L210-19",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-uniform-300-22",
+    "dataset": "budget-uniform-300",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A430\" where quantity is greater than 5.",
+    "groundTruth": "L430-12,L430-01,L430-11,L430-04,L430-16,L430-10,L430-09,L430-08,L430-03,L430-05",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-uniform-300-23",
+    "dataset": "budget-uniform-300",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A110\"?",
+    "groundTruth": "L110-07",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-24",
+    "dataset": "budget-uniform-300",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A430\"?",
+    "groundTruth": "L430-05",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-25",
+    "dataset": "budget-uniform-300",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A110\"?",
+    "groundTruth": "L110-44",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-26",
+    "dataset": "budget-uniform-300",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A110\"?",
+    "groundTruth": "L110-31",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-27",
+    "dataset": "budget-uniform-300",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A430\"?",
+    "groundTruth": "L430-12",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-28",
+    "dataset": "budget-uniform-300",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A430\"?",
+    "groundTruth": "L430-05",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-uniform-300-29",
+    "dataset": "budget-uniform-300",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L110-31\"?",
+    "groundTruth": "900",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-uniform-300-30",
+    "dataset": "budget-uniform-300",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L430-12\"?",
+    "groundTruth": "Crew allocation",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-01",
+    "dataset": "budget-notes",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L110-11\"?",
+    "groundTruth": "Equipment hire",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-02",
+    "dataset": "budget-notes",
+    "type": "line-field",
+    "prompt": "What is the quantity of line \"L120-02\"?",
+    "groundTruth": "6",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-03",
+    "dataset": "budget-notes",
+    "type": "line-field",
+    "prompt": "What is the unit of line \"L210-09\"?",
+    "groundTruth": "kit",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-04",
+    "dataset": "budget-notes",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L330-11\"?",
+    "groundTruth": "275",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-05",
+    "dataset": "budget-notes",
+    "type": "line-field",
+    "prompt": "What is the total of line \"L330-03\"?",
+    "groundTruth": "1200",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-06",
+    "dataset": "budget-notes",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A120\"?",
+    "groundTruth": "Casting",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-07",
+    "dataset": "budget-notes",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A110\"?",
+    "groundTruth": "64550",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-08",
+    "dataset": "budget-notes",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A210\"?",
+    "groundTruth": "Camera",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-09",
+    "dataset": "budget-notes",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A330\"?",
+    "groundTruth": "40675",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-10",
+    "dataset": "budget-notes",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Preparation\"?",
+    "groundTruth": "105175",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-11",
+    "dataset": "budget-notes",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Principal Photography\"?",
+    "groundTruth": "110950",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-12",
+    "dataset": "budget-notes",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Finishing\"?",
+    "groundTruth": "126175",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-13",
+    "dataset": "budget-notes",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A110\"?",
+    "groundTruth": "20",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-14",
+    "dataset": "budget-notes",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A120\"?",
+    "groundTruth": "8",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-15",
+    "dataset": "budget-notes",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A210\"?",
+    "groundTruth": "15",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-16",
+    "dataset": "budget-notes",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A330\"?",
+    "groundTruth": "11",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-17",
+    "dataset": "budget-notes",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A110\"?",
+    "groundTruth": "121",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-18",
+    "dataset": "budget-notes",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A210\"?",
+    "groundTruth": "111",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-19",
+    "dataset": "budget-notes",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A330\"?",
+    "groundTruth": "76",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-20",
+    "dataset": "budget-notes",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A110\" where quantity is greater than 6.",
+    "groundTruth": "L110-06,L110-01,L110-15,L110-12,L110-07,L110-19,L110-05,L110-13,L110-16,L110-20",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-notes-21",
+    "dataset": "budget-notes",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A210\" where unit is \"day\".",
+    "groundTruth": "L210-11,L210-03,L210-06,L210-02",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-notes-22",
+    "dataset": "budget-notes",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A330\" where quantity is greater than 3.",
+    "groundTruth": "L330-11,L330-07,L330-08,L330-09,L330-02,L330-04,L330-06,L330-10,L330-03",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-notes-23",
+    "dataset": "budget-notes",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A120\"?",
+    "groundTruth": "L120-01",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-24",
+    "dataset": "budget-notes",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A330\"?",
+    "groundTruth": "L330-09",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-25",
+    "dataset": "budget-notes",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A110\"?",
+    "groundTruth": "L110-06",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-26",
+    "dataset": "budget-notes",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A110\"?",
+    "groundTruth": "L110-09",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-27",
+    "dataset": "budget-notes",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A330\"?",
+    "groundTruth": "L330-11",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-28",
+    "dataset": "budget-notes",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A330\"?",
+    "groundTruth": "L330-03",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-notes-29",
+    "dataset": "budget-notes",
+    "type": "notes-count",
+    "prompt": "How many lines in account \"A110\" have notes?",
+    "groundTruth": "8",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-notes-30",
+    "dataset": "budget-notes",
+    "type": "notes-count",
+    "prompt": "How many lines in account \"A330\" have notes?",
+    "groundTruth": "4",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-01",
+    "dataset": "budget-fringe",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L110-09\"?",
+    "groundTruth": "Equipment hire",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-02",
+    "dataset": "budget-fringe",
+    "type": "line-field",
+    "prompt": "What is the quantity of line \"L120-01\"?",
+    "groundTruth": "8",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-03",
+    "dataset": "budget-fringe",
+    "type": "line-field",
+    "prompt": "What is the unit of line \"L210-04\"?",
+    "groundTruth": "day",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-04",
+    "dataset": "budget-fringe",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L330-01\"?",
+    "groundTruth": "550",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-05",
+    "dataset": "budget-fringe",
+    "type": "line-field",
+    "prompt": "What is the total of line \"L330-02\"?",
+    "groundTruth": "6300",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-06",
+    "dataset": "budget-fringe",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A120\"?",
+    "groundTruth": "Casting",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-07",
+    "dataset": "budget-fringe",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A110\"?",
+    "groundTruth": "108485",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-08",
+    "dataset": "budget-fringe",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A210\"?",
+    "groundTruth": "Camera",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-09",
+    "dataset": "budget-fringe",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A330\"?",
+    "groundTruth": "41905",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-10",
+    "dataset": "budget-fringe",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Preparation\"?",
+    "groundTruth": "175965",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-11",
+    "dataset": "budget-fringe",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Principal Photography\"?",
+    "groundTruth": "94678",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-12",
+    "dataset": "budget-fringe",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Finishing\"?",
+    "groundTruth": "135202",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-13",
+    "dataset": "budget-fringe",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A110\"?",
+    "groundTruth": "23",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-14",
+    "dataset": "budget-fringe",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A120\"?",
+    "groundTruth": "10",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-15",
+    "dataset": "budget-fringe",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A210\"?",
+    "groundTruth": "18",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-16",
+    "dataset": "budget-fringe",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A330\"?",
+    "groundTruth": "11",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-17",
+    "dataset": "budget-fringe",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A110\"?",
+    "groundTruth": "177",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-18",
+    "dataset": "budget-fringe",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A210\"?",
+    "groundTruth": "99",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-19",
+    "dataset": "budget-fringe",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A330\"?",
+    "groundTruth": "73",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-20",
+    "dataset": "budget-fringe",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A110\" where quantity is greater than 8.",
+    "groundTruth": "L110-17,L110-18,L110-02,L110-11,L110-08,L110-20,L110-21,L110-01",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-fringe-21",
+    "dataset": "budget-fringe",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A210\" where unit is \"day\".",
+    "groundTruth": "L210-03,L210-04,L210-07,L210-14,L210-12,L210-16,L210-06",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-fringe-22",
+    "dataset": "budget-fringe",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A330\" where quantity is greater than 2.",
+    "groundTruth": "L330-01,L330-08,L330-09,L330-07,L330-11,L330-05,L330-04,L330-02",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-fringe-23",
+    "dataset": "budget-fringe",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A110\"?",
+    "groundTruth": "L110-17",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-24",
+    "dataset": "budget-fringe",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A330\"?",
+    "groundTruth": "L330-09",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-25",
+    "dataset": "budget-fringe",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A110\"?",
+    "groundTruth": "L110-05",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-26",
+    "dataset": "budget-fringe",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A110\"?",
+    "groundTruth": "L110-23",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-27",
+    "dataset": "budget-fringe",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A330\"?",
+    "groundTruth": "L330-01",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-28",
+    "dataset": "budget-fringe",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A330\"?",
+    "groundTruth": "L330-02",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-fringe-29",
+    "dataset": "budget-fringe",
+    "type": "notes-count",
+    "prompt": "How many lines in account \"A110\" have notes?",
+    "groundTruth": "5",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-fringe-30",
+    "dataset": "budget-fringe",
+    "type": "fringe-field",
+    "prompt": "What is the fringe amount on line \"L330-02\"?",
+    "groundTruth": "1050",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-01",
+    "dataset": "budget-small-accounts",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L110-09\"?",
+    "groundTruth": "Equipment hire",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-02",
+    "dataset": "budget-small-accounts",
+    "type": "line-field",
+    "prompt": "What is the quantity of line \"L120-01\"?",
+    "groundTruth": "11",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-03",
+    "dataset": "budget-small-accounts",
+    "type": "line-field",
+    "prompt": "What is the unit of line \"L210-03\"?",
+    "groundTruth": "week",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-04",
+    "dataset": "budget-small-accounts",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L350-01\"?",
+    "groundTruth": "125",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-05",
+    "dataset": "budget-small-accounts",
+    "type": "line-field",
+    "prompt": "What is the total of line \"L350-02\"?",
+    "groundTruth": "2750",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-06",
+    "dataset": "budget-small-accounts",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A120\"?",
+    "groundTruth": "Casting",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-07",
+    "dataset": "budget-small-accounts",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A110\"?",
+    "groundTruth": "18675",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-08",
+    "dataset": "budget-small-accounts",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A210\"?",
+    "groundTruth": "Camera",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-09",
+    "dataset": "budget-small-accounts",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A350\"?",
+    "groundTruth": "4000",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-10",
+    "dataset": "budget-small-accounts",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Preparation\"?",
+    "groundTruth": "27025",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-11",
+    "dataset": "budget-small-accounts",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Principal Photography\"?",
+    "groundTruth": "62550",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-12",
+    "dataset": "budget-small-accounts",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Finishing\"?",
+    "groundTruth": "35025",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-13",
+    "dataset": "budget-small-accounts",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A110\"?",
+    "groundTruth": "9",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-14",
+    "dataset": "budget-small-accounts",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A120\"?",
+    "groundTruth": "1",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-15",
+    "dataset": "budget-small-accounts",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A130\"?",
+    "groundTruth": "0",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-16",
+    "dataset": "budget-small-accounts",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A350\"?",
+    "groundTruth": "2",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-17",
+    "dataset": "budget-small-accounts",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A110\"?",
+    "groundTruth": "40",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-18",
+    "dataset": "budget-small-accounts",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A210\"?",
+    "groundTruth": "53",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-19",
+    "dataset": "budget-small-accounts",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A350\"?",
+    "groundTruth": "20",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-20",
+    "dataset": "budget-small-accounts",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A110\" where quantity is greater than 1.",
+    "groundTruth": "L110-06,L110-09,L110-04,L110-03,L110-08,L110-07,L110-02,L110-05",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-small-accounts-21",
+    "dataset": "budget-small-accounts",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A210\" where unit is \"week\".",
+    "groundTruth": "L210-03",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-small-accounts-22",
+    "dataset": "budget-small-accounts",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A310\" where quantity is greater than 1.",
+    "groundTruth": "L310-06,L310-08,L310-03,L310-05,L310-07,L310-02,L310-01",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-small-accounts-23",
+    "dataset": "budget-small-accounts",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A110\"?",
+    "groundTruth": "L110-05",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-24",
+    "dataset": "budget-small-accounts",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A350\"?",
+    "groundTruth": "L350-02",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-25",
+    "dataset": "budget-small-accounts",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A110\"?",
+    "groundTruth": "L110-06",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-26",
+    "dataset": "budget-small-accounts",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A110\"?",
+    "groundTruth": "L110-05",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-27",
+    "dataset": "budget-small-accounts",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A350\"?",
+    "groundTruth": "L350-01",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-28",
+    "dataset": "budget-small-accounts",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A350\"?",
+    "groundTruth": "L350-02",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-small-accounts-29",
+    "dataset": "budget-small-accounts",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L110-05\"?",
+    "groundTruth": "425",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-small-accounts-30",
+    "dataset": "budget-small-accounts",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L350-01\"?",
+    "groundTruth": "Crew allocation",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-01",
+    "dataset": "budget-payments",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L110-15\"?",
+    "groundTruth": "Equipment hire",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-02",
+    "dataset": "budget-payments",
+    "type": "line-field",
+    "prompt": "What is the quantity of line \"L120-01\"?",
+    "groundTruth": "4",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-03",
+    "dataset": "budget-payments",
+    "type": "line-field",
+    "prompt": "What is the unit of line \"L210-09\"?",
+    "groundTruth": "day",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-04",
+    "dataset": "budget-payments",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L330-10\"?",
+    "groundTruth": "650",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-05",
+    "dataset": "budget-payments",
+    "type": "line-field",
+    "prompt": "What is the total of line \"L330-07\"?",
+    "groundTruth": "300",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-06",
+    "dataset": "budget-payments",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A120\"?",
+    "groundTruth": "Casting",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-07",
+    "dataset": "budget-payments",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A110\"?",
+    "groundTruth": "92900",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-08",
+    "dataset": "budget-payments",
+    "type": "account-field",
+    "prompt": "What is the name of account \"A210\"?",
+    "groundTruth": "Camera",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-09",
+    "dataset": "budget-payments",
+    "type": "account-field",
+    "prompt": "What is the subtotal of account \"A330\"?",
+    "groundTruth": "56250",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-10",
+    "dataset": "budget-payments",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Preparation\"?",
+    "groundTruth": "180400",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-11",
+    "dataset": "budget-payments",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Principal Photography\"?",
+    "groundTruth": "148975",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-12",
+    "dataset": "budget-payments",
+    "type": "category-total",
+    "prompt": "What is the total for category \"Finishing\"?",
+    "groundTruth": "185225",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-13",
+    "dataset": "budget-payments",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A110\"?",
+    "groundTruth": "28",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-14",
+    "dataset": "budget-payments",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A120\"?",
+    "groundTruth": "11",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-15",
+    "dataset": "budget-payments",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A210\"?",
+    "groundTruth": "24",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-16",
+    "dataset": "budget-payments",
+    "type": "line-count",
+    "prompt": "How many lines are in account \"A330\"?",
+    "groundTruth": "16",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-17",
+    "dataset": "budget-payments",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A110\"?",
+    "groundTruth": "166",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-18",
+    "dataset": "budget-payments",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A210\"?",
+    "groundTruth": "135",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-19",
+    "dataset": "budget-payments",
+    "type": "line-sum",
+    "prompt": "What is the sum of the line quantities in account \"A330\"?",
+    "groundTruth": "99",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-20",
+    "dataset": "budget-payments",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A110\" where quantity is greater than 9.",
+    "groundTruth": "L110-01,L110-05,L110-14,L110-13,L110-21,L110-27,L110-03,L110-26",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-payments-21",
+    "dataset": "budget-payments",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A210\" where unit is \"day\".",
+    "groundTruth": "L210-09,L210-10,L210-04,L210-21,L210-15,L210-19",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-payments-22",
+    "dataset": "budget-payments",
+    "type": "filtered-codes",
+    "prompt": "List the line codes in document order for account \"A330\" where quantity is greater than 4.",
+    "groundTruth": "L330-10,L330-09,L330-01,L330-15,L330-12,L330-13,L330-04,L330-11,L330-05,L330-06",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "budget-payments-23",
+    "dataset": "budget-payments",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A110\"?",
+    "groundTruth": "L110-13",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-24",
+    "dataset": "budget-payments",
+    "type": "largest-total",
+    "prompt": "Which line code has the largest total in account \"A330\"?",
+    "groundTruth": "L330-04",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-25",
+    "dataset": "budget-payments",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A110\"?",
+    "groundTruth": "L110-01",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-26",
+    "dataset": "budget-payments",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A110\"?",
+    "groundTruth": "L110-26",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-27",
+    "dataset": "budget-payments",
+    "type": "first-code",
+    "prompt": "What is the first line code in account \"A330\"?",
+    "groundTruth": "L330-10",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-28",
+    "dataset": "budget-payments",
+    "type": "last-code",
+    "prompt": "What is the last line code in account \"A330\"?",
+    "groundTruth": "L330-07",
+    "answerType": "string"
+  },
+  {
+    "id": "budget-payments-29",
+    "dataset": "budget-payments",
+    "type": "line-field",
+    "prompt": "What is the rate of line \"L110-26\"?",
+    "groundTruth": "825",
+    "answerType": "integer"
+  },
+  {
+    "id": "budget-payments-30",
+    "dataset": "budget-payments",
+    "type": "line-field",
+    "prompt": "What is the description of line \"L330-10\"?",
+    "groundTruth": "Crew allocation",
+    "answerType": "string"
+  }
+]
