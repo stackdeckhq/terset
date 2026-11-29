@@ -26,6 +26,7 @@ describe('Terset package integration', () => {
     expect(encode('terset', data)).toBe(text);
     expect(encode('terset', data, tersetFormatSchema.parse('1.4'))).toBe(text);
     expect(primerFor('terset', text)).toContain('A row with fewer cells than the header lists all its fields as name=value.');
+    expect(primerFor('terset', text)).toMatch(/A cell written as name=value under its own column belongs to that column\.$/u);
     expect(encode('terset', data, tersetFormatSchema.parse('1.3'))).toBe('schedule[3]:\ntime\troom\tindex\tsession\n9\tOak\t1\tMaps\n\t\t2\t\n12\tPine\t3\tSkies');
   });
 

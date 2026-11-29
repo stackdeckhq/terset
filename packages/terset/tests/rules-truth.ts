@@ -12,6 +12,7 @@ export const SENTENCES = {
   keyed: "name{N} has N entries; the @key column holds each entry's key and is not a field.",
   nested: "Header a.b is field b in object a.",
   path: "Key a/b is field b in object a.",
+  labeledCell: "A cell written as name=value under its own column belongs to that column.",
 };
 
 function object(value: JsonValue | undefined): value is JsonObject {

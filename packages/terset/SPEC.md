@@ -461,7 +461,7 @@ This section is outside the format freeze. No legend is written into the
 data. The package exports one rules line, `RULES`, to put once in a shared
 system prompt, outside the data:
 
-> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a.
+> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 
 `rulesFor(text)` in JavaScript and `rules_for(text)` in Python return only
 the sentences whose constructs appear in canonical encoded text. Sentences
@@ -473,12 +473,13 @@ keep this order and join with single spaces:
 | 2 | Any empty table cell, excluding the string id column | Empty cells mean absent. |
 | 3 | Any table header that ends with `name=value` | After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. |
 | 4 | Any break row written entirely as named cells | A row with fewer cells than the header lists all its fields as name=value. |
-| 5 | Any table cell, named value or entry value that starts with a double quote | JSON quotes distinguish numeric, boolean or null text from scalars. |
-| 6 | Any table cell or named value that starts with `{` or `[` | Nested cells use JSON. |
+| 5 | Any table cell, named or labeled value, or entry value that starts with a double quote | JSON quotes distinguish numeric, boolean or null text from scalars. |
+| 6 | Any table cell or named or labeled value that starts with `{` or `[` | Nested cells use JSON. |
 | 7 | A list table whose first header is bare `id` | A leading bare id header marks string IDs. |
 | 8 | Keyed table with its `@key` header | name{N} has N entries; the @key column holds each entry's key and is not a field. |
 | 9 | Unquoted dotted header path in either table kind | Header a.b is field b in object a. |
 | 10 | Slash between keys in an entry name | Key a/b is field b in object a. |
+| 11 | Any positional cell written with its column label | A cell written as name=value under its own column belongs to that column. |
 
 Cells in a leading bare `id` column are raw strings and do not trigger
 sentences 5 or 6. Entry keys in the `@key` column are bare text and do not

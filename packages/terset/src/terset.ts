@@ -16,7 +16,7 @@ export interface EncodeOptions {
   format?: FormatVersion;
 }
 
-type RuleFeature = "table" | "empty" | "named" | "breakRow" | "quoted" | "json" | "id" | "keyed" | "nested" | "path";
+type RuleFeature = "table" | "empty" | "named" | "breakRow" | "quoted" | "json" | "id" | "keyed" | "nested" | "path" | "labeledCell";
 const fittedRules: readonly [feature: RuleFeature, sentence: string][] = [
   ["table", "Tables use tab-separated headers and rows."],
   ["empty", "Empty cells mean absent."],
@@ -28,6 +28,7 @@ const fittedRules: readonly [feature: RuleFeature, sentence: string][] = [
   ["keyed", "name{N} has N entries; the @key column holds each entry's key and is not a field."],
   ["nested", "Header a.b is field b in object a."],
   ["path", "Key a/b is field b in object a."],
+  ["labeledCell", "A cell written as name=value under its own column belongs to that column."],
 ];
 
 /** The one rules line a model needs to read Terset text. Put it once, before the data. */
@@ -331,6 +332,7 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
         if (labeled.has(column)) {
           if (!raw.startsWith(prefix)) throw new SyntaxError("Expected labeled cell with its column name.");
           raw = raw.slice(prefix.length);
+          features?.add("labeledCell");
         } else if (raw.startsWith(prefix)) throw new SyntaxError("Unexpected label in positional column.");
       }
       if (!(column === 0 && ids)) noteCell(raw, features);

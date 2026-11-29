@@ -37,6 +37,7 @@ _FITTED_RULES = [
     ("keyed", "name{N} has N entries; the @key column holds each entry's key and is not a field."),
     ("nested", "Header a.b is field b in object a."),
     ("path", "Key a/b is field b in object a."),
+    ("labeledCell", "A cell written as name=value under its own column belongs to that column."),
 ]
 
 RULES = " ".join(sentence for _, sentence in _FITTED_RULES)
@@ -842,6 +843,8 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
                     if not raw.startswith(prefix):
                         raise ValueError("Expected labeled cell with its column name.")
                     raw = raw[len(prefix):]
+                    if features is not None:
+                        features.add("labeledCell")
                 elif raw.startswith(prefix):
                     raise ValueError("Unexpected label in positional column.")
             if not (column == 0 and ids):
