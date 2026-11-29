@@ -129,6 +129,7 @@ function BenchmarkPage() {
             </Fold>
           </div>
         </section>
+        <BudgetsSection file={BUDGETS_ACCURACY} />
         <WorkedExampleSection />
         <section className="doc-section bench-sec" aria-labelledby="cost-bars-h">
           <h2 id="cost-bars-h">Cost per format</h2>
@@ -191,7 +192,6 @@ function BenchmarkPage() {
           </div>
         </section>
         <MixedRowsSection file={MIXED_ROWS_ACCURACY} />
-        <BudgetsSection file={BUDGETS_ACCURACY} />
         <section className="doc-section bench-sec" id="real-data" aria-labelledby="real-h">
           <h2 id="real-h" className="with-tag">
             Real data

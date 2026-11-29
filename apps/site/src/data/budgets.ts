@@ -1,5 +1,5 @@
 import { BUDGETS_FORMATS } from './accuracy-ids.ts';
-import { formatCount } from './bench.ts';
+import { compareTokens, formatCount } from './bench.ts';
 import type { BudgetsAccuracyFile } from './budgets-accuracy.ts';
 import { blob } from './workload.ts';
 
@@ -10,15 +10,9 @@ export const BUDGETS_ANCHOR = 'budgets';
 export const BUDGETS_TITLE = 'Production budgets';
 export const BUDGETS_HEAD = ['Model', 'Format', 'Correct', 'Input tokens', 'Output tokens', 'Total cost'] as const;
 
-export function budgetsIntro(file: BudgetsAccuracyFile): readonly string[] {
-  return [
-    `The data contains ${formatCount(file.datasets.length)} invented production budgets. Each has categories, accounts and line items. Some have notes, fringe amounts or payment lists.`,
-    `The ${formatCount(file.questions)} questions ask about fields, totals, counts, filters and order.`,
-  ];
-}
-
 export function budgetsMethod(file: BudgetsAccuracyFile): readonly string[] {
   return [
+    `Each budget has categories, accounts and line items. Some have notes, fringe amounts or payment lists. The ${formatCount(file.questions)} questions ask about fields, totals, counts, filters and order.`,
     `Each model answered every question in each format, with the whole budget in the prompt. Terset ${file.tersetFormat} ran with and without its rules.`,
     `Code checked each answer against the frozen answer key. Every call had an output limit of ${formatCount(file.perCallMaxOutputTokens)} tokens.`,
     'The table uses tokens reported by the models and costs at list price. We paired Terset with rules against compact JSON and TOON by question.',
@@ -26,6 +20,21 @@ export function budgetsMethod(file: BudgetsAccuracyFile): readonly string[] {
   ];
 }
 
+type BudgetsFormat = (typeof BUDGETS_FORMATS)[number];
+
+/** Terset first, as in every comparison on the site. */
+const LEAD_ORDER = ['terset-rules', 'terset-no-rules', 'toon', 'json-compact'] as const satisfies readonly BudgetsFormat[];
+
+function formatLabels(file: BudgetsAccuracyFile): Readonly<Record<BudgetsFormat, string>> {
+  return {
+    'json-compact': 'Compact JSON',
+    toon: 'TOON',
+    'terset-rules': `Terset ${file.tersetFormat} with rules`,
+    'terset-no-rules': `Terset ${file.tersetFormat} without rules`,
+  };
+}
+
+/** The result in two lines: the token saving, then the scores. Throws when the scores stop supporting "the same within noise". */
 export function budgetsResultLines(file: BudgetsAccuracyFile): readonly string[] {
   const allCorrect = file.models.flatMap(({ scores }) => BUDGETS_FORMATS.map((format) => scores[format].correct));
   const low = Math.min(...allCorrect);
@@ -35,19 +44,62 @@ export function budgetsResultLines(file: BudgetsAccuracyFile): readonly string[]
   }
   const range = low === high ? formatCount(high) : `${formatCount(low)} to ${formatCount(high)}`;
   const counts = file.offlineTokenTotals;
+  const rules = counts['terset-rules'];
+  const lower = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
   return [
-    `The formats had the same accuracy within noise. Scores were ${range} out of ${formatCount(file.questions)}.`,
-    `Across all budgets, Terset used ${formatCount(counts['terset-rules'])} offline tokens with rules and ${formatCount(counts['terset-no-rules'])} without. TOON used ${formatCount(counts.toon)} and compact JSON used ${formatCount(counts['json-compact'])}.`,
+    `With its rules, Terset ${file.tersetFormat} sent ${lower(compareTokens(rules, counts.toon, 'TOON'))} and ${lower(compareTokens(rules, counts['json-compact'], 'compact JSON'))}.`,
+    `Scores were the same within noise: ${range} of ${formatCount(file.questions)}, with rules and without.`,
   ];
 }
 
+export interface BudgetsBar {
+  readonly format: BudgetsFormat;
+  readonly label: string;
+  readonly total: number;
+  /** The bar length: this total over the largest total. */
+  readonly fraction: number;
+  readonly terset: boolean;
+  /** True for the smallest total. */
+  readonly min: boolean;
+}
+
+const BAR_LABELS: Readonly<Record<BudgetsFormat, string>> = {
+  'terset-rules': 'Terset, rules',
+  'terset-no-rules': 'Terset, no rules',
+  toon: 'TOON best',
+  'json-compact': 'Compact JSON',
+};
+
+/** Offline tokens over every budget, one bar per format, Terset first. */
+export function budgetsTokenBars(file: BudgetsAccuracyFile): readonly BudgetsBar[] {
+  const counts = file.offlineTokenTotals;
+  const values = LEAD_ORDER.map((format) => counts[format]);
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  return LEAD_ORDER.map((format) => ({
+    format, label: BAR_LABELS[format], total: counts[format], fraction: counts[format] / max,
+    terset: format.startsWith('terset'), min: counts[format] === min,
+  }));
+}
+
+/** What the bars count, in one line. */
+export function budgetsBarsNote(file: BudgetsAccuracyFile): string {
+  return `${formatCount(file.datasets.length)} invented budgets, each counted once with ${file.offlineTokenizer}. TOON is the smaller of its comma and tab forms. Terset with rules includes the rules.`;
+}
+
+/** The score table: one row per format, one column per model. */
+export function budgetsScoreHead(file: BudgetsAccuracyFile): readonly string[] {
+  return ['Format', ...file.models.map(({ id }) => MODELS[id])];
+}
+
+export function budgetsScoreTable(file: BudgetsAccuracyFile): readonly (readonly string[])[] {
+  const labels = formatLabels(file);
+  return LEAD_ORDER.map((format) => [labels[format], ...file.models.map(({ scores }) => `${formatCount(scores[format].correct)} of ${formatCount(file.questions)}`)]);
+}
+
+/** Every model and format, with the tokens the models reported and the cost. */
 export function budgetsScoreRows(file: BudgetsAccuracyFile): readonly (readonly string[])[] {
-  const labels = {
-    'json-compact': 'Compact JSON',
-    toon: 'TOON',
-    'terset-rules': `Terset ${file.tersetFormat} with rules`,
-    'terset-no-rules': `Terset ${file.tersetFormat} without rules`,
-  };
+  const labels = formatLabels(file);
   return file.models.flatMap(({ id, scores }) => BUDGETS_FORMATS.map((format) => {
     const score = scores[format];
     return [
@@ -68,14 +120,18 @@ export function budgetsLinks(file: BudgetsAccuracyFile) {
   ]);
 }
 
+const markdownTable = (head: readonly string[], rows: readonly (readonly string[])[]): string =>
+  [head, head.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`).join('\n');
+
 export function budgetsMarkdown(file: BudgetsAccuracyFile): readonly string[] {
-  const table = [BUDGETS_HEAD, BUDGETS_HEAD.map(() => '---'), ...budgetsScoreRows(file)]
-    .map((row) => `| ${row.join(' | ')} |`).join('\n');
   return [
     `## ${BUDGETS_TITLE}`,
     ...budgetsResultLines(file),
-    ...budgetsIntro(file),
-    table,
+    markdownTable(['Format', 'Offline tokens'], budgetsTokenBars(file).map(({ label, total }) => [label, formatCount(total)])),
+    budgetsBarsNote(file),
+    markdownTable(budgetsScoreHead(file), budgetsScoreTable(file)),
+    '### Tokens and cost by model',
+    markdownTable(BUDGETS_HEAD, budgetsScoreRows(file)),
     '### How it ran',
     budgetsMethod(file).map((line) => `- ${line}`).join('\n'),
     budgetsLinks(file).map(({ label, href }) => `- [${label}](${href})`).join('\n'),
