@@ -152,8 +152,14 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
   const rawIds = lone ? loneIds : ids;
   const headings = columns.map((column, index) => columnHeading(column, index === 0 && !keyed && fields[0] === "id" && !rawIds));
   const labels = breakRows.size ? columns.map((column, index) => {
-    for (const row of column.values.keys()) if (breakRows.has(row)) return headings[index]! + "=";
-    return undefined;
+    if (index === 0) return undefined;
+    const prefix = headings[index]! + "=";
+    let numeric = true;
+    for (const [row, value] of column.values) {
+      if (breakRows.has(row)) return prefix;
+      if (typeof value !== "number") numeric = false;
+    }
+    return numeric ? prefix : undefined;
   }) : [];
   if (keyed) headings.unshift("@key");
   // A name is one field, never a path, so dotted names need quotes.

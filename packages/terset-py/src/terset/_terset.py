@@ -22,7 +22,7 @@ _MAX_ENTRY_SEGMENTS = 8
 _MIN_PATH_SAVINGS_BYTES = 256
 _MIN_MIXED_SAVINGS_BYTES = 256
 _DEPTH_ERROR = "Maximum JSON depth is 500."
-_HeaderTrie: TypeAlias = "dict[str, _HeaderTrie | int]"
+_HeaderTrie: TypeAlias = "dict[str, _HeaderTrie | None]"
 
 FormatVersion: TypeAlias = Literal["1.0", "1.1", "1.2", "1.3", "1.4"]
 
@@ -391,7 +391,13 @@ def _table(value: list[JsonObject], keyed: bool, format: FormatVersion, entry_ke
     raw_ids = lone_ids if lone else ids
     headings = [_column_heading(path, index == 0 and not keyed and fields[0] == "id" and not raw_ids)
                 for index, (path, _) in enumerate(columns)]
-    labels = [any(index in break_rows for index in present) for _, present in columns] if break_rows else []
+    labels = [
+        position != 0 and (
+            any(index in break_rows for index in present)
+            or all(type(value) in (int, float) for value in present.values())
+        )
+        for position, (_, present) in enumerate(columns)
+    ] if break_rows else []
     if keyed:
         headings.insert(0, "@key")
     # A name is one field, never a path, so dotted names need quotes.
@@ -536,10 +542,10 @@ def _plan_entry(name: _Text, value: JsonValue, remaining: int, format: FormatVer
 def encode(value: JsonInputRoot, *, format: FormatVersion = "1.4") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
-    Format "1.4" (default) adds named break rows and labels their shared
-    columns. Format "1.3" adds sparse positional columns. Format "1.2" adds
-    path entries. Format "1.1" uses named cells. Format "1.0" uses empty
-    cells. All five versions decode.
+    Format "1.4" (default) adds named break rows and labels shared and numeric
+    columns after the first. Format "1.3" adds sparse positional columns.
+    Format "1.2" adds path entries. Format "1.1" uses named cells.
+    Format "1.0" uses empty cells. All five versions decode.
 
     Numbers use JavaScript binary64 semantics. Integers must be exactly
     representable as binary64; negative zero and non-finite values fail.
@@ -743,15 +749,6 @@ def _read_named_fields(cells: list[str], row: JsonObject, features: set[str] | N
         _set(row, key, _read_cell(raw, path_entry=path_entry))
 
 
-def _label_columns(row: JsonObject, trie: _HeaderTrie, labeled: set[int]) -> None:
-    for key, value in row.items():
-        child = trie.get(key)
-        if isinstance(child, int):
-            labeled.add(child)
-        elif child is not None and isinstance(value, dict):
-            _label_columns(value, child, labeled)
-
-
 def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth: int, features: set[str] | None = None) -> JsonRoot:
     if start >= len(lines):
         raise ValueError("Missing table header.")
@@ -788,10 +785,10 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
             if position == len(path) - 1:
                 if segment in node:
                     raise ValueError("Duplicate or conflicting header.")
-                node[segment] = index
+                node[segment] = None
             elif segment in node:
                 child = node[segment]
-                if isinstance(child, int):
+                if child is None:
                     raise ValueError("Duplicate or conflicting header.")
                 node = child
             else:
@@ -805,7 +802,6 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
     if start + 1 + count > len(lines):
         raise ValueError("Row count mismatch.")
     breaks: dict[int, JsonObject] = {}
-    labeled: set[int] = set()
     if named and not keyed and len(fields) > 1:
         for index in range(count):
             line = lines[start + 1 + index]
@@ -814,7 +810,6 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
             row: JsonObject = {}
             _read_named_fields(line.split("\t"), row, features, path_entry)
             breaks[index] = row
-            _label_columns(row, trie, labeled)
     prefixes = [field + "=" for field in fields] if breaks else []
     # A break row leaves header columns out, so it also states that missing cells mean absent.
     if breaks and features is not None:
@@ -840,16 +835,13 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
                     raise ValueError("Missing string id.")
                 _note_cell(raw, features)
                 continue
-            if prefixes:
-                prefix = prefixes[column]
-                if column in labeled:
-                    if not raw.startswith(prefix):
-                        raise ValueError("Expected labeled cell with its column name.")
-                    raw = raw[len(prefix):]
-                    if features is not None:
-                        features.add("labeledCell")
-                elif raw.startswith(prefix):
-                    raise ValueError("Unexpected label in positional column.")
+            # Re-encoding checks which columns require labels once values are known.
+            if prefixes and raw.startswith(prefixes[column]):
+                if column == 0:
+                    raise ValueError("Unexpected label in first column.")
+                raw = raw[len(prefixes[column]):]
+                if features is not None:
+                    features.add("labeledCell")
             if not (column == 0 and ids):
                 _note_cell(raw, features)
             _set_path(row, path, raw if column == 0 and ids else _read_cell(raw, path_entry=path_entry))

@@ -6,10 +6,16 @@
     "rules": "Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. A cell written as name=value under its own column belongs to that column."
   },
   {
-    "name": "short breaks without shared columns omit the labeled cell rule",
-    "text": "[4]\nref\torder\tname=value\na\t1\npause=1\nresume=2\nb\t4",
+    "name": "short breaks without shared or numeric columns omit the labeled cell rule",
+    "text": "[4]\nref\tstate\tname=value\na\tstart\npause=1\nresume=2\nb\tend",
     "features": ["table", "empty", "named", "breakRow"],
     "rules": "Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value."
+  },
+  {
+    "name": "short breaks with a numeric column trigger the existing label rule",
+    "text": "[4]\nref\torder\tname=value\na\torder=1\npause=1\nresume=2\nb\torder=4",
+    "features": ["table", "empty", "named", "breakRow", "labeledCell"],
+    "rules": "Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. A cell written as name=value under its own column belongs to that column."
   },
   {
     "name": "no table",

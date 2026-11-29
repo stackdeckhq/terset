@@ -39,10 +39,11 @@ Format 1.3 adds sparse positional columns and allows nested columns
 across absent objects. A 1.3 decoder accepts the canonical text of all
 four versions. Its suite lives in `conformance/1.3/`.
 
-Format 1.4 is the default in both packages. It adds named rows for
-breaks in wide list tables and labels the columns they share. A 1.4 decoder accepts the canonical text of
-all five versions. Its suite lives in `conformance/1.4/`. The rules
-below apply to all versions unless they name a version.
+Format 1.4 is the default in both packages. It adds named break rows to
+wide list tables and labels shared and numeric columns in those tables.
+A 1.4 decoder accepts the canonical text of all five versions. Its suite
+lives in `conformance/1.4/`. The rules below apply to all versions unless
+they name a version.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
@@ -329,10 +330,17 @@ positional row fills. Drop these columns together only if every break
 row still has fewer cells than the reduced positional width. Otherwise
 keep every column. Select the break rows once using the original header.
 
-After this step, a positional column is labeled if any break row carries
-its field. For a nested column, the break row must carry the same path in
-its object. A quoted literal dotted key and an unquoted dotted path are
-distinct. Write each filled cell in a labeled column as the exact header
+In a list table with a break row, label a remaining positional column
+after the first if either condition holds:
+
+- At least one break row carries the column's field. For a nested column,
+  the break row must carry the same path in its object. A quoted literal
+  dotted key and an unquoted dotted path are distinct.
+- The column has filled positional cells and every one holds a JSON
+  number. Ignore absent cells. Numeric strings do not qualify.
+
+The first column is always unlabeled.
+Write each filled cell in a labeled column as the exact header
 cell followed by `=` and the usual encoding of the value. Leave empty
 cells empty. A string `index=9` in a labeled `index` column is written
 `index=index=9`. In a different unlabeled column it stays bare. Quote a
@@ -420,11 +428,12 @@ in one row, named tail cells out of header order and a marker the encoder
 would not write. A 1.4 decoder reads a short row of a named list table
 entirely as named cells and builds the object in cell order. It must
 reject the short form unless the encoder would choose it for that row.
-The decoder derives the labeled columns from those short rows. It
-requires the exact column prefix on each filled labeled cell and strips
-one prefix before decoding the value. It rejects a missing or wrong
-prefix, an unquoted prefix matching its own unlabeled column, and a
-column the encoder would drop.
+If a list table has a short row, the decoder recognizes a label by the
+cell's own header followed by `=`. It rejects that prefix in the first
+column. Elsewhere it strips one such prefix before decoding the value.
+The canonical re-encode check enforces which columns need labels. It
+rejects missing labels, labels on columns that do not qualify, and
+columns the encoder would drop.
 
 Starting in 1.2, the decoder builds objects for the parent segments of a path. The
 first occurrence of a parent places it in member order, subject to the

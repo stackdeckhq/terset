@@ -12,7 +12,7 @@ const DEPTH_ERROR = "Maximum JSON depth is 500.";
 /** Format version to write. The decoder accepts all five versions. */
 export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4";
 export interface EncodeOptions {
-  /** "1.4" (default) adds named break rows and labels their shared columns. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.4" (default) adds named break rows and labels shared and numeric columns after the first. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
 
@@ -243,15 +243,7 @@ function readNamedFields(cells: string[], start: number, row: JsonObject, featur
   }
 }
 
-type HeaderTrie = Map<string, HeaderTrie | number>;
-
-function labelColumns(row: JsonObject, trie: HeaderTrie, labeled: Set<number>): void {
-  for (const [key, value] of Object.entries(row)) {
-    const child = trie.get(key);
-    if (typeof child === "number") labeled.add(child);
-    else if (child && object(value)) labelColumns(value, child, labeled);
-  }
-}
+type HeaderTrie = Map<string, HeaderTrie | true>;
 
 function readTable(lines: string[], start: number, count: number, keyed: boolean, rowDepth: number, features?: Set<RuleFeature>): JsonRoot {
   const rawHeader = lines[start];
@@ -280,10 +272,10 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
       const child = node.get(segment);
       if (position === path.length - 1) {
         if (child !== undefined) throw new SyntaxError("Duplicate or conflicting header.");
-        node.set(segment, index);
+        node.set(segment, true);
       } else {
-        if (typeof child === "number") throw new SyntaxError("Duplicate or conflicting header.");
-        const next = child ?? new Map<string, HeaderTrie | number>();
+        if (child === true) throw new SyntaxError("Duplicate or conflicting header.");
+        const next = child ?? new Map<string, HeaderTrie | true>();
         if (child === undefined) node.set(segment, next);
         node = next;
       }
@@ -293,7 +285,6 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
   if (ids) features?.add("id");
   if (start + 1 + count > lines.length) throw new SyntaxError("Row count mismatch.");
   const breaks = new Map<number, JsonObject>();
-  const labeled = new Set<number>();
   if (named && !keyed && fields.length > 1) {
     for (let index = 0; index < count; index++) {
       const cells = lines[start + 1 + index]!.split("\t", fields.length);
@@ -301,7 +292,6 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
       const row: JsonObject = {};
       readNamedFields(cells, 0, row, features);
       breaks.set(index, row);
-      labelColumns(row, trie, labeled);
     }
   }
   const prefixes = breaks.size ? fields.map(field => field + "=") : [];
@@ -332,12 +322,11 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
         continue;
       }
       const prefix = prefixes[column];
-      if (prefix !== undefined) {
-        if (labeled.has(column)) {
-          if (!raw.startsWith(prefix)) throw new SyntaxError("Expected labeled cell with its column name.");
-          raw = raw.slice(prefix.length);
-          features?.add("labeledCell");
-        } else if (raw.startsWith(prefix)) throw new SyntaxError("Unexpected label in positional column.");
+      // Re-encoding checks which columns require labels once values are known.
+      if (prefix !== undefined && raw.startsWith(prefix)) {
+        if (column === 0) throw new SyntaxError("Unexpected label in first column.");
+        raw = raw.slice(prefix.length);
+        features?.add("labeledCell");
       }
       if (!(column === 0 && ids)) noteCell(raw, features);
       setPath(row, paths[column]!, column === 0 && ids ? raw : readCell(raw));
