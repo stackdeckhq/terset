@@ -12,7 +12,7 @@ Use Terset for lists of records. {{BENCH}}
 {{USAGE}}
 ```
 
-Generate Terset with `encode`. {{FORMAT}}
+{{FORMAT}}
 
 ## The rules
 
