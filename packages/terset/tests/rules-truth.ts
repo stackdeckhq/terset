@@ -5,6 +5,7 @@ export const SENTENCES = {
   table: "Tables use tab-separated headers and rows.",
   empty: "Empty cells mean absent.",
   named: "After the header columns, a row lists its other fields as name=value. A field a row does not list is absent.",
+  breakRow: "A row with fewer cells than the header lists all its fields as name=value.",
   quoted: "JSON quotes distinguish numeric, boolean or null text from scalars.",
   json: "Nested cells use JSON.",
   id: "A leading bare id header marks string IDs.",

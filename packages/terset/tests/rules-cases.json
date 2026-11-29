@@ -1,5 +1,11 @@
 [
   {
+    "name": "a short break triggers the two named rules before the quoted rule",
+    "text": "[3]\ntime\troom\tindex\tsession\tname=value\n09:00\tOak\t1\tMaps\nindex=\"02\"\n12:00\tOak\t3\tSkies",
+    "features": ["table", "named", "breakRow", "quoted"],
+    "rules": "Tables use tab-separated headers and rows. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars."
+  },
+  {
     "name": "no table",
     "text": "name: Ada",
     "features": [],

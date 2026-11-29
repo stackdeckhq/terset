@@ -9,7 +9,7 @@ it("fits the shared construct combinations and ignores quoted and cell lookalike
   const fitted = (features: string[]): string => Object.entries(SENTENCES)
     .flatMap(([feature, sentence]) => features.includes(feature) ? [sentence] : []).join(" ");
   for (const entry of cases) {
-    if (!entry.features.includes("path")) {
+    if (!entry.features.includes("path") && !entry.features.includes("breakRow")) {
       const input = decode(entry.text);
       const format = encode(input, { format: "1.1" }) === entry.text ? "1.1" : "1.0";
       assert.equal(encoderRules(input, format), entry.rules, `${entry.name}: source oracle`);

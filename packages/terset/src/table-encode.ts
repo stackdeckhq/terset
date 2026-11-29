@@ -15,6 +15,7 @@ export function safeId(text: string): boolean {
 
 type WriteCell = (value: JsonValue) => string;
 interface Column { path: string[]; values: Map<number, JsonValue> }
+interface TableText { bytes: number; parts: string }
 
 function flatten(column: Column, minPresent: number): Column[] {
   if (column.values.size < minPresent) return [column];
@@ -96,10 +97,10 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
   return best;
 }
 
-export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion, entryKeys: string[], maxBytes: number, writeCell: WriteCell): string | null {
+export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion, entryKeys: string[], maxBytes: number, writeCell: WriteCell): TableText | null {
   const fields = headerOrder(rows);
   if (!fields) return null;
-  const sparse = format === "1.3";
+  const sparse = format === "1.3" || format === "1.4";
   // Keep only present values so measuring a wide sparse table does not
   // allocate or visit the full grid of potential cells.
   const byField = new Map(fields.map(field => [field, new Map<number, JsonValue>()]));
@@ -118,27 +119,42 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
   const ids = !keyed && first?.path.length === 1 && fields[0] === "id"
     && rows.every(row => Object.keys(row)[0] === "id" && typeof row.id === "string" && safeId(row.id));
   const loneIds = ids && [...first.values.values()].every(value => typeof value === "string" && !matchEntry(value));
+  let splitBytes: number | undefined;
   if (sparse && firstSparse >= 0) {
     const best = sparseSplit(rows, groups, values, fields, firstSparse, entryKeys, ids, loneIds, writeCell);
     if (best.bytes >= maxBytes) return null;
     split = best.split;
+    splitBytes = best.bytes;
   }
   const columns = groups.slice(0, split).flat();
+  const breakRows = format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0;
   const lone = !keyed && columns.length === 1;
   const rawIds = lone ? loneIds : ids;
   const headings = columns.map((column, index) => columnHeading(column, index === 0 && !keyed && fields[0] === "id" && !rawIds));
-  if (split < fields.length) headings.push(NAMED_MARKER);
   if (keyed) headings.unshift("@key");
   // A name is one field, never a path, so dotted names need quotes.
   const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
-  const lines = [headings.join("\t")];
+  const lines = [""];
+  let hasBreakRow = false;
   for (let index = 0; index < rows.length; index++) {
+    const row = rows[index]!;
+    if (breakRows && !columns[0]!.values.has(index)) {
+      const entries = Object.entries(row);
+      if (entries.length > 0 && entries.length < columns.length) {
+        const filled = columns.filter(column => column.values.has(index)).length;
+        if (filled * 2 < columns.length) {
+          lines.push(entries.map(([key, value]) => namedKey(key) + "=" + writeCell(value)).join("\t"));
+          hasBreakRow = true;
+          continue;
+        }
+      }
+    }
     const cells = columns.map((column, position) => {
       const value = column.values.get(index);
       return value === undefined ? "" : positionalCell(value, position === 0 && rawIds, lone, writeCell);
     });
     if (names.size) {
-      for (const [key, value] of Object.entries(rows[index]!)) {
+      for (const [key, value] of Object.entries(row)) {
         const name = names.get(key);
         if (name !== undefined) cells.push(`${name}=${writeCell(value)}`);
       }
@@ -146,5 +162,9 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
     if (keyed) cells.unshift(entryKeys[index]!);
     lines.push(cells.join("\t"));
   }
-  return lines.join("\n");
+  if (hasBreakRow || split < fields.length) headings.push(NAMED_MARKER);
+  lines[0] = headings.join("\t");
+  const parts = lines.join("\n");
+  // Keep table and path selection on the 1.3 byte counts.
+  return { bytes: hasBreakRow ? splitBytes! : utf8.encode(parts).length, parts };
 }
