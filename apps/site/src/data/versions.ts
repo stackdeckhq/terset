@@ -11,7 +11,7 @@ import { PACKAGE_VERSION, REPO_URL } from './site.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 /** Published format versions, oldest first. */
-export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4'] as const satisfies readonly FormatVersion[];
+export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'] as const satisfies readonly FormatVersion[];
 
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
 export const FROZEN_FORMAT: FormatVersion = '1.0';
@@ -51,7 +51,7 @@ function suite(version: FormatVersion, path: string): ConformanceSuite {
 export const CONFORMANCE_SUITES: readonly ConformanceSuite[] = [
   suite('1.0', 'conformance/'), suite('1.1', 'conformance/1.1/'),
   suite('1.2', 'conformance/1.2/'), suite('1.3', 'conformance/1.3/'),
-  suite('1.4', 'conformance/1.4/'),
+  suite('1.4', 'conformance/1.4/'), suite('1.5', 'conformance/1.5/'),
 ];
 
 /** A second spelling of the same value, and the error `decode` throws for it. */
@@ -105,14 +105,19 @@ const BREAK_PROBE = { schedule: [
   { index: 2 },
   { time: 12, room: 'Pine', index: 3, session: 'Skies' },
 ] };
-export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE });
+const CHILD_PROBE = { orders: [
+  { lines: Array.from({ length: 8 }, (_, value) => ({ purchase_order_reference_for_audit: value })) },
+  { lines: [] },
+] };
+export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE, ...CHILD_PROBE });
 
 const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
   '1.0': 'Frozen. The current packages still read and write it.',
   '1.1': 'Adds named cells for fields only some rows have. The current packages still read and write it.',
   '1.2': 'Adds slash-separated keys when the document saves at least 256 UTF-8 bytes over 1.1.',
   '1.3': 'Keeps sparse fields in table columns when that saves space. Nested columns can span absent objects.',
-  '1.4': 'The default. Writes short break rows as name=value cells in wide list tables. Drops unused columns when the breaks still fit. Labels shared and numeric columns after the first in tables with breaks.',
+  '1.4': 'Writes short break rows as name=value cells in wide list tables. Drops unused columns when the breaks still fit. Labels shared and numeric columns after the first in tables with breaks.',
+  '1.5': 'The default. Lists inside table rows can share a child header when the document saves at least 256 UTF-8 bytes over 1.4.',
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {

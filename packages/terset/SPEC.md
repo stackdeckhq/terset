@@ -39,26 +39,25 @@ Format 1.3 adds sparse positional columns and allows nested columns
 across absent objects. A 1.3 decoder accepts the canonical text of all
 four versions. Its suite lives in `conformance/1.3/`.
 
-Format 1.4 is the default in both packages. It adds named break rows to
-wide list tables and labels shared and numeric columns in those tables.
+Format 1.4 adds named break rows to wide list tables and labels shared
+and numeric columns in those tables.
 A 1.4 decoder accepts the canonical text of all five versions. Its suite
 lives in `conformance/1.4/`. The rules below apply to all versions unless
 they name a version.
 
-Format 1.5 adds shared child tables for lists inside table rows. Pass
-`encode(value, { format: "1.5" })` in JavaScript or
-`encode(value, format="1.5")` in Python to opt in. Both packages read
-canonical text from all six versions. A 1.4 decoder rejects text with
-child tables. Text without child tables is byte-identical to 1.4. The
-1.5 suite lives in `conformance/1.5/`.
+Format 1.5 is the default in both packages. It adds shared child tables
+for lists inside table rows. Both packages read canonical text from all
+six versions. A 1.4 decoder rejects text with child tables. Text without
+child tables is byte-identical to 1.4. The 1.5 suite lives in
+`conformance/1.5/`.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
 by date. The current guidance below is dated 2026-11-29. Performance and
 package APIs are also outside the freeze. In the current packages, use
-`encode(value, { format: "1.3" })` in JavaScript or
-`encode(value, format="1.3")` in Python to pin 1.3 text. Use `"1.2"`,
-`"1.1"` or `"1.0"` to write an earlier version.
+`encode(value, { format: "1.4" })` in JavaScript or
+`encode(value, format="1.4")` in Python to pin 1.4 text. Use `"1.3"`,
+`"1.2"`, `"1.1"` or `"1.0"` to write an earlier version.
 
 Error message wording is outside the freeze. The current package tests pin
 JavaScript `SyntaxError` and Python `ValueError` for rejected text. The

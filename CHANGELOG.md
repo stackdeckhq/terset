@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
-- Opt in to format 1.5 for shared child tables inside list and keyed tables. The default stays 1.4. Both packages read formats 1.0 through 1.5. Version 0.6.0 and older decoders reject text with child tables. Text without child tables is byte-identical to 1.4.
+- JavaScript and Python write format 1.5 by default. List and keyed tables can now share child headers for lists inside their rows. The encoder uses child tables when they save at least 256 bytes across the document. Text without child tables matches 1.4 byte for byte.
+- Both packages read formats 1.0 through 1.5. Decoders older than 0.7.0 reject text that uses child tables. Pass `format: "1.4"` in JavaScript or `format="1.4"` in Python when a reader is still on an older version.
+- New benchmark runs and offline counts use 1.5. Saved runs keep the format they used.
+- The gzipped Terset encode bundle grew from 4,179 to 5,417 bytes. The encode and decode bundle grew from 5,923 to 7,981 bytes.
 
 ## 0.6.0
 

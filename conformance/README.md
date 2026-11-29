@@ -3,7 +3,7 @@
 This is the language-neutral suite for the [Terset format](../packages/terset/SPEC.md).
 This folder holds the Format 1.0 suite. The versioned folders hold the
 suites for [Format 1.1](#format-11), [Format 1.2](#format-12),
-[Format 1.3](#format-13) and [Format 1.4](#format-14).
+[Format 1.3](#format-13), [Format 1.4](#format-14) and [Format 1.5](#format-15).
 JavaScript and Python are two separate implementations, each with its own
 encoder and decoder. Both run every encode, decode and rejection case here
 in CI. The tests use only their language's standard library.
