@@ -95,7 +95,7 @@ function SkillSection() {
 function AgentsPage() {
   return (
     <DocPage kicker="For agents" title={TITLE} lead={VERDICT}>
-      <section className="doc-section" aria-labelledby="why-h">
+      <section className="doc-section verdict" aria-labelledby="why-h">
         <h2 id="why-h">The numbers</h2>
         <ul className="steps-list">
           {NUMBERS.map((line) => <li key={line}>{line}</li>)}
