@@ -1,19 +1,24 @@
 // The production budgets result: the saving and the scores in two lines, the token totals
-// as bars, a small score table, then the full table, the method and every answer in folds.
+// as bars, then the full table, the method and every answer in folds.
 import type { CSSProperties } from 'react';
 import type { BudgetsAccuracyFile } from '../data/budgets-accuracy.ts';
 import {
   BUDGETS_ANCHOR, BUDGETS_HEAD, BUDGETS_TITLE, budgetsBarsNote, budgetsLinks, budgetsMethod, budgetsResultLines,
-  budgetsScoreHead, budgetsScoreRows, budgetsScoreTable, budgetsTokenBars,
+  budgetsScoreRows, budgetsTokenBars,
 } from '../data/budgets.ts';
 import { formatCount } from '../data/numbers.ts';
 import { Fold } from './Fold.tsx';
 import { Lines, Text } from './WorkloadParts.tsx';
 
-export function BudgetsSection({ file }: { readonly file: BudgetsAccuracyFile }) {
-  const scoreHead = budgetsScoreHead(file);
+interface BudgetsSectionProps {
+  readonly file: BudgetsAccuracyFile;
+  /** True when the section opens the page, so it drops the top margin. */
+  readonly first?: boolean;
+}
+
+export function BudgetsSection({ file, first = false }: BudgetsSectionProps) {
   return (
-    <section className="doc-section bench-sec" id={BUDGETS_ANCHOR} aria-labelledby="budgets-h">
+    <section className={first ? 'doc-section bench-sec proof-first' : 'doc-section bench-sec'} id={BUDGETS_ANCHOR} aria-labelledby="budgets-h">
       <h2 id="budgets-h">{BUDGETS_TITLE}</h2>
       <Text>
         {budgetsResultLines(file).map((line) => <p key={line}>{line}</p>)}
@@ -35,26 +40,11 @@ export function BudgetsSection({ file }: { readonly file: BudgetsAccuracyFile })
         </ul>
         <figcaption className="tbl-note">{budgetsBarsNote(file)}</figcaption>
       </figure>
-      <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label="Budget scores by model">
-        <table className="bt bt-work">
-          <caption className="sr">Correct answers by format and model</caption>
-          <thead>
-            <tr>{scoreHead.map((cell) => <th scope="col" key={cell}>{cell}</th>)}</tr>
-          </thead>
-          <tbody>
-            {budgetsScoreTable(file).map((row) => (
-              <tr key={row[0]}>
-                {row.map((cell, index) => <td key={scoreHead[index]}>{cell}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
       <div className="folds">
-        <Fold title="Tokens and cost by model" about="Correct answers, the tokens each model reported and the cost at list price.">
+        <Fold title="Scores, tokens and cost by model" about="Answers, tokens and cost.">
           <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label="Budget scores, tokens and cost">
             <table className="bt bt-work">
-              <caption className="sr">Scores, tokens and total cost by model and format</caption>
+              <caption className="sr">Budget scores, tokens and cost</caption>
               <thead>
                 <tr>{BUDGETS_HEAD.map((cell) => <th scope="col" key={cell}>{cell}</th>)}</tr>
               </thead>
@@ -68,7 +58,7 @@ export function BudgetsSection({ file }: { readonly file: BudgetsAccuracyFile })
             </table>
           </div>
         </Fold>
-        <Fold title="How it ran" about="The data, the questions, the scoring, and every answer on file.">
+        <Fold title="How it ran" about="Method and every answer.">
           <Text>
             <Lines lines={budgetsMethod(file)} />
             <ul className="steps-list work-links">

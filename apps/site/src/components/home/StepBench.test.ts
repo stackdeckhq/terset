@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Trio } from '../../data/bench-schema.ts';
+import { BUDGETS_ACCURACY } from '../../data/budgets-accuracy.ts';
+import { BUDGETS_ANCHOR, budgetsHomeLine } from '../../data/budgets.ts';
 import { BENCH, COUNTERS, formatCount, pct, underJson, underToon } from '../../data/numbers.ts';
 import type { Counter, CounterId, Counters } from '../../data/numbers.ts';
 import { StepBench, benchViews } from './StepBench.tsx';
@@ -103,5 +105,10 @@ describe('step 6 markup', () => {
     expect(HOME_CSS).toMatch(/\.swap > \.swap-off \{ visibility: hidden; \}/u);
     // The trio label rule must not reach the swap spans inside the numbers.
     expect(HOME_CSS).not.toMatch(/\.trio span \{/u);
+  });
+
+  it('gives the Terset 1.5 budgets result under the chart, not the older 1.1 accuracy run', () => {
+    expect(html).toContain(`${budgetsHomeLine(BUDGETS_ACCURACY)} <a href="/benchmark#${BUDGETS_ANCHOR}">See the scores and cost</a>`);
+    expect(html).not.toContain('Terset 1.1 used fewer input tokens');
   });
 });

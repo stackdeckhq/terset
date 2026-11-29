@@ -106,7 +106,8 @@ function BenchmarkPage() {
       }
     >
       <div className="bench-page">
-        <section className="doc-section bench-sec proof-first" id="accuracy" aria-labelledby="acc-h">
+        <BudgetsSection file={BUDGETS_ACCURACY} first />
+        <section className="doc-section bench-sec" id="accuracy" aria-labelledby="acc-h">
           <h2 id="acc-h">{proofHeading(ACCURACY)}</h2>
           <Text>
             <p>{accuracyIntro(ACCURACY)}</p>
@@ -129,7 +130,6 @@ function BenchmarkPage() {
             </Fold>
           </div>
         </section>
-        <BudgetsSection file={BUDGETS_ACCURACY} />
         <WorkedExampleSection />
         <section className="doc-section bench-sec" aria-labelledby="cost-bars-h">
           <h2 id="cost-bars-h">Cost per format</h2>

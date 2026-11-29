@@ -12,11 +12,10 @@ export const BUDGETS_HEAD = ['Model', 'Format', 'Correct', 'Input tokens', 'Outp
 
 export function budgetsMethod(file: BudgetsAccuracyFile): readonly string[] {
   return [
-    `Each budget has categories, accounts and line items. Some have notes, fringe amounts or payment lists. The ${formatCount(file.questions)} questions ask about fields, totals, counts, filters and order.`,
+    `Each budget has categories, accounts and line items. The ${formatCount(file.questions)} questions ask about fields, totals, counts, filters and order.`,
     `Each model answered every question in each format, with the whole budget in the prompt. Terset ${file.tersetFormat} ran with and without its rules.`,
-    `Code checked each answer against the frozen answer key. Every call had an output limit of ${formatCount(file.perCallMaxOutputTokens)} tokens.`,
-    'The table uses tokens reported by the models and costs at list price. We paired Terset with rules against compact JSON and TOON by question.',
-    `Offline counts use ${file.offlineTokenizer} and count each budget once. For TOON, we use the smaller count of comma and tab forms, with no rules. For Terset with rules, we add the token count of the rules.`,
+    `Code checked each answer against the frozen answer key. Output was capped at ${formatCount(file.perCallMaxOutputTokens)} tokens per call.`,
+    'The table uses the tokens each model reported and list prices. Terset with rules was paired by question against compact JSON and TOON.',
   ];
 }
 
@@ -53,6 +52,14 @@ export function budgetsSaving(file: BudgetsAccuracyFile): string {
   const counts = file.offlineTokenTotals;
   const rules = counts['terset-rules'];
   return `${lowerFirst(compareTokens(rules, counts.toon, 'TOON'))} and ${lowerFirst(compareTokens(rules, counts['json-compact'], 'compact JSON'))}`;
+}
+
+/** The budgets result in one short line, for the home page. */
+export function budgetsHomeLine(file: BudgetsAccuracyFile): string {
+  budgetsScoreRange(file);
+  const counts = file.offlineTokenTotals;
+  const saving = lowerFirst(compareTokens(counts['terset-rules'], counts.toon, 'TOON'));
+  return `On ${formatCount(file.datasets.length)} production budgets, Terset ${file.tersetFormat} with its rules sent ${saving}. Scores were the same within noise.`;
 }
 
 /** The result in two lines: the token saving, then the scores. */
@@ -93,19 +100,9 @@ export function budgetsTokenBars(file: BudgetsAccuracyFile): readonly BudgetsBar
   }));
 }
 
-/** What the bars count, in one line. */
+/** What the bars count, in one line. It is also the offline count method. */
 export function budgetsBarsNote(file: BudgetsAccuracyFile): string {
-  return `${formatCount(file.datasets.length)} invented budgets, each counted once with ${file.offlineTokenizer}. TOON is the smaller of its comma and tab forms. Terset with rules includes the rules.`;
-}
-
-/** The score table: one row per format, one column per model. */
-export function budgetsScoreHead(file: BudgetsAccuracyFile): readonly string[] {
-  return ['Format', ...file.models.map(({ id }) => MODELS[id])];
-}
-
-export function budgetsScoreTable(file: BudgetsAccuracyFile): readonly (readonly string[])[] {
-  const labels = formatLabels(file);
-  return LEAD_ORDER.map((format) => [labels[format], ...file.models.map(({ scores }) => `${formatCount(scores[format].correct)} of ${formatCount(file.questions)}`)]);
+  return `${file.offlineTokenizer} tokens, each of ${formatCount(file.datasets.length)} invented budgets counted once. TOON best is its smaller form, comma or tab, with no rules. Terset with rules counts the rules.`;
 }
 
 /** Every model and format, with the tokens the models reported and the cost. */
@@ -140,8 +137,7 @@ export function budgetsMarkdown(file: BudgetsAccuracyFile): readonly string[] {
     ...budgetsResultLines(file),
     markdownTable(['Format', 'Offline tokens'], budgetsTokenBars(file).map(({ label, total }) => [label, formatCount(total)])),
     budgetsBarsNote(file),
-    markdownTable(budgetsScoreHead(file), budgetsScoreTable(file)),
-    '### Tokens and cost by model',
+    '### Scores, tokens and cost by model',
     markdownTable(BUDGETS_HEAD, budgetsScoreRows(file)),
     '### How it ran',
     budgetsMethod(file).map((line) => `- ${line}`).join('\n'),
