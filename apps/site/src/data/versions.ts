@@ -7,6 +7,7 @@ import { decode, encode } from '../lib/format.ts';
 import type { FormatVersion, JsonObject } from '../lib/format.ts';
 import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
 import type { Doc } from '../lib/markdown.ts';
+import { CHILD_EXAMPLE } from './samples.ts';
 import { PACKAGE_VERSION, REPO_URL } from './site.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
@@ -174,8 +175,48 @@ function exampleMarkdown(example: FormatExample): string {
   ].join('\n\n');
 }
 
-/** The Versions and Worked example sections, as Markdown. */
-export const FORMAT_INTRO = [versionsMarkdown(), exampleMarkdown(FORMAT_EXAMPLE)].join('\n\n');
+export interface ChildExample {
+  /** The input as compact JSON. */
+  readonly json: string;
+  /** The default text, with child tables. */
+  readonly terset: string;
+  /** The same input in the format before the default, where the lists stay JSON cells. */
+  readonly previous: string;
+}
+
+const utf8Bytes = (text: string): number => new TextEncoder().encode(text).length;
+
+/** Throws unless the default text uses a child header and both texts decode back to `input`. */
+function buildChildExample(input: JsonObject): ChildExample {
+  const json = JSON.stringify(input);
+  const terset = encode(input);
+  const previous = encode(input, { format: PREVIOUS_FORMAT });
+  if (!/\[\]$/mu.test(terset)) throw new Error('The child table example no longer writes a child header');
+  for (const text of [terset, previous]) if (JSON.stringify(decode(text)) !== json) throw new Error('The child table example no longer decodes back to its input');
+  return { json, terset, previous };
+}
+
+export const CHILD_TABLE_EXAMPLE: ChildExample = buildChildExample(CHILD_EXAMPLE);
+
+/** One line of byte counts for the child table example. */
+export function childBytesLine(example: ChildExample): string {
+  return `Compact JSON: ${String(utf8Bytes(example.json))} bytes. Format ${PREVIOUS_FORMAT}: ${String(utf8Bytes(example.previous))}. Format ${DEFAULT_FORMAT}: ${String(utf8Bytes(example.terset))}.`;
+}
+
+function childMarkdown(example: ChildExample): string {
+  return [
+    `## Child tables, new in ${DEFAULT_FORMAT}`,
+    'JSON in, with a list of line items in each order:',
+    fence('json', example.json),
+    `Terset out. \`lines[]\` marks the list column. Its header and rows sit one space deeper, under each order:`,
+    fence('terset', example.terset),
+    childBytesLine(example),
+    `${CHILD_MARGIN_LINE} ${OLD_READER_LINE}`,
+  ].join('\n\n');
+}
+
+/** The Versions, Worked example and Child tables sections, as Markdown. */
+export const FORMAT_INTRO = [versionsMarkdown(), exampleMarkdown(FORMAT_EXAMPLE), childMarkdown(CHILD_TABLE_EXAMPLE)].join('\n\n');
 
 /** The /format page body: the spec's opening, then FORMAT_INTRO, then the spec's sections. /spec.md keeps the spec alone. */
 export function formatDoc(spec: string): Doc {

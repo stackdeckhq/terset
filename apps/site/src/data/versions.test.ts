@@ -12,8 +12,9 @@ import { docsMarkdown } from './docs-md.ts';
 import { README_FILES, README_IDS, readBlocks } from './docs-readme.ts';
 import { DOC_LANGS, FAQ_STABLE, FORMAT_LINE, IMPLEMENTATIONS, INSTALL, LANG_LABELS, REGISTRY_URLS, implementationsMarkdown } from './docs.ts';
 import { GENERATED } from './generated.ts';
+import { CHILD_EXAMPLE } from './samples.ts';
 import { PACKAGE_VERSION, REPO_URL } from './site.ts';
-import { CHILD_MARGIN_BYTES, CONFORMANCE_SUITES, DEFAULT_FORMAT, DEFAULT_FORMAT_SINCE, FORMAT_EXAMPLE, PREVIOUS_FORMAT, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, VERSIONS_TEXT, formatDoc } from './versions.ts';
+import { CHILD_MARGIN_BYTES, CHILD_TABLE_EXAMPLE, CONFORMANCE_SUITES, DEFAULT_FORMAT, DEFAULT_FORMAT_SINCE, FORMAT_EXAMPLE, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, PREVIOUS_FORMAT, VERSIONS_TEXT, childBytesLine, formatDoc } from './versions.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
@@ -146,7 +147,7 @@ describe('format worked example', () => {
 
   it('puts the versions and the example on /format, after the spec opening and before its first section', () => {
     const doc = formatDoc(read('packages/terset/SPEC.md'));
-    expect(doc.headings.slice(0, 3).map((heading) => heading.text)).toEqual(['Versions', 'Worked example', 'Stability']);
+    expect(doc.headings.slice(0, 4).map((heading) => heading.text)).toEqual(['Versions', 'Worked example', `Child tables, new in ${DEFAULT_FORMAT}`, 'Stability']);
     const html = doc.blocks.map((block) => (block.kind === 'html' ? block.html : block.text)).join('\n');
     expect(html.indexOf('Format version')).toBeLessThan(html.indexOf('id="versions"'));
     for (const suite of CONFORMANCE_SUITES) expect(html).toContain(`<a href="${suite.url}">${suite.path}</a>`);
@@ -155,6 +156,22 @@ describe('format worked example', () => {
     expect(html).toContain('a/b: 1');
     expect(html).toContain('{&quot;a&quot;:{&quot;b&quot;:1}}');
     expect(read('apps/site/src/routes/format.tsx')).toContain('formatDoc(spec)');
+  });
+
+  it('shows child tables once, with the text encode writes and the counts it saves', () => {
+    const { json, terset, previous } = CHILD_TABLE_EXAMPLE;
+    expect(json).toBe(JSON.stringify(CHILD_EXAMPLE));
+    expect(terset).toBe(encode(CHILD_EXAMPLE));
+    expect(previous).toBe(encode(CHILD_EXAMPLE, { format: PREVIOUS_FORMAT }));
+    expect(terset.split('\n')[1]).toMatch(/\tlines\[\]$/u);
+    expect(previous).not.toContain('lines[]');
+    expect(JSON.stringify(decode(terset))).toBe(json);
+    const bytes = (text: string): number => Buffer.byteLength(text, 'utf8');
+    expect(childBytesLine(CHILD_TABLE_EXAMPLE)).toBe(`Compact JSON: ${String(bytes(json))} bytes. Format ${PREVIOUS_FORMAT}: ${String(bytes(previous))}. Format ${DEFAULT_FORMAT}: ${String(bytes(terset))}.`);
+    expect(bytes(previous) - bytes(terset)).toBeGreaterThanOrEqual(CHILD_MARGIN_BYTES);
+    const html = formatDoc(read('packages/terset/SPEC.md')).blocks.map((block) => (block.kind === 'html' ? block.html : block.text)).join('\n');
+    for (const shown of [json, terset, childBytesLine(CHILD_TABLE_EXAMPLE)]) expect(html).toContain(shown);
+    expect(html.split('lines[]').length - 1).toBe(2);
   });
 
   it('says which version is the default and which is frozen, newest first', () => {
