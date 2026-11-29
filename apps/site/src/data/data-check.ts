@@ -26,6 +26,8 @@ import { SeedSweepSchema } from './seed-sweep-schema.ts';
 import { SIZE_BYTES } from './size.ts';
 import { SIZES } from './sizes.ts';
 import { StressAccuracyFileSchema } from './accuracy-stress-schema.ts';
+import { MIXED_ROWS_ACCURACY } from './mixed-rows-accuracy.ts';
+import { MixedRowsAccuracyFileSchema } from './mixed-rows-accuracy-schema.ts';
 import { STRESS } from './stress.ts';
 import { SizesSchema } from './sizes-schema.ts';
 import { SWEEP } from './sweep.ts';
@@ -51,6 +53,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/bundle-sizes.json', BundleSizesSchema, SIZE_BYTES),
   check('src/data/bytes-results.json', BytesFileSchema, BYTES),
   check('src/data/claude-counts.json', ClaudeCountsSchema, CLAUDE_FILE),
+  check('src/data/mixed-rows-accuracy-results.json', MixedRowsAccuracyFileSchema, MIXED_ROWS_ACCURACY),
   check('src/data/prices.ts', PricesSchema, PRICES),
   check('src/data/real-400-accuracy-results.json', Real400AccuracyFileSchema, REAL_400_ACCURACY),
   check('src/data/real-accuracy-results.json', RealAccuracyFileSchema, REAL_ACCURACY),

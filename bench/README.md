@@ -40,6 +40,12 @@ the separate pilot for the 400-question run.
   `real400-weather12-opus-2026-11-28` and `real400-weather12-sol-2026-11-28`.
   Each answers the same 200 weather questions as the full runs using Terset 1.2.
   Both used an 8,192-token output limit and completed without request failures.
+- [2026-11-29](published/2026-11-29), formats 1.2 and 1.3. The mixed-rows
+  runs are `mixed-rows-opus-2026-11-29` and `mixed-rows-sol-2026-11-29`, in
+  compact JSON, TOON and Terset 1.2, and `mixed-rows-13-opus-2026-11-29` and
+  `mixed-rows-13-sol-2026-11-29`, in Terset 1.3. Each answers the same 200
+  questions on an invented deploy log, so the formats pair by question. All
+  four used an 8,192-token output limit and completed without request failures.
 
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
@@ -63,8 +69,9 @@ question, dataset and generator files. They re-score every answer against the
 frozen question and take its group from the question's type. Stress input
 tokens come from each model's report, including Claude.
 
-`pnpm accuracy` also builds the 40-question and 400-question real data files
-and the weather comparison between formats 1.1 and 1.2.
+`pnpm accuracy` also builds the 40-question and 400-question real data files,
+the weather comparison between formats 1.1 and 1.2, and the mixed-rows
+comparison between formats 1.2 and 1.3.
 The 400-question file lists the pilot runs for reference. Its scores, token
 counts and paired comparisons use the full runs.
 
