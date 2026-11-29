@@ -132,12 +132,12 @@ export const CHILD_MARGIN_LINE = `Lists of records inside rows stay JSON unless 
 export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject child tables. For them, pass format "${PREVIOUS_FORMAT}" to encode.`;
 
 const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
-  '1.0': 'Frozen. The current packages still read and write it.',
-  '1.1': 'Adds named cells for fields only some rows have. The current packages still read and write it.',
-  '1.2': 'Adds slash-separated keys when the document saves at least 256 UTF-8 bytes over 1.1.',
-  '1.3': 'Keeps sparse fields in table columns when that saves space. Nested columns can span absent objects.',
-  '1.4': 'Writes short break rows as name=value cells in wide list tables. Drops unused columns when the breaks still fit. Labels shared and numeric columns after the first in tables with breaks.',
-  '1.5': 'The default. Lists inside table rows can share a child header when the document saves at least 256 UTF-8 bytes over 1.4.',
+  '1.0': 'Frozen.',
+  '1.1': 'Adds named cells for fields only some rows have.',
+  '1.2': 'Adds slash-separated keys when they save at least 256 UTF-8 bytes.',
+  '1.3': 'Keeps sparse fields in columns when that saves space.',
+  '1.4': 'Writes short break rows as name=value cells in wide tables, and labels some columns.',
+  '1.5': `The default. Adds child tables for lists inside rows when they save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`,
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {
@@ -156,7 +156,7 @@ function versionsMarkdown(): string {
   return [
     '## Versions',
     ['| Format | Status | Conformance suite |', '| --- | --- | --- |', ...rows].join('\n'),
-    `Packages ${PACKAGE_VERSION}, for JavaScript and Python. Both read ${VERSIONS_TEXT} text. Format versions are separate from package versions.`,
+    `Packages ${PACKAGE_VERSION}, for JavaScript and Python. Both read ${VERSIONS_TEXT} text.`,
   ].join('\n\n');
 }
 
@@ -170,7 +170,7 @@ function exampleMarkdown(example: FormatExample): string {
     fence('terset', example.terset),
     `Quotes spell the same value a second way: \`${rejection.spelled}\` in place of \`${rejection.line}\`. That is not the text \`encode\` writes, so \`decode\` rejects it:`,
     fence('text', `SyntaxError: ${rejection.message}`),
-    'Python raises `ValueError` with the same message. Each format version has one canonical text per value.',
+    'Each format version has one canonical text per value.',
     'An empty cell means the field is absent. In a document that clears the path byte margin, `a/b: 1` means `{"a":{"b":1}}`.',
   ].join('\n\n');
 }
@@ -206,12 +206,12 @@ export function childBytesLine(example: ChildExample): string {
 function childMarkdown(example: ChildExample): string {
   return [
     `## Child tables, new in ${DEFAULT_FORMAT}`,
-    'JSON in, with a list of line items in each order:',
+    'JSON in:',
     fence('json', example.json),
-    `Terset out. \`lines[]\` marks the list column. Its header and rows sit one space deeper, under each order:`,
+    'Terset out. `lines[]` marks the list column. Its rows sit one space deeper:',
     fence('terset', example.terset),
     childBytesLine(example),
-    `${CHILD_MARGIN_LINE} ${OLD_READER_LINE}`,
+    OLD_READER_LINE,
   ].join('\n\n');
 }
 

@@ -290,7 +290,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'breaks',
     title: 'Break rows',
-    about: 'In 1.4, a short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
+    about: 'Since 1.4, a short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
     value: {
       log: [
         { ref: 'a', seq: 1, index: 1, note: 'index=9' },
