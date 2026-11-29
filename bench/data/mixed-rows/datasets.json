@@ -5,67 +5,15 @@
     "data": {
       "deploys": [
         {
-          "event_id": "e02163eb",
+          "event_id": "bc7f7c90",
           "seq": 1,
           "index": 1,
-          "env": "staging",
-          "status": "ok",
-          "duration_min": 13,
-          "service": {
-            "name": "auth",
-            "team": "identity"
-          },
-          "approvers": [
-            {
-              "user_id": "54989ff2",
-              "name": "Chen"
-            },
-            {
-              "user_id": "1d7d3962",
-              "name": "Eli"
-            },
-            {
-              "user_id": "f351e87c",
-              "name": "Ana"
-            }
-          ]
-        },
-        {
-          "event_id": "75e4200a",
-          "seq": 2,
-          "index": 2,
           "env": "prod",
           "status": "ok",
-          "duration_min": 8,
+          "duration_min": 3,
           "service": {
-            "name": "search",
-            "team": "discovery"
-          },
-          "approvers": [
-            {
-              "user_id": "1d7d3962",
-              "name": "Eli"
-            },
-            {
-              "user_id": "f351e87c",
-              "name": "Ana"
-            },
-            {
-              "user_id": "54989ff2",
-              "name": "Chen"
-            }
-          ]
-        },
-        {
-          "event_id": "8cde03f2",
-          "seq": 3,
-          "index": 3,
-          "env": "staging",
-          "status": "failed",
-          "duration_min": 5,
-          "service": {
-            "name": "auth",
-            "team": "identity"
+            "name": "gateway",
+            "team": "platform"
           },
           "approvers": [
             {
@@ -73,83 +21,79 @@
               "name": "Ben"
             },
             {
-              "user_id": "15880919",
-              "name": "Fay"
+              "user_id": "d5a0e021",
+              "name": "Gus"
             }
           ]
         },
         {
-          "event_id": "99f90bb4",
-          "seq": 4,
-          "index": 4,
-          "env": "staging",
-          "status": "ok",
-          "duration_min": 3,
-          "service": {
-            "name": "auth",
-            "team": "identity"
-          },
-          "approvers": [
-            {
-              "user_id": "f351e87c",
-              "name": "Ana"
-            }
-          ]
-        },
-        {
-          "event_id": "19763a43",
-          "seq": 5,
-          "index": 5,
+          "event_id": "00a04946",
+          "seq": 2,
+          "index": 2,
           "env": "prod",
-          "status": "ok",
-          "duration_min": 2,
-          "service": {
-            "name": "search",
-            "team": "discovery"
-          },
-          "approvers": [
-            {
-              "user_id": "f351e87c",
-              "name": "Ana"
-            },
-            {
-              "user_id": "54989ff2",
-              "name": "Chen"
-            }
-          ]
-        },
-        {
-          "event_id": "67df92b5",
-          "seq": 6,
-          "index": 6,
-          "env": "prod",
-          "status": "ok",
-          "duration_min": 8,
+          "status": "rolled_back",
+          "duration_min": 5,
           "service": {
             "name": "mailer",
             "team": "growth"
           },
           "approvers": [
             {
-              "user_id": "54989ff2",
-              "name": "Chen"
-            },
-            {
-              "user_id": "ef6c5fbb",
-              "name": "Gus"
-            },
-            {
-              "user_id": "730c2da8",
-              "name": "Dara"
+              "user_id": "f351e87c",
+              "name": "Ana"
             }
           ]
         },
         {
-          "event_id": "204f5cd4",
-          "seq": 7,
-          "index": 7,
-          "env": "staging",
+          "event_id": "f2fc9601",
+          "seq": 3,
+          "index": 3,
+          "env": "prod",
           "status": "ok",
+          "duration_min": 13,
+          "service": {
+            "name": "mailer",
+            "team": "growth"
+          },
+          "approvers": [
+            {
+              "user_id": "d5a0e021",
+              "name": "Gus"
+            },
+            {
+              "user_id": "f351e87c",
+              "name": "Ana"
+            },
+            {
+              "user_id": "7394212b",
+              "name": "Ben"
+            }
+          ]
+        },
+        {
+          "event_id": "b4e04771",
+          "seq": 4,
+          "index": 4,
+          "env": "prod",
+          "status": "ok",
+          "duration_min": 5,
+          "service": {
+            "name": "auth",
+            "team": "identity"
+          },
+          "approvers": [
+            {
+              "user_id": "1d7d3962",
+              "name": "Eli"
+            }
+          ]
+        },
+        {
+          "event_id": "430023b5",
+          "seq": 5,
+          "index": 5,
+          "env": "staging",
+          "status": "rolled_back",
           "duration_min": 5,
           "service": {
             "name": "search",
@@ -157,44 +101,88 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
-              "name": "Fay"
+              "user_id": "7394212b",
+              "name": "Ben"
+            },
+            {
+              "user_id": "1d7d3962",
+              "name": "Eli"
             }
           ]
         },
         {
-          "event_id": "f5c0f08c",
-          "seq": 8,
-          "index": 8,
+          "event_id": "92b576ab",
+          "seq": 6,
+          "index": 6,
+          "env": "prod",
+          "status": "rolled_back",
+          "duration_min": 2,
+          "service": {
+            "name": "billing",
+            "team": "payments"
+          },
+          "approvers": [
+            {
+              "user_id": "ef6c5fbb",
+              "name": "Fay"
+            },
+            {
+              "user_id": "d5a0e021",
+              "name": "Gus"
+            }
+          ]
+        },
+        {
+          "event_id": "5cd4f483",
+          "seq": 7,
+          "index": 7,
           "env": "staging",
           "status": "ok",
           "duration_min": 3,
           "service": {
-            "name": "mailer",
-            "team": "growth"
+            "name": "billing",
+            "team": "payments"
           },
           "approvers": [
             {
-              "user_id": "f351e87c",
-              "name": "Ana"
+              "user_id": "d5a0e021",
+              "name": "Gus"
+            }
+          ]
+        },
+        {
+          "event_id": "0f08cf35",
+          "seq": 8,
+          "index": 8,
+          "env": "staging",
+          "status": "ok",
+          "duration_min": 5,
+          "service": {
+            "name": "billing",
+            "team": "payments"
+          },
+          "approvers": [
+            {
+              "user_id": "d5a0e021",
+              "name": "Gus"
             },
             {
               "user_id": "54989ff2",
               "name": "Chen"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             }
           ]
         },
         {
-          "event_id": "c665560f",
+          "event_id": "f6ff36af",
           "seq": 9,
           "index": 9,
-          "env": "prod",
-          "status": "rolled_back",
-          "duration_min": 13,
+          "env": "staging",
+          "status": "ok",
+          "duration_min": 8,
           "service": {
             "name": "search",
             "team": "discovery"
@@ -205,39 +193,21 @@
               "name": "Dara"
             },
             {
+              "user_id": "54989ff2",
+              "name": "Chen"
+            },
+            {
               "user_id": "f351e87c",
               "name": "Ana"
             }
           ]
         },
         {
-          "event_id": "d3a44144",
+          "event_id": "4493b027",
           "seq": 10,
           "index": 10,
-          "env": "prod",
-          "status": "ok",
-          "duration_min": 8,
-          "service": {
-            "name": "billing",
-            "team": "payments"
-          },
-          "approvers": [
-            {
-              "user_id": "1d7d3962",
-              "name": "Eli"
-            },
-            {
-              "user_id": "ef6c5fbb",
-              "name": "Gus"
-            }
-          ]
-        },
-        {
-          "event_id": "fa17586f",
-          "seq": 11,
-          "index": 11,
-          "env": "prod",
-          "status": "ok",
+          "env": "staging",
+          "status": "failed",
           "duration_min": 2,
           "service": {
             "name": "auth",
@@ -245,8 +215,30 @@
           },
           "approvers": [
             {
+              "user_id": "f351e87c",
+              "name": "Ana"
+            }
+          ]
+        },
+        {
+          "event_id": "f2738c92",
+          "seq": 11,
+          "index": 11,
+          "env": "prod",
+          "status": "failed",
+          "duration_min": 2,
+          "service": {
+            "name": "mailer",
+            "team": "growth"
+          },
+          "approvers": [
+            {
               "user_id": "730c2da8",
               "name": "Dara"
+            },
+            {
+              "user_id": "54989ff2",
+              "name": "Chen"
             }
           ]
         },
@@ -255,79 +247,9 @@
           "index": 12
         },
         {
-          "event_id": "c0cf6dfe",
+          "event_id": "ec780363",
           "seq": 12,
           "index": 13,
-          "env": "prod",
-          "status": "ok",
-          "duration_min": 13,
-          "service": {
-            "name": "billing",
-            "team": "payments"
-          },
-          "approvers": [
-            {
-              "user_id": "1d7d3962",
-              "name": "Eli"
-            },
-            {
-              "user_id": "7394212b",
-              "name": "Ben"
-            },
-            {
-              "user_id": "730c2da8",
-              "name": "Dara"
-            }
-          ]
-        },
-        {
-          "event_id": "74410697",
-          "seq": 13,
-          "index": 14,
-          "env": "prod",
-          "status": "ok",
-          "duration_min": 13,
-          "service": {
-            "name": "gateway",
-            "team": "platform"
-          },
-          "approvers": [
-            {
-              "user_id": "7394212b",
-              "name": "Ben"
-            },
-            {
-              "user_id": "730c2da8",
-              "name": "Dara"
-            }
-          ]
-        },
-        {
-          "event_id": "3631c5f6",
-          "seq": 14,
-          "index": 15,
-          "env": "prod",
-          "status": "ok",
-          "duration_min": 3,
-          "service": {
-            "name": "billing",
-            "team": "payments"
-          },
-          "approvers": [
-            {
-              "user_id": "730c2da8",
-              "name": "Dara"
-            },
-            {
-              "user_id": "f351e87c",
-              "name": "Ana"
-            }
-          ]
-        },
-        {
-          "event_id": "9b63bc30",
-          "seq": 15,
-          "index": 16,
           "env": "prod",
           "status": "failed",
           "duration_min": 3,
@@ -337,52 +259,122 @@
           },
           "approvers": [
             {
-              "user_id": "1d7d3962",
-              "name": "Eli"
+              "user_id": "54989ff2",
+              "name": "Chen"
+            },
+            {
+              "user_id": "d5a0e021",
+              "name": "Gus"
+            },
+            {
+              "user_id": "f351e87c",
+              "name": "Ana"
             }
           ]
         },
         {
-          "event_id": "9717f2af",
-          "seq": 16,
-          "index": 17,
-          "env": "prod",
-          "status": "ok",
-          "duration_min": 8,
+          "event_id": "403b9b63",
+          "seq": 13,
+          "index": 14,
+          "env": "staging",
+          "status": "failed",
+          "duration_min": 2,
           "service": {
-            "name": "auth",
-            "team": "identity"
+            "name": "billing",
+            "team": "payments"
           },
           "approvers": [
             {
-              "user_id": "7394212b",
-              "name": "Ben"
+              "user_id": "54989ff2",
+              "name": "Chen"
             },
             {
+              "user_id": "f351e87c",
+              "name": "Ana"
+            }
+          ]
+        },
+        {
+          "event_id": "4db2e797",
+          "seq": 14,
+          "index": 15,
+          "env": "prod",
+          "status": "ok",
+          "duration_min": 13,
+          "service": {
+            "name": "billing",
+            "team": "payments"
+          },
+          "approvers": [
+            {
               "user_id": "ef6c5fbb",
+              "name": "Fay"
+            }
+          ]
+        },
+        {
+          "event_id": "1984a61b",
+          "seq": 15,
+          "index": 16,
+          "env": "staging",
+          "status": "ok",
+          "duration_min": 5,
+          "service": {
+            "name": "billing",
+            "team": "payments"
+          },
+          "approvers": [
+            {
+              "user_id": "d5a0e021",
               "name": "Gus"
+            },
+            {
+              "user_id": "54989ff2",
+              "name": "Chen"
+            }
+          ]
+        },
+        {
+          "event_id": "7a56b033",
+          "seq": 16,
+          "index": 17,
+          "env": "staging",
+          "status": "ok",
+          "duration_min": 8,
+          "service": {
+            "name": "search",
+            "team": "discovery"
+          },
+          "approvers": [
+            {
+              "user_id": "54989ff2",
+              "name": "Chen"
+            }
+          ]
+        },
+        {
+          "event_id": "75ebdad9",
+          "seq": 17,
+          "index": 18,
+          "env": "staging",
+          "status": "ok",
+          "duration_min": 13,
+          "service": {
+            "name": "mailer",
+            "team": "growth"
+          },
+          "approvers": [
+            {
+              "user_id": "1d7d3962",
+              "name": "Eli"
+            },
+            {
+              "user_id": "54989ff2",
+              "name": "Chen"
             },
             {
               "user_id": "730c2da8",
               "name": "Dara"
-            }
-          ]
-        },
-        {
-          "event_id": "61ba7722",
-          "seq": 17,
-          "index": 18,
-          "env": "prod",
-          "status": "ok",
-          "duration_min": 2,
-          "service": {
-            "name": "gateway",
-            "team": "platform"
-          },
-          "approvers": [
-            {
-              "user_id": "1d7d3962",
-              "name": "Eli"
             }
           ]
         },
@@ -392,82 +384,78 @@
           "note": "Change freeze starts"
         },
         {
-          "event_id": "67a56b03",
+          "event_id": "f3724c54",
           "seq": 18,
           "index": 20,
           "env": "prod",
-          "status": "rolled_back",
-          "duration_min": 3,
-          "service": {
-            "name": "mailer",
-            "team": "growth"
-          },
-          "approvers": [
-            {
-              "user_id": "f351e87c",
-              "name": "Ana"
-            },
-            {
-              "user_id": "1d7d3962",
-              "name": "Eli"
-            }
-          ]
-        },
-        {
-          "event_id": "a5875ebd",
-          "seq": 19,
-          "index": 21,
-          "env": "staging",
-          "status": "rolled_back",
+          "status": "ok",
           "duration_min": 5,
           "service": {
-            "name": "gateway",
-            "team": "platform"
+            "name": "auth",
+            "team": "identity"
           },
           "approvers": [
             {
-              "user_id": "1d7d3962",
-              "name": "Eli"
-            }
-          ]
-        },
-        {
-          "event_id": "ac1f3724",
-          "seq": 20,
-          "index": 22,
-          "env": "staging",
-          "status": "ok",
-          "duration_min": 3,
-          "service": {
-            "name": "billing",
-            "team": "payments"
-          },
-          "approvers": [
-            {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
-              "user_id": "1d7d3962",
-              "name": "Eli"
+              "user_id": "f351e87c",
+              "name": "Ana"
             }
           ]
         },
         {
-          "event_id": "70e38223",
-          "seq": 21,
-          "index": 23,
+          "event_id": "3822381d",
+          "seq": 19,
+          "index": 21,
           "env": "prod",
           "status": "ok",
-          "duration_min": 13,
+          "duration_min": 3,
           "service": {
             "name": "search",
             "team": "discovery"
           },
           "approvers": [
             {
-              "user_id": "730c2da8",
-              "name": "Dara"
+              "user_id": "d5a0e021",
+              "name": "Gus"
+            }
+          ]
+        },
+        {
+          "event_id": "4a5e9ae9",
+          "seq": 20,
+          "index": 22,
+          "env": "prod",
+          "status": "rolled_back",
+          "duration_min": 13,
+          "service": {
+            "name": "billing",
+            "team": "payments"
+          },
+          "approvers": [
+            {
+              "user_id": "54989ff2",
+              "name": "Chen"
+            }
+          ]
+        },
+        {
+          "event_id": "cb1dd203",
+          "seq": 21,
+          "index": 23,
+          "env": "staging",
+          "status": "rolled_back",
+          "duration_min": 8,
+          "service": {
+            "name": "auth",
+            "team": "identity"
+          },
+          "approvers": [
+            {
+              "user_id": "7394212b",
+              "name": "Ben"
             }
           ]
         },
@@ -476,49 +464,9 @@
           "index": 24
         },
         {
-          "event_id": "64a5e9ae",
+          "event_id": "0800daeb",
           "seq": 22,
           "index": 25,
-          "env": "staging",
-          "status": "ok",
-          "duration_min": 13,
-          "service": {
-            "name": "gateway",
-            "team": "platform"
-          },
-          "approvers": [
-            {
-              "user_id": "54989ff2",
-              "name": "Chen"
-            },
-            {
-              "user_id": "7394212b",
-              "name": "Ben"
-            }
-          ]
-        },
-        {
-          "event_id": "3cb1dd20",
-          "seq": 23,
-          "index": 26,
-          "env": "prod",
-          "status": "failed",
-          "duration_min": 13,
-          "service": {
-            "name": "mailer",
-            "team": "growth"
-          },
-          "approvers": [
-            {
-              "user_id": "7394212b",
-              "name": "Ben"
-            }
-          ]
-        },
-        {
-          "event_id": "0800daeb",
-          "seq": 24,
-          "index": 27,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 13,
@@ -528,10 +476,6 @@
           },
           "approvers": [
             {
-              "user_id": "f351e87c",
-              "name": "Ana"
-            },
-            {
               "user_id": "54989ff2",
               "name": "Chen"
             }
@@ -539,8 +483,8 @@
         },
         {
           "event_id": "aaeab3d6",
-          "seq": 25,
-          "index": 28,
+          "seq": 23,
+          "index": 26,
           "env": "staging",
           "status": "ok",
           "duration_min": 3,
@@ -558,15 +502,15 @@
               "name": "Eli"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             }
           ]
         },
         {
           "event_id": "8f00f694",
-          "seq": 26,
-          "index": 29,
+          "seq": 24,
+          "index": 27,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 5,
@@ -580,7 +524,7 @@
               "name": "Chen"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -591,8 +535,8 @@
         },
         {
           "event_id": "ef23158e",
-          "seq": 27,
-          "index": 30,
+          "seq": 25,
+          "index": 28,
           "env": "staging",
           "status": "ok",
           "duration_min": 8,
@@ -613,8 +557,8 @@
         },
         {
           "event_id": "6e2eff46",
-          "seq": 28,
-          "index": 31,
+          "seq": 26,
+          "index": 29,
           "env": "staging",
           "status": "failed",
           "duration_min": 2,
@@ -631,8 +575,8 @@
         },
         {
           "event_id": "311d551d",
-          "seq": 29,
-          "index": 32,
+          "seq": 27,
+          "index": 30,
           "env": "staging",
           "status": "ok",
           "duration_min": 3,
@@ -649,8 +593,8 @@
         },
         {
           "event_id": "a49b2ad9",
-          "seq": 30,
-          "index": 33,
+          "seq": 28,
+          "index": 31,
           "env": "prod",
           "status": "ok",
           "duration_min": 2,
@@ -660,7 +604,7 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -675,8 +619,8 @@
         },
         {
           "event_id": "20b07b68",
-          "seq": 31,
-          "index": 34,
+          "seq": 29,
+          "index": 32,
           "env": "staging",
           "status": "ok",
           "duration_min": 8,
@@ -690,15 +634,15 @@
               "name": "Ana"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             }
           ]
         },
         {
           "event_id": "69780ee6",
-          "seq": 32,
-          "index": 35,
+          "seq": 30,
+          "index": 33,
           "env": "prod",
           "status": "ok",
           "duration_min": 8,
@@ -715,8 +659,8 @@
         },
         {
           "event_id": "3b669025",
-          "seq": 33,
-          "index": 36,
+          "seq": 31,
+          "index": 34,
           "env": "staging",
           "status": "rolled_back",
           "duration_min": 13,
@@ -726,19 +670,15 @@
           },
           "approvers": [
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
-          "shift_id": 3,
-          "index": 37
-        },
-        {
           "event_id": "3fffe5d8",
-          "seq": 34,
-          "index": 38,
+          "seq": 32,
+          "index": 35,
           "env": "staging",
           "status": "ok",
           "duration_min": 3,
@@ -752,7 +692,7 @@
               "name": "Ben"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -763,8 +703,8 @@
         },
         {
           "event_id": "d273a657",
-          "seq": 35,
-          "index": 39,
+          "seq": 33,
+          "index": 36,
           "env": "staging",
           "status": "failed",
           "duration_min": 2,
@@ -782,15 +722,19 @@
               "name": "Ana"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
+          "shift_id": 3,
+          "index": 37
+        },
+        {
           "event_id": "109fa225",
-          "seq": 36,
-          "index": 40,
+          "seq": 34,
+          "index": 38,
           "env": "staging",
           "status": "ok",
           "duration_min": 8,
@@ -804,15 +748,15 @@
               "name": "Eli"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
           "event_id": "e5005a3e",
-          "seq": 37,
-          "index": 41,
+          "seq": 35,
+          "index": 39,
           "env": "prod",
           "status": "ok",
           "duration_min": 8,
@@ -826,7 +770,7 @@
               "name": "Ben"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -837,8 +781,8 @@
         },
         {
           "event_id": "becbcff1",
-          "seq": 38,
-          "index": 42,
+          "seq": 36,
+          "index": 40,
           "env": "staging",
           "status": "ok",
           "duration_min": 8,
@@ -854,14 +798,9 @@
           ]
         },
         {
-          "note_id": 2,
-          "index": 43,
-          "note": "Change freeze ends"
-        },
-        {
           "event_id": "ba09ea60",
-          "seq": 39,
-          "index": 44,
+          "seq": 37,
+          "index": 41,
           "env": "staging",
           "status": "failed",
           "duration_min": 2,
@@ -878,8 +817,8 @@
         },
         {
           "event_id": "0bccf47d",
-          "seq": 40,
-          "index": 45,
+          "seq": 38,
+          "index": 42,
           "env": "prod",
           "status": "failed",
           "duration_min": 3,
@@ -899,9 +838,14 @@
           ]
         },
         {
+          "note_id": 2,
+          "index": 43,
+          "note": "Change freeze ends"
+        },
+        {
           "event_id": "e9f31a5b",
-          "seq": 41,
-          "index": 46,
+          "seq": 39,
+          "index": 44,
           "env": "prod",
           "status": "ok",
           "duration_min": 5,
@@ -918,8 +862,8 @@
         },
         {
           "event_id": "eaad9243",
-          "seq": 42,
-          "index": 47,
+          "seq": 40,
+          "index": 45,
           "env": "staging",
           "status": "ok",
           "duration_min": 2,
@@ -936,8 +880,8 @@
         },
         {
           "event_id": "759aa366",
-          "seq": 43,
-          "index": 48,
+          "seq": 41,
+          "index": 46,
           "env": "prod",
           "status": "ok",
           "duration_min": 8,
@@ -947,19 +891,15 @@
           },
           "approvers": [
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
-          "shift_id": 4,
-          "index": 49
-        },
-        {
           "event_id": "d35f2f8f",
-          "seq": 44,
-          "index": 50,
+          "seq": 42,
+          "index": 47,
           "env": "staging",
           "status": "ok",
           "duration_min": 13,
@@ -976,8 +916,8 @@
         },
         {
           "event_id": "dd75607f",
-          "seq": 45,
-          "index": 51,
+          "seq": 43,
+          "index": 48,
           "env": "staging",
           "status": "failed",
           "duration_min": 3,
@@ -997,9 +937,13 @@
           ]
         },
         {
+          "shift_id": 4,
+          "index": 49
+        },
+        {
           "event_id": "565ca512",
-          "seq": 46,
-          "index": 52,
+          "seq": 44,
+          "index": 50,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 3,
@@ -1020,8 +964,8 @@
         },
         {
           "event_id": "0b815ec9",
-          "seq": 47,
-          "index": 53,
+          "seq": 45,
+          "index": 51,
           "env": "prod",
           "status": "failed",
           "duration_min": 3,
@@ -1035,15 +979,15 @@
               "name": "Ana"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             }
           ]
         },
         {
           "event_id": "f8abfaf0",
-          "seq": 48,
-          "index": 54,
+          "seq": 46,
+          "index": 52,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 13,
@@ -1053,19 +997,19 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
           "event_id": "5f43a801",
-          "seq": 49,
-          "index": 55,
+          "seq": 47,
+          "index": 53,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 2,
@@ -1075,7 +1019,7 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -1090,8 +1034,8 @@
         },
         {
           "event_id": "de6db85a",
-          "seq": 50,
-          "index": 56,
+          "seq": 48,
+          "index": 54,
           "env": "staging",
           "status": "ok",
           "duration_min": 3,
@@ -1105,7 +1049,7 @@
               "name": "Ben"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -1116,8 +1060,8 @@
         },
         {
           "event_id": "c483cf0d",
-          "seq": 51,
-          "index": 57,
+          "seq": 49,
+          "index": 55,
           "env": "staging",
           "status": "ok",
           "duration_min": 2,
@@ -1127,7 +1071,7 @@
           },
           "approvers": [
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -1138,8 +1082,8 @@
         },
         {
           "event_id": "c284b067",
-          "seq": 52,
-          "index": 58,
+          "seq": 50,
+          "index": 56,
           "env": "staging",
           "status": "ok",
           "duration_min": 8,
@@ -1149,7 +1093,7 @@
           },
           "approvers": [
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -1160,8 +1104,8 @@
         },
         {
           "event_id": "5d4bf755",
-          "seq": 53,
-          "index": 59,
+          "seq": 51,
+          "index": 57,
           "env": "prod",
           "status": "failed",
           "duration_min": 3,
@@ -1178,8 +1122,8 @@
         },
         {
           "event_id": "e1fcc4f2",
-          "seq": 54,
-          "index": 60,
+          "seq": 52,
+          "index": 58,
           "env": "prod",
           "status": "ok",
           "duration_min": 13,
@@ -1189,7 +1133,7 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -1203,13 +1147,9 @@
           ]
         },
         {
-          "shift_id": 5,
-          "index": 61
-        },
-        {
           "event_id": "02e530cc",
-          "seq": 55,
-          "index": 62,
+          "seq": 53,
+          "index": 59,
           "env": "prod",
           "status": "ok",
           "duration_min": 8,
@@ -1226,8 +1166,8 @@
         },
         {
           "event_id": "437177c8",
-          "seq": 56,
-          "index": 63,
+          "seq": 54,
+          "index": 60,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 8,
@@ -1247,9 +1187,13 @@
           ]
         },
         {
+          "shift_id": 5,
+          "index": 61
+        },
+        {
           "event_id": "15aa9d77",
-          "seq": 57,
-          "index": 64,
+          "seq": 55,
+          "index": 62,
           "env": "staging",
           "status": "ok",
           "duration_min": 13,
@@ -1259,11 +1203,11 @@
           },
           "approvers": [
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -1274,8 +1218,8 @@
         },
         {
           "event_id": "a77c6698",
-          "seq": 58,
-          "index": 65,
+          "seq": 56,
+          "index": 63,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 5,
@@ -1300,8 +1244,8 @@
         },
         {
           "event_id": "7fa2d718",
-          "seq": 59,
-          "index": 66,
+          "seq": 57,
+          "index": 64,
           "env": "staging",
           "status": "rolled_back",
           "duration_min": 3,
@@ -1311,20 +1255,15 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             }
           ]
         },
         {
-          "note_id": 3,
-          "index": 67,
-          "note": "Load test window"
-        },
-        {
           "event_id": "f184c886",
-          "seq": 60,
-          "index": 68,
+          "seq": 58,
+          "index": 65,
           "env": "staging",
           "status": "failed",
           "duration_min": 5,
@@ -1334,7 +1273,7 @@
           },
           "approvers": [
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -1349,8 +1288,8 @@
         },
         {
           "event_id": "52e8591b",
-          "seq": 61,
-          "index": 69,
+          "seq": 59,
+          "index": 66,
           "env": "staging",
           "status": "ok",
           "duration_min": 2,
@@ -1366,9 +1305,14 @@
           ]
         },
         {
+          "note_id": 3,
+          "index": 67,
+          "note": "Load test window"
+        },
+        {
           "event_id": "6b3be732",
-          "seq": 62,
-          "index": 70,
+          "seq": 60,
+          "index": 68,
           "env": "staging",
           "status": "ok",
           "duration_min": 5,
@@ -1393,8 +1337,8 @@
         },
         {
           "event_id": "990e0f99",
-          "seq": 63,
-          "index": 71,
+          "seq": 61,
+          "index": 69,
           "env": "staging",
           "status": "failed",
           "duration_min": 5,
@@ -1408,15 +1352,15 @@
               "name": "Ana"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
           "event_id": "8dea61b5",
-          "seq": 64,
-          "index": 72,
+          "seq": 62,
+          "index": 70,
           "env": "staging",
           "status": "ok",
           "duration_min": 2,
@@ -1433,8 +1377,8 @@
         },
         {
           "event_id": "ef411719",
-          "seq": 65,
-          "index": 73,
+          "seq": 63,
+          "index": 71,
           "env": "prod",
           "status": "ok",
           "duration_min": 8,
@@ -1448,7 +1392,7 @@
               "name": "Eli"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -1458,13 +1402,9 @@
           ]
         },
         {
-          "shift_id": 6,
-          "index": 74
-        },
-        {
           "event_id": "e5dacc43",
-          "seq": 66,
-          "index": 75,
+          "seq": 64,
+          "index": 72,
           "env": "prod",
           "status": "failed",
           "duration_min": 2,
@@ -1481,8 +1421,8 @@
         },
         {
           "event_id": "73b7f865",
-          "seq": 67,
-          "index": 76,
+          "seq": 65,
+          "index": 73,
           "env": "staging",
           "status": "ok",
           "duration_min": 5,
@@ -1492,15 +1432,19 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             }
           ]
         },
         {
+          "shift_id": 6,
+          "index": 74
+        },
+        {
           "event_id": "aa68a4c2",
-          "seq": 68,
-          "index": 77,
+          "seq": 66,
+          "index": 75,
           "env": "prod",
           "status": "failed",
           "duration_min": 5,
@@ -1525,8 +1469,8 @@
         },
         {
           "event_id": "7e0f5f80",
-          "seq": 69,
-          "index": 78,
+          "seq": 67,
+          "index": 76,
           "env": "prod",
           "status": "failed",
           "duration_min": 2,
@@ -1543,8 +1487,8 @@
         },
         {
           "event_id": "84faa2f1",
-          "seq": 70,
-          "index": 79,
+          "seq": 68,
+          "index": 77,
           "env": "staging",
           "status": "failed",
           "duration_min": 8,
@@ -1565,8 +1509,8 @@
         },
         {
           "event_id": "a9c0ea18",
-          "seq": 71,
-          "index": 80,
+          "seq": 69,
+          "index": 78,
           "env": "prod",
           "status": "ok",
           "duration_min": 2,
@@ -1583,8 +1527,8 @@
         },
         {
           "event_id": "11adbfe7",
-          "seq": 72,
-          "index": 81,
+          "seq": 70,
+          "index": 79,
           "env": "staging",
           "status": "ok",
           "duration_min": 2,
@@ -1594,19 +1538,19 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
           "event_id": "bcf87bc0",
-          "seq": 73,
-          "index": 82,
+          "seq": 71,
+          "index": 80,
           "env": "staging",
           "status": "ok",
           "duration_min": 13,
@@ -1631,8 +1575,8 @@
         },
         {
           "event_id": "470e396e",
-          "seq": 74,
-          "index": 83,
+          "seq": 72,
+          "index": 81,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 2,
@@ -1649,8 +1593,8 @@
         },
         {
           "event_id": "c631392c",
-          "seq": 75,
-          "index": 84,
+          "seq": 73,
+          "index": 82,
           "env": "staging",
           "status": "rolled_back",
           "duration_min": 3,
@@ -1664,19 +1608,19 @@
               "name": "Eli"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             }
           ]
         },
         {
           "event_id": "684a2d04",
-          "seq": 76,
-          "index": 85,
+          "seq": 74,
+          "index": 83,
           "env": "prod",
           "status": "failed",
           "duration_min": 2,
@@ -1692,13 +1636,9 @@
           ]
         },
         {
-          "shift_id": 7,
-          "index": 86
-        },
-        {
           "event_id": "1abe6f21",
-          "seq": 77,
-          "index": 87,
+          "seq": 75,
+          "index": 84,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 3,
@@ -1708,7 +1648,7 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -1723,8 +1663,8 @@
         },
         {
           "event_id": "69e68e66",
-          "seq": 78,
-          "index": 88,
+          "seq": 76,
+          "index": 85,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 8,
@@ -1734,7 +1674,7 @@
           },
           "approvers": [
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             },
             {
@@ -1748,9 +1688,13 @@
           ]
         },
         {
+          "shift_id": 7,
+          "index": 86
+        },
+        {
           "event_id": "e5ec8ea2",
-          "seq": 79,
-          "index": 89,
+          "seq": 77,
+          "index": 87,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 5,
@@ -1775,8 +1719,8 @@
         },
         {
           "event_id": "ff35534f",
-          "seq": 80,
-          "index": 90,
+          "seq": 78,
+          "index": 88,
           "env": "staging",
           "status": "ok",
           "duration_min": 13,
@@ -1786,7 +1730,7 @@
           },
           "approvers": [
             {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -1797,8 +1741,8 @@
         },
         {
           "event_id": "2254f541",
-          "seq": 81,
-          "index": 91,
+          "seq": 79,
+          "index": 89,
           "env": "prod",
           "status": "rolled_back",
           "duration_min": 3,
@@ -1816,20 +1760,15 @@
               "name": "Ana"
             },
             {
-              "user_id": "15880919",
+              "user_id": "ef6c5fbb",
               "name": "Fay"
             }
           ]
         },
         {
-          "note_id": 4,
-          "index": 92,
-          "note": "Quarter close"
-        },
-        {
           "event_id": "9e70f50f",
-          "seq": 82,
-          "index": 93,
+          "seq": 80,
+          "index": 90,
           "env": "staging",
           "status": "rolled_back",
           "duration_min": 13,
@@ -1846,8 +1785,8 @@
         },
         {
           "event_id": "6be336b5",
-          "seq": 83,
-          "index": 94,
+          "seq": 81,
+          "index": 91,
           "env": "prod",
           "status": "ok",
           "duration_min": 2,
@@ -1867,12 +1806,17 @@
           ]
         },
         {
-          "event_id": "16395396",
-          "seq": 84,
-          "index": 95,
+          "note_id": 4,
+          "index": 92,
+          "note": "Quarter close"
+        },
+        {
+          "event_id": "400a5b3e",
+          "seq": 82,
+          "index": 93,
           "env": "prod",
-          "status": "ok",
-          "duration_min": 2,
+          "status": "failed",
+          "duration_min": 13,
           "service": {
             "name": "mailer",
             "team": "growth"
@@ -1889,41 +1833,19 @@
           ]
         },
         {
-          "event_id": "3e1cda7f",
-          "seq": 85,
-          "index": 96,
+          "event_id": "83eb5d05",
+          "seq": 83,
+          "index": 94,
           "env": "prod",
           "status": "ok",
-          "duration_min": 3,
+          "duration_min": 13,
           "service": {
-            "name": "gateway",
-            "team": "platform"
+            "name": "mailer",
+            "team": "growth"
           },
           "approvers": [
             {
-              "user_id": "1d7d3962",
-              "name": "Eli"
-            }
-          ]
-        },
-        {
-          "event_id": "588fc70b",
-          "seq": 86,
-          "index": 97,
-          "env": "staging",
-          "status": "failed",
-          "duration_min": 8,
-          "service": {
-            "name": "billing",
-            "team": "payments"
-          },
-          "approvers": [
-            {
-              "user_id": "54989ff2",
-              "name": "Chen"
-            },
-            {
-              "user_id": "ef6c5fbb",
+              "user_id": "d5a0e021",
               "name": "Gus"
             },
             {
@@ -1933,28 +1855,94 @@
           ]
         },
         {
-          "event_id": "5558eb18",
-          "seq": 87,
-          "index": 98,
-          "env": "staging",
-          "status": "failed",
+          "event_id": "fac3a7bb",
+          "seq": 84,
+          "index": 95,
+          "env": "prod",
+          "status": "ok",
           "duration_min": 3,
           "service": {
-            "name": "mailer",
-            "team": "growth"
+            "name": "auth",
+            "team": "identity"
           },
           "approvers": [
             {
-              "user_id": "730c2da8",
-              "name": "Dara"
+              "user_id": "f351e87c",
+              "name": "Ana"
             },
             {
               "user_id": "1d7d3962",
               "name": "Eli"
+            }
+          ]
+        },
+        {
+          "event_id": "ac3bcbaa",
+          "seq": 85,
+          "index": 96,
+          "env": "staging",
+          "status": "failed",
+          "duration_min": 8,
+          "service": {
+            "name": "auth",
+            "team": "identity"
+          },
+          "approvers": [
+            {
+              "user_id": "ef6c5fbb",
+              "name": "Fay"
             },
             {
-              "user_id": "15880919",
-              "name": "Fay"
+              "user_id": "f351e87c",
+              "name": "Ana"
+            },
+            {
+              "user_id": "730c2da8",
+              "name": "Dara"
+            }
+          ]
+        },
+        {
+          "event_id": "8c5ecb35",
+          "seq": 86,
+          "index": 97,
+          "env": "prod",
+          "status": "ok",
+          "duration_min": 13,
+          "service": {
+            "name": "billing",
+            "team": "payments"
+          },
+          "approvers": [
+            {
+              "user_id": "1d7d3962",
+              "name": "Eli"
+            }
+          ]
+        },
+        {
+          "event_id": "c8d0fbef",
+          "seq": 87,
+          "index": 98,
+          "env": "prod",
+          "status": "failed",
+          "duration_min": 13,
+          "service": {
+            "name": "search",
+            "team": "discovery"
+          },
+          "approvers": [
+            {
+              "user_id": "54989ff2",
+              "name": "Chen"
+            },
+            {
+              "user_id": "d5a0e021",
+              "name": "Gus"
+            },
+            {
+              "user_id": "1d7d3962",
+              "name": "Eli"
             }
           ]
         },
@@ -1963,24 +1951,24 @@
           "index": 99
         },
         {
-          "event_id": "b8c5ecb3",
+          "event_id": "8b50a455",
           "seq": 88,
           "index": 100,
           "env": "prod",
-          "status": "ok",
-          "duration_min": 2,
+          "status": "rolled_back",
+          "duration_min": 5,
           "service": {
-            "name": "gateway",
-            "team": "platform"
+            "name": "auth",
+            "team": "identity"
           },
           "approvers": [
             {
-              "user_id": "15880919",
-              "name": "Fay"
+              "user_id": "54989ff2",
+              "name": "Chen"
             },
             {
-              "user_id": "1d7d3962",
-              "name": "Eli"
+              "user_id": "7394212b",
+              "name": "Ben"
             },
             {
               "user_id": "f351e87c",

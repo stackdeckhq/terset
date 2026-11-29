@@ -43,7 +43,13 @@ function required<T>(value: T | undefined): T {
 export function generateDeployRows(): DeployRow[] {
   const rand = randomSource(MIXED_ROWS_SEED);
   const pick = <T>(list: readonly T[]): T => required(list[Math.floor(rand() * list.length)]);
-  const hex = () => Array.from({ length: 8 }, () => '0123456789abcdef'.charAt(Math.floor(rand() * 16))).join('');
+  const drawHex = () => Array.from({ length: 8 }, () => '0123456789abcdef'.charAt(Math.floor(rand() * 16))).join('');
+  // Redraw ids that read as numbers, since some layouts must quote those and others need not.
+  const hex = (): string => {
+    let id = drawHex();
+    while (/^\d+(?:e\d+)?$/.test(id)) id = drawHex();
+    return id;
+  };
   const people = names.map(name => ({ user_id: hex(), name }));
 
   const rows: DeployRow[] = [];
@@ -78,6 +84,7 @@ export function generateDeployRows(): DeployRow[] {
 
 const instructions = 'A deploy event is a row with event_id. A shift change is a row with shift_id. '
   + 'Shift changes are numbered in log order starting at 1. After, before, and between refer to row position in the log. '
+  + 'After means anywhere later in the log, through the end. Before means anywhere earlier in the log, from the start. '
   + 'Between excludes the two named rows.';
 
 type Condition = { text: string; matches: (event: DeployEvent) => boolean };
@@ -85,8 +92,8 @@ type Condition = { text: string; matches: (event: DeployEvent) => boolean };
 // Service name and team identify the same service in this log. Use at most one per question.
 const fieldConditions: Condition[][] = [
   services.flatMap(({ name, team }) => [
-    { text: `service.name equal to "${name}"`, matches: event => event.service.name === name },
-    { text: `service.team equal to "${team}"`, matches: event => event.service.team === team },
+    { text: `a service with name "${name}"`, matches: event => event.service.name === name },
+    { text: `a service with team "${team}"`, matches: event => event.service.team === team },
   ]),
   names.map(name => ({ text: `an approvers entry with name "${name}"`, matches: event => event.approvers.some(person => person.name === name) })),
   (['prod', 'staging'] as const).map(env => ({ text: `env equal to "${env}"`, matches: event => event.env === env })),

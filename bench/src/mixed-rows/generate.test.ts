@@ -56,6 +56,22 @@ it('asks for the first deploy after each shift and includes those deploys in fil
   expect(afterShift.some(question => question.prompt.includes('after shift change #1'))).toBe(true);
 });
 
+it('never generates an id that reads as a number, so no layout has to quote it', () => {
+  const ids = generateDeployRows().flatMap(row => 'event_id' in row
+    ? [row.event_id, ...row.approvers.map(person => person.user_id)] : []);
+  for (const id of ids) expect(id).not.toMatch(/^\d+(?:e\d+)?$/);
+});
+
+it('names service fields in words that fit every layout, not as dotted header paths', () => {
+  for (const { prompt } of generateMixedRows().questions) expect(prompt).not.toMatch(/service\.(?:name|team)/);
+});
+
+it('defines after and before as reaching the ends of the log', () => {
+  const [question] = generateMixedRows().questions;
+  expect(question?.prompt).toContain('After means anywhere later in the log, through the end.');
+  expect(question?.prompt).toContain('Before means anywhere earlier in the log, from the start.');
+});
+
 it.each([
   ['json-compact', '1.2'], ['toon', '1.2'], ['terset', '1.2'], ['terset', '1.3'],
 ] as const)('preserves the mixed deploy log in %s with Terset format %s', (format, version) => {

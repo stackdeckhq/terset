@@ -98,13 +98,13 @@ export const SUITES: Record<SuiteName, SuiteRecord | null> = {
     name: 'mixed-rows',
     paths: { 'datasets.json': '../data/mixed-rows/datasets.json', 'questions.json': '../data/mixed-rows/questions.json' },
     hashes: {
-      'datasets.json': '8dbf8b1687841da36f16828bdcb567af4d3ec87f416c4eb29795836d0e70bc65',
-      'questions.json': 'f250a9407a73a13958cb6ca1f2fea0c36dde08ed9ff7be0be0dfb8fcf15ec38c',
+      'datasets.json': 'f840372df146fd09e6af3446594ea48cd3f49fa46a754246efcf53799e572265',
+      'questions.json': 'a099a49d1b88034b925bb71e013b246efd3130b8813405b0e72a536abdb2ff00',
     },
     datasetNames: ['deploy-log'],
     source: {
       generatorSource: 'bench/src/mixed-rows/generate.ts',
-      generatorSha256: 'c59690a4ef77b2734b059c1fde2deea6dc844e8cb7a23c02ebdad53a72ad254c',
+      generatorSha256: '383558dc9249660d6a651e40b2563eb2e16c104497d1150c325debfa0270295a',
       seed: 20261128, referenceDate: '2026-11-28T00:00:00.000Z',
     },
   },

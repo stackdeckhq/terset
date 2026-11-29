@@ -27,9 +27,9 @@ deploy event after the opening shift change named in the question.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `bench/src/mixed-rows/generate.ts` | 10771 | c59690a4ef77b2734b059c1fde2deea6dc844e8cb7a23c02ebdad53a72ad254c |
-| `datasets.json` | 45575 | 8dbf8b1687841da36f16828bdcb567af4d3ec87f416c4eb29795836d0e70bc65 |
-| `questions.json` | 104984 | f250a9407a73a13958cb6ca1f2fea0c36dde08ed9ff7be0be0dfb8fcf15ec38c |
+| `bench/src/mixed-rows/generate.ts` | 11115 | 383558dc9249660d6a651e40b2563eb2e16c104497d1150c325debfa0270295a |
+| `datasets.json` | 45325 | f840372df146fd09e6af3446594ea48cd3f49fa46a754246efcf53799e572265 |
+| `questions.json` | 127647 | a099a49d1b88034b925bb71e013b246efd3130b8813405b0e72a536abdb2ff00 |
 
 Regenerate both JSON files from the repository root.
 
