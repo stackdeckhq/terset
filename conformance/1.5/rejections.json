@@ -13,7 +13,7 @@
   "[2]\nx[]\n a\n\n 1\n[{\"a\":2},{\"a\":3},{\"a\":4},{\"a\":5},{\"a\":6}]",
   "[2]\nx[]\n \"source_purchase_order_line_reference_identifier_for_auditing\"\n\n 1\n 2\n 3\n 4\n 5\n 6\n[]",
   {
-    "name": "bad child indentation above the margin",
+    "name": "child rows under a table with no child columns, above the margin",
     "validCase": "one child column keeps absent fields and ordinary list cells distinct",
     "text": "[7]\nname\tlines[]\n source_purchase_order_line_reference_identifier_for_auditing\nA\n 1\n  2\n 3\n 4\n 5\n 6\nB\t\nC\t[]\nD\tnull\nE\t[7,8]\nF\t[{\"a\":9},10]\nG\n 11",
     "message": "Unexpected child rows."
