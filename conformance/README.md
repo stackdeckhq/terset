@@ -195,6 +195,15 @@ against `encoded13` when present and against `encoded` otherwise.
 Decode both texts to the same value. Keep running all earlier suites,
 including their rejections, against the 1.4 decoder.
 
+## Format 1.5
+
+Format 1.5 adds shared child headers and indented groups. The cases cover
+fallback cells, tags, keyed parents, dotted columns, break rows, the depth
+limit and the document byte margin. Run the same checks in `1.5/` with
+format `"1.5"`. When a case has an `encoded14` string, check it against
+the 1.4 encoder and decode both texts to the same value. Keep running all
+earlier suites, including their rejections, against the 1.5 decoder.
+
 ## Run the package tests
 
 From the repository root, run the existing implementations with:

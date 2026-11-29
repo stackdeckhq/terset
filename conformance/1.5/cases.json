@@ -1,0 +1,88 @@
+[
+  {
+    "name": "one child column keeps absent fields and ordinary list cells distinct",
+    "input": [
+      {"name":"A","lines":[
+        {"source_purchase_order_line_reference_identifier_for_auditing":1},
+        {"source_purchase_order_line_reference_identifier_for_auditing":2},
+        {"source_purchase_order_line_reference_identifier_for_auditing":3},
+        {"source_purchase_order_line_reference_identifier_for_auditing":4},
+        {"source_purchase_order_line_reference_identifier_for_auditing":5},
+        {"source_purchase_order_line_reference_identifier_for_auditing":6}
+      ]},
+      {"name":"B"},
+      {"name":"C","lines":[]},
+      {"name":"D","lines":null},
+      {"name":"E","lines":[7,8]},
+      {"name":"F","lines":[{"a":9},10]},
+      {"name":"G","lines":[{"source_purchase_order_line_reference_identifier_for_auditing":11}]}
+    ],
+    "encoded": "[7]\nname\tlines[]\n source_purchase_order_line_reference_identifier_for_auditing\nA\n 1\n 2\n 3\n 4\n 5\n 6\nB\t\nC\t[]\nD\tnull\nE\t[7,8]\nF\t[{\"a\":9},10]\nG\n 11"
+  },
+  {
+    "name": "two columns use exact unmarked headings in tags",
+    "input": {"orders":[
+      {"name":"A","line.items":[
+        {"source_purchase_order_line_reference_identifier_for_auditing":1},
+        {"source_purchase_order_line_reference_identifier_for_auditing":2},
+        {"source_purchase_order_line_reference_identifier_for_auditing":3},
+        {"source_purchase_order_line_reference_identifier_for_auditing":4},
+        {"source_purchase_order_line_reference_identifier_for_auditing":5},
+        {"source_purchase_order_line_reference_identifier_for_auditing":6}
+      ],"status":"open","notes":[{"id":"true"}]},
+      {"name":"B","line.items":[],"status":"closed","notes":[{"id":"false"}]},
+      {"name":"C","line.items":[{"source_purchase_order_line_reference_identifier_for_auditing":7}],"status":"open","notes":[]}
+    ]},
+    "encoded": "orders[3]:\nname\t\"line.items\"[]\tstatus\tnotes[]\n source_purchase_order_line_reference_identifier_for_auditing\n id\nA\topen\n \t \"line.items\"\n 1\n 2\n 3\n 4\n 5\n 6\n \t notes\n true\nB\t[]\tclosed\n \t notes\n false\nC\topen\t[]\n \t \"line.items\"\n 7"
+  },
+  {
+    "name": "three child levels with a fourth list kept in JSON",
+    "input": {"groups":[
+      {"accounts":[{"orders":[{"lines":[
+        {"source_purchase_order_line_reference_identifier_for_auditing":1,"details":[{"rate":1}]},
+        {"source_purchase_order_line_reference_identifier_for_auditing":2,"details":[{"rate":2}]},
+        {"source_purchase_order_line_reference_identifier_for_auditing":3,"details":[{"rate":3}]},
+        {"source_purchase_order_line_reference_identifier_for_auditing":4,"details":[{"rate":4}]},
+        {"source_purchase_order_line_reference_identifier_for_auditing":5,"details":[{"rate":5}]},
+        {"source_purchase_order_line_reference_identifier_for_auditing":6,"details":[{"rate":6}]}
+      ]}]}]},
+      {"accounts":[]}
+    ]},
+    "encoded": "groups[2]:\naccounts[]\n orders[]\n  lines[]\n   source_purchase_order_line_reference_identifier_for_auditing\tdetails\n\n \n  \n   1\t[{\"rate\":1}]\n   2\t[{\"rate\":2}]\n   3\t[{\"rate\":3}]\n   4\t[{\"rate\":4}]\n   5\t[{\"rate\":5}]\n   6\t[{\"rate\":6}]\n[]"
+  },
+  {
+    "name": "shared child rows use sparse dotted columns breaks and numeric labels",
+    "input": {"batches":[
+      {"name":"first","rows":[
+        {"ref":"A","source_purchase_order_line_reference_identifier_for_auditing":"L1","index":1,"place":{"city":"Oak","zone":"N"},"memo":"a"},
+        {"index":2},
+        {"ref":"B","source_purchase_order_line_reference_identifier_for_auditing":"L3","index":3,"place":{"city":"Pine","zone":"S"}}
+      ]},
+      {"name":"second","rows":[
+        {"ref":"C","source_purchase_order_line_reference_identifier_for_auditing":"L4","index":4,"memo":"c"},
+        {"ref":"D","source_purchase_order_line_reference_identifier_for_auditing":"L5","index":5,"place":{"city":"Ash","zone":"N"},"memo":"d"},
+        {"ref":"E","source_purchase_order_line_reference_identifier_for_auditing":"L6","index":6,"place":{"city":"Elm","zone":"S"},"memo":"e"}
+      ]}
+    ]},
+    "encoded": "batches[2]:\nname\trows[]\n ref\tsource_purchase_order_line_reference_identifier_for_auditing\tindex\tplace.city\tplace.zone\tmemo\tname=value\nfirst\n A\tL1\tindex=1\tOak\tN\ta\n index=2\n B\tL3\tindex=3\tPine\tS\t\nsecond\n C\tL4\tindex=4\t\t\tc\n D\tL5\tindex=5\tAsh\tN\td\n E\tL6\tindex=6\tElm\tS\te"
+  },
+  {
+    "name": "keyed parent and a singleton child schema share the document margin",
+    "input": {"byOrder":{
+      "first":{"lines":[{"source_purchase_order_line_reference_identifier_for_auditing":1}]},
+      "second":{"lines":[{"source_purchase_order_line_reference_identifier_for_auditing":2}]},
+      "third":{"lines":[{"source_purchase_order_line_reference_identifier_for_auditing":3}]},
+      "fourth":{"lines":[{"source_purchase_order_line_reference_identifier_for_auditing":4}]},
+      "fifth":{"lines":[{"source_purchase_order_line_reference_identifier_for_auditing":5}]},
+      "sixth":{"lines":[{"source_purchase_order_line_reference_identifier_for_auditing":6}]},
+      "seventh":{"lines":[]}
+    },"checks":[{"review":[{"id":"true"}]},{"review":[]}]},
+    "encoded": "byOrder{7}:\n@key\tlines[]\n source_purchase_order_line_reference_identifier_for_auditing\nfirst\n 1\nsecond\n 2\nthird\n 3\nfourth\n 4\nfifth\n 5\nsixth\n 6\nseventh\t[]\nchecks[2]:\nreview[]\n id\n\n true\n[]"
+  },
+  {
+    "name": "a child table under the byte margin stays in format 1.4",
+    "input": [{"x":[{"a":1}]},{"x":[{"a":2}]}],
+    "encoded": "[2]\nx\n[{\"a\":1}]\n[{\"a\":2}]",
+    "encoded14": "[2]\nx\n[{\"a\":1}]\n[{\"a\":2}]"
+  }
+]

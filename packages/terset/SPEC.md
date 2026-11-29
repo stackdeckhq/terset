@@ -1,6 +1,6 @@
 # Terset format
 
-Format version 1.4
+Format version 1.5
 
 TERse SETs. Terset writes a JSON object or array as short lines. Any list of
 two or more objects becomes one tab-separated table when that is smaller
@@ -44,6 +44,13 @@ wide list tables and labels shared and numeric columns in those tables.
 A 1.4 decoder accepts the canonical text of all five versions. Its suite
 lives in `conformance/1.4/`. The rules below apply to all versions unless
 they name a version.
+
+Format 1.5 adds shared child tables for lists inside table rows. Pass
+`encode(value, { format: "1.5" })` in JavaScript or
+`encode(value, format="1.5")` in Python to opt in. Both packages read
+canonical text from all six versions. A 1.4 decoder rejects text with
+child tables. Text without child tables is byte-identical to 1.4. The
+1.5 suite lives in `conformance/1.5/`.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
@@ -169,7 +176,7 @@ it is the JSON array itself.
 
 Tables are chosen only at the root or as entries. In 1.0 and 1.1, entries
 are direct fields of a root object. Starting in 1.2 they can also be path entries.
-Lists inside table cells stay compact JSON. Terset does no sorting, no
+Lists inside table cells stay compact JSON through 1.4. Terset does no sorting, no
 column reordering beyond the header rule above, and no constant hoisting.
 
 An entry whose value is a map of at least two objects may use
@@ -268,6 +275,14 @@ bytes. Write the path candidate only if it saves at least 256 bytes.
 Otherwise write the format 1.1 text. The rules line costs tokens, so a
 small saving in data can increase the total prompt tokens.
 
+In 1.5, finish the 1.4 document first, applying the path margin with the
+1.4 rules. Keep the resulting entry paths fixed when building the child
+table candidate. Apply a separate 256-byte margin to the two complete
+documents. Write the child table candidate only if it saves at least 256
+UTF-8 bytes over the exact 1.4 text. Otherwise write the exact 1.4 text.
+Both comparisons count data bytes and exclude the rules line. Neither
+comparison needs a tokenizer.
+
 An entry name has at most 8 path segments, including the root key.
 At the eighth segment use the 1.1 entry. Table rules inside that
 entry still apply, including the separate limit on header paths.
@@ -349,6 +364,51 @@ own header followed by `=`. The quotes distinguish the string from a label.
 
 Tables without break rows keep their 1.3 form, including keyed tables.
 
+### Child tables (format 1.5)
+
+Start with the 1.4 document. Consider a root list or list entry with at
+least two object rows, including a list that stayed compact JSON in 1.4.
+Also consider each keyed table chosen by 1.4. A child table can itself
+have child columns. The root or entry table has indent zero. At indent
+three, all lists stay JSON cells.
+
+A direct field is eligible if every present value is a list or null.
+Collect the rows of its nonempty lists of objects in parent row order.
+Within a list, keep the original order. The collected rows must admit
+one shared 1.4 header. One collected row is enough. With only one row,
+there are no dotted columns. A collection with no fields stays JSON.
+
+Plan the parent with a temporary numeric zero in each cell that would
+hold a nonempty child group. Use 1.4 header order, splits, dotted columns,
+break rows and labels. Drop all proposed child columns that fall outside
+the positional header or whose group belongs to a break row. Replan with
+their original values. Repeat until no proposal is dropped. Keep the
+ordinary 1.4 form of the block if it has no remaining child columns.
+
+Append `[]` to each child heading, outside any JSON quotes. Keep the
+column's position. Write its shared header one ASCII space deeper than
+its parent header. If the child header declares children of its own,
+write those headers next. Write sibling headers in parent header order.
+
+Write each nonempty child group immediately after its parent row, one
+space deeper. Omit that group's whole cell, including its separator,
+from the parent row. The outer count still counts only parent rows. For
+several child columns, begin each nonempty group with a tag at the same
+indent as its rows. The tag is a tab, one space and the parent heading
+without `[]`. Emit sibling groups in header order. Use indent alone when
+the parent table has one child column.
+
+A row without a group for a child column keeps its ordinary cell. An
+absent positional field has an empty cell. An empty list writes `[]`.
+Null writes `null`. A list of scalars or mixed values stays compact JSON.
+
+To read a table, collect each row's child groups and restore their omitted
+slots before applying the 1.4 row width rules. An empty row with every
+slot supplied by a group starts with zero cells. Decode all collected rows
+under each shared header together. Break rows and labels therefore apply
+across groups. Put each group in its restored field position to preserve
+key order. The JSON depth limit of 500 still applies.
+
 ## Grammar
 
 The following describes the line framing. Cell and selection rules above
@@ -395,6 +455,29 @@ Starting in 1.2, replace the leading `key` in each `field` alternative with
 ```text
 entry-name = key ("/" key){0,7}
 ```
+
+In 1.5 a table block uses the following framing. `SP` is one ASCII space.
+`indent(d)` is exactly `d` copies of `SP`. Each `child-header` and `group`
+uses the next depth. Each marked column declares one shared header.
+Each `row-at` uses the 1.4 row form with the cells and separators for its
+groups omitted. Only depth zero may use `@key` or a table count.
+
+```text
+table-block   = header-at(0) (LF row-at(0)){count}
+header-at(d)  = indent(d) headings (LF child-header(d+1))*
+headings      = ["@key" TAB] (column-at (TAB column-at)* [TAB "name=value"] | "name=value")
+column-at     = column | direct-column "[]"
+direct-column = segment | quoted-key
+child-header(d) = header-at(d)
+row-at(d)     = indent(d) row-body (LF group(d+1))*
+group(d)      = [indent(d) TAB SP direct-column LF] row-at(d) (LF row-at(d))*
+```
+
+The tag is required when the parent declares several child columns and
+is forbidden for a single child column. A group has at least one row.
+Each declared header must supply at least one row across all its groups.
+Headers and groups follow the column order, with at most one group per
+column per parent row. `d` may range from zero through three.
 
 ## Decoder
 
@@ -470,7 +553,7 @@ This section is outside the format freeze. No legend is written into the
 data. The package exports one rules line, `RULES`, to put once in a shared
 system prompt, outside the data:
 
-> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
+> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column. For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell. With several child columns, a tab and space mark the child field before its rows.
 
 `rulesFor(text)` in JavaScript and `rules_for(text)` in Python return only
 the sentences whose constructs appear in canonical encoded text. Sentences
@@ -489,6 +572,8 @@ keep this order and join with single spaces:
 | 9 | Unquoted dotted header path in either table kind | Header a.b is field b in object a. |
 | 10 | Slash between keys in an entry name | Key a/b is field b in object a. |
 | 11 | Any positional cell written with its column label | A cell written as name=value under its own column belongs to that column. |
+| 12 | Any child column | For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell. |
+| 13 | Any child group tag | With several child columns, a tab and space mark the child field before its rows. |
 
 Cells in a leading bare `id` column are raw strings and do not trigger
 sentences 5 or 6. Entry keys in the `@key` column are bare text and do not

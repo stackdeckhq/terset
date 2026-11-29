@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Opt in to format 1.5 for shared child tables inside list and keyed tables. The default stays 1.4. Both packages read formats 1.0 through 1.5. Version 0.6.0 and older decoders reject text with child tables. Text without child tables is byte-identical to 1.4.
+
 ## 0.6.0
 
 - JavaScript and Python write format 1.4 by default. Sparse break rows in wide list tables can list every field as `name=value`. A table drops columns used only by breaks if each break still has fewer cells than the header. After the first column, filled cells carry their column name if a break shares the column or every filled positional cell in it holds a number. Both kinds of labels use the same fitted rule. Text with a break row always includes "Empty cells mean absent.", even when no cell is empty.
