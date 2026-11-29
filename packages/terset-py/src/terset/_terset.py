@@ -298,10 +298,10 @@ def _named_key(field: str) -> str:
 def _sparse_split(rows: list[JsonObject], groups: list[list[_Column]], values: list[dict[int, JsonValue]],
                   fields: list[str], first_sparse: int, entry_keys: list[str] | None, ids: bool,
                   lone_ids: bool, write_cell: Callable[[JsonValue], str]) -> tuple[int, int]:
-    keyed = entry_keys is not None
+    keyed = bool(entry_keys)
     # Count a tab with each cell. Removing the leading tab on each nonempty
     # line cancels the row LFs and leaves one extra tab on the header.
-    base = -1 if entry_keys is None else len("@key") + sum(1 + len(_unicode(key).encode("utf-8")) for key in entry_keys)
+    base = len("@key") + sum(1 + len(_unicode(key).encode("utf-8")) for key in entry_keys) if entry_keys else -1
     marker_bytes = 1 + len(_NAMED_MARKER)
     empty_rows = sum(not row for row in rows) if not keyed and first_sparse == 0 else 0
     named = []
@@ -457,9 +457,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
                 cells.append(raw)
         if names:
             cells.extend(f"{names[key]}={write_cell(row[key])}" for key in _keys(row) if key in names)
-        if keyed:
-            if entry_keys is None:
-                raise TypeError("Missing entry keys.")
+        if entry_keys:
             cells.insert(0, _unicode(entry_keys[row_index]))
         lines.append("\t".join(cells))
     return _TablePlan(headings, bool(break_rows) or split < len(fields), lines, break_rows,

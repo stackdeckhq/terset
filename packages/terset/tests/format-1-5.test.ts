@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { decode, encode, rulesFor, type JsonRoot } from "../src/index.ts";
+import { seededChildCases } from "./seeded.ts";
 
 const suite = new URL("../../../conformance/1.5/", import.meta.url);
+const script = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
 const read = (file: string): unknown => JSON.parse(readFileSync(new URL(file, suite), "utf8"));
 const cases = read("cases.json") as { name: string; input: JsonRoot; encoded: string; encoded14?: string }[];
 const rejections = read("rejections.json") as string[];
@@ -51,7 +53,6 @@ it("fits the child and tag rules to the syntax used", () => {
 });
 
 it("matches Python's format 1.5 bytes, fitted rules and rejection messages", () => {
-  const script = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
   const texts = cases.map(({ encoded }) => encoded);
   const python = spawnSync("python3", ["-B", script, "1.5"], { input: JSON.stringify(texts), encoding: "utf8" });
   assert.equal(python.status, 0, python.stderr);
@@ -66,4 +67,20 @@ it("matches Python's format 1.5 bytes, fitted rules and rejection messages", () 
     assert.ok(typeof message === "string");
     assert.throws(() => decode(text), { name: "SyntaxError", message });
   }
+});
+
+it("matches Python's format 1.5 bytes and fitted rules for seeded child documents", () => {
+  const inputs = seededChildCases();
+  const python = spawnSync("python3", ["-B", script, "--encode-1.5"], { input: JSON.stringify(inputs), encoding: "utf8" });
+  assert.equal(python.status, 0, python.stderr);
+  const results: unknown = JSON.parse(python.stdout);
+  assert.ok(Array.isArray(results));
+  assert.equal(results.length, inputs.length);
+  const mismatches = inputs.flatMap((input, index) => {
+    const text = encode(input, { format: "1.5" });
+    const result: unknown = results[index];
+    if (!Array.isArray(result) || result.length !== 2 || result[0] !== text || result[1] !== rulesFor(text)) return [index];
+    return [];
+  });
+  assert.deepEqual(mismatches, [], "Seeded cases with differing text or rules");
 });

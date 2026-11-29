@@ -84,5 +84,17 @@
     "input": [{"x":[{"a":1}]},{"x":[{"a":2}]}],
     "encoded": "[2]\nx\n[{\"a\":1}]\n[{\"a\":2}]",
     "encoded14": "[2]\nx\n[{\"a\":1}]\n[{\"a\":2}]"
+  },
+  {
+    "name": "a sparse unkeyed parent keeps its child column across empty rows",
+    "input": [{},{},{},{},{},{},{},{},{"k":[
+      {"source_purchase_order_line_reference_identifier_for_auditing":1},
+      {"source_purchase_order_line_reference_identifier_for_auditing":2},
+      {"source_purchase_order_line_reference_identifier_for_auditing":3},
+      {"source_purchase_order_line_reference_identifier_for_auditing":4},
+      {"source_purchase_order_line_reference_identifier_for_auditing":5},
+      {"source_purchase_order_line_reference_identifier_for_auditing":6}
+    ]},{"x":null}],
+    "encoded": "[10]\nk[]\tx\n source_purchase_order_line_reference_identifier_for_auditing\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\n 1\n 2\n 3\n 4\n 5\n 6\n\tnull"
   }
 ]

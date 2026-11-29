@@ -1,4 +1,4 @@
-"""Check the Python encoder against JavaScript texts and return fitted rules."""
+"""Return Python output for the JavaScript parity tests."""
 
 import json
 from pathlib import Path
@@ -7,7 +7,13 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from terset import decode, encode, rules_for
 
-texts = json.load(sys.stdin)
+inputs = json.load(sys.stdin)
+if sys.argv[1:] == ["--encode-1.5"]:
+    texts = [encode(value, format="1.5") for value in inputs]
+    json.dump([[text, rules_for(text)] for text in texts], sys.stdout)
+    sys.exit()
+
+texts = inputs
 if sys.argv[1:] == ["--rejections"]:
     messages = []
     for index, text in enumerate(texts):
