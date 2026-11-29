@@ -2,7 +2,7 @@
 
 ## 0.6.0
 
-- JavaScript and Python write format 1.4 by default. Sparse break rows in wide list tables can list every field as `name=value`. The table drops columns used only by breaks if each break still has fewer cells than the header. Filled cells in columns shared with breaks carry their column name. The fitted rules include a sentence for each form the text uses. Text with a break row always includes "Empty cells mean absent.", even when no cell is empty.
+- JavaScript and Python write format 1.4 by default. Sparse break rows in wide list tables can list every field as `name=value`. A table drops columns used only by breaks if each break still has fewer cells than the header. After the first column, filled cells carry their column name if a break shares the column or every filled positional cell in it holds a number. Both kinds of labels use the same fitted rule. Text with a break row always includes "Empty cells mean absent.", even when no cell is empty.
 - Both packages read formats 1.0 through 1.4. Version 0.5.0 and older decoders reject 1.4 text that contains named break rows. All other text is byte-for-byte unchanged from 1.3. Pin `format: "1.3"` in JavaScript or `format="1.3"` in Python for compatibility.
 - The site converter and offline counts use 1.4. Published model runs keep their original formats.
 

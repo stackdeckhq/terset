@@ -112,7 +112,7 @@ const VERSION_STATUS: Readonly<Record<FormatVersion, string>> = {
   '1.1': 'Adds named cells for fields only some rows have. The current packages still read and write it.',
   '1.2': 'Adds slash-separated keys when the document saves at least 256 UTF-8 bytes over 1.1.',
   '1.3': 'Keeps sparse fields in table columns when that saves space. Nested columns can span absent objects.',
-  '1.4': 'The default. Writes short break rows as name=value cells in wide list tables, drops unused columns when the breaks still fit, and labels filled cells in shared columns.',
+  '1.4': 'The default. Writes short break rows as name=value cells in wide list tables. Drops unused columns when the breaks still fit. Labels shared and numeric columns after the first in tables with breaks.',
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {

@@ -290,7 +290,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'breaks',
     title: 'Break rows',
-    about: 'In 1.4, a short break row can list all its fields as `name=value`. The break shares `index` with the other rows, so their index cells carry the label too. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
+    about: 'In 1.4, a short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
     value: {
       log: [
         { ref: 'a', seq: 1, index: 1, note: 'index=9' },
@@ -358,7 +358,7 @@ export const RULES_INTRO: readonly string[] = [
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
   { when: 'Any table is present', adds: 'The tables sentence.' },
-  { when: 'A table cell is empty', adds: 'The empty cells sentence.' },
+  { when: 'A table cell is empty or a short break row is present', adds: 'The empty cells sentence.' },
   { when: 'A table header ends with `name=value`', adds: 'The `name=value` sentence.' },
   { when: 'A short break row lists all its fields as `name=value`', adds: 'The short row sentence.' },
   { when: 'A table cell or entry value is a quoted string', adds: 'The quotes sentence.' },
@@ -454,5 +454,5 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
 export const README_REFERENCE = [
   `Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](${DOCS_URL}).`,
   FORMAT_LINE,
-  'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. If a break shares a column, such as `index`, filled cells in that column carry its label, such as `index=3`.',
+  'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',
 ].join('\n\n');

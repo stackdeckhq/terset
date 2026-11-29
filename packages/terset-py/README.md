@@ -426,7 +426,7 @@ Every function, parameter, error and limit for JavaScript and Python is at [ters
 
 The encoder writes format version 1.4 by default. Text written in format 1.0 still decodes, as does text from 1.1, 1.2 and 1.3. Pin 1.3 with `encode(value, { format: "1.3" })` in JavaScript or `encode(value, format="1.3")` in Python.
 
-Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. If a break shares a column, such as `index`, filled cells in that column carry its label, such as `index=3`.
+Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.
 <!-- /docs:reference -->
 
 <!-- docs:implementations -->
