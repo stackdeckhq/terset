@@ -100,11 +100,14 @@ export const tersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.
 export type TersetFormat = z.infer<typeof tersetFormatSchema>;
 // Published runs used format 1.1.
 export const DEFAULT_TERSET_FORMAT = '1.4' satisfies TersetFormat;
+export const tersetRulesSchema = z.enum(['on', 'off']);
+export type TersetRules = z.infer<typeof tersetRulesSchema>;
 export const resultSchema = z.object({
   version: z.literal(1), runId: runIdSchema, fingerprint: z.string(),
   suite: suiteNameSchema.optional(),
   encoders: encodersSchema.optional(),
   tersetFormat: tersetFormatSchema.optional(),
+  tersetRules: tersetRulesSchema.optional(), // Older runs used rules on.
   mode: z.enum(['fake', 'http']), status: z.enum(['partial', 'complete']),
   reason: z.string().nullable(), plannedCalls: count, budgets: budgetsSchema,
   budgetUsed: usageSchema, rows: z.array(rowSchema), failures: z.array(failureSchema).default([]),

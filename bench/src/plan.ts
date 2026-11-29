@@ -4,22 +4,23 @@ import type { SuiteRecord } from './data.ts';
 import { encode, encodeDataset, estimateInputTokens, makePrompt, primerFor } from './formats.ts';
 import type { Prompt } from './formats.ts';
 import { DEFAULT_TERSET_FORMAT, FORMATS, inputReservationSchema, modelSchema, selectedFormatsSchema } from './schema.ts';
-import type { Dataset, Format, InputReservation, Model, Question, TersetFormat } from './schema.ts';
+import type { Dataset, Format, InputReservation, Model, Question, TersetFormat, TersetRules } from './schema.ts';
 
 export interface Task { model: Model; format: Format; question: Question; prompt: Prompt; estimatedInputTokens: number }
 export function key(task: Pick<Task, 'model' | 'format' | 'question'>): string {
   return JSON.stringify([task.model.id, task.format, task.question.dataset, task.question.id]);
 }
 
-export function plan(models: Model[], questions: Question[], formats: readonly Format[] = FORMATS, datasets: Dataset[] = DATASETS, tersetFormat: TersetFormat = DEFAULT_TERSET_FORMAT): Task[] {
+export function plan(models: Model[], questions: Question[], formats: readonly Format[] = FORMATS, datasets: Dataset[] = DATASETS,
+  tersetFormat: TersetFormat = DEFAULT_TERSET_FORMAT, tersetRules: TersetRules = 'on'): Task[] {
   formats = selectedFormatsSchema.parse(formats);
   models = models.map(model => modelSchema.parse(model));
   if (new Set(models.map(m => m.id)).size !== models.length) throw new Error('Model ids must be unique');
-  const encoded = new Map<string, { data: string; primer: string }>();
+  const encoded = new Map<string, { data: string; primer: string | null }>();
   for (const dataset of datasets) {
     if (!questions.some(question => question.dataset === dataset.name)) continue;
     for (const format of formats) encoded.set(JSON.stringify([dataset.name, format]), {
-      primer: primerFor(format, encode(format, dataset.data, tersetFormat)),
+      primer: format === 'terset' && tersetRules === 'off' ? null : primerFor(format, encode(format, dataset.data, tersetFormat)),
       data: encodeDataset(format, dataset, tersetFormat),
     });
   }
@@ -31,10 +32,12 @@ export function plan(models: Model[], questions: Question[], formats: readonly F
   })));
 }
 
-export function fingerprint(tasks: Task[], mode: string, maxOutputTokens: number, suite?: SuiteRecord): string {
-  // Keep the same JSON bytes without building one string for every prompt.
+export function fingerprint(tasks: Task[], mode: string, maxOutputTokens: number, suite?: SuiteRecord,
+  tersetRules: TersetRules = 'on'): string {
+  // Only off changes the fingerprint metadata. Older runs used rules on.
   const digest = createHash('sha256');
-  digest.update(JSON.stringify({ version: 1, mode, maxOutputTokens }).slice(0, -1)).update(',"tasks":[');
+  const metadata = { version: 1, mode, maxOutputTokens, ...(tersetRules === 'off' ? { tersetRules } : {}) };
+  digest.update(JSON.stringify(metadata).slice(0, -1)).update(',"tasks":[');
   for (const [index, task] of tasks.entries()) {
     if (index > 0) digest.update(',');
     digest.update(JSON.stringify(task));

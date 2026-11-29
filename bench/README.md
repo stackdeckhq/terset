@@ -111,6 +111,8 @@ New runs use Terset format 1.4 by default. Use `--terset-format 1.5` to
 opt in to child tables. You can also pin 1.3, 1.2, 1.1 or 1.0. A saved
 run uses its recorded format.
 
+`--terset-rules on|off` controls the Terset prompt primer. The default is `on`.
+
 `--suite toon|stress|real|real-400|real-400-pilot|mixed-rows|budgets` selects frozen inputs. The default is `toon`, with the
 same data, questions, prompts and fingerprints as existing runs. Dataset names
 are validated within the selected suite. Results record the suite, input

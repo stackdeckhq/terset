@@ -28,6 +28,35 @@ afterEach(async () => {
 const client = (): ReturnType<typeof fakeClient> => fakeClient(prompt => tasks.find(t => t.prompt.user === prompt.user)?.question.groundTruth ?? 'FAKE');
 
 describe('budget guards and saved results', () => {
+  it('records the rules setting and resumes only with the same setting', async () => {
+    const path = await directory();
+    const args = ['--limit', '1', '--datasets', 'tabular', '--formats', 'terset'];
+    const off = [...args, '--run-id', 'rules-off', '--terset-rules', 'off'];
+    const on = [...args, '--run-id', 'rules-on'];
+    const log = () => {};
+
+    await main([...off, '--max-calls', '0'], log, path);
+    const read = async (id: string): Promise<Record<string, unknown>> => JSON.parse(await readFile(join(path, `${id}.json`), 'utf8')) as Record<string, unknown>;
+    const savedOff = await read('rules-off');
+    expect(savedOff).toMatchObject({ tersetRules: 'off', status: 'partial' });
+    expect(await readFile(join(path, 'rules-off.md'), 'utf8')).toContain('Terset rules: off.');
+    await expect(main([...args, '--run-id', 'rules-off'], log, path)).rejects.toThrow('Terset rules differ');
+    expect(await read('rules-off')).toEqual(savedOff);
+    await main(off, log, path);
+    expect(await read('rules-off')).toMatchObject({ fingerprint: savedOff.fingerprint, tersetRules: 'off', status: 'complete' });
+
+    await main([...on, '--max-calls', '0'], log, path);
+    const savedOn = await read('rules-on');
+    expect(savedOn).toMatchObject({ tersetRules: 'on', status: 'partial' });
+    expect(savedOn.fingerprint).not.toBe(savedOff.fingerprint);
+    expect(await readFile(join(path, 'rules-on.md'), 'utf8')).toContain('Terset rules: on.');
+    delete savedOn.tersetRules;
+    await writeFile(join(path, 'rules-on.json'), JSON.stringify(savedOn));
+    await expect(main([...on, '--terset-rules', 'off'], log, path)).rejects.toThrow('Terset rules differ');
+    await main([...on, '--terset-rules', 'on'], log, path);
+    expect(await read('rules-on')).toMatchObject({ fingerprint: savedOn.fingerprint, tersetRules: 'on', status: 'complete' });
+  });
+
   it('uses the saved format when the CLI resumes an older run', async () => {
     const path = await directory();
     const args = ['--run-id', 'old-format', '--limit', '1', '--formats', 'terset'];
@@ -253,6 +282,27 @@ describe('budget guards and saved results', () => {
 });
 
 describe('dry-run CLI', () => {
+  it('reduces only the Terset estimate when rules are off', async () => {
+    async function dryRun(...extra: string[]): Promise<string[]> {
+      const output: string[] = [];
+      await main(['--dry-run', '--datasets', 'tabular', '--limit', '1', ...extra], text => output.push(text));
+      return output.join('\n').split('\n');
+    }
+    const defaultPlan = await dryRun();
+    expect(await dryRun('--terset-rules', 'on')).toEqual(defaultPlan);
+    const withoutRules = await dryRun('--terset-rules', 'off');
+    for (const format of ['json-compact', 'json-pretty', 'toon']) {
+      const prefix = `  ${format}:`;
+      expect(withoutRules.find(line => line.startsWith(prefix))).toBe(defaultPlan.find(line => line.startsWith(prefix)));
+    }
+    function tersetEstimate(lines: string[]): number {
+      const match = lines.find(line => line.startsWith('  terset:'))?.match(/(\d+) estimated input tokens/u);
+      if (!match) throw new Error('Missing Terset estimate');
+      return Number(match[1]);
+    }
+    expect(tersetEstimate(withoutRules)).toBeLessThan(tersetEstimate(defaultPlan));
+  });
+
   it('prints a deterministic call plan without calling fetch or writing results', async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error('Network is forbidden'));
     vi.stubGlobal('fetch', fetcher);

@@ -7,7 +7,7 @@ import { fingerprint, key, reserveInput } from './plan.ts';
 import type { Task } from './plan.ts';
 import { markdown, summaries } from './report.ts';
 import { budgetsSchema, DEFAULT_TERSET_FORMAT, encodersSchema, inputReservationSchema, modelSchema, responseSchema, resultSchema, runIdSchema } from './schema.ts';
-import type { Budgets, Encoders, InputReservation, Result, Row, TersetFormat, Usage } from './schema.ts';
+import type { Budgets, Encoders, InputReservation, Result, Row, TersetFormat, TersetRules, Usage } from './schema.ts';
 import { score } from './scoring.ts';
 
 async function installedVersion(name: keyof Encoders): Promise<string> {
@@ -55,6 +55,7 @@ export async function run(options: {
   inputReservation?: InputReservation; suite?: SuiteRecord;
   /** The Terset format the tasks were planned with. The fingerprint already covers the prompts. */
   tersetFormat?: TersetFormat;
+  tersetRules?: TersetRules;
 }): Promise<Result> {
   const runId = runIdSchema.parse(options.runId);
   for (const task of options.tasks) modelSchema.parse(task.model);
@@ -62,7 +63,8 @@ export async function run(options: {
   const inputReservation = inputReservationSchema.parse(options.inputReservation ?? {});
   if (options.client.maxOutputTokens !== budgets.perCallMaxOutputTokens) throw new Error('Client output cap must equal the run per-call output limit');
   const suite = options.suite ?? loadSuite();
-  const digest = fingerprint(options.tasks, options.mode, budgets.perCallMaxOutputTokens, suite);
+  const tersetRules = options.tersetRules ?? 'on';
+  const digest = fingerprint(options.tasks, options.mode, budgets.perCallMaxOutputTokens, suite, tersetRules);
   const encoders = await installedEncoders();
   await mkdir(options.directory, { recursive: true });
   const jsonPath = join(options.directory, `${runId}.json`);
@@ -85,6 +87,7 @@ export async function run(options: {
       if (result.tersetFormat !== undefined && options.tersetFormat !== undefined && result.tersetFormat !== options.tersetFormat) {
         throw new Error('Terset format differs from the saved run');
       }
+      if ((result.tersetRules ?? 'on') !== tersetRules) throw new Error('Terset rules differ from the saved run');
       if (result.fingerprint !== digest || result.runId !== runId) throw new Error('Run id belongs to a different plan, model configuration, or mode');
       if (result.encoders && JSON.stringify(result.encoders) !== JSON.stringify(encoders)) {
         throw new Error('Encoder versions changed since this run started; use a new run id');
@@ -123,6 +126,7 @@ export async function run(options: {
     result.suite = suite.name;
     result.encoders = encoders;
     result.tersetFormat ??= options.tersetFormat ?? DEFAULT_TERSET_FORMAT;
+    result.tersetRules = tersetRules;
     result.reason = null;
     result.inputReservation = inputReservation;
     const questions = new Map<string, Task[]>();
