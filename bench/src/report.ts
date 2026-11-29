@@ -1,4 +1,4 @@
-import { isReal400Suite } from './schema.ts';
+import { isPairedAccuracySuite } from './schema.ts';
 import type { Result, Row } from './schema.ts';
 import type { Task } from './plan.ts';
 import { wilson } from './scoring.ts';
@@ -183,6 +183,6 @@ export function markdown(result: Result, tasks: Task[]): string {
     const interval = m.wilson95 ? `${percent(m.wilson95.lower)} to ${percent(m.wilson95.upper)}` : 'N/A';
     lines.push(`| ${cell(model)} | ${format} | ${dataset} | ${m.correct} | ${m.total} | ${m.accuracy === null ? 'N/A' : percent(m.accuracy)} | ${interval} | ${m.inputTokens} | ${m.outputTokens} | ${dollars(m.inputCost)} | ${dollars(m.outputCost)} | ${dollars(m.totalCost)} | ${m.savingVsCompactJson === null ? '' : dollars(m.savingVsCompactJson)} |`);
   }
-  if (isReal400Suite(result.suite)) lines.push(...pairedMarkdown(result.rows, tasks));
+  if (isPairedAccuracySuite(result.suite)) lines.push(...pairedMarkdown(result.rows, tasks));
   return `${lines.join('\n')}\n`;
 }

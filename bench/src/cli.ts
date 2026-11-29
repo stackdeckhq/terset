@@ -6,7 +6,7 @@ import { fakeClient, httpClient } from './clients.ts';
 import { loadSuite, selectQuestions, suiteNameSchema, SuiteUnavailableError } from './data.ts';
 import { describePlan, plan } from './plan.ts';
 import { readSavedRun, run } from './runner.ts';
-import { configSchema, DEFAULT_TERSET_FORMAT, FORMATS, isReal400Suite, modelSchema, selectedFormatsSchema, tersetFormatSchema } from './schema.ts';
+import { configSchema, DEFAULT_TERSET_FORMAT, FORMATS, isPairedAccuracySuite, modelSchema, selectedFormatsSchema, tersetFormatSchema } from './schema.ts';
 import type { Budgets } from './schema.ts';
 
 function integer(value: string | undefined, fallback: number, name: string, allowZero = true): number {
@@ -53,7 +53,7 @@ export async function main(args: string[], log: (text: string) => void = console
   }
   const tersetFormat = saved?.tersetFormat ?? requested ?? (saved ? '1.1' : DEFAULT_TERSET_FORMAT);
   const tasks = plan(config.models, selectQuestions(limit, datasets, suite), formats, suite.datasets, tersetFormat);
-  const defaultOutputCap = isReal400Suite(suite.name) ? 8192 : 128;
+  const defaultOutputCap = isPairedAccuracySuite(suite.name) ? 8192 : 128;
   const perCallMaxOutputTokens = integer(values['per-call-max-output-tokens'], defaultOutputCap, 'per-call max output tokens', false);
   log(describePlan(tasks, config.inputReservation, perCallMaxOutputTokens));
   if (values['dry-run']) { log('Dry run: no calls made and no results written.'); return; }

@@ -5,6 +5,7 @@ import { BenchChart } from '../components/BenchChart.tsx';
 import { CodeBlock, colorize } from '../components/CodeBlock.tsx';
 import { DocPage, docHead } from '../components/DocPage.tsx';
 import { Fold } from '../components/Fold.tsx';
+import { MixedRowsSection } from '../components/MixedRows.tsx';
 import { RealTable } from '../components/RealTable.tsx';
 import { SampleTables } from '../components/SampleTables.tsx';
 import { StressGroupTables, StressHeadline } from '../components/StressTables.tsx';
@@ -13,6 +14,7 @@ import { BigNumbers, CostBars, DatasetChart } from '../components/Proof.tsx';
 import { ACCURACY, accuracyIntro, accuracyMethod, accuracyOverlapLine } from '../data/accuracy.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { benchmarkCostMethod, benchmarkKeepElseAll, benchmarkLimits, benchmarkLosses, benchmarkMethod, benchmarkSampleTotals, sampleTotalsLine } from '../data/benchmark-doc.ts';
+import { MIXED_ROWS_ACCURACY } from '../data/mixed-rows-accuracy.ts';
 import { BENCH, BENCH_FILE, CLAUDE, COUNTERS, countersHeadline, countersPageNote } from '../data/numbers.ts';
 import { datasetFoldAbout, proofHeading, smallerThanToon, smallerThanToonLine } from '../data/proof.ts';
 import { REAL, realIntro, realLines, realMethod } from '../data/real.ts';
@@ -186,6 +188,7 @@ function BenchmarkPage() {
             </Fold>
           </div>
         </section>
+        <MixedRowsSection file={MIXED_ROWS_ACCURACY} />
         <section className="doc-section bench-sec" id="real-data" aria-labelledby="real-h">
           <h2 id="real-h" className="with-tag">
             Real data

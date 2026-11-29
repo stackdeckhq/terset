@@ -83,7 +83,7 @@ describe('paired accuracy', () => {
     expect(pairedAccuracy(0, 0, 0)).toEqual({ gap: null, interval95: null, pValue: 1 });
   });
 
-  it('reports the same complete questions in each format per model for the two new suites', () => {
+  it('reports the same complete questions in each format per model for the paired suites', () => {
     const models = ['first', 'second'].map(id => modelSchema.parse({ ...fakeModel, id }));
     const tasks = plan(models, QUESTIONS.slice(0, 3), ['json-compact', 'toon', 'terset']);
     const rows: Row[] = tasks.flatMap(task => {
@@ -99,7 +99,7 @@ describe('paired accuracy', () => {
       reason: null, plannedCalls: tasks.length, rows, failures: [],
       budgetUsed: { calls: rows.length, inputTokens: rows.length, outputTokens: rows.length },
       budgets: { maxCalls: tasks.length, maxInputTokens: 100_000, maxOutputTokens: 8192, perCallMaxOutputTokens: 8192 } };
-    for (const suite of ['real-400', 'real-400-pilot'] as const) {
+    for (const suite of ['real-400', 'real-400-pilot', 'mixed-rows'] as const) {
       const report = markdown({ ...result, suite }, tasks);
       expect(report).toContain('## Paired accuracy');
       expect(report).toContain('| first | json-compact | 2 | 1 | 0 | 50.00 |');

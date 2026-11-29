@@ -40,6 +40,12 @@ the separate pilot for the 400-question run.
   `real400-weather12-opus-2026-11-28` and `real400-weather12-sol-2026-11-28`.
   Each answers the same 200 weather questions as the full runs using Terset 1.2.
   Both used an 8,192-token output limit and completed without request failures.
+- [2026-11-29](published/2026-11-29), formats 1.2 and 1.3. The mixed-rows
+  runs are `mixed-rows-opus-2026-11-29` and `mixed-rows-sol-2026-11-29`, in
+  compact JSON, TOON and Terset 1.2, and `mixed-rows-13-opus-2026-11-29` and
+  `mixed-rows-13-sol-2026-11-29`, in Terset 1.3. Each answers the same 200
+  questions on an invented deploy log, so the formats pair by question. All
+  four used an 8,192-token output limit and completed without request failures.
 
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
@@ -63,8 +69,9 @@ question, dataset and generator files. They re-score every answer against the
 frozen question and take its group from the question's type. Stress input
 tokens come from each model's report, including Claude.
 
-`pnpm accuracy` also builds the 40-question and 400-question real data files
-and the weather comparison between formats 1.1 and 1.2.
+`pnpm accuracy` also builds the 40-question and 400-question real data files,
+the weather comparison between formats 1.1 and 1.2, and the mixed-rows
+comparison between formats 1.2 and 1.3.
 The 400-question file lists the pilot runs for reference. Its scores, token
 counts and paired comparisons use the full runs.
 
@@ -103,11 +110,11 @@ Savings cells stay blank when compact JSON is absent.
 New runs use Terset format 1.3 by default. Use `--terset-format 1.0`,
 `--terset-format 1.1` or `--terset-format 1.2` to write older text. A saved run uses its recorded format.
 
-`--suite toon|stress|real|real-400|real-400-pilot` selects frozen inputs. The default is `toon`, with the
+`--suite toon|stress|real|real-400|real-400-pilot|mixed-rows` selects frozen inputs. The default is `toon`, with the
 same data, questions, prompts and fingerprints as existing runs. Dataset names
 are validated within the selected suite. Results record the suite, input
-hashes and source. TOON records the upstream commit. Stress records the
-generator path and hash, seed and reference date. Real records the generator
+hashes and source. TOON records the upstream commit. Stress and mixed-rows
+record the generator path and hash, seed and reference date. Real records the generator
 path and hash and both original file hashes. A saved run refuses a different
 plan.
 
@@ -120,8 +127,8 @@ pnpm bench --suite stress --dry-run
 
 Plans also list reserved dollars per model and in total. Input cost uses
 `ceil(estimate × margin) + allowance` per call. Output cost reserves the full
-`--per-call-max-output-tokens` cap for every call, default 128 or 8192 for the
-two real-400 suites. Supply the cap
+`--per-call-max-output-tokens` cap for every call. The default is 8192 for
+`real-400`, `real-400-pilot` and `mixed-rows`. Other suites default to 128. Supply the cap
 intended for the measured run, for example 2048. Prices come from the selected
 config. A reservation is a spending estimate, with the same limits described
 under Budgets and resume.
@@ -165,6 +172,17 @@ pnpm bench --suite real --formats json-compact,toon,terset --dry-run --per-call-
 ```sh
 pnpm bench --suite real-400-pilot --dry-run
 pnpm bench --suite real-400 --dry-run
+```
+
+## Mixed rows suite
+
+`mixed-rows` uses an invented deploy log with 88 deploy events, eight shift
+changes, and four notes. The 200 questions ask for counts and ordered lists of
+event IDs. Reports include paired accuracy when the run compares Terset with
+other formats. See the [freeze record](data/mixed-rows/README.md).
+
+```sh
+pnpm bench --suite mixed-rows --formats json-compact,toon,terset --dry-run
 ```
 
 ## HTTP client
