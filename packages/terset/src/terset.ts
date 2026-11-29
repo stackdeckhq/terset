@@ -9,24 +9,26 @@ const MAX_JSON_DEPTH = 500;
 const MIN_PATH_SAVINGS_BYTES = 256;
 const DEPTH_ERROR = "Maximum JSON depth is 500.";
 
-/** Format version to write. The decoder accepts all four versions. */
-export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3";
+/** Format version to write. The decoder accepts all five versions. */
+export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4";
 export interface EncodeOptions {
-  /** "1.3" (default) adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.4" (default) adds named break rows and labels shared and numeric columns after the first. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
 
-type RuleFeature = "table" | "empty" | "named" | "quoted" | "json" | "id" | "keyed" | "nested" | "path";
+type RuleFeature = "table" | "empty" | "named" | "breakRow" | "quoted" | "json" | "id" | "keyed" | "nested" | "path" | "labeledCell";
 const fittedRules: readonly [feature: RuleFeature, sentence: string][] = [
   ["table", "Tables use tab-separated headers and rows."],
   ["empty", "Empty cells mean absent."],
   ["named", "After the header columns, a row lists its other fields as name=value. A field a row does not list is absent."],
+  ["breakRow", "A row with fewer cells than the header lists all its fields as name=value."],
   ["quoted", "JSON quotes distinguish numeric, boolean or null text from scalars."],
   ["json", "Nested cells use JSON."],
   ["id", "A leading bare id header marks string IDs."],
   ["keyed", "name{N} has N entries; the @key column holds each entry's key and is not a field."],
   ["nested", "Header a.b is field b in object a."],
   ["path", "Key a/b is field b in object a."],
+  ["labeledCell", "A cell written as name=value under its own column belongs to that column."],
 ];
 
 /** The one rules line a model needs to read Terset text. Put it once, before the data. */
@@ -81,11 +83,11 @@ function validate(value: unknown, depth = 0, ancestors = new Set<object>()): ass
 
 const utf8 = new TextEncoder();
 
-function listTable(value: JsonValue, format: FormatVersion, bytes?: number, writeCell = cell): string | null {
+function listTable(value: JsonValue, format: FormatVersion, bytes?: number, writeCell = cell) {
   if (!Array.isArray(value) || !value.every(object)) return null;
   bytes ??= utf8.encode(JSON.stringify(value)).length;
-  const text = table(value, false, format, [], bytes, writeCell);
-  return text !== null && utf8.encode(text).length < bytes ? text : null;
+  const body = table(value, false, format, [], bytes, writeCell);
+  return body !== null && body.bytes < bytes ? body : null;
 }
 
 // Keep measured fragments so a parent can count a child's JSON or path
@@ -126,7 +128,7 @@ const valuePrefix = measured(": ");
 function entryForm(name: Text, value: JsonValue, json: Text, format: FormatVersion, writeCell: typeof cell): Text {
   if (Array.isArray(value)) {
     const body = listTable(value, format, json.bytes, writeCell);
-    if (body !== null) return join([name, measured(`[${value.length}]:\n${body}`)]);
+    if (body !== null) return join([name, measured(`[${value.length}]:\n`), body]);
   }
   const fallback = join([name, valuePrefix, typeof value === "string" && bare(value) ? measured(value) : json]);
   if (!object(value)) return fallback;
@@ -135,7 +137,7 @@ function entryForm(name: Text, value: JsonValue, json: Text, format: FormatVersi
   if (keys.length < 2 || !keys.every(key => safeId(key) && !matchEntry(key)) || !rows.every(object)) return fallback;
   const body = table(rows, true, format, keys, fallback.bytes, writeCell);
   if (body === null) return fallback;
-  const keyed = join([name, measured(`{${keys.length}}:\n${body}`)]);
+  const keyed = join([name, measured(`{${keys.length}}:\n`), body]);
   return keyed.bytes < fallback.bytes ? keyed : fallback;
 }
 
@@ -168,14 +170,14 @@ function planEntry(name: Text, value: JsonValue, remaining: number, format: Form
 export function encode(value: JsonRoot, options: EncodeOptions = {}): string {
   const given: unknown = options;
   if (typeof given !== "object" || given === null || Array.isArray(given)) throw new TypeError("Expected an options object.");
-  const { format = "1.3" } = given as { format?: unknown };
-  if (format !== "1.0" && format !== "1.1" && format !== "1.2" && format !== "1.3") {
-    throw new TypeError('format must be "1.0", "1.1", "1.2" or "1.3".');
+  const { format = "1.4" } = given as { format?: unknown };
+  if (format !== "1.0" && format !== "1.1" && format !== "1.2" && format !== "1.3" && format !== "1.4") {
+    throw new TypeError('format must be "1.0", "1.1", "1.2", "1.3" or "1.4".');
   }
   validate(value);
   if (Array.isArray(value)) {
-    const text = listTable(value, format);
-    return text === null ? JSON.stringify(value) : `[${value.length}]\n${text}`;
+    const body = listTable(value, format);
+    return body === null ? JSON.stringify(value) : `[${value.length}]\n${body.parts}`;
   }
   if (!object(value)) throw new TypeError("Terset requires a root object or array.");
   if (!Object.keys(value).length) return "{}";
@@ -233,7 +235,15 @@ function readNamedCell(text: string): [key: string, raw: string] {
   return [readKey(text.slice(0, end)), text.slice(end + 1)];
 }
 
-type HeaderTrie = Map<string, HeaderTrie | null>;
+function readNamedFields(cells: string[], start: number, row: JsonObject, features: Set<RuleFeature> | undefined): void {
+  for (let column = start; column < cells.length; column++) {
+    const [key, raw] = readNamedCell(cells[column]!);
+    noteCell(raw, features);
+    set(row, key, readCell(raw));
+  }
+}
+
+type HeaderTrie = Map<string, HeaderTrie | true>;
 
 function readTable(lines: string[], start: number, count: number, keyed: boolean, rowDepth: number, features?: Set<RuleFeature>): JsonRoot {
   const rawHeader = lines[start];
@@ -262,10 +272,10 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
       const child = node.get(segment);
       if (position === path.length - 1) {
         if (child !== undefined) throw new SyntaxError("Duplicate or conflicting header.");
-        node.set(segment, null);
+        node.set(segment, true);
       } else {
-        if (child === null) throw new SyntaxError("Duplicate or conflicting header.");
-        const next: HeaderTrie = child ?? new Map<string, HeaderTrie | null>();
+        if (child === true) throw new SyntaxError("Duplicate or conflicting header.");
+        const next = child ?? new Map<string, HeaderTrie | true>();
         if (child === undefined) node.set(segment, next);
         node = next;
       }
@@ -273,27 +283,55 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
   }
   const ids = !keyed && fields[0] === "id";
   if (ids) features?.add("id");
+  if (start + 1 + count > lines.length) throw new SyntaxError("Row count mismatch.");
+  const breaks = new Map<number, JsonObject>();
+  if (named && !keyed && fields.length > 1) {
+    for (let index = 0; index < count; index++) {
+      const cells = lines[start + 1 + index]!.split("\t", fields.length);
+      if (cells.length === fields.length) continue;
+      const row: JsonObject = {};
+      readNamedFields(cells, 0, row, features);
+      breaks.set(index, row);
+    }
+  }
+  const prefixes = breaks.size ? fields.map(field => field + "=") : [];
+  // A break row leaves header columns out, so it also states that missing cells mean absent.
+  if (breaks.size) {
+    features?.add("empty");
+    features?.add("breakRow");
+  }
   const result: JsonRoot = keyed ? {} : [];
+  const expected = fields.length + (keyed ? 1 : 0);
   for (let index = 0; index < count; index++) {
-    const line = lines[start + 1 + index];
-    if (line === undefined) throw new SyntaxError("Row count mismatch.");
+    const breakRow = breaks.get(index);
+    if (breakRow && Array.isArray(result)) {
+      result.push(breakRow);
+      continue;
+    }
+    const line = lines[start + 1 + index]!;
     // A named list row with no positional columns and no fields is empty.
     const cells = named && fields.length === 0 && !keyed && line === "" ? [] : line.split("\t");
-    const expected = fields.length + (keyed ? 1 : 0);
     if (named ? cells.length < expected : cells.length !== expected) throw new SyntaxError("Wrong cell count.");
     const entryKey = keyed ? cells.shift() : undefined;
     const row: JsonObject = {};
     for (let column = 0; column < paths.length; column++) {
-      const raw = cells[column]!;
-      if (column === 0 && ids && !raw) throw new SyntaxError("Missing string id.");
+      let raw = cells[column]!;
+      if (raw === "") {
+        if (column === 0 && ids) throw new SyntaxError("Missing string id.");
+        noteCell(raw, features);
+        continue;
+      }
+      const prefix = prefixes[column];
+      // Re-encoding checks which columns require labels once values are known.
+      if (prefix !== undefined && raw.startsWith(prefix)) {
+        if (column === 0) throw new SyntaxError("Unexpected label in first column.");
+        raw = raw.slice(prefix.length);
+        features?.add("labeledCell");
+      }
       if (!(column === 0 && ids)) noteCell(raw, features);
-      if (raw !== "") setPath(row, paths[column]!, column === 0 && ids ? raw : readCell(raw));
+      setPath(row, paths[column]!, column === 0 && ids ? raw : readCell(raw));
     }
-    for (let column = paths.length; column < cells.length; column++) {
-      const [key, raw] = readNamedCell(cells[column]!);
-      noteCell(raw, features);
-      set(row, key, readCell(raw));
-    }
+    readNamedFields(cells, paths.length, row, features);
     if (Array.isArray(result)) result.push(row);
     else {
       if (entryKey === undefined || !safeId(entryKey) || matchEntry(entryKey)) throw new SyntaxError("Invalid entry key.");
@@ -352,7 +390,8 @@ function readDocument(text: string, features?: Set<RuleFeature>): JsonRoot {
     }
   }
   // Whole-document comparison also detects interleaved paths and versions.
-  if (encode(result, { format: "1.3" }) !== text && (hasPaths ? encode(result, { format: "1.2" }) !== text
+  if (encode(result, { format: "1.4" }) !== text && encode(result, { format: "1.3" }) !== text
+    && (hasPaths ? encode(result, { format: "1.2" }) !== text
     : encode(result, { format: "1.1" }) !== text && encode(result, { format: "1.0" }) !== text)) {
     throw new SyntaxError("Noncanonical Terset text.");
   }

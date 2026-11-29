@@ -44,7 +44,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 and 1.2. Pin 1.2 with \`encode(value, { format: "1.2" })\` in JavaScript or \`encode(value, format="1.2")\` in Python.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1, 1.2 and 1.3. Pin 1.3 with \`encode(value, { format: "1.3" })\` in JavaScript or \`encode(value, format="1.3")\` in Python.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript and Python. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
@@ -288,6 +288,18 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
     },
   },
   {
+    id: 'breaks',
+    title: 'Break rows',
+    about: 'In 1.4, a short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
+    value: {
+      log: [
+        { ref: 'a', seq: 1, index: 1, note: 'index=9' },
+        { pause: 1, index: 2 },
+        { ref: 'b', seq: 2, index: 3, note: 'clear' },
+      ],
+    },
+  },
+  {
     id: 'nested',
     title: 'Nested objects',
     about: 'When at least two rows contain an object with the same ordered keys, those keys can become dotted columns. Rows without the object leave those cells empty.',
@@ -346,14 +358,16 @@ export const RULES_INTRO: readonly string[] = [
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
   { when: 'Any table is present', adds: 'The tables sentence.' },
-  { when: 'A table cell is empty', adds: 'The empty cells sentence.' },
+  { when: 'A table cell is empty or a short break row is present', adds: 'The empty cells sentence.' },
   { when: 'A table header ends with `name=value`', adds: 'The `name=value` sentence.' },
+  { when: 'A short break row lists all its fields as `name=value`', adds: 'The short row sentence.' },
   { when: 'A table cell or entry value is a quoted string', adds: 'The quotes sentence.' },
   { when: 'A table cell holds a JSON array or object', adds: 'The nested cells sentence.' },
   { when: 'A list table starts with a bare `id` header', adds: 'The `id` header sentence.' },
   { when: 'A keyed table `name{N}` is present', adds: 'The `@key` sentence.' },
   { when: 'A dotted header `a.b` is present', adds: 'The dotted header sentence.' },
   { when: 'An entry has a slash between keys, as in `a/b`', adds: 'The path entry sentence.' },
+  { when: 'A filled positional cell carries its column label, as in `index=3` under `index`', adds: 'The labeled cell sentence.' },
   { when: 'None of these', adds: 'Nothing. The rules are an empty string.' },
 ];
 
@@ -437,4 +451,8 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
 ];
 
 /** The short Reference section both package READMEs carry. */
-export const README_REFERENCE = `Every function, parameter, error and limit, for JavaScript and Python: [terset.dev/docs](${DOCS_URL}).\n\n${FORMAT_LINE}`;
+export const README_REFERENCE = [
+  `Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](${DOCS_URL}).`,
+  FORMAT_LINE,
+  'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',
+].join('\n\n');

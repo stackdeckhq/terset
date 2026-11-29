@@ -75,6 +75,25 @@ describe('tokenize', () => {
     }
   });
 
+  it('reads a named break and highlights only matching labels in positional rows', () => {
+    const text = 'schedule[3]:\ntime\troom\tindex\tnote\tname=value\n9\tOak\tindex=1\tindex=9\nindex=2\n12\tPine\tindex=3\tSkies';
+    expect(tokenize(text).map((line) => [line.kind, line.positional])).toEqual([
+      ['list', 0], ['header', 4], ['row', 4], ['row', 0], ['row', 4],
+    ]);
+    expect(classes(text, 'row')).toEqual([
+      ['nu', 'st', 'fd', 'p', 'nu', 'st'], ['fd', 'p', 'nu'], ['nu', 'st', 'fd', 'p', 'nu', 'st'],
+    ]);
+    expect(tersetKeyTally(text).get('index')).toBe(4);
+    expect(tokenize(text).map((line) => line.tokens.map((token) => token.text).join('')).join('\n')).toBe(text);
+  });
+
+  it('reads breaks after the header shrinks to two columns and counts dotted labels', () => {
+    const text = '[5]\nref\tscore.value\tname=value\na\tscore.value=1\npause=1\nscore={"value":2}\nresume=2\nb\tscore.value=3';
+    expect(tokenize(text).map((line) => line.positional)).toEqual([0, 2, 2, 0, 0, 0, 2]);
+    expect(classes(text, 'row')[0]).toEqual(['st', 'fd', 'p', 'nu']);
+    expect(Object.fromEntries(tersetKeyTally(text))).toEqual({ ref: 1, score: 4, value: 4, pause: 1, resume: 1 });
+  });
+
   it('reads quoted names, a header of only name=value and empty records', () => {
     const text = encode([{ 'a b': 'some text' }, {}, { c: 'more text here' }, { 'a b': 'again text' }], { format: '1.2' });
     expect(text).toBe('[4]\nname=value\n"a b"=some text\n\nc=more text here\n"a b"=again text');

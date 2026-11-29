@@ -15,6 +15,7 @@ export function safeId(text: string): boolean {
 
 type WriteCell = (value: JsonValue) => string;
 interface Column { path: string[]; values: Map<number, JsonValue> }
+interface TableText { bytes: number; parts: string }
 
 function flatten(column: Column, minPresent: number): Column[] {
   if (column.values.size < minPresent) return [column];
@@ -96,10 +97,10 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
   return best;
 }
 
-export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion, entryKeys: string[], maxBytes: number, writeCell: WriteCell): string | null {
+export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion, entryKeys: string[], maxBytes: number, writeCell: WriteCell): TableText | null {
   const fields = headerOrder(rows);
   if (!fields) return null;
-  const sparse = format === "1.3";
+  const sparse = format === "1.3" || format === "1.4";
   // Keep only present values so measuring a wide sparse table does not
   // allocate or visit the full grid of potential cells.
   const byField = new Map(fields.map(field => [field, new Map<number, JsonValue>()]));
@@ -118,27 +119,71 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
   const ids = !keyed && first?.path.length === 1 && fields[0] === "id"
     && rows.every(row => Object.keys(row)[0] === "id" && typeof row.id === "string" && safeId(row.id));
   const loneIds = ids && [...first.values.values()].every(value => typeof value === "string" && !matchEntry(value));
+  let splitBytes: number | undefined;
   if (sparse && firstSparse >= 0) {
     const best = sparseSplit(rows, groups, values, fields, firstSparse, entryKeys, ids, loneIds, writeCell);
     if (best.bytes >= maxBytes) return null;
     split = best.split;
+    splitBytes = best.bytes;
   }
-  const columns = groups.slice(0, split).flat();
+  let columns = groups.slice(0, split).flat();
+  const breakRows = new Set<number>();
+  let widestBreak = 0;
+  if (format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0) {
+    for (const [index, row] of rows.entries()) {
+      if (columns[0]!.values.has(index)) continue;
+      const size = Object.keys(row).length;
+      if (size === 0 || size >= columns.length) continue;
+      const filled = columns.filter(column => column.values.has(index)).length;
+      if (filled * 2 < columns.length) {
+        breakRows.add(index);
+        widestBreak = Math.max(widestBreak, size);
+      }
+    }
+  }
+  if (breakRows.size) {
+    const live = columns.filter(column => {
+      for (const index of column.values.keys()) if (!breakRows.has(index)) return true;
+      return false;
+    });
+    if (live.length > widestBreak) columns = live;
+  }
   const lone = !keyed && columns.length === 1;
   const rawIds = lone ? loneIds : ids;
   const headings = columns.map((column, index) => columnHeading(column, index === 0 && !keyed && fields[0] === "id" && !rawIds));
-  if (split < fields.length) headings.push(NAMED_MARKER);
+  const labels = breakRows.size ? columns.map((column, index) => {
+    if (index === 0) return undefined;
+    const prefix = headings[index]! + "=";
+    let numeric = true;
+    for (const [row, value] of column.values) {
+      if (breakRows.has(row)) return prefix;
+      if (typeof value !== "number") numeric = false;
+    }
+    return numeric ? prefix : undefined;
+  }) : [];
   if (keyed) headings.unshift("@key");
   // A name is one field, never a path, so dotted names need quotes.
   const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
-  const lines = [headings.join("\t")];
+  const lines = [""];
   for (let index = 0; index < rows.length; index++) {
+    const row = rows[index]!;
+    if (breakRows.has(index)) {
+      lines.push(Object.entries(row).map(([key, value]) => namedKey(key) + "=" + writeCell(value)).join("\t"));
+      continue;
+    }
     const cells = columns.map((column, position) => {
       const value = column.values.get(index);
-      return value === undefined ? "" : positionalCell(value, position === 0 && rawIds, lone, writeCell);
+      if (value === undefined) return "";
+      const raw = positionalCell(value, position === 0 && rawIds, lone, writeCell);
+      const label = labels[position];
+      if (label !== undefined) return label + raw;
+      if (breakRows.size && typeof value === "string" && raw.startsWith(headings[position]! + "=")) {
+        return JSON.stringify(value);
+      }
+      return raw;
     });
     if (names.size) {
-      for (const [key, value] of Object.entries(rows[index]!)) {
+      for (const [key, value] of Object.entries(row)) {
         const name = names.get(key);
         if (name !== undefined) cells.push(`${name}=${writeCell(value)}`);
       }
@@ -146,5 +191,9 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
     if (keyed) cells.unshift(entryKeys[index]!);
     lines.push(cells.join("\t"));
   }
-  return lines.join("\n");
+  if (breakRows.size || split < fields.length) headings.push(NAMED_MARKER);
+  lines[0] = headings.join("\t");
+  const parts = lines.join("\n");
+  // Keep table and path selection on the 1.3 byte counts.
+  return { bytes: breakRows.size ? splitBytes! : utf8.encode(parts).length, parts };
 }

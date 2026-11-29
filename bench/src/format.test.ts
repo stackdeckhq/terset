@@ -14,12 +14,27 @@ describe('Terset package integration', () => {
     expect(JSON.stringify(decode('terset', text))).toBe(JSON.stringify(dataset.data));
   });
 
-  it('defaults to format 1.3 and accepts older formats on request', () => {
+  it('defaults to format 1.4 and can pin 1.3', () => {
+    const data = {
+      schedule: [
+        { time: 9, room: 'Oak', index: 1, session: 'Maps' },
+        { index: 2 },
+        { time: 12, room: 'Pine', index: 3, session: 'Skies' },
+      ],
+    };
+    const text = 'schedule[3]:\ntime\troom\tindex\tsession\tname=value\n9\tOak\tindex=1\tMaps\nindex=2\n12\tPine\tindex=3\tSkies';
+    expect(encode('terset', data)).toBe(text);
+    expect(encode('terset', data, tersetFormatSchema.parse('1.4'))).toBe(text);
+    expect(primerFor('terset', text)).toContain('A row with fewer cells than the header lists all its fields as name=value.');
+    expect(primerFor('terset', text)).toMatch(/A cell written as name=value under its own column belongs to that column\.$/u);
+    expect(encode('terset', data, tersetFormatSchema.parse('1.3'))).toBe('schedule[3]:\ntime\troom\tindex\tsession\n9\tOak\t1\tMaps\n\t\t2\t\n12\tPine\t3\tSkies');
+  });
+
+  it('can pin formats 1.3, 1.2 and 1.1', () => {
     const data = { events: [{ event: 'deploy', status: 'ok' }, { event: 'marker' }] };
-    const text = encode('terset', data);
+    const text = encode('terset', data, tersetFormatSchema.parse('1.3'));
     expect(text).toBe('events[2]:\nevent\tstatus\ndeploy\tok\nmarker\t');
     expect(primerFor('terset', text)).toContain('Empty cells mean absent.');
-    expect(encode('terset', data, tersetFormatSchema.parse('1.3'))).toBe(text);
     const legacy = 'events[2]:\nevent\tname=value\ndeploy\tstatus=ok\nmarker';
     expect(encode('terset', data, tersetFormatSchema.parse('1.2'))).toBe(legacy);
     expect(encode('terset', data, tersetFormatSchema.parse('1.1'))).toBe(legacy);

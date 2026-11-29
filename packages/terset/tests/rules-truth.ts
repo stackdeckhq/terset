@@ -5,12 +5,14 @@ export const SENTENCES = {
   table: "Tables use tab-separated headers and rows.",
   empty: "Empty cells mean absent.",
   named: "After the header columns, a row lists its other fields as name=value. A field a row does not list is absent.",
+  breakRow: "A row with fewer cells than the header lists all its fields as name=value.",
   quoted: "JSON quotes distinguish numeric, boolean or null text from scalars.",
   json: "Nested cells use JSON.",
   id: "A leading bare id header marks string IDs.",
   keyed: "name{N} has N entries; the @key column holds each entry's key and is not a field.",
   nested: "Header a.b is field b in object a.",
   path: "Key a/b is field b in object a.",
+  labeledCell: "A cell written as name=value under its own column belongs to that column.",
 };
 
 function object(value: JsonValue | undefined): value is JsonObject {

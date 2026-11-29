@@ -64,11 +64,16 @@ it("round-trips 30,000 seeded JSON object and array roots weighted toward genera
       : Object.fromEntries(Array.from({ length: 1 + Math.floor(random() * 5) }, () => [pick(random, KEYS), random() < 0.75 ? rows(random) : value(random, 4)]));
     try {
       const text = encode(input);
+      const v13 = encode(input, { format: "1.3" });
       const v12 = encode(input, { format: "1.2" });
       const v11 = encode(input, { format: "1.1" });
       const rules11 = rulesFor(v11);
       assert.equal(rules11, encoderRules(input));
       const rules = rulesFor(text);
+      if (text !== v13) {
+        assert.ok(rules.includes(SENTENCES.breakRow));
+        assert.equal(JSON.stringify(decode(v13)), JSON.stringify(input));
+      }
       texts.push(text);
       fitted.push(rules);
       if (rules.includes(SENTENCES.path)) paths++;
