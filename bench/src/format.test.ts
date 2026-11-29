@@ -68,6 +68,16 @@ describe('Terset package integration', () => {
     expect(output.join('\n')).toContain('planned calls: 244');
   });
 
+  it('opts in to Terset 1.5 from the CLI', async () => {
+    const output: string[] = [];
+    await main(['--dry-run', '--formats', 'terset', '--terset-format', '1.5'], text => output.push(text));
+    expect(output.join('\n')).toContain('terset: 244 calls');
+    const lines = Array.from({ length: 8 }, (_, value) => ({ purchase_order_reference_for_audit: value }));
+    const data = { orders: [{ lines }, { lines: [] }] };
+    expect(encode('terset', data, tersetFormatSchema.parse('1.5'))).toContain('lines[]');
+    expect(encode('terset', data)).toBe(encode('terset', data, '1.4'));
+  });
+
   it('plans all formats by default without constructing a network request', async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error('Network forbidden'));
     vi.stubGlobal('fetch', fetcher);

@@ -550,10 +550,10 @@ in keys. Available memory and runtime stack limits also constrain input size.
 ## Rules guidance, 2026-11-29
 
 This section is outside the format freeze. No legend is written into the
-data. The package exports one rules line, `RULES`, to put once in a shared
-system prompt, outside the data:
+data. The package exports `RULES` for the default format in a shared
+system prompt. Use the fitted rules for child tables.
 
-> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column. For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell. With several child columns, a tab and space mark the child field before its rows.
+> Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 
 `rulesFor(text)` in JavaScript and `rules_for(text)` in Python return only
 the sentences whose constructs appear in canonical encoded text. Sentences
@@ -582,6 +582,6 @@ not trigger sentence 5. Entry names with a slash inside a quoted key do
 not trigger sentence 10. JSON entries and root JSON arrays do not trigger
 sentence 6. Text with no trigger returns
 the empty string `""`. Invalid text raises the same error as `decode`.
-A sender may send the full `RULES` line or the fitted line returned for the
-encoded text. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
+A sender may use `RULES` for default output or send the fitted line
+returned for any encoded text. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
 and are separate from the frozen conformance suite.

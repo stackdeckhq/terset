@@ -100,3 +100,34 @@ it("round-trips 30,000 seeded JSON object and array roots weighted toward genera
   assert.equal(python.status, 0, python.stderr);
   assert.deepEqual(JSON.parse(python.stdout), fitted);
 });
+
+it("round-trips seeded nested rows in format 1.5 with key order intact", () => {
+  const random = randomFrom(SEED + 1);
+  let childTables = 0;
+  for (let index = 0; index < 1_000; index++) {
+    const key = pick(random, KEYS);
+    const auditKey = `reference_for_record_audit_and_source_reconciliation_${index}`;
+    const items = Array.from({ length: 4 + Math.floor(random() * 6) }, () => ({
+      [auditKey]: value(random, 2),
+      ...(random() < 0.8 ? { details: { value: value(random, 4) } } : {}),
+      ...(random() < 0.7 ? { related: [{ [auditKey]: scalar(random) }] } : {}),
+    }));
+    const parents = [
+      { owner: "first", [key]: items, notes: [{ id: "null" }] },
+      { owner: "second", [key]: pick(random, [null, [], items.slice(0, 2), [1, { x: 2 }]]), notes: [] },
+      { owner: value(random, 4), notes: [{ id: "true" }] },
+    ];
+    const input = index % 3 === 0 ? parents : index % 3 === 1 ? { parents } : { a: { b: { parents } } };
+    const old = encode(input);
+    const text = encode(input, { format: "1.5" });
+    if (text !== old) {
+      childTables++;
+      assert.ok(Buffer.byteLength(old) - Buffer.byteLength(text) >= 256);
+      assert.match(rulesFor(text), /For each field\[\] column/u);
+    }
+    const decoded = decode(Buffer.from(text, "utf8").toString("utf8"));
+    assert.deepEqual(decoded, input, `seed ${SEED + 1}, case ${index}`);
+    assert.equal(JSON.stringify(decoded), JSON.stringify(input), `seed ${SEED + 1}, case ${index}`);
+  }
+  assert.ok(childTables > 500, `seed ${SEED + 1}: only ${childTables} child documents`);
+});

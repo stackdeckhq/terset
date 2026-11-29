@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { it } from "node:test";
+import { decode, encode, rulesFor, type JsonRoot } from "../src/index.ts";
+
+const suite = new URL("../../../conformance/1.5/", import.meta.url);
+const read = (file: string): unknown => JSON.parse(readFileSync(new URL(file, suite), "utf8"));
+const cases = read("cases.json") as { name: string; input: JsonRoot; encoded: string; encoded14?: string }[];
+const rejections = read("rejections.json") as string[];
+const childRule = "For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell.";
+const tagRule = "With several child columns, a tab and space mark the child field before its rows.";
+
+for (const { name, input, encoded, encoded14 } of cases) {
+  it("encodes and decodes format 1.5: " + name, () => {
+    const previous = encode(input, { format: "1.4" });
+    assert.equal(encode(input), previous);
+    if (encoded14 !== undefined) assert.equal(previous, encoded14);
+    else assert.ok(Buffer.byteLength(previous) - Buffer.byteLength(encoded) >= 256);
+    assert.equal(encode(input, { format: "1.5" }), encoded);
+    const decoded = decode(encoded);
+    assert.deepEqual(decoded, input);
+    assert.equal(JSON.stringify(decoded), JSON.stringify(input));
+    assert.equal(encode(decoded, { format: "1.5" }), encoded);
+  });
+}
+
+for (const [index, text] of rejections.entries()) {
+  it(`rejects noncanonical format 1.5 document ${index + 1}`, () => {
+    assert.throws(() => decode(text), SyntaxError);
+    assert.throws(() => rulesFor(text), SyntaxError);
+  });
+}
+
+it("fits the child and tag rules to the syntax used", () => {
+  const first = rulesFor(cases[0]!.encoded);
+  assert.ok(first.includes(childRule));
+  assert.ok(first.includes("Empty cells mean absent."));
+  assert.ok(first.includes("Nested cells use JSON."));
+  assert.ok(!first.includes(tagRule));
+  assert.ok(rulesFor(cases[1]!.encoded).endsWith(childRule + " " + tagRule));
+  assert.equal(rulesFor(cases[4]!.encoded), [
+    "Tables use tab-separated headers and rows.",
+    "Nested cells use JSON.",
+    "A leading bare id header marks string IDs.",
+    "name{N} has N entries; the @key column holds each entry's key and is not a field.",
+    childRule,
+  ].join(" "));
+  assert.equal(rulesFor(cases[5]!.encoded), "Tables use tab-separated headers and rows. Nested cells use JSON.");
+});
