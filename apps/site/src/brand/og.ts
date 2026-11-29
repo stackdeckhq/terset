@@ -2,8 +2,21 @@
 // SVG built from both. scripts/build-brand.ts writes public/brand/og.svg from ogSvg(),
 // and a browser renders that file to the PNG named by OG_IMAGE_PATH, at 1200x630.
 // The numbers repeat figures the README states, so og.test.ts fails when they drift from the data.
+import raw from '../data/bench-results.json' with { type: 'json' };
+import { benchTotals, pct, underToon } from '../data/bench.ts';
+import type { BenchFile } from '../data/bench.ts';
 import { THEME_COLORS } from '../theme.ts';
 import { GRID, HEADER, bareSvg } from './mark.ts';
+
+function offlineStats(bench: BenchFile) {
+  if (bench.status === 'pending') return [];
+  const { terset, json } = benchTotals(bench);
+  const under = underToon(bench);
+  return [
+    { value: pct(terset, json).replace(/^−/u, ''), label: 'fewer tokens than JSON', win: true },
+    { value: `${String(under)} of ${String(bench.cases.length)}`, label: 'cases smaller than TOON', win: under === bench.cases.length },
+  ];
+}
 
 /** Every word in the image. The test reads the data and checks each number here. */
 export const OG_TEXT = {
@@ -11,15 +24,14 @@ export const OG_TEXT = {
   headline: ['Same data.', 'Fewer tokens.'],
   sub: 'Open source. On npm and PyPI.',
   stats: [
-    { value: '26.8%', label: 'fewer tokens than JSON', win: true },
-    { value: '9 of 11', label: 'cases smaller than TOON', win: false },
+    ...offlineStats(raw as BenchFile),
     // Overlapping ranges do not prove equal accuracy, so the label states only the overlap.
     { value: '242 of 244', label: 'Right in 1.1. Ranges overlap.', win: false },
   ],
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v10.png';
+export const OG_IMAGE_PATH = '/og-v11.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,
