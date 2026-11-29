@@ -283,7 +283,7 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
         node.set(segment, index);
       } else {
         if (typeof child === "number") throw new SyntaxError("Duplicate or conflicting header.");
-        const next: HeaderTrie = child ?? new Map();
+        const next = child ?? new Map<string, HeaderTrie | number>();
         if (child === undefined) node.set(segment, next);
         node = next;
       }
