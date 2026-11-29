@@ -24,9 +24,7 @@ Send `rulesFor(text)` right before the data. For a shared system prompt, use the
 
 ## How to read it
 
-Tables start with `key[N]:` or `key{N}:`. `N` counts rows. Empty cells mean absent. Read `a/b: 1` as `{"a":{"b":1}}`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.
-
-`field[]` marks a list column with a shared child header. Its header and rows sit one space deeper than the parent table. With several child columns, a tab and space mark the child field before its rows.
+Tables start with `key[N]:` or `key{N}:`. `N` counts rows. Read `a/b: 1` as `{"a":{"b":1}}`. A `field[]` column uses a shared child header.
 
 {{EXAMPLE:users}}
 
