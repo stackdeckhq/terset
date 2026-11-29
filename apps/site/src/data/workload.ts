@@ -2,10 +2,15 @@
 // Every figure comes from real-accuracy-results.json, which scripts/accuracy-real.ts
 // builds from the published runs. No number is typed here. A claim the data no longer supports
 // throws instead of printing, so the page cannot say more than the runs show.
+import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { realChange } from './real.ts';
 import type { RealAccuracyFile } from './real-accuracy-schema.ts';
 import { REPO_URL } from './site.ts';
+import { earlierRunsTag } from './versions.ts';
+
+/** The format the 40-question and 400-question runs encoded with. The run files predate a format field. */
+export const WORKLOAD_TERSET_FORMAT: FormatVersion = '1.1';
 
 type Model = RealAccuracyFile['models'][number];
 type Row = Model['rows'][number];
@@ -96,8 +101,9 @@ export function workloadHeadline(file: RealAccuracyFile): readonly string[] {
     return `${share(saving)} fewer on ${WORKLOAD_MODEL_NAMES[model.id]}`;
   });
   return [
+    `${earlierRunsTag(WORKLOAD_TERSET_FORMAT)}.`,
     `Accuracy was level. Every format got ${rangePhrase(file)} questions right on each model.`,
-    `Terset used fewer whole-prompt input tokens overall: ${listPhrase(savings)}, against compact JSON. These runs used Terset 1.1.`,
+    `Terset used fewer whole-prompt input tokens overall: ${listPhrase(savings)}, against compact JSON.`,
     `A sample of ${formatCount(file.questions)} questions is too small to show a difference in accuracy between formats.`,
   ];
 }

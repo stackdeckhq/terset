@@ -1,7 +1,11 @@
+import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import type { Weather12AccuracyFile } from './weather-12-accuracy.ts';
 import { pairedTestCells } from './workload-400.ts';
-import { NO_ANSWER, WORKLOAD_DATASET_LABELS, WORKLOAD_MODEL_NAMES, blob, listPhrase } from './workload.ts';
+import { NO_ANSWER, WORKLOAD_DATASET_LABELS, WORKLOAD_MODEL_NAMES, WORKLOAD_TERSET_FORMAT, blob, listPhrase } from './workload.ts';
+
+/** The format the weather rerun encoded with. */
+export const WEATHER_12_TERSET_FORMAT: FormatVersion = '1.2';
 
 type Model = Weather12AccuracyFile['models'][number];
 type Format = keyof Model['scores'];
@@ -13,7 +17,7 @@ const LABELS = {
 } satisfies Record<Format, string>;
 const FORMATS: readonly Format[] = ['json-compact', 'toon', 'terset-1.1', 'terset-1.2'];
 
-export const WEATHER_12_TITLE = 'The weather file with Terset 1.2';
+export const WEATHER_12_TITLE = 'The weather file again';
 export const WEATHER_12_PAIRED_TITLE = 'Terset 1.2 against each format';
 export const WEATHER_12_WRONG_TITLE = 'Terset 1.2: wrong answers and run files';
 export const WEATHER_12_SCORE_HEAD = ['Model', 'Format', 'Correct', 'Input tokens'] as const;
@@ -102,7 +106,7 @@ export function weather12WrongSummary(file: Weather12AccuracyFile): string {
 }
 
 /** The link after the pointer, to the weather 1.2 section. */
-export const WEATHER_12_POINTER_LINK = 'See the Terset 1.2 run below.';
+export const WEATHER_12_POINTER_LINK = `See the Terset ${WEATHER_12_TERSET_FORMAT} rerun below.`;
 
 /**
  * The note for the format 1.1 weather results: they stay true for 1.1, and 1.2 changed them.
@@ -116,7 +120,7 @@ export function weather12Pointer(file: Weather12AccuracyFile): string {
     const fewer = `${toon.inputTokensFewerPct.toFixed(1)}% fewer`;
     return index === 0 ? `${fewer} input tokens than TOON on ${WORKLOAD_MODEL_NAMES[id]}` : `${fewer} on ${WORKLOAD_MODEL_NAMES[id]}`;
   });
-  return `These runs used Terset 1.1. On the ${WORKLOAD_DATASET_LABELS[file.dataset]}, Terset 1.2 used ${listPhrase(parts)}.`;
+  return `These runs used Terset ${WORKLOAD_TERSET_FORMAT}. A rerun of the ${WORKLOAD_DATASET_LABELS[file.dataset]} with Terset ${WEATHER_12_TERSET_FORMAT} used ${listPhrase(parts)}.`;
 }
 
 export function weather12Links(file: Weather12AccuracyFile) {

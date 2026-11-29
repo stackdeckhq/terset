@@ -66,7 +66,7 @@ describe('weather 1.2 workload text', () => {
 
   it('points the format 1.1 weather result to the 1.2 run, and refuses when 1.2 is not smaller than TOON', () => {
     expect(weather12Pointer(WEATHER_12_ACCURACY)).toBe(
-      'These runs used Terset 1.1. On the NWS forecast grid, Terset 1.2 used 6.6% fewer input tokens than TOON on Claude Opus 5.5 and 7.5% fewer on GPT 6.2 Sol.',
+      'These runs used Terset 1.1. A rerun of the NWS forecast grid with Terset 1.2 used 6.6% fewer input tokens than TOON on Claude Opus 5.5 and 7.5% fewer on GPT 6.2 Sol.',
     );
     const larger = structuredClone(WEATHER_12_ACCURACY);
     const toon = larger.models[1]?.paired.find(({ comparisonFormat }) => comparisonFormat === 'toon');

@@ -11,6 +11,7 @@ import {
   WORKLOAD_DATASET_LABELS,
   WORKLOAD_FORMAT_LABELS,
   WORKLOAD_MODEL_NAMES,
+  WORKLOAD_TERSET_FORMAT,
   blob,
   listPhrase,
   lowestFormats,
@@ -144,7 +145,7 @@ export function real400Intro(file: Real400AccuracyFile): readonly string[] {
     'Code wrote the questions and computed each answer from the data. They were frozen before any model call. None was removed after.',
     `A separate pilot of ${formatCount(PILOT_QUESTIONS)} questions ran first. It changed no question, and its scores are not in these tables.`,
     `The output limit was ${formatCount(file.perCallMaxOutputTokens)} tokens per call, the same in every format.`,
-    'Each model answered every question in each format, with the whole file in the prompt. These runs used Terset 1.1. Code scored every answer. No model judged them.',
+    `Each model answered every question in each format, with the whole file in the prompt. These runs used Terset ${WORKLOAD_TERSET_FORMAT}. Code scored every answer. No model judged them.`,
   ];
 }
 

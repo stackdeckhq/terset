@@ -1,6 +1,7 @@
-// The weather file with Terset 1.2: a follow-up to the 400-question sections of /workload, placed
+// The weather file rerun with Terset 1.2: a follow-up to the 400-question sections of /workload, placed
 // right after them. It takes the data as a prop, so a test can render it from a changed copy and
 // prove that every number comes from the data. Cells and lines are built in data/workload-weather-12.ts.
+import { earlierRunsTag } from '../data/versions.ts';
 import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
 import { NO_ANSWER } from '../data/workload.ts';
 import {
@@ -8,6 +9,7 @@ import {
   WEATHER_12_PAIRED_NOTE,
   WEATHER_12_PAIRED_TITLE,
   WEATHER_12_SCORE_HEAD,
+  WEATHER_12_TERSET_FORMAT,
   WEATHER_12_TITLE,
   WEATHER_12_WRONG_HEAD,
   WEATHER_12_WRONG_TITLE,
@@ -119,7 +121,7 @@ export function Weather12Sections({ file }: { readonly file: Weather12AccuracyFi
   return (
     <>
       <section className="doc-section bench-sec" id={WEATHER_12_ANCHOR} aria-labelledby="weather12-h">
-        <h2 id="weather12-h">{WEATHER_12_TITLE}</h2>
+        <h2 id="weather12-h" className="with-tag">{WEATHER_12_TITLE}<span className="tok">{earlierRunsTag(WEATHER_12_TERSET_FORMAT)}</span></h2>
         <Text>
           {weather12ResultLines(file).map((line) => (
             <p key={line}>{line}</p>

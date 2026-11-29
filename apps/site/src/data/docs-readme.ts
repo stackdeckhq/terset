@@ -7,7 +7,9 @@
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import benchRaw from './bench-results.json' with { type: 'json' };
 import claudeRaw from './claude-counts.json' with { type: 'json' };
-import { ACCURACY, accuracyOverlapLine } from './accuracy.ts';
+import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyOverlapLine } from './accuracy.ts';
+import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
+import { BUDGETS_ANCHOR, budgetsHomeLine } from './budgets.ts';
 import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotals, benchTotalsRow, formatCount, totalsNote, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import { benchmarkKeepElse, benchmarkMethod } from './benchmark-doc.ts';
@@ -298,7 +300,8 @@ function benchDetails(): string {
 
 /** Short answers to the questions a new reader asks first. */
 function faq(): string {
-  const accuracy = `**Does it change answer accuracy?** Each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. The runs used Terset 1.1. ${accuracyOverlapLine(ACCURACY)} See [Answer accuracy](#answer-accuracy).`;
+  // The default format's result first; the larger earlier run follows, named as earlier.
+  const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In earlier runs with Terset ${ACCURACY_TERSET_FORMAT}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [Answer accuracy](#answer-accuracy).`;
   return [FAQ_STABLE, accuracy, FAQ_RULES, FAQ_NAME].join('\n\n');
 }
 

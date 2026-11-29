@@ -122,6 +122,12 @@ export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
 /** The first package version that reads the default format. versions.test.ts checks it against CHANGELOG.md. */
 export const DEFAULT_FORMAT_SINCE = '0.7.0';
 
+/** The tag on a result from an earlier format. Throws for the default format, which is not earlier. */
+export function earlierRunsTag(version: FormatVersion): string {
+  if (version === DEFAULT_FORMAT) throw new Error(`Format ${version} is the default, not an earlier format`);
+  return `Earlier runs, Terset ${version}`;
+}
+
 /** The bytes child tables must save before the encoder writes them. versions.test.ts checks it against both packages. */
 export const CHILD_MARGIN_BYTES = 256;
 

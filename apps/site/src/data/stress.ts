@@ -5,8 +5,10 @@
 import raw from './accuracy-stress-results.json' with { type: 'json' };
 import type { AccuracyFormat } from './accuracy-schema.ts';
 import type { StressAccuracyFile } from './accuracy-stress-schema.ts';
+import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { REPO_URL } from './site.ts';
+import { earlierRunsTag } from './versions.ts';
 
 export type { StressAccuracyFile };
 export type StressModel = StressAccuracyFile['models'][number];
@@ -16,6 +18,9 @@ export type StressGroup = StressGroupScore['group'];
 
 /** Typed without zod, so the browser skips it. data-check.ts proves it against StressAccuracyFileSchema. */
 export const STRESS: StressAccuracyFile = raw as StressAccuracyFile;
+
+/** The format these runs encoded with. The run files predate a format field, so it is stated here once. */
+export const STRESS_TERSET_FORMAT: FormatVersion = '1.1';
 
 /** The freeze record stays available after the branch is squash-merged. */
 export const STRESS_FREEZE_URL = `${REPO_URL}/blob/main/bench/data/stress/README.md`;
@@ -78,7 +83,7 @@ export function stressHeldOutNote(file: StressAccuracyFile): string {
     && best(trailing) - stressRow(trailing, 'terset').correct === 1, result);
   const frozenOn = file.source.referenceDate.slice(0, 10);
   assertClaim(frozenOn === '2026-11-17', 'The stress questions were frozen on 2026-11-17');
-  return `The stress questions were frozen on ${frozenOn} before any model call. Format 1.1 came after that. Its named cells were designed to fix sparse-record misses seen in an earlier stress run, and were checked on new data from the same stress generator. So the stress test is not a held-out check of format 1.1. ${result}`;
+  return `The stress questions were frozen on ${frozenOn} before any model call. Format ${STRESS_TERSET_FORMAT} came after that. Its named cells were designed to fix sparse-record misses seen in an earlier stress run, and were checked on new data from the same stress generator. So the stress test is not a held-out check of format ${STRESS_TERSET_FORMAT}. ${result}`;
 }
 
 function listPhrase(items: readonly string[]): string {
@@ -142,7 +147,7 @@ export function stressIntro(file: StressAccuracyFile): string {
 
 /** How many runs each cell comes from, shared with the README. */
 export function stressRunsNote(file: StressAccuracyFile): string {
-  const note = `Each model ran once, on ${stressRunDates(file)}. Each cell is that one run. These runs used Terset 1.1.`;
+  const note = `Each model ran once, on ${stressRunDates(file)}. Each cell is that one run. These runs used Terset ${STRESS_TERSET_FORMAT}.`;
   assertClaim(file.publishedRuns.length === file.models.length && file.models.every((model) => file.publishedRuns.filter((run) => run.model === model.id).length === 1), note);
   return note;
 }
@@ -310,6 +315,7 @@ export function stressMarkdownHead(file: StressAccuracyFile): readonly string[] 
 export function stressMarkdown(file: StressAccuracyFile): readonly string[] {
   return [
     '## Stress test',
+    `${earlierRunsTag(STRESS_TERSET_FORMAT)}.`,
     stressIntro(file),
     stressLimit(file),
     `### All ${formatCount(file.questions)} questions`,

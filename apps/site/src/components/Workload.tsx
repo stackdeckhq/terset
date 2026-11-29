@@ -9,6 +9,7 @@ import { realLines } from '../data/real.ts';
 import {
   NO_ANSWER,
   WORKLOAD_MODEL_NAMES,
+  WORKLOAD_TERSET_FORMAT,
   WRONG_ANSWERS_HEAD,
   fileResults,
   outputCapNotes,
@@ -21,6 +22,7 @@ import {
 } from '../data/workload.ts';
 import type { Real400AccuracyFile } from '../data/real-400-accuracy-schema.ts';
 import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
+import { earlierRunsTag } from '../data/versions.ts';
 import { DocPage } from './DocPage.tsx';
 import { REAL_400_ANCHOR, Real400Sections } from './Workload400.tsx';
 import { Weather12Sections } from './WorkloadWeather12.tsx';
@@ -44,7 +46,7 @@ export function WorkloadPage({ file, real, real400, weather12 }: WorkloadPagePro
   const capNotes = outputCapNotes(file);
   return (
     <DocPage
-      kicker="Benchmark, real files"
+      kicker="Benchmark, real files, earlier runs"
       title={WORKLOAD_TITLE}
       lead={workloadHeadline(file).join(' ')}
       actions={
@@ -60,7 +62,7 @@ export function WorkloadPage({ file, real, real400, weather12 }: WorkloadPagePro
     >
       <div className="bench-page work-page">
         <section className="doc-section bench-sec proof-first" id="results" aria-labelledby="res-h">
-          <h2 id="res-h">Results by model</h2>
+          <h2 id="res-h" className="with-tag">Results by model<span className="tok">{earlierRunsTag(WORKLOAD_TERSET_FORMAT)}</span></h2>
           <Text>
             <p>
               {`Real public files: the USGS earthquake feed for one day and the National Weather Service forecast grid for one square. ${formatCount(file.questions)} questions, ${formatCount(file.formats.length)} formats, ${formatCount(file.models.length)} models.`}

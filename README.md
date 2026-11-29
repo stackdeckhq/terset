@@ -435,6 +435,8 @@ Token counts say nothing about answer quality. Terset is about fewer tokens. Oth
 
 ### Answer accuracy
 
+Earlier runs, Terset 1.1.
+
 On 244 questions and two models, Terset 1.1 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on both models.
 
 #### Claude Opus 5.5
@@ -468,6 +470,8 @@ Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy)
 
 ### Stress accuracy
 
+Earlier runs, Terset 1.1.
+
 Each model answered 120 harder questions in four groups, sent in each of four formats. Each model ran once, on 2026-11-19. Each cell is that one run. These runs used Terset 1.1.
 
 | Format | Claude Opus 5.5 | GPT 6.1 Sol | Claude Haiku 5.5 |
@@ -495,7 +499,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 <!-- docs:faq -->
 **Is it stable?** Format 1.0 is frozen. Formats 1.0 through 1.5 decode. The encoder writes format 1.5. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** Each model answered the same 244 questions in each format. The runs used Terset 1.1. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
+**Does it change answer accuracy?** On 6 invented budgets, Terset 1.5 with its rules sent 27.3% fewer tokens than TOON. Scores were the same within noise. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 
 **Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send the full `RULES` there instead.
 

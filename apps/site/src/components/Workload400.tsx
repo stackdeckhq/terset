@@ -3,7 +3,8 @@
 // number comes from the data. Cells and lines are built in data/workload-400.ts.
 import { formatCount } from '../data/bench.ts';
 import type { Real400AccuracyFile } from '../data/real-400-accuracy-schema.ts';
-import { NO_ANSWER, WORKLOAD_MODEL_NAMES, fileResults, workloadGroups } from '../data/workload.ts';
+import { earlierRunsTag } from '../data/versions.ts';
+import { NO_ANSWER, WORKLOAD_MODEL_NAMES, WORKLOAD_TERSET_FORMAT, fileResults, workloadGroups } from '../data/workload.ts';
 import {
   PAIRED_HEAD,
   WRONG_400_HEAD,
@@ -145,7 +146,7 @@ function WrongFolds({ file }: { readonly file: Real400AccuracyFile }) {
   ));
 }
 
-/** These runs used Terset 1.1. On the weather file, 1.2 changed the result, so this links to that run. */
+/** These runs used an earlier format. A later rerun of the weather file changed the result, so this links to it. */
 function Weather12Pointer({ file }: { readonly file: Weather12AccuracyFile }) {
   return (
     <p>
@@ -167,7 +168,7 @@ export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
   return (
     <>
       <section className="doc-section bench-sec" id={REAL_400_ANCHOR} aria-labelledby="q400-h">
-        <h2 id="q400-h">{`${run} on the same files`}</h2>
+        <h2 id="q400-h" className="with-tag">{`${run} on the same files`}<span className="tok">{earlierRunsTag(WORKLOAD_TERSET_FORMAT)}</span></h2>
         <Text>
           {real400Headline(file).map((line) => (
             <p key={line}>{line}</p>
