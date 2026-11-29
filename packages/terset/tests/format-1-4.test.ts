@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { decode, encode, rulesFor, type JsonRoot } from "../src/index.ts";
 
 const suite = new URL("../../../conformance/1.4/", import.meta.url);
@@ -67,4 +69,12 @@ it("keeps full-width positional strings that look like named cells", () => {
   assert.equal(JSON.stringify(decode(text)), JSON.stringify(rows));
   assert.equal(encode(rows, { format: "1.1" }), text);
   assert.equal(encode(rows, { format: "1.4" }), encode(rows, { format: "1.3" }));
+});
+
+it("matches Python's format 1.4 text and fitted rules", () => {
+  const texts = cases.map(({ input }) => encode(input, { format: "1.4" }));
+  const script = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
+  const python = spawnSync("python3", ["-B", script, "1.4"], { input: JSON.stringify(texts), encoding: "utf8" });
+  assert.equal(python.status, 0, python.stderr);
+  assert.deepEqual(JSON.parse(python.stdout), texts.map(rulesFor));
 });
