@@ -7,9 +7,15 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # Small updates share one pull request. A major update gets its own, so one blocked update cannot hold back the rest.
     groups:
       npm:
         patterns: ['*']
+        update-types: ['minor', 'patch']
+    # typescript-eslint does not support TypeScript 7 yet. Remove this once it does.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
