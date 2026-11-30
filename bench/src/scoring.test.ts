@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { QUESTIONS } from './data.ts';
 import { score, wilson } from './scoring.ts';
@@ -52,6 +53,37 @@ describe('upstream deterministic scoring', () => {
     expect(score('1.234', { answerType: 'number', groundTruth: '1.23', normalizationOptions: { decimalPlaces: 2 } })).toBe(true);
     expect(score('EMAIL', { answerType: 'string', groundTruth: 'email', normalizationOptions: { caseSensitive: true } })).toBe(false);
     expect(score('42%', { answerType: 'number', groundTruth: '42', normalizationOptions: { allowPercent: false } })).toBe(true);
+  });
+
+  it.each(['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati'])('scores the written calendar date with host TZ=%s', tz => {
+    const cases = [
+      ['Nov 1 2025', '2025-11-01', true],
+      ['November 1, 2025', '2025-11-01', true],
+      ['Nov 1 2025 00:00 GMT', '2025-11-01', true],
+      ['Nov 1 2025 23:30 PST', '2025-11-01', true],
+      ['Nov 1 2025 00:30 +1400', '2025-11-01', true],
+      ['Nov 1 2025 23:30 GMT-08:00 (Pacific time)', '2025-11-01', true],
+      ['Nov 1 2025 23:30 GMT-08:00', '2025-11-02', false],
+      ['2025-11-01T00:30:00+14:00', '2025-11-01', true],
+      ['+002025-11-01T00:30:00+14:00', '2025-11-01', true],
+      ['0050Z', '1950-01-01', true],
+      ['+002025-11-01T00:30:00+25:00', '2025-11-01', false],
+      ['not a date', '2025-11-01', false],
+    ] as const;
+    const scorer = new URL('./scoring.ts', import.meta.url);
+    const script = `
+      import assert from 'node:assert/strict';
+      import { score } from ${JSON.stringify(scorer.href)};
+      for (const [answer, groundTruth, expected] of ${JSON.stringify(cases)}) {
+        assert.equal(score(answer, { answerType: 'date', groundTruth }), expected, answer);
+      }
+    `;
+    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
+      env: { ...process.env, TZ: tz },
+      encoding: 'utf8',
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
   });
 });
 

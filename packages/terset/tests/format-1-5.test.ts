@@ -5,6 +5,7 @@ import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { decode, encode, rulesFor, type JsonRoot } from "../src/index.ts";
 import { seededChildCases } from "./seeded.ts";
+import { leadingIdChildCase } from "./shared-cases.ts";
 
 const suite = new URL("../../../conformance/1.5/", import.meta.url);
 const script = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
@@ -27,6 +28,14 @@ const cases = read("cases.json") as Case[];
 const rejections = read("rejections.json") as (string | Rejection)[];
 const childRule = "For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell.";
 const tagRule = "With several child columns, a tab and space mark the child field before its rows.";
+
+it("covers a child table in the leading id column", () => {
+  const expected = leadingIdChildCase();
+  const fixture = cases.find(({ name }) => name === expected.name);
+  assert.ok(fixture, "Missing shared case for a child table in the leading id column");
+  assert.deepEqual(fixture, expected);
+  assert.equal(fixture.encoded.split("\n")[1], '"id"[]');
+});
 
 for (const { name, input, encoded, encoded14, childCandidate, childSavings } of cases) {
   it("encodes and decodes format 1.5: " + name, () => {

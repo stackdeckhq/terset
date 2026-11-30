@@ -3,6 +3,30 @@ import type { Normalization, Question } from './schema.ts';
 type Value = string | number | boolean | string[] | undefined;
 const stripQuotes = (text: string): string => text.trim().replace(/^["']|["']$/g, '');
 
+function calendarDateInUtc(text: string): Date {
+  // ISO dates without a time already parse in UTC. With a time, parse
+  // the written date in UTC and fall back to the zoned instant at the range limit.
+  const iso = text.match(/^((?:\d{4}|[+-]\d{6})(?:-\d{2}(?:-\d{2})?)?)(?:(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/i);
+  if (iso?.[1] !== undefined) {
+    const written = iso[1];
+    const [, , time, zone] = iso;
+    const calendar = new Date(time === undefined ? written : `${written}${time}Z`);
+    if (zone === undefined) return calendar;
+    const instant = new Date(text);
+    return Number.isNaN(instant.getTime()) || Number.isNaN(calendar.getTime()) ? instant : calendar;
+  }
+
+  // The legacy parser uses the last zone. Set it to UTC to read the
+  // written date with or without a zone, without using the host clock.
+  // Close any trailing comment so it cannot swallow the UTC suffix.
+  let commentDepth = 0;
+  for (const [parenthesis] of text.matchAll(/[()]/g)) {
+    if (parenthesis === '(') commentDepth++;
+    else if (commentDepth > 0) commentDepth--;
+  }
+  return new Date(`${text}${')'.repeat(commentDepth)} UTC`);
+}
+
 // Ported from the upstream deterministic normalizer. Preserve its permissive
 // first-number extraction and empty-list-item behavior for comparable scores.
 function normalize(text: string, kind: Question['answerType'], options: Normalization): Value {
@@ -32,9 +56,9 @@ function normalize(text: string, kind: Question['answerType'], options: Normaliz
     const clean = stripQuotes(text);
     const prefix = clean.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
     if (prefix) return prefix;
-    const date = new Date(clean);
+    const date = calendarDateInUtc(clean);
     if (Number.isNaN(date.getTime())) return undefined;
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
   }
   if (kind === 'csv-list-ordered' || kind === 'csv-list-unordered') {
     const items = stripQuotes(text).split(',').map(item => item.trim()).filter(Boolean)

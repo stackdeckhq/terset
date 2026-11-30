@@ -13,6 +13,9 @@ from typing import Literal, TypeAlias, TypeGuard, cast
 JsonValue: TypeAlias = "None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]"
 JsonObject: TypeAlias = dict[str, JsonValue]
 JsonRoot: TypeAlias = "JsonObject | list[JsonValue]"
+# Both input aliases use read-only types so type checkers accept narrower
+# list and dict types. Every runtime container must be a built-in list or dict.
+# Tuples, other sequences, other mappings and container subclasses raise TypeError.
 JsonInputValue: TypeAlias = "None | bool | int | float | str | Sequence[JsonInputValue] | Mapping[str, JsonInputValue]"
 JsonInputRoot: TypeAlias = "Mapping[str, JsonInputValue] | Sequence[JsonInputValue]"
 
@@ -736,6 +739,10 @@ def _child_table_candidate(root: JsonRoot, baseline: str) -> str:
 
 def encode(value: JsonInputRoot, *, format: FormatVersion = "1.5") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
+
+    The read-only sequence and mapping types let type checkers accept narrower
+    list and dict types. Every runtime container must be a built-in list or dict.
+    Tuples, other sequences, other mappings and container subclasses raise TypeError.
 
     Format "1.5" (default) adds child tables. Format "1.4" adds break rows and labels shared and numeric
     columns after the first. Format "1.3" adds sparse positional columns.

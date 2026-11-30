@@ -197,5 +197,16 @@
       {"source_purchase_order_line_reference_identifier_for_auditing":6}
     ],"mixed":[{"a":1}]},{"x":[],"mixed":7}],
     "encoded": "[2]\nx[]\tmixed\n source_purchase_order_line_reference_identifier_for_auditing\n[{\"a\":1}]\n 1\n 2\n 3\n 4\n 5\n 6\n[]\t7"
+  },
+  {
+    "name": "child table in the leading id column",
+    "input": [{"id":[
+      {"source_purchase_order_line_reference_identifier_for_auditing":1},
+      {"source_purchase_order_line_reference_identifier_for_auditing":2},
+      {"source_purchase_order_line_reference_identifier_for_auditing":3},
+      {"source_purchase_order_line_reference_identifier_for_auditing":4},
+      {"source_purchase_order_line_reference_identifier_for_auditing":5}
+    ]},{}],
+    "encoded": "[2]\n\"id\"[]\n source_purchase_order_line_reference_identifier_for_auditing\n\n 1\n 2\n 3\n 4\n 5\n"
   }
 ]

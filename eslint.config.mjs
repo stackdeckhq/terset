@@ -43,6 +43,8 @@ export default tseslint.config(
   // The copy fallback needs execCommand outside a secure context. Inline
   // disables are off, so the one exception lives here.
   { files: ['apps/site/src/lib/clipboard.ts'], rules: { '@typescript-eslint/no-deprecated': 'off' } },
+  // This file is test data. The rule mistakes the data key "small" for the deprecated String.prototype.small.
+  { files: ['packages/terset/tests/shared-cases.ts'], rules: { '@typescript-eslint/no-deprecated': 'off' } },
   // This test runs the plain JavaScript shown on the page, which needs the Function constructor.
   { files: ['apps/site/src/lib/handles-demo.test.ts'], rules: { '@typescript-eslint/no-implied-eval': 'off' } },
   // node:test returns promises from test() and describe() that the runner awaits itself.
