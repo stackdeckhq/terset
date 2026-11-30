@@ -4,11 +4,24 @@ import type { Records } from './schema.ts';
 
 const NAMED_CELL = /^("(?:[^"\\]|\\.)*"|[\w.-]+)=(.+)$/;
 
-function expandRow(cells: string[], fields: string[]): string[] {
-  if (cells.length === fields.length) return cells;
-  if (cells.length > fields.length) throw new SyntaxError('Wrong cell count.');
-  const firstNamed = cells.findIndex(cell => NAMED_CELL.test(cell));
-  if (firstNamed < 0) throw new SyntaxError('Short row has no named cells.');
+// Cells past the header width must be name=value. Their names become new
+// columns, in the order the answer first uses them.
+function namedExtras(rows: string[][], header: string[]): string[] {
+  const extras: string[] = [];
+  for (const cell of rows.flatMap(cells => cells.slice(header.length))) {
+    const name = NAMED_CELL.exec(cell)?.[1];
+    if (name === undefined || header.includes(name)) throw new SyntaxError('Wrong cell count.');
+    if (!extras.includes(name)) extras.push(name);
+  }
+  return extras;
+}
+
+// `width` is the header width the answer wrote. `fields` also holds the extras.
+function expandRow(cells: string[], fields: string[], width: number): string[] {
+  if (cells.length === width && fields.length === width) return cells;
+  // A short row may name its remaining fields, or leave its last cells out.
+  const named = cells.length < width ? cells.findIndex(cell => NAMED_CELL.test(cell)) : width;
+  const firstNamed = named < 0 ? cells.length : named;
 
   const expanded = fields.map((_, index) => index < firstNamed ? cells[index] ?? '' : '');
   const seen = new Set<number>();
@@ -35,15 +48,17 @@ function normalizeCell(cell: string, id: boolean): string {
 }
 
 function normalizeTable(text: string): string {
-  const [count, header, ...rows] = text.split('\n');
-  if (!count || !header || Number(count.slice(1, -1)) !== rows.length) throw new SyntaxError('Row count mismatch.');
-  const fields = header.split('\t');
-  if (fields.includes('name=value') || fields.some(field => field.endsWith('[]'))) {
+  const [count, headerLine, ...lines] = text.split('\n');
+  if (!count || !headerLine || Number(count.slice(1, -1)) !== lines.length) throw new SyntaxError('Row count mismatch.');
+  const header = headerLine.split('\t');
+  if (header.includes('name=value') || header.some(field => field.endsWith('[]'))) {
     throw new SyntaxError('Expected a plain table header.');
   }
-  const normalized = rows.map(row => expandRow(row.split('\t'), fields)
+  const rows = lines.map(line => line.split('\t'));
+  const fields = [...header, ...namedExtras(rows, header)];
+  const normalized = rows.map(cells => expandRow(cells, fields, header.length)
     .map((cell, index) => normalizeCell(cell, index === 0 && fields[0] === 'id')).join('\t'));
-  return [count, header, ...normalized].join('\n');
+  return [count, fields.join('\t'), ...normalized].join('\n');
 }
 
 function isRecord(row: JsonValue): row is JsonObject {

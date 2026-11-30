@@ -26,6 +26,25 @@ it('reads trailing named cells on a short row', () => {
   ]);
 });
 
+// Recorded form: the header leaves out a sparse field and rows name it after the header cells.
+it('reads named cells after the header cells as new fields', () => {
+  const text = '[3]\nid\tquantity\tactive\nitem-30-1\t244\tfalse\tnote=tray 6\nitem-30-2\t35\ttrue\nitem-30-3\t7\ttrue\tnote=tray 9';
+  expect(readTerset(text)).toStrictEqual([
+    { id: 'item-30-1', quantity: 244, active: false, note: 'tray 6' },
+    { id: 'item-30-2', quantity: 35, active: true },
+    { id: 'item-30-3', quantity: 7, active: true, note: 'tray 9' },
+  ]);
+});
+
+// Recorded form: a row stops early and leaves its last cells out.
+it('reads a row that leaves out its last cells as absent fields', () => {
+  const text = '[2]\nid\tquantity\tactive\tnote\nitem-34-24\t55\tfalse\ttray 29\nitem-34-25\t53\tfalse';
+  expect(readTerset(text)).toStrictEqual([
+    { id: 'item-34-24', quantity: 55, active: false, note: 'tray 29' },
+    { id: 'item-34-25', quantity: 53, active: false },
+  ]);
+});
+
 it('keeps every decoded field for exact scoring', () => {
   const records = readTerset('[2]\nid\t__proto__\na\t1\nb\t2');
   expect(Object.keys(records[0] ?? {})).toEqual(['id', '__proto__']);
@@ -34,8 +53,8 @@ it('keeps every decoded field for exact scoring', () => {
 it.each([
   ['wrong count', '[3]\nid\tnote\na\t"brass, small"\nb\t""'],
   ['unknown name', '[2]\nid\tactive\tnote\na\tother=tray 6\nb\ttrue\ttray 2'],
-  ['extra cell from a recorded answer', '[2]\nid\tquantity\tactive\nitem-30-1\t244\tfalse\tnote=tray 6\nitem-30-2\t35\ttrue'],
-  ['omitted trailing cell from a recorded answer', '[2]\nid\tquantity\tactive\tnote\nitem-34-24\t55\tfalse\ttray 29\nitem-34-25\t53\tfalse'],
+  ['extra cell that is not named', '[2]\nid\tquantity\tactive\na\t244\tfalse\ttray 6\nb\t35\ttrue'],
+  ['extra cell that names a header column', '[2]\nid\tquantity\tactive\na\t244\tfalse\tactive=true\nb\t35\ttrue'],
   ['repeated name', '[2]\nid\tquantity\tactive\tnote\na\tquantity=42\tquantity=19\nb\t19\ttrue\ttray 2'],
   ['malformed JSON string', '[2]\nid\tnote\na\t"brass, small\nb\t""'],
   ['plain text', 'These are two records.'],
@@ -72,11 +91,6 @@ it.skipIf(!existsSync(results))('rechecks all 120 recorded Terset answers agains
   }
   expect(answers).toHaveLength(120);
   expect({ kept, recovered, unsupported }).toEqual({
-    kept: 86,
-    recovered: 27,
-    unsupported: [
-      'missing-25-20261130', 'missing-25-20261131', 'missing-25-20261134',
-      'missing-100-20261130', 'missing-100-20261131', 'missing-100-20261132', 'missing-100-20261134',
-    ],
+    kept: 86, recovered: 34, unsupported: [],
   });
 });

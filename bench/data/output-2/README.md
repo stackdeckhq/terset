@@ -59,11 +59,15 @@ Write one tab-separated row per record using the columns below, without repeatin
 
 Every arm accepts one enclosing code fence. The TOON arm uses version 4.4.0
 with `strict: false`. The Terset arm tries the strict reader first. For plain
-tables, it accepts two extra spellings.
+tables, it accepts four extra spellings. All four were seen in round-one
+answers, and the reader was fixed before any round-two call.
 
 - A JSON string cell means text, including text the encoder normally leaves bare.
 - A short row may start with positional cells and use `name=value` for the
   remaining fields. Names must appear in the header.
+- A row may add `name=value` cells after the header cells. A name the header
+  does not have becomes a new field.
+- A short row with no `name=value` cell leaves its last fields absent.
 
 ## Models and win rule
 
