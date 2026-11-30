@@ -4,7 +4,9 @@
 import type { RealData } from './real-data-schema.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
 import { WORKLOAD_TERSET_FORMAT } from './workload.ts';
-import { WEATHER_12_TERSET_FORMAT } from './workload-weather-12.ts';
+import { WEATHER_12_ACCURACY } from './weather-accuracy.ts';
+
+const WEATHER_12_TERSET_FORMAT = WEATHER_12_ACCURACY.tersetFormat;
 
 export const WORKLOAD_NOW_TITLE = `Terset ${DEFAULT_FORMAT} on both files`;
 

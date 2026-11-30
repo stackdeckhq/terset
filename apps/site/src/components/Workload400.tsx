@@ -20,11 +20,11 @@ import {
   real400WrongSummary,
   wrong400Groups,
 } from '../data/workload-400.ts';
-import type { WeatherAccuracyFile as Weather12AccuracyFile } from '../data/weather-accuracy.ts';
-import { WEATHER_12_POINTER_LINK, weather12Pointer } from '../data/workload-weather-12.ts';
+import type { WeatherAccuracyFile } from '../data/weather-accuracy.ts';
+import { weatherPointer, weatherPointerLink } from '../data/workload-weather.ts';
 import { Fold } from './Fold.tsx';
 import { Lines, ModelTable, Text } from './WorkloadParts.tsx';
-import { WEATHER_12_ANCHOR } from './WorkloadWeather12.tsx';
+import { weatherAnchor } from './WorkloadWeather.tsx';
 
 type Model = Real400AccuracyFile['models'][number];
 
@@ -147,22 +147,22 @@ function WrongFolds({ file }: { readonly file: Real400AccuracyFile }) {
 }
 
 /** These runs used an earlier format. A later rerun of the weather file changed the result, so this links to it. */
-function Weather12Pointer({ file }: { readonly file: Weather12AccuracyFile }) {
+function WeatherPointer({ file }: { readonly file: WeatherAccuracyFile }) {
   return (
     <p>
-      {`${weather12Pointer(file)} `}
-      <a href={`#${WEATHER_12_ANCHOR}`}>{WEATHER_12_POINTER_LINK}</a>
+      {`${weatherPointer(file)} `}
+      <a href={`#${weatherAnchor(file)}`}>{weatherPointerLink(file)}</a>
     </p>
   );
 }
 
 export interface Real400SectionsProps {
   readonly file: Real400AccuracyFile;
-  /** The weather file again with Terset 1.2, which the weather results here point to. */
-  readonly weather12: Weather12AccuracyFile;
+  /** The later weather rerun that the weather results here point to. */
+  readonly weather: WeatherAccuracyFile;
 }
 
-export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
+export function Real400Sections({ file, weather }: Real400SectionsProps) {
   const run = `${formatCount(file.questions)} questions`;
   const strictNote = real400StrictNote(file);
   return (
@@ -173,7 +173,7 @@ export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
           {real400Headline(file).map((line) => (
             <p key={line}>{line}</p>
           ))}
-          <Weather12Pointer file={weather12} />
+          <WeatherPointer file={weather} />
           <div className="work-file">
             <h3>How it ran</h3>
             <Lines lines={real400Intro(file)} />
@@ -213,7 +213,7 @@ export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
             <div key={result.dataset} className="work-file">
               <h3>{result.label}</h3>
               <Lines lines={result.lines} />
-              {result.dataset === weather12.dataset ? <Weather12Pointer file={weather12} /> : null}
+              {result.dataset === weather.dataset ? <WeatherPointer file={weather} /> : null}
             </div>
           ))}
         </Text>

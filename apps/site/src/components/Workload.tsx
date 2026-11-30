@@ -28,7 +28,7 @@ import { earlierRunsTag } from '../data/versions.ts';
 import { DocPage } from './DocPage.tsx';
 import { RealTable } from './RealTable.tsx';
 import { REAL_400_ANCHOR, Real400Sections } from './Workload400.tsx';
-import { Weather12Sections } from './WorkloadWeather12.tsx';
+import { WeatherSections } from './WorkloadWeather.tsx';
 import { Lines, ModelTable, Text } from './WorkloadParts.tsx';
 
 export const WORKLOAD_TITLE = 'Tokens and accuracy on real files';
@@ -183,8 +183,8 @@ export function WorkloadPage({ file, real, real400, weather12 }: WorkloadPagePro
           </Text>
         </section>
 
-        <Real400Sections file={real400} weather12={weather12} />
-        <Weather12Sections file={weather12} real={real} />
+        <Real400Sections file={real400} weather={weather12} />
+        <WeatherSections file={weather12} />
       </div>
     </DocPage>
   );

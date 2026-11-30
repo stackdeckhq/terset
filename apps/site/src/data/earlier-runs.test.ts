@@ -13,7 +13,7 @@ import { REAL } from './real.ts';
 import { STRESS_TERSET_FORMAT } from './stress.ts';
 import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
 import { WEATHER_12_ACCURACY } from './weather-accuracy.ts';
-import { WEATHER_12_POINTER_LINK, WEATHER_12_TERSET_FORMAT, WEATHER_12_TITLE, weather12Pointer } from './workload-weather-12.ts';
+import { weatherPointer, weatherPointerLink, weatherTitle } from './workload-weather.ts';
 import { formatCount } from './bench.ts';
 import { DOC_LINKS } from './docs.ts';
 import { PAGE_SEO } from './seo.ts';
@@ -54,7 +54,7 @@ describe('earlier runs tag', () => {
   });
 
   it('marks the accuracy, stress and real-file runs, which used an earlier format', () => {
-    for (const format of [ACCURACY_TERSET_FORMAT, STRESS_TERSET_FORMAT, WORKLOAD_TERSET_FORMAT, WEATHER_12_TERSET_FORMAT]) expect(format).not.toBe(DEFAULT_FORMAT);
+    for (const format of [ACCURACY_TERSET_FORMAT, STRESS_TERSET_FORMAT, WORKLOAD_TERSET_FORMAT, WEATHER_12_ACCURACY.tersetFormat]) expect(format).not.toBe(DEFAULT_FORMAT);
   });
 });
 
@@ -82,13 +82,13 @@ describe('earlier results open with the tag', () => {
     expect(heading(html, 'q400-h')).toContain(earlierRunsTag(WORKLOAD_TERSET_FORMAT));
     expect(heading(html, 'q400-files-h')).toContain(earlierRunsTag(WORKLOAD_TERSET_FORMAT));
     expect(heading(html, 'q400-paired-h')).toContain(`${formatCount(REAL_400_ACCURACY.questions)} questions`);
-    expect(heading(html, 'weather12-h')).toContain(earlierRunsTag(WEATHER_12_TERSET_FORMAT));
-    expect(WEATHER_12_TITLE).not.toMatch(/Terset 1\.\d/u);
+    expect(heading(html, 'weather12-h')).toContain(earlierRunsTag(WEATHER_12_ACCURACY.tersetFormat));
+    expect(weatherTitle(WEATHER_12_ACCURACY)).not.toMatch(/Terset 1\.\d/u);
   });
 
-  it('points from the 1.1 weather results to the 1.2 run as a later run, not as the newest', () => {
-    expect(WEATHER_12_POINTER_LINK).not.toMatch(/Terset \d/u);
-    expect(weather12Pointer(WEATHER_12_ACCURACY)).toMatch(/^A later run of the NWS forecast grid with Terset 1\.2 used /u);
+  it('points from the 1.1 weather results to a later run', () => {
+    expect(weatherPointerLink(WEATHER_12_ACCURACY)).toBe('See the Terset 1.2 weather run.');
+    expect(weatherPointer(WEATHER_12_ACCURACY)).toMatch(/^A later run of the NWS forecast grid with Terset 1\.2 used /u);
   });
 
   it('opens /workload with the default format on both files, before any earlier run', () => {
@@ -117,7 +117,7 @@ describe('earlier results open with the tag', () => {
     const about = DOC_LINKS.find((link) => link.href === '/workload')?.about ?? '';
     expect(about).toContain(`Terset ${DEFAULT_FORMAT}`);
     expect(about).toContain('earlier runs');
-    expect(REAL_RUNS_LINE).toContain(`earlier runs with Terset ${WORKLOAD_TERSET_FORMAT} and ${WEATHER_12_TERSET_FORMAT}`);
+    expect(REAL_RUNS_LINE).toContain(`earlier runs with Terset ${WORKLOAD_TERSET_FORMAT} and ${WEATHER_12_ACCURACY.tersetFormat}`);
     expect(BENCHMARK_ROUTE).toContain('REAL_RUNS_LINE');
     expect(PAGE_SEO['/workload'].description).toMatch(/earlier runs/u);
   });
