@@ -64,6 +64,16 @@ it('reads a fenced TOON answer with a mismatched array count in loose mode', () 
   });
 });
 
+// Recorded in the round-two smoke: the TOON rule text shows a named array, and a model copied that form.
+it('reads a TOON answer that puts the records under one name', () => {
+  const text = 'items[2]{id,quantity}:\n  abc,42\n  xyz,19';
+  expect(scoreAnswer(task, 'toon', { text, outputTokens: 12 })).toMatchObject({
+    parsed: true, exact: true, recordsRight: 2,
+  });
+  const two = 'items[2]{id,quantity}:\n  abc,42\n  xyz,19\nother: 1';
+  expect(scoreAnswer(task, 'toon', { text: two, outputTokens: 12 })).toMatchObject({ parsed: false });
+});
+
 it('scores a Terset answer with an extra JSON string spelling', () => {
   const text = '[2]\nid\tquantity\tlabel\nabc\t42\t"brass, small"\nxyz\t19\tlarge';
   const labeled = { ...task, records: [{ id: 'abc', quantity: 42, label: 'brass, small' },

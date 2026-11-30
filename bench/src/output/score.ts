@@ -29,6 +29,14 @@ function stripFence(text: string): string {
   return lines.slice(1, -1).join('\n');
 }
 
+// The TOON rule text shows a named array, so a model may put the records
+// under one name. That carries the same records as a root array.
+function unwrapSingleArray(value: unknown): unknown {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
+  const values = Object.values(value);
+  return values.length === 1 && Array.isArray(values[0]) ? values[0] : value;
+}
+
 function isRecords(value: unknown): value is Records {
   return recordsSchema.safeParse(value).success;
 }
@@ -45,7 +53,7 @@ export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, '
     let value: unknown;
     switch (arm) {
       case 'json': value = JSON.parse(text); break;
-      case 'toon': value = decodeToon(text, TOON_DECODE_OPTIONS); break;
+      case 'toon': value = unwrapSingleArray(decodeToon(text, TOON_DECODE_OPTIONS)); break;
       case 'terset': value = round === '1' ? decodeStrictTerset(text) : readTerset(text); break;
       case 'rows': value = readRows(answer.text, task.columns); break;
     }

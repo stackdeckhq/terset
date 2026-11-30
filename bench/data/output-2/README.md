@@ -58,7 +58,9 @@ Write one tab-separated row per record using the columns below, without repeatin
 ## Readers
 
 Every arm accepts one enclosing code fence. The TOON arm uses version 4.4.0
-with `strict: false`. The Terset arm tries the strict reader first. For plain
+with `strict: false`, and also reads records placed under one name, such as
+`items[N]{...}:`. A 16-call smoke run showed that form, and the reader was
+fixed before the measured run. The Terset arm tries the strict reader first. For plain
 tables, it accepts four extra spellings. All four were seen in round-one
 answers, and the reader was fixed before any round-two call.
 
