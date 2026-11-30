@@ -19,20 +19,33 @@
 <p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/#b2">Try it with your JSON</a></p>
 <!-- /docs:header -->
 
-The encoder writes Terset 1.5 by default. The decoder reads formats 1.0
-through 1.5. For readers that cannot decode child tables, pass
-`{ format: "1.4" }` to `encode`. The format option also accepts `"1.3"`,
-`"1.2"`, `"1.1"` and `"1.0"`.
-
 <!-- docs:pitch -->
-JSON repeats every key in every record, and a model reads each repeat as input tokens. Terset writes a list of records as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.
+Terset is a compact text format for sending lists of JSON records to a language model. JSON repeats every key in every record, and the model reads each repeat as input tokens. Terset writes the list as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.
 
-- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.5 used 28.3% fewer tokens than compact JSON and 8.5% fewer than TOON's best form, counted with the `o200k_base` tokenizer. The saved Claude Opus 5.5 counts show 33.7% and 7.0% fewer tokens. [See the benchmark](#benchmark).
+- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.5 used 28.3% fewer tokens than compact JSON and 8.5% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. The saved Claude Opus 5.5 counts show 33.7% and 7.0% fewer tokens. [See the benchmark](#benchmark).
 - **Lossless.** `decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.
-- **Uneven records keep their table.** A record can skip fields. Lists of records can share a child header across rows.
+- **Uneven records keep their table.** A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.
 - **Same text from JavaScript and Python.** Both packages pass the same format tests.
 - **Zero dependencies.** Neither package installs anything else.
 <!-- /docs:pitch -->
+
+<!-- docs:quick -->
+**Quick start**
+
+```sh
+npm install @stackdeck/terset
+```
+
+```js
+import { encode, decode, rulesFor } from "@stackdeck/terset";
+const text = encode(data); // the data, in the user message
+const rules = rulesFor(text); // right before the data
+```
+
+`data` is any JSON object or array. Send the rules right before the data, and ask the model to answer in JSON. Full example: [JavaScript](#use-it).
+
+For agents: [llms.txt](https://terset.dev/llms.txt), [agents.md](https://terset.dev/agents.md), [llms-full.txt](https://terset.dev/llms-full.txt). [All agent files](#for-agents).
+<!-- /docs:quick -->
 
 <!-- docs:contents -->
 **Contents**
@@ -74,7 +87,7 @@ u4	Dara		true	12	on leave
 
 The gaps between cells are real tab characters.
 
-The fitted rules line for this text:
+The rules line for this text. It holds only the rules this text needs:
 
 ```text
 Tables use tab-separated headers and rows. Empty cells mean absent. A leading bare id header marks string IDs.
@@ -187,6 +200,11 @@ Never write Terset by hand. Always use `encode`.
 - Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.
 - Numbers are JavaScript numbers. Numeric `-0`, `NaN` and infinities throw `TypeError`.
 <!-- /docs:use -->
+
+**Format versions.** The encoder writes Terset 1.5 by default. The decoder reads
+formats 1.0 through 1.5. For readers that cannot decode child tables, pass
+`{ format: "1.4" }` to `encode`. The format option also accepts `"1.3"`,
+`"1.2"`, `"1.1"` and `"1.0"`.
 
 ## How it compares
 
@@ -455,15 +473,17 @@ Both packages run the shared test suites at [conformance/](https://github.com/st
 ## For agents
 
 <!-- docs:agents -->
-Plain files an agent can read:
+Plain text files an agent can fetch without running a page. Every page on terset.dev links all of them in its footer, and llms.txt and llms-full.txt in its head.
 
-- [terset.dev/llms.txt](https://terset.dev/llms.txt): the index.
-- [terset.dev/agents.md](https://terset.dev/agents.md): everything an agent needs in one read.
-- [terset.dev/docs.md](https://terset.dev/docs.md): this reference as one plain file.
-- [terset.dev/spec.md](https://terset.dev/spec.md): every rule of the format.
-- [terset.dev/benchmark.md](https://terset.dev/benchmark.md): every count, the method and the limits.
-- [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md): a skill file an agent harness can load.
-- [terset.dev/llms-full.txt](https://terset.dev/llms-full.txt): the guide, the reference, the spec and the benchmark in one file.
+- [terset.dev/llms.txt](https://terset.dev/llms.txt): Start here. What Terset is, install, a short example, the rules and a link to every other file.
+- [terset.dev/llms-full.txt](https://terset.dev/llms-full.txt): The agent guide, the reference, the spec and the benchmark in one file.
+- [terset.dev/agents.md](https://terset.dev/agents.md): The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.
+- [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading and writing Terset.
+- [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript and Python. Install, the API, errors and limits.
+- [terset.dev/spec.md](https://terset.dev/spec.md): Every rule of the format, with examples.
+- [terset.dev/benchmark.md](https://terset.dev/benchmark.md): The method, the limits and every token count.
+
+To teach a coding agent Terset, paste the prompt at [terset.dev/agents](https://terset.dev/agents) into its instructions.
 <!-- /docs:agents -->
 
 ## Source

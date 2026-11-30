@@ -416,12 +416,12 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
 
 /** The problem and the idea, right under the README title. */
 export const PITCH_INTRO =
-  'JSON repeats every key in every record, and a model reads each repeat as input tokens. Terset writes a list of records as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.';
+  'Terset is a compact text format for sending lists of JSON records to a language model. JSON repeats every key in every record, and the model reads each repeat as input tokens. Terset writes the list as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.';
 
 /** The highlights after the numbers one. Each is a bold claim and one plain sentence. */
 export const PITCH_HIGHLIGHTS: readonly { readonly title: string; readonly text: string }[] = [
   { title: 'Lossless.', text: '`decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.' },
-  { title: 'Uneven records keep their table.', text: 'A record can skip fields. Lists of records can share a child header across rows.' },
+  { title: 'Uneven records keep their table.', text: 'A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.' },
   { title: 'Same text from JavaScript and Python.', text: 'Both packages pass the same format tests.' },
   { title: 'Zero dependencies.', text: 'Neither package installs anything else.' },
 ];
