@@ -1,11 +1,16 @@
-// The hero's JSON view is the home page's largest paint. It must show in the server HTML
-// at full opacity on first paint, with no fade or slide on load, so it counts at once.
-// Later view switches may animate; only the first view is pinned here.
+// The hero is the home page's first screen and its largest paint. A reader with no
+// script, a person or an agent, must get the whole story from the server HTML: what
+// Terset is, both install lines, the same records before and after, and the measured
+// token counts. Nothing in it may fade or slide in on load.
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
+import { SIZES } from '../../data/sizes.ts';
+import { WORKED_EXAMPLE } from '../../data/worked-example.ts';
+import { plain } from '../../lib/format.ts';
 import { Hero } from './Hero.tsx';
 
 // The hero's links need a router; a plain anchor is enough for its markup.
@@ -14,31 +19,54 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 const HOME_CSS = readFileSync(new URL('../../styles/home.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//gu, '');
+const HTML = renderToStaticMarkup(createElement(Hero));
+/** The hero as plain text, the way a reader with no script and no styles gets it. */
+const TEXT = HTML.replace(/<[^>]+>/gu, '')
+  .replaceAll('&quot;', '"')
+  .replaceAll('&amp;', '&')
+  .replaceAll('&#x27;', "'");
 
-/** The declarations of the first rule whose selector list holds the selector. */
-function declarations(selector: string): string {
-  const rule = [...HOME_CSS.matchAll(/([^{}]+)\{([^}]*)\}/gu)].find((match) => (match[1] ?? '').split(',').some((part) => part.trim() === selector));
-  if (rule === undefined) throw new Error(`home.css has no rule for ${selector}`);
-  return rule[2] ?? '';
-}
-
-describe('the hero on first paint', () => {
-  it('renders the JSON view as the shown view in the server HTML', () => {
-    const html = renderToStaticMarkup(createElement(Hero));
-    expect(html).toContain('<div class="win-b" data-view="json"><div class="view v-json">');
+describe('the hero in the server HTML', () => {
+  it('says what Terset is before anything else', () => {
+    expect(TEXT.indexOf('Terset turns a list of JSON records')).toBeGreaterThan(-1);
+    expect(TEXT.indexOf('Terset turns a list of JSON records')).toBeLessThan(TEXT.indexOf('npm install'));
   });
 
-  it('shows the active view at full opacity with no transform', () => {
-    const shown = declarations('.win-b[data-view="json"] .v-json');
-    expect(shown).toMatch(/opacity:\s*1;/u);
-    expect(shown).toMatch(/visibility:\s*visible;/u);
-    expect(shown).toMatch(/transform:\s*none;/u);
+  it('carries the install line for both languages', () => {
+    expect(TEXT).toContain(INSTALL_COMMANDS.npm);
+    expect(TEXT).toContain(`pip install ${PYPI_NAME}`);
   });
 
-  // Only the hero view's own rules are checked, so other parts of the page may animate.
-  it('runs no load animation on the hero view', () => {
-    for (const selector of ['.view', '.win-b[data-view="json"] .v-json']) {
-      expect(declarations(selector)).not.toMatch(/animation(-name)?\s*:/u);
+  it('shows the same records as compact JSON and as Terset, with the rules line', () => {
+    expect(TEXT).toContain(WORKED_EXAMPLE.json);
+    expect(TEXT).toContain(WORKED_EXAMPLE.rules);
+    for (const line of plain(WORKED_EXAMPLE.terset).split('\n')) expect(TEXT).toContain(line.replaceAll('&amp;', '&'));
+  });
+
+  it('states the measured counts, rules included, and the saving', () => {
+    const { json, data, prompt } = SIZES.worked;
+    expect(prompt).toBeLessThan(json);
+    expect(TEXT).toContain(`${String(json)} tokens`);
+    expect(TEXT).toContain(`${String(prompt)} tokens`);
+    expect(TEXT).toContain(`rules line ${String(prompt - data)}`);
+    expect(TEXT).toContain(`${String(json - prompt)} fewer tokens than compact JSON`);
+  });
+
+  it('needs no script to show its content: no toggles, only copy buttons', () => {
+    const buttons = [...HTML.matchAll(/<button\b[^>]*>/gu)].map((match) => match[0]);
+    expect(buttons.length).toBe(2);
+    for (const button of buttons) expect(button).not.toContain('aria-pressed');
+  });
+});
+
+describe('the hero styles', () => {
+  it('runs no load animation and hides nothing on first paint', () => {
+    const rules = [...HOME_CSS.matchAll(/([^{}]+)\{([^}]*)\}/gu)].filter((match) => /\.(hero|ledger|lg-)/u.test(match[1] ?? ''));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      expect(rule[2]).not.toMatch(/animation(-name)?\s*:/u);
+      expect(rule[2]).not.toMatch(/opacity:\s*0[;\s]/u);
+      expect(rule[2]).not.toMatch(/visibility:\s*hidden/u);
     }
   });
 });
