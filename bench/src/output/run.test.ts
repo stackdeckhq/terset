@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,6 +27,47 @@ afterEach(async () => {
 const SILENT = () => undefined;
 const HTTP_BUDGET = ['--max-input-tokens', '1000000', '--max-output-tokens', '100000',
   '--per-call-max-output-tokens', String(OUTPUT_CAP)];
+
+it('blocks a live runner and resumes its saved reservation after SIGTERM', async () => {
+  const directory = await scratch();
+  const config = join(directory, 'models.json');
+  await writeFile(config, JSON.stringify({ models: [sampleConfig.models[0]] }));
+  const args = ['--http', '--config', config, '--run-id', 'interrupted', '--max-calls', '4', ...HTTP_BUDGET];
+  const child = spawn(process.execPath, ['--input-type=module', '--eval', `
+    import { main } from ${JSON.stringify(new URL('./run.ts', import.meta.url).href)};
+    const [directory, ...args] = process.argv.slice(1);
+    process.on('disconnect', () => process.exit(1));
+    await main(args, () => {}, directory, {
+      baseUrl: 'https://example.invalid',
+      apiKey: 'fixture-token',
+      fetch: () => {
+        process.send('reserved');
+        return new Promise(() => {});
+      },
+    });
+  `, '--', directory, ...args], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+  const exited = once(child, 'exit');
+  const fetcher = vi.fn<typeof fetch>();
+  const transport = { fetch: fetcher, baseUrl: 'https://example.invalid', apiKey: 'fixture-token' };
+  try {
+    await Promise.race([
+      once(child, 'message'),
+      exited.then(result => { throw new Error(`Fixture runner exited before reserving a call: ${JSON.stringify(result)}`); }),
+    ]);
+    await expect(main(args, SILENT, directory, transport)).rejects.toThrow('Run id is locked by a live process');
+    child.kill('SIGTERM');
+    expect(await exited).toEqual([null, 'SIGTERM']);
+
+    const resumed = await main(args, SILENT, directory, transport);
+    expect(resumed?.reason).toBe('max calls');
+    expect(resumed?.attempts).toMatchObject([{ arm: 'json', status: 'reserved', outputTokens: OUTPUT_CAP }]);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect((await readdir(directory)).sort()).toEqual(['interrupted.json', 'interrupted.md', 'models.json']);
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+    await exited;
+  }
+});
 
 it('prints a dry run without constructing clients or writing results', async () => {
   const directory = await scratch();

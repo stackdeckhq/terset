@@ -1,4 +1,5 @@
-import { mkdir, open, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -157,6 +158,42 @@ function charge(used: Usage, inputTokens: number, outputTokens: number): void {
   used.outputTokens += outputTokens;
 }
 
+function processIsAlive(pid: number): boolean {
+  try { process.kill(pid, 0); }
+  catch (error) {
+    if (error instanceof Error && 'code' in error) {
+      if (error.code === 'ESRCH') return false;
+      if (error.code === 'EPERM') return true;
+    }
+    throw error;
+  }
+  return true;
+}
+
+async function claimRun(directory: string, runId: string): Promise<string> {
+  const legacy = `${runId}.lock`;
+  const prefix = `${legacy}.`;
+  const name = `${prefix}${process.pid}.${randomUUID()}`;
+  const path = join(directory, name);
+  // Publish before looking for competitors. Unique names let concurrent
+  // resumes remove dead claims without removing each other's new claims.
+  await writeFile(path, '', { flag: 'wx' });
+  try {
+    for (const entry of await readdir(directory)) {
+      if (entry === legacy) throw new Error('Run id has an ownerless legacy lock');
+      if (entry === name || !entry.startsWith(prefix)) continue;
+      const owner = /^([1-9][0-9]*)\.[a-f0-9-]+$/.exec(entry.slice(prefix.length));
+      if (!owner) continue;
+      if (processIsAlive(Number(owner[1]))) throw new Error('Run id is locked by a live process');
+      await rm(join(directory, entry), { force: true });
+    }
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  }
+  return path;
+}
+
 async function run(options: {
   directory: string; runId: string; groups: Call[][]; budgets: Budgets; mode: Result['mode']; round: Round;
   inputReservation: InputReservation; models: Model[]; client: Client;
@@ -165,9 +202,8 @@ async function run(options: {
   const calls = groups.flat();
   const fingerprint = hash(JSON.stringify({ mode, cap: client.maxOutputTokens, inputReservation, calls }));
   const jsonPath = join(directory, `${runId}.json`);
-  const lockPath = join(directory, `${runId}.lock`);
   await mkdir(directory, { recursive: true });
-  const lock = await open(lockPath, 'wx');
+  const lockPath = await claimRun(directory, runId);
   try {
     const result: Result = await readSavedResult(jsonPath) ?? {
       version: 1, runId, fingerprint, mode, round, status: 'partial', reason: null, models, plannedCalls: calls.length,
@@ -244,8 +280,7 @@ async function run(options: {
     }
     return await finish(null);
   } finally {
-    await lock.close();
-    await unlink(lockPath);
+    await rm(lockPath, { force: true });
   }
 }
 
