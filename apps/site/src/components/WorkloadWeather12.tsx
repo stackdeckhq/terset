@@ -1,6 +1,8 @@
-// The weather file rerun with Terset 1.2: a follow-up to the 400-question sections of /workload, placed
-// right after them. It takes the data as a prop, so a test can render it from a changed copy and
-// prove that every number comes from the data. Cells and lines are built in data/workload-weather-12.ts.
+// The weather file run with Terset 1.2, the closest run with model answers to the default format:
+// a follow-up to the 400-question sections of /workload, placed right after them. It takes the data
+// as props, so a test can render it from a changed copy and prove that every number comes from the
+// data. Cells and lines are built in data/workload-weather-12.ts.
+import type { RealData } from '../data/real-data-schema.ts';
 import { earlierRunsTag } from '../data/versions.ts';
 import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
 import { NO_ANSWER } from '../data/workload.ts';
@@ -13,8 +15,10 @@ import {
   WEATHER_12_TITLE,
   WEATHER_12_WRONG_HEAD,
   WEATHER_12_WRONG_TITLE,
+  weather12CloseLine,
   weather12Intro,
   weather12Links,
+  weather12OfflineNote,
   weather12PairedRows,
   weather12ResultLines,
   weather12ScoreRows,
@@ -117,12 +121,19 @@ function WrongTable({ file }: { readonly file: Weather12AccuracyFile }) {
   );
 }
 
-export function Weather12Sections({ file }: { readonly file: Weather12AccuracyFile }) {
+interface Weather12SectionsProps {
+  readonly file: Weather12AccuracyFile;
+  /** The offline counts, which show how near the default format is to the 1.2 text. */
+  readonly real: RealData;
+}
+
+export function Weather12Sections({ file, real }: Weather12SectionsProps) {
   return (
     <>
       <section className="doc-section bench-sec" id={WEATHER_12_ANCHOR} aria-labelledby="weather12-h">
         <h2 id="weather12-h" className="with-tag">{WEATHER_12_TITLE}<span className="tok">{earlierRunsTag(WEATHER_12_TERSET_FORMAT)}</span></h2>
         <Text>
+          <p>{weather12CloseLine(file, real)}</p>
           {weather12ResultLines(file).map((line) => (
             <p key={line}>{line}</p>
           ))}
@@ -137,7 +148,7 @@ export function Weather12Sections({ file }: { readonly file: Weather12AccuracyFi
           label="Weather file scores table"
           caption="For each model on the weather file: correct answers and whole-prompt input tokens in compact JSON, TOON, Terset 1.1 and Terset 1.2"
         />
-        <p className="tbl-note">Input tokens are summed over every weather question.</p>
+        <p className="tbl-note">{`Input tokens are summed over every weather question. ${weather12OfflineNote(file, real)}`}</p>
       </section>
 
       <section className="doc-section bench-sec" id="weather12-paired" aria-labelledby="weather12-paired-h">

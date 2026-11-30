@@ -44,11 +44,14 @@ export const REAL_400_KIND_LABELS: Readonly<Record<Kind, string>> = {
   rank: 'Rank',
 };
 
+/** "Terset 1.1", the Terset these runs used, for findings that hold only for that format. */
+const RUN_TERSET = `Terset ${WORKLOAD_TERSET_FORMAT}`;
+
 /** A format's name inside a sentence. */
 const FORMAT_IN_TEXT: Readonly<Record<Format, string>> = {
   'json-compact': 'compact JSON',
   toon: 'TOON',
-  terset: 'Terset',
+  terset: RUN_TERSET,
 };
 
 const capitalize = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
@@ -103,7 +106,7 @@ function nearTieLine(file: Real400AccuracyFile): string | undefined {
     .map((dataset) => {
       const lowest = file.formats.filter((format) => file.models.every((model) => lowestFormats(model, dataset).includes(format)));
       const tail = lowest.length === 0 || lowest.includes('terset') ? '' : `, and ${listPhrase(lowest.map((format) => FORMAT_IN_TEXT[format]))} used the fewest`;
-      return `On the ${WORKLOAD_DATASET_LABELS[dataset]}, Terset used about as many input tokens as compact JSON${tail}.`;
+      return `On the ${WORKLOAD_DATASET_LABELS[dataset]}, ${RUN_TERSET} used about as many input tokens as compact JSON${tail}.`;
     });
   return lines.length === 0 ? undefined : `Per file it differs. ${lines.join(' ')}`;
 }
@@ -129,9 +132,9 @@ export function real400Headline(file: Real400AccuracyFile): readonly string[] {
   });
   const perFile = nearTieLine(file);
   return [
-    'Accuracy was level across the three formats. No gap between them is statistically significant.',
+    `With ${RUN_TERSET}, accuracy was level across the three formats. No gap between them is statistically significant.`,
     ...counts,
-    `Both files together, Terset used ${listPhrase(savings)}.`,
+    `Both files together, ${RUN_TERSET} used ${listPhrase(savings)}.`,
     ...(perFile === undefined ? [] : [perFile]),
   ];
 }
@@ -145,7 +148,7 @@ export function real400Intro(file: Real400AccuracyFile): readonly string[] {
     'Code wrote the questions and computed each answer from the data. They were frozen before any model call. None was removed after.',
     `A separate pilot of ${formatCount(PILOT_QUESTIONS)} questions ran first. It changed no question, and its scores are not in these tables.`,
     `The output limit was ${formatCount(file.perCallMaxOutputTokens)} tokens per call, the same in every format.`,
-    `Each model answered every question in each format, with the whole file in the prompt. These runs used Terset ${WORKLOAD_TERSET_FORMAT}. Code scored every answer. No model judged them.`,
+    `Each model answered every question in each format, with the whole file in the prompt. Code scored every answer. No model judged them.`,
   ];
 }
 

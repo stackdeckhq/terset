@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { REAL } from './real.ts';
+import type { RealData } from './real-data-schema.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 import { WEATHER_12_ACCURACY } from './weather-12-accuracy.ts';
 import {
+  WEATHER_12_POINTER_LINK,
+  WEATHER_12_TITLE,
   WEATHER_12_WRONG_HEAD,
+  weather12CloseLine,
   weather12Intro,
+  weather12OfflineNote,
   weather12Links,
   weather12PairedRows,
   weather12Pointer,
@@ -64,14 +71,47 @@ describe('weather 1.2 workload text', () => {
     expect(WEATHER_12_WRONG_HEAD).toHaveLength(4);
   });
 
-  it('points the format 1.1 weather result to the 1.2 run, and refuses when 1.2 is not smaller than TOON', () => {
+  it('points the format 1.1 weather result to the 1.2 run as a later run, and refuses when 1.2 is not smaller than TOON', () => {
     expect(weather12Pointer(WEATHER_12_ACCURACY)).toBe(
-      'These runs used Terset 1.1. A rerun of the NWS forecast grid with Terset 1.2 used 6.6% fewer input tokens than TOON on Claude Opus 5.5 and 7.5% fewer on GPT 6.2 Sol.',
+      'A later run of the NWS forecast grid with Terset 1.2 used 6.6% fewer input tokens than TOON on Claude Opus 5.5 and 7.5% fewer on GPT 6.2 Sol.',
     );
+    expect(WEATHER_12_POINTER_LINK).toBe('See the closest run with model answers below.');
     const larger = structuredClone(WEATHER_12_ACCURACY);
     const toon = larger.models[1]?.paired.find(({ comparisonFormat }) => comparisonFormat === 'toon');
     if (toon === undefined) throw new Error('No TOON comparison');
     toon.inputTokensFewerPct = -0.4;
     expect(() => weather12Pointer(larger)).toThrow(/TOON/u);
+  });
+});
+
+describe('weather 1.2 run against the default format', () => {
+  /** The committed counts with the weather file's Terset 1.2 count changed. */
+  function withWeather12(count: number): RealData {
+    const real = structuredClone(REAL);
+    const grid = real.files.find((file) => file.path.includes(WEATHER_12_ACCURACY.dataset));
+    if (grid === undefined) throw new Error('No weather file');
+    grid.tersetByFormat['1.2'] = count;
+    return real;
+  }
+
+  it('calls the 1.2 run the closest one with model answers, not the newest format', () => {
+    expect(WEATHER_12_TITLE).toBe('The closest run with model answers');
+    expect(`${WEATHER_12_TITLE} ${WEATHER_12_POINTER_LINK}`).not.toMatch(/newest|latest|current/iu);
+  });
+
+  it('says from the offline counts how close the default text is to the 1.2 text', () => {
+    expect(weather12CloseLine(WEATHER_12_ACCURACY, REAL)).toBe(
+      `This is the closest run with model answers to Terset ${DEFAULT_FORMAT}. Offline, the Terset ${DEFAULT_FORMAT} text of the weather file is 54 tokens smaller than the Terset 1.2 text.`,
+    );
+    expect(weather12OfflineNote(WEATHER_12_ACCURACY, REAL)).toBe(
+      `Terset ${DEFAULT_FORMAT} has no model run. Offline, with o200k_base, the file alone is 28,743 tokens in Terset ${DEFAULT_FORMAT} and 28,797 in Terset 1.2.`,
+    );
+  });
+
+  it('refuses to call the 1.2 run close when the default text is not smaller, or is far smaller', () => {
+    const grid = REAL.files.find((file) => file.path.includes(WEATHER_12_ACCURACY.dataset));
+    if (grid === undefined) throw new Error('No weather file');
+    expect(() => weather12CloseLine(WEATHER_12_ACCURACY, withWeather12(grid.terset))).toThrow(/smaller/u);
+    expect(() => weather12CloseLine(WEATHER_12_ACCURACY, withWeather12(grid.terset * 2))).toThrow(/close/u);
   });
 });

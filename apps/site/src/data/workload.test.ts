@@ -14,10 +14,10 @@ import {
   outputCapNotes,
   tersetSaving,
   workloadGroups,
-  workloadHeadline,
   workloadLinks,
   workloadPrices,
   workloadRow,
+  workloadRunSummary,
   wrongAnswerRows,
 } from './workload.ts';
 
@@ -38,9 +38,15 @@ function oneDecimal(share: number): string {
   return `${(share * 100).toFixed(1)}%`;
 }
 
-describe('workload headline', () => {
+describe('workload 40-question summary', () => {
+  it('names the format of the run in each finding', () => {
+    const [level, tokens] = workloadRunSummary(REAL_ACCURACY);
+    expect(level).toMatch(/^With Terset 1\.1, accuracy was level\./u);
+    expect(tokens).toMatch(/^Terset 1\.1 used fewer whole-prompt input tokens overall: /u);
+  });
+
   it('says accuracy is level and gives each model the saving the totals give', () => {
-    const lead = workloadHeadline(REAL_ACCURACY).join(' ');
+    const lead = workloadRunSummary(REAL_ACCURACY).join(' ');
     const all = REAL_ACCURACY.models.flatMap((item) => item.rows.filter((row) => row.dataset === 'ALL'));
     const { min, max } = correctRange(REAL_ACCURACY);
     expect(min).toBe(Math.min(...all.map((row) => row.correct)));
@@ -65,14 +71,14 @@ describe('workload headline', () => {
   it('refuses to call accuracy level when formats are more than one answer apart', () => {
     const file = copy();
     workloadRow(model(file, 'gpt-6.2-sol'), 'ALL', 'toon').correct = 30;
-    expect(() => workloadHeadline(file)).toThrow(/level/u);
+    expect(() => workloadRunSummary(file)).toThrow(/level/u);
   });
 
   it('refuses to say Terset used fewer tokens when it did not', () => {
     const file = copy();
     const opus = model(file, 'claude-opus-5-5');
     workloadRow(opus, 'ALL', 'terset').inputTokens = workloadRow(opus, 'ALL', 'json-compact').inputTokens + 1;
-    expect(() => workloadHeadline(file)).toThrow(/fewer input tokens/u);
+    expect(() => workloadRunSummary(file)).toThrow(/fewer input tokens/u);
   });
 });
 
@@ -104,19 +110,22 @@ describe('workload file results', () => {
   it('shows the loss as plainly as the win', () => {
     const [quakes, grid] = fileResults(REAL_ACCURACY);
     expect(quakes?.dataset).toBe('usgs-earthquakes');
-    expect(quakes?.lines[0]).toBe('Terset used the fewest input tokens on both models.');
+    expect(quakes?.lines[0]).toBe('In the Terset 1.1 runs, Terset used the fewest input tokens on both models.');
     expect(quakes?.lines.join(' ')).toMatch(/TOON used [\d.]+% more on Claude Opus 5\.5 and [\d.]+% more on GPT 6\.2 Sol\./u);
     expect(grid?.dataset).toBe('nws-gridpoint');
-    expect(grid?.lines[0]).toBe('TOON used the fewest input tokens on both models.');
-    expect(grid?.lines).toContain('So on this file Terset saves under 1.0% against compact JSON on both models.');
-    expect(grid?.lines.join(' ')).toContain('200 fewer tokens on GPT 6.2 Sol');
+    expect(grid?.lines[0]).toBe('In the Terset 1.1 runs, TOON used the fewest input tokens on both models.');
+    expect(grid?.lines[1]).toBe('Against compact JSON, Terset 1.1 used 0.1% fewer on Claude Opus 5.5 and 200 fewer tokens on GPT 6.2 Sol.');
+  });
+
+  it('states no near tie as a general fact, since the default format is no longer one', () => {
+    for (const result of fileResults(REAL_ACCURACY)) expect(result.lines.join(' ')).not.toContain('saves under');
   });
 
   it('names each model when the lowest format differs between them', () => {
     const file = copy();
     const sol = model(file, 'gpt-6.2-sol');
     workloadRow(sol, 'nws-gridpoint', 'terset').inputTokens = 1;
-    expect(fileResults(file)[1]?.lines[0]).toBe('The fewest input tokens: TOON on Claude Opus 5.5 and Terset on GPT 6.2 Sol.');
+    expect(fileResults(file)[1]?.lines[0]).toBe('In the Terset 1.1 runs, the fewest input tokens: TOON on Claude Opus 5.5 and Terset on GPT 6.2 Sol.');
   });
 });
 

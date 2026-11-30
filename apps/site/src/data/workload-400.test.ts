@@ -58,17 +58,16 @@ function row(file: Real400AccuracyFile, id: ModelId, format: Real400AccuracyFile
 describe('400-question headline', () => {
   it('says accuracy is level, gives each count and each saving from the data', () => {
     const lead = real400Headline(REAL_400_ACCURACY).join(' ');
-    expect(lead).toContain('Accuracy was level across the three formats.');
-    expect(lead).toContain('No gap between them is statistically significant.');
+    expect(real400Headline(REAL_400_ACCURACY)[0]).toBe('With Terset 1.1, accuracy was level across the three formats. No gap between them is statistically significant.');
     for (const item of REAL_400_ACCURACY.models) {
       const [json, toon, terset] = REAL_400_ACCURACY.formats.map((format) => row(REAL_400_ACCURACY, item.id, format));
-      expect(lead).toContain(`got ${formatCount(json?.correct ?? -1)} of ${formatCount(REAL_400_ACCURACY.questions)} right in compact JSON, ${formatCount(toon?.correct ?? -1)} in TOON and ${formatCount(terset?.correct ?? -1)} in Terset`);
+      expect(lead).toContain(`got ${formatCount(json?.correct ?? -1)} of ${formatCount(REAL_400_ACCURACY.questions)} right in compact JSON, ${formatCount(toon?.correct ?? -1)} in TOON and ${formatCount(terset?.correct ?? -1)} in Terset 1.1`);
       expect(lead).toContain(`${Math.abs(terset?.inputTokenChangePct ?? 0).toFixed(1)}% fewer`);
     }
-    expect(lead).toContain('Claude Opus 5.5 got 398 of 400 right in compact JSON, 398 in TOON and 400 in Terset.');
-    expect(lead).toContain('GPT 6.2 Sol got 389 of 400 right in compact JSON, 389 in TOON and 390 in Terset.');
-    expect(lead).toContain('Both files together, Terset used 22.5% fewer input tokens than compact JSON on Claude Opus 5.5 and 18.8% fewer on GPT 6.2 Sol.');
-    expect(lead).toContain('Per file it differs. On the NWS forecast grid, Terset used about as many input tokens as compact JSON, and TOON used the fewest.');
+    expect(lead).toContain('Claude Opus 5.5 got 398 of 400 right in compact JSON, 398 in TOON and 400 in Terset 1.1.');
+    expect(lead).toContain('GPT 6.2 Sol got 389 of 400 right in compact JSON, 389 in TOON and 390 in Terset 1.1.');
+    expect(lead).toContain('Both files together, Terset 1.1 used 22.5% fewer input tokens than compact JSON on Claude Opus 5.5 and 18.8% fewer on GPT 6.2 Sol.');
+    expect(lead).toContain('Per file it differs. On the NWS forecast grid, Terset 1.1 used about as many input tokens as compact JSON, and TOON used the fewest.');
     expect(lead).not.toMatch(/more accurate|better accuracy|—/u);
   });
 
@@ -119,6 +118,8 @@ describe('400-question intro', () => {
     expect(intro).toContain('frozen before any model call');
     expect(intro).toContain(`A separate pilot of ${String(PILOT_QUESTIONS)} questions ran first. It changed no question`);
     expect(intro).toContain('8,192 tokens per call');
+    // The section heading names the format once, so the intro does not repeat it.
+    expect(intro).not.toContain('These runs used Terset');
     expect(intro).not.toContain('—');
   });
 });

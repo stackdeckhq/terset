@@ -19,7 +19,7 @@ const ROUTE = readFileSync(new URL('../routes/workload.tsx', import.meta.url), '
 const VIEW = readFileSync(new URL('./WorkloadWeather12.tsx', import.meta.url), 'utf8');
 
 function render(file: Weather12AccuracyFile): string {
-  return renderToStaticMarkup(createElement(Weather12Sections, { file }));
+  return renderToStaticMarkup(createElement(Weather12Sections, { file, real: REAL }));
 }
 
 /** The text without tags or entities, so a number or a quote split by markup still reads as one. */
