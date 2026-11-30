@@ -54,18 +54,34 @@ export function budgetsSaving(file: BudgetsAccuracyFile): string {
   return `${lowerFirst(compareTokens(rules, counts.toon, 'TOON'))} and ${lowerFirst(compareTokens(rules, counts['json-compact'], 'compact JSON'))}`;
 }
 
+/**
+ * "Counted offline on 6 invented budgets, Terset 1.5 with its rules had", the lead for the offline saving.
+ * These totals come from the offline tokenizer, not from the runs, so they are counted, never sent.
+ */
+export function budgetsCountedLead(file: BudgetsAccuracyFile): string {
+  return `Counted offline on ${formatCount(file.datasets.length)} invented budgets, Terset ${file.tersetFormat} with its rules had`;
+}
+
 /** The budgets result in one short line, for the home page. */
 export function budgetsHomeLine(file: BudgetsAccuracyFile): string {
   budgetsScoreRange(file);
   const counts = file.offlineTokenTotals;
   const saving = lowerFirst(compareTokens(counts['terset-rules'], counts.toon, 'TOON'));
-  return `On ${formatCount(file.datasets.length)} invented budgets, Terset ${file.tersetFormat} with its rules sent ${saving}. Scores were the same within noise.`;
+  return `${budgetsCountedLead(file)} ${saving}. Scores were the same within noise.`;
 }
 
-/** The result in two lines: the token saving, then the scores. */
+/** What the models reported for Terset with rules against TOON: "26.8% fewer tokens than TOON on Opus 5.5 and ...". */
+function budgetsSentSaving(file: BudgetsAccuracyFile): string {
+  return file.models
+    .map(({ id, scores }) => `${lowerFirst(compareTokens(scores['terset-rules'].inputTokens, scores.toon.inputTokens, 'TOON'))} on ${MODELS[id]}`)
+    .join(' and ');
+}
+
+/** The result in three lines: the offline saving, the saving the models reported, then the scores. */
 export function budgetsResultLines(file: BudgetsAccuracyFile): readonly string[] {
   return [
-    `With its rules, Terset ${file.tersetFormat} sent ${budgetsSaving(file)}.`,
+    `${budgetsCountedLead(file)} ${budgetsSaving(file)}.`,
+    `Sent to the models, it had ${budgetsSentSaving(file)}, by the input tokens each model reported.`,
     `Scores were the same within noise: ${budgetsScoreRange(file)}, with rules and without.`,
   ];
 }

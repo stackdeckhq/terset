@@ -12,7 +12,7 @@ describe('budgets benchmark', () => {
   it('gives the home page one short line from the budgets data', () => {
     const counts = BUDGETS_ACCURACY.offlineTokenTotals;
     expect(budgetsHomeLine(BUDGETS_ACCURACY)).toContain(compareTokens(counts['terset-rules'], counts.toon, 'TOON').replace('F', 'f'));
-    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('On 6 invented budgets, Terset 1.5 with its rules sent 27.3% fewer tokens than TOON. Scores were the same within noise.');
+    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. Scores were the same within noise.');
   });
 
   it('publishes the budgets scores and both sets of answers in the Markdown route', () => {
@@ -38,13 +38,21 @@ describe('budgets benchmark', () => {
     expect(html).not.toContain(String.fromCodePoint(0x2014));
   });
 
-  it('leads with the token saving and the scores, worked out from the file', () => {
+  // The offline totals are counted with the open tokenizer. Only the runs' reported input tokens were sent.
+  it('leads with the counted saving, the sent saving and the scores, worked out from the file', () => {
     const counts = BUDGETS_ACCURACY.offlineTokenTotals;
+    const lower = (text: string): string => text.replace('F', 'f');
+    const sent = BUDGETS_ACCURACY.models.map(({ scores }) => lower(compareTokens(scores['terset-rules'].inputTokens, scores.toon.inputTokens, 'TOON')));
     expect(budgetsResultLines(BUDGETS_ACCURACY)).toEqual([
-      `With its rules, Terset 1.5 sent ${compareTokens(counts['terset-rules'], counts.toon, 'TOON')} and ${compareTokens(counts['terset-rules'], counts['json-compact'], 'compact JSON')}.`,
+      `Counted offline on 6 invented budgets, Terset 1.5 with its rules had ${lower(compareTokens(counts['terset-rules'], counts.toon, 'TOON'))} and ${lower(compareTokens(counts['terset-rules'], counts['json-compact'], 'compact JSON'))}.`,
+      `Sent to the models, it had ${sent[0] ?? ''} on Opus 5.5 and ${sent[1] ?? ''} on Sol 6.2, by the input tokens each model reported.`,
       'Scores were the same within noise: 176 to 180 of 180, with rules and without.',
     ]);
-    expect(budgetsResultLines(BUDGETS_ACCURACY)[0]).toBe('With its rules, Terset 1.5 sent 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON.');
+    expect(budgetsResultLines(BUDGETS_ACCURACY).slice(0, 2)).toEqual([
+      'Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON.',
+      'Sent to the models, it had 26.8% fewer tokens than TOON on Opus 5.5 and 28.1% fewer tokens than TOON on Sol 6.2, by the input tokens each model reported.',
+    ]);
+    for (const line of budgetsResultLines(BUDGETS_ACCURACY)) expect(line).not.toMatch(/\bsent \d/u);
   });
 
   it('shows both Terset counts first, then TOON and compact JSON, on the page and in the Markdown', () => {
