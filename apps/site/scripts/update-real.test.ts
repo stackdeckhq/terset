@@ -42,11 +42,12 @@ describe('real data token counts', () => {
   });
 
   it('counts the Terset text in the formats the model runs used, beside the default', () => {
-    const counts = Object.fromEntries(buildReal().files.map((file) => [file.path.split('/').at(-1), [file.tersetByFormat['1.1'], file.tersetByFormat['1.2'], file.terset]]));
-    expect(counts).toEqual({
-      'usgs-earthquakes-all-day.geojson': [38_397, 38_397, 38_397],
-      'nws-gridpoint-lwx-97-71.json': [34_068, 28_797, 28_743],
-    });
+    const counts = buildReal().files.map((file): readonly [string, readonly number[]] =>
+      [file.path.split('/').at(-1) ?? '', [file.tersetByFormat['1.1'], file.tersetByFormat['1.2'], file.terset]]);
+    expect([...counts].sort(([a], [b]) => a.localeCompare(b))).toEqual([
+      ['nws-gridpoint-lwx-97-71.json', [34_068, 28_797, 28_743]],
+      ['usgs-earthquakes-all-day.geojson', [38_397, 38_397, 38_397]],
+    ]);
   });
 
   it('keeps the committed file equal to a fresh run', () => {
