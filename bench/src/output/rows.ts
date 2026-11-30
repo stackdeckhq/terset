@@ -53,3 +53,18 @@ export function readRows(text: string, columns: readonly Column[]): Records {
       [key, value instanceof Map ? Object.fromEntries(value) : value]));
   });
 }
+
+export function writeRows(records: Records, columns: readonly Column[]): string {
+  const rows = records.map(record => columns.map(({ path }) => {
+    const dot = path.indexOf('.');
+    let value = record[path];
+    if (dot >= 0) {
+      const object = record[path.slice(0, dot)];
+      if (object && typeof object === 'object' && !Array.isArray(object)) value = object[path.slice(dot + 1)];
+    }
+    if (value === undefined) return '';
+    if (typeof value === 'string' && value.length && !/["\t\r\n]/.test(value) && !NUMBER.test(value)) return value;
+    return JSON.stringify(value);
+  }).join('\t'));
+  return [...rows, END_LINE].join('\n');
+}

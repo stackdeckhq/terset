@@ -7,7 +7,7 @@ export const MODEL_IDS = ['claude-opus-5-5', 'gpt-6.2-sol'] as const;
 export const OUTPUT_CAP = 8192;
 export const TASK_COUNT = 60;
 export const MAX_EXTRA_MISSES = 1;
-export const MIN_TOKEN_SAVINGS = 0.20;
+export const MIN_TOKEN_SAVINGS_PERCENT = 20;
 export const PASS_RULE = 'On each model, rows may miss at most one more task than JSON out of 60 on exact match, and rows must use at least 20% fewer output tokens than JSON.';
 
 const columnSchema = z.object({

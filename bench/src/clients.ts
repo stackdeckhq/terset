@@ -6,7 +6,7 @@ import type { Model, Response } from './schema.ts';
 
 export interface Client {
   readonly maxOutputTokens: number;
-  ask(model: Model, prompt: Prompt): Promise<Response>;
+  ask(model: Model, prompt: Prompt): Promise<Response & { limitReached?: boolean }>;
 }
 
 export function fakeClient(answer: (prompt: Prompt) => string = () => 'FAKE', maxOutputTokens = 128,
@@ -28,6 +28,7 @@ export function fakeClient(answer: (prompt: Prompt) => string = () => 'FAKE', ma
 const REQUEST_TIMEOUT_MS = 600_000;
 const tokens = z.number().int().nonnegative();
 const anthropicSchema = z.object({
+  stop_reason: z.unknown().optional(),
   content: z.array(z.discriminatedUnion('type', [
     z.object({ type: z.literal('text'), text: z.string() }),
     z.object({ type: z.literal('thinking'), thinking: z.string() }),
@@ -43,7 +44,7 @@ const openaiSchema = z.object({
   // "length". That is an answer of nothing, scored wrong, as on the Messages API. Any other
   // null content stays an invalid response.
   choices: z.array(z.union([
-    z.object({ message: z.object({ content: z.string() }) }),
+    z.object({ finish_reason: z.unknown().optional(), message: z.object({ content: z.string() }) }),
     z.object({ finish_reason: z.literal('length'), message: z.object({ content: z.null() }) }),
   ])).min(1),
   usage: z.object({ prompt_tokens: tokens, completion_tokens: tokens }),
@@ -75,6 +76,7 @@ const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', 'localhost', '
 
 export function httpClient(options: {
   maxOutputTokens: number;
+  reportOutputLimit?: boolean;
   baseUrl?: string;
   apiKey?: string;
   fetch?: typeof fetch;
@@ -112,20 +114,23 @@ export function httpClient(options: {
       if (model.api === 'anthropic') {
         const parsed = anthropicSchema.safeParse(value);
         if (!parsed.success) throw new Error('Invalid Anthropic Messages response or missing usage');
-        const { content, usage } = parsed.data;
+        const { content, usage, stop_reason: stop } = parsed.data;
         const text = content.filter(c => c.type === 'text').map(c => c.text).join('');
         const { cache_creation_input_tokens: created, cache_read_input_tokens: read } = usage;
         return {
           text, inputTokens: usage.input_tokens + (created ?? 0) + (read ?? 0), outputTokens: usage.output_tokens,
           ...(created === undefined ? {} : { cacheCreationInputTokens: created }),
           ...(read === undefined ? {} : { cacheReadInputTokens: read }),
+          ...(options.reportOutputLimit && typeof stop === 'string' ? { limitReached: stop === 'max_tokens' } : {}),
         };
       }
       const parsed = openaiSchema.safeParse(value);
       if (!parsed.success) throw new Error('Invalid OpenAI Chat Completions response or missing usage');
       const first = parsed.data.choices[0];
       if (!first) throw new Error('Missing completion choice');
-      return { text: first.message.content ?? '', inputTokens: parsed.data.usage.prompt_tokens, outputTokens: parsed.data.usage.completion_tokens };
+      const stop = first.finish_reason;
+      return { text: first.message.content ?? '', inputTokens: parsed.data.usage.prompt_tokens, outputTokens: parsed.data.usage.completion_tokens,
+        ...(options.reportOutputLimit && typeof stop === 'string' ? { limitReached: stop === 'length' } : {}) };
     },
   };
 }

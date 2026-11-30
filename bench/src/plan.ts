@@ -55,7 +55,7 @@ export function reserveInput(estimate: number, config: InputReservation): number
   return reserved;
 }
 
-export function estimateCost(tasks: Task[], inputReservation: InputReservation, maxOutputTokens: number): {
+export function estimateCost(tasks: readonly Pick<Task, 'model' | 'estimatedInputTokens'>[], inputReservation: InputReservation, maxOutputTokens: number): {
   models: { model: string; reservedInputTokens: number; reservedOutputTokens: number; inputCost: number; outputCost: number; totalCost: number }[];
   totalCost: number;
 } {
