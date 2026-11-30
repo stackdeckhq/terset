@@ -24,8 +24,10 @@ export const RealFileSchema = z.strictObject({
   toon: Count,
   /** TOON with default options only. */
   toonDefault: Count,
-  /** Terset data plus its fitted rules line. */
+  /** Terset data plus its fitted rules line, in the default format. */
   terset: Count,
+  /** The same count in the earlier formats the model runs on /workload used. */
+  tersetByFormat: z.strictObject({ '1.1': Count, '1.2': Count }),
 });
 
 export const RealDataSchema = z.strictObject({

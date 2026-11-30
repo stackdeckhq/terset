@@ -86,18 +86,18 @@ export function HandlesTechnique() {
     <section className="doc-section handles" aria-labelledby="handles-h">
       <h2 id="handles-h">Technique: short handles</h2>
       <p>
-        Long ids are easy for a model to copy wrong. Before the prompt, swap each one for 1, 2, 3. After the answer, map the handles back and flag any the input never had. This is a
-        technique your code applies. It is not part of the package.
+        Long ids are easy for a model to copy wrong. Swap each for 1, 2, 3 before the prompt. Map them back after, and flag any the input never had. Your code does this, not the
+        package.
       </p>
       <DemoTable />
       <Answer />
       <CodeBlock label="handles.js, a demo to adapt" text={HANDLES_DEMO_SOURCE} />
       <h3>Measured result</h3>
-      <p>A file-organizing task with 30 to 100 items. Accepted answers out of {RUNS_PER_ARM} runs per arm:</p>
+      <p>One file-organizing task with 30 to 100 items, {RUNS_PER_ARM} runs per arm:</p>
       <Results />
       <ul className="steps-list">
         <li>
-          Repair means your code fixes small, safe slips in the answer by fixed, deterministic rules before it checks it. It does not ask the model again. Names with hard characters came back byte for byte: {NAMES_KEPT.kept} of {NAMES_KEPT.of}.
+          Repair: your code fixes small, safe slips by fixed rules before the check, with no second model call. Names with hard characters came back byte for byte: {NAMES_KEPT.kept} of {NAMES_KEPT.of}.
         </li>
         <li>{QUALITY_FAIRNESS}</li>
         <li>

@@ -2,7 +2,7 @@
 // and every number comes from the bench file and the Claude counts passed in.
 // A pending bench file gives a marked pending document with no counts in it.
 // A pending Claude file gives the o200k_base document alone.
-import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, PUBLISHED_RUNS_NOTE, accuracyIntro, accuracyLines, accuracyOverlapLine, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, publishedRunsMarkdownTable } from './accuracy.ts';
+import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, ACCURACY_TERSET_FORMAT, PUBLISHED_RUNS_NOTE, accuracyIntro, accuracyLines, accuracyOverlapLine, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, publishedRunsMarkdownTable } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
 import { BENCH_TABLE_HEAD, BENCH_TABLE_NOTE, CASE_SOURCE_NOTE, CSV_LIMITS_LINE, PENDING_NOTE, TOKENS_NOTE, TOON_BEST_NOTE, TOON_VERSION, PENDING_TITLE, QUALITY_NOTE, benchSummary, benchTableRows, benchTotals, benchTotalsRow, csvSizeNote, formatCount, jsonKeepNote, lossesLine, toonKeepNote, totalsNote } from './bench.ts';
 import type { BenchFile } from './bench.ts';
@@ -12,6 +12,8 @@ import type { Counter, Counters } from './counters.ts';
 import { BYTES, bytesLine } from './bytes.ts';
 import { MIXED_ROWS_ACCURACY } from './mixed-rows-accuracy.ts';
 import { mixedRowsMarkdown } from './mixed-rows.ts';
+import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
+import { budgetsMarkdown } from './budgets.ts';
 import { PRICES } from './prices.ts';
 import { proofLines } from './proof.ts';
 import { REAL, REAL_TABLE_HEAD, realIntro, realKeepElse, realLines, realMethod, realTableRows } from './real.ts';
@@ -21,6 +23,8 @@ import { STRESS, stressKeepElse, stressMarkdown } from './stress.ts';
 import type { StressAccuracyFile } from './stress.ts';
 import { SWEEP, SWEEP_TABLE_HEAD, SWEEP_TABLE_NOTE, sweepIntro, sweepLines, sweepMethod, sweepTableRows, sweepTitle } from './sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from './tuning.ts';
+import { earlierRunsTag } from './versions.ts';
+import { REAL_RUNS_LINE } from './workload-now.ts';
 import { workedExampleMarkdown } from './worked-example.ts';
 
 export const BENCHMARK_TITLE = 'Terset benchmark';
@@ -167,7 +171,7 @@ function sweepSection(bench: BenchFile): readonly string[] {
 /** The real files: a title, the intro, one line per file, one table and the method. The same order as the page. */
 function realSection(): readonly string[] {
   const head = markdownRow(REAL_TABLE_HEAD);
-  return [`## Real data, ${REAL.tokenizer}`, realIntro(REAL), bullets(realLines(REAL)), `${TOKENS_NOTE} ${TOON_BEST_NOTE}`, [head, markdownRow(REAL_TABLE_HEAD.map(() => '---')), ...realTableRows(REAL).map(markdownRow)].join('\n'), realMethod(REAL)];
+  return [`## Real data, ${REAL.tokenizer}`, realIntro(REAL), REAL_RUNS_LINE, bullets(realLines(REAL)), `${TOKENS_NOTE} ${TOON_BEST_NOTE}`, [head, markdownRow(REAL_TABLE_HEAD.map(() => '---')), ...realTableRows(REAL).map(markdownRow)].join('\n'), realMethod(REAL)];
 }
 
 function countSections(counters: Counters): readonly string[] {
@@ -179,6 +183,7 @@ function countSections(counters: Counters): readonly string[] {
 function accuracyMarkdown(file: AccuracyFile, counters: Counters | null): readonly string[] {
   return [
     '## Answer accuracy',
+    `${earlierRunsTag(ACCURACY_TERSET_FORMAT)}.`,
     accuracyIntro(file),
     bullets(proofLines(file, counters)),
     accuracyOverlapLine(file),
@@ -217,6 +222,7 @@ export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CL
     ...accuracyMarkdown(accuracy, counters),
     ...stressMarkdown(stress),
     ...mixedRowsMarkdown(MIXED_ROWS_ACCURACY),
+    ...budgetsMarkdown(BUDGETS_ACCURACY),
     '## Method',
     bullets(benchmarkMethod(bench, claude)),
     ...(costLines.length > 0 ? ['## Cost method', bullets(costLines)] : []),

@@ -10,7 +10,8 @@ import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFormat } from '../src/data/accuracy-schema.ts';
 import { STRESS_GROUPS, STRESS_MODELS, StressAccuracyFileSchema, StressSourceSchema } from '../src/data/accuracy-stress-schema.ts';
 import type { StressAccuracyFile } from '../src/data/accuracy-stress-schema.ts';
-import { stressLimit, stressReportsLine, stressResultScore, stressRunsNote, stressScope } from '../src/data/stress.ts';
+import { STRESS_TERSET_FORMAT, stressLimit, stressReportsLine, stressResultScore, stressRunsNote, stressScope } from '../src/data/stress.ts';
+import { earlierRunsTag } from '../src/data/versions.ts';
 import { RunFile, equalField, runScores, validateRun } from './accuracy-runs.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -169,6 +170,7 @@ export function stressReadmeBlock(file: StressAccuracyFile): string {
   })]);
   return [
     '### Stress accuracy',
+    `${earlierRunsTag(STRESS_TERSET_FORMAT)}.`,
     `${stressScope(file)} ${stressRunsNote(file)}`,
     table(['Format', ...file.models.map((model) => model.name)], overall),
     `${stressLimit(file)} Results by group, every loss and the method: [terset.dev/benchmark](https://terset.dev/benchmark#stress). ${stressReportsLine(file)}`,

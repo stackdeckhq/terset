@@ -26,6 +26,11 @@
           "runId": "mixed-rows-13-opus-2026-11-29",
           "runOn": "2026-11-29",
           "publishedPath": "bench/published/2026-11-29"
+        },
+        "1.5": {
+          "runId": "deploy-log-15-rules",
+          "runOn": "2026-11-29",
+          "publishedPath": "bench/published/2026-11-29"
         }
       },
       "scores": {
@@ -52,6 +57,12 @@
           "inputTokens": 1367869,
           "outputTokens": 63620,
           "totalCost": 6.743876
+        },
+        "terset-1.5": {
+          "correct": 196,
+          "inputTokens": 1172869,
+          "outputTokens": 57244,
+          "totalCost": 5.836356
         }
       },
       "paired": [
@@ -91,6 +102,56 @@
           },
           "pValue": 1
         }
+      ],
+      "paired15": [
+        {
+          "comparisonFormat": "json-compact",
+          "total": 200,
+          "tersetOnly": 2,
+          "otherOnly": 4,
+          "gapPoints": -1,
+          "interval95Points": {
+            "lower": -5.453980397099434,
+            "upper": 3.5570455574415183
+          },
+          "pValue": 0.6875
+        },
+        {
+          "comparisonFormat": "toon",
+          "total": 200,
+          "tersetOnly": 4,
+          "otherOnly": 4,
+          "gapPoints": 0,
+          "interval95Points": {
+            "lower": -5.095288801777542,
+            "upper": 5.095288801777542
+          },
+          "pValue": 1
+        },
+        {
+          "comparisonFormat": "terset-1.2",
+          "total": 200,
+          "tersetOnly": 0,
+          "otherOnly": 4,
+          "gapPoints": -2,
+          "interval95Points": {
+            "lower": -5.5377078787954614,
+            "upper": 1.7247658882729167
+          },
+          "pValue": 0.125
+        },
+        {
+          "comparisonFormat": "terset-1.3",
+          "total": 200,
+          "tersetOnly": 1,
+          "otherOnly": 4,
+          "gapPoints": -1.5,
+          "interval95Points": {
+            "lower": -5.531418685470091,
+            "upper": 2.705460654876979
+          },
+          "pValue": 0.37500000000000006
+        }
       ]
     },
     {
@@ -107,6 +168,11 @@
         },
         "1.3": {
           "runId": "mixed-rows-13-sol-2026-11-29",
+          "runOn": "2026-11-29",
+          "publishedPath": "bench/published/2026-11-29"
+        },
+        "1.5": {
+          "runId": "deploy-log-15-rules",
           "runOn": "2026-11-29",
           "publishedPath": "bench/published/2026-11-29"
         }
@@ -135,6 +201,12 @@
           "inputTokens": 958068,
           "outputTokens": 11011,
           "totalCost": 2.026246
+        },
+        "terset-1.5": {
+          "correct": 200,
+          "inputTokens": 816468,
+          "outputTokens": 13178,
+          "totalCost": 1.764716
         }
       },
       "paired": [
@@ -171,6 +243,56 @@
           "interval95Points": {
             "lower": -3.147879731894898,
             "upper": 2.1608957719654653
+          },
+          "pValue": 1
+        }
+      ],
+      "paired15": [
+        {
+          "comparisonFormat": "json-compact",
+          "total": 200,
+          "tersetOnly": 0,
+          "otherOnly": 0,
+          "gapPoints": 0,
+          "interval95Points": {
+            "lower": -2.167184965290836,
+            "upper": 2.167184965290836
+          },
+          "pValue": 1
+        },
+        {
+          "comparisonFormat": "toon",
+          "total": 200,
+          "tersetOnly": 0,
+          "otherOnly": 0,
+          "gapPoints": 0,
+          "interval95Points": {
+            "lower": -2.167184965290836,
+            "upper": 2.167184965290836
+          },
+          "pValue": 1
+        },
+        {
+          "comparisonFormat": "terset-1.2",
+          "total": 200,
+          "tersetOnly": 0,
+          "otherOnly": 0,
+          "gapPoints": 0,
+          "interval95Points": {
+            "lower": -2.167184965290836,
+            "upper": 2.167184965290836
+          },
+          "pValue": 1
+        },
+        {
+          "comparisonFormat": "terset-1.3",
+          "total": 200,
+          "tersetOnly": 1,
+          "otherOnly": 0,
+          "gapPoints": 0.5,
+          "interval95Points": {
+            "lower": -2.1608957719654653,
+            "upper": 3.147879731894898
           },
           "pValue": 1
         }

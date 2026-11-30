@@ -115,6 +115,10 @@ a.mini-btn { text-decoration: none; }
 }
 .bytes-line b { color: var(--fg); }
 .doc-body .pcard { max-width: 1000px; }
+/* /agents: the link under the numbers, the limits sub-heading, then the prompt card one section gap below. */
+.doc-section.verdict > .steps-list + p { margin-top: var(--s-3); }
+.doc-section.verdict > h3 { margin: var(--s-6) 0 var(--s-3); font-size: var(--t-h3); font-weight: var(--w-head); letter-spacing: -.015em; }
+.doc-section + .pcard { margin-top: clamp(48px, 6vw, 80px); }
 
 /* 404 */
 .lost { padding: clamp(64px, 10vw, 140px) var(--side); text-align: left; }

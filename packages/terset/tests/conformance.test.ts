@@ -35,11 +35,13 @@ it("keeps each format version's own suite, with the newest one matching the spec
   assert.equal(formatVersion("conformance/1.1/"), "1.1");
   assert.equal(formatVersion("conformance/1.2/"), "1.2");
   assert.equal(formatVersion("conformance/1.3/"), "1.3");
-  assert.equal(formatVersion("conformance/1.4/"), version);
+  assert.equal(formatVersion("conformance/1.4/"), "1.4");
+  assert.equal(formatVersion("conformance/1.5/"), version);
   const jsonFiles = (directory: string) => readdirSync(new URL(directory, root)).filter(file => file.endsWith(".json")).sort();
   assert.deepEqual(jsonFiles("conformance/"), [...fixtures, "manifest.json"].sort(), "Every fixture file must have JavaScript and Python runners");
   assert.deepEqual(jsonFiles("conformance/1.1/"), ["cases.json", "manifest.json", "rejections.json"], "Every fixture file must have JavaScript and Python runners");
   assert.deepEqual(jsonFiles("conformance/1.2/"), ["cases.json", "manifest.json", "rejections.json"], "Every fixture file must have JavaScript and Python runners");
   assert.deepEqual(jsonFiles("conformance/1.3/"), ["cases.json", "manifest.json", "rejections.json"], "Every fixture file must have JavaScript and Python runners");
   assert.deepEqual(jsonFiles("conformance/1.4/"), ["cases.json", "manifest.json", "rejections.json"], "Every fixture file must have JavaScript and Python runners");
+  assert.deepEqual(jsonFiles("conformance/1.5/"), ["cases.json", "manifest.json", "rejections.json"], "Every fixture file must have JavaScript and Python runners");
 });

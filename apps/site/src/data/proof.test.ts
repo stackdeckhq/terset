@@ -6,6 +6,7 @@ import { accuracyOverlapLine } from './accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from './accuracy.ts';
 import { BENCH, COUNTERS, benchHeadline, counterSummary, underJson, underToon } from './numbers.ts';
 import type { CaseRow, Counters } from './numbers.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 import { bigNumbers, bigNumbersNote, compare, costBars, costNote, datasetRows, datasetScale, datasetSummary, homeHeadline, proofHeading, proofLines, smallerThanToon } from './proof.ts';
 
 const FIXTURE = ACCURACY_FIXTURE;
@@ -143,9 +144,13 @@ describe('data sets', () => {
 });
 
 describe('smaller than TOON', () => {
-  it('counts the 11 sample cases and every Sol data set, on the OpenAI tokenizer', () => {
-    // 9 of the 11 committed sample cases, and 3 of the 3 fixture data sets.
-    expect(smallerThanToon(FIXTURE, COUNTERS)).toMatchObject({ smaller: 12, total: 14, text: 'Smaller than TOON on 12 of 14 data sets', tokenizer: 'OpenAI tokenizer' });
+  it('counts the 11 sample cases and every Sol data set apart, each with its format, on the OpenAI tokenizer', () => {
+    // 9 of the 11 committed sample cases, and 3 of the 3 fixture data sets. The two used different formats, so they are never summed.
+    expect(smallerThanToon(FIXTURE, COUNTERS)).toEqual({
+      text: `Smaller than TOON on 9 of 11 sample cases with Terset ${DEFAULT_FORMAT}, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.1`,
+      tokenizer: 'OpenAI tokenizer',
+      note: 'The sample cases use o200k_base. The benchmark data sets are as GPT 6.1 Sol reported them.',
+    });
   });
 
   it('gives nothing while the bench is pending', () => {
@@ -194,10 +199,10 @@ describe('home headline', () => {
     expect(underToon(claude)).toBe(10);
     expect(homeHeadline(BENCH, counters, 'claude')).toEqual({
       title: `Fewer tokens than TOON in ${String(underToon(claude))} of ${String(claude.cases.length)} cases.`,
-      tag: `${claude.label}, Terset 1.1`,
+      tag: `${claude.label}, Terset ${DEFAULT_FORMAT}`,
       line: `Fewer than compact JSON in ${String(underJson(claude))} of ${String(claude.cases.length)}.`,
     });
-    expect(homeHeadline(BENCH, counters, 'claude')).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.1', line: 'Fewer than compact JSON in 10 of 11.' });
+    expect(homeHeadline(BENCH, counters, 'claude')).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.5', line: 'Fewer than compact JSON in 10 of 11.' });
   });
 
   it('keeps a tie with TOON out of the Claude count', () => {
@@ -240,7 +245,7 @@ describe('benchmark.md lines', () => {
     expect(proofLines(FIXTURE, COUNTERS)).toEqual([
       'Fewer input tokens than compact JSON: 33.3% on Opus and 27.3% on Sol. Each model counts with its own tokenizer.',
       'Lower cost than compact JSON: 29.4% on Opus and 25.0% on Sol.',
-      'Smaller than TOON on 12 of 14 data sets (OpenAI tokenizer). The 11 offline sample cases use Terset 1.4 on o200k_base. The 3 benchmark data sets use Terset 1.1 as GPT 6.1 Sol reported them.',
+      'Smaller than TOON on 9 of 11 sample cases with Terset 1.5, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.1 (OpenAI tokenizer). The sample cases use o200k_base. The benchmark data sets are as GPT 6.1 Sol reported them.',
       'Claude Opus 5.5 (Claude tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
       'GPT 6.1 Sol (OpenAI tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
     ]);

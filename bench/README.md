@@ -46,6 +46,17 @@ the separate pilot for the 400-question run.
   `mixed-rows-13-sol-2026-11-29`, in Terset 1.3. Each answers the same 200
   questions on an invented deploy log, so the formats pair by question. All
   four used an 8,192-token output limit and completed without request failures.
+- [2026-11-29](published/2026-11-29), format 1.5. Each run includes both
+  models. `deploy-log-15-rules` answers the same mixed-rows questions in
+  Terset with rules. `budgets-15-rules-8k` answers the budgets questions in
+  compact JSON, TOON and Terset with rules. `budgets-15-norules-8k` answers
+  those questions in Terset without rules. All three used an 8,192-token
+  output limit and completed without request failures.
+- [2026-11-30](published/2026-11-30), format 1.5. The weather runs are
+  `real400-weather15-opus-2026-11-30` and `real400-weather15-sol-2026-11-30`.
+  Each answers the same 200 weather questions as the 1.2 weather runs using
+  Terset 1.5 with its rules. Both used an 8,192-token output limit and
+  completed without request failures.
 
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
@@ -70,8 +81,10 @@ frozen question and take its group from the question's type. Stress input
 tokens come from each model's report, including Claude.
 
 `pnpm accuracy` also builds the 40-question and 400-question real data files,
-the weather comparison between formats 1.1 and 1.2, and the mixed-rows
-comparison between formats 1.2 and 1.3.
+the weather comparisons of format 1.1 with 1.2 and with 1.5, and the mixed-rows
+comparison across formats 1.2, 1.3 and 1.5. It also builds the budgets
+comparison, including offline token counts. `pnpm accuracy:budgets` rebuilds
+only the budgets file.
 The 400-question file lists the pilot runs for reference. Its scores, token
 counts and paired comparisons use the full runs.
 
@@ -107,14 +120,15 @@ Both flags reject unknown names and duplicates. A saved run refuses a changed
 selection. Comparisons use questions complete in every selected format.
 Savings cells stay blank when compact JSON is absent.
 
-New runs use Terset format 1.4 by default. Use `--terset-format 1.3`
-to reproduce 1.3 text. You can also pin 1.2, 1.1 or 1.0. A saved run
-uses its recorded format.
+New runs use Terset format 1.5 by default. Use `--terset-format 1.4` for
+readers that cannot decode child tables. You can also pin 1.3, 1.2, 1.1
+or 1.0. A saved run uses its recorded format.
 
-`--suite toon|stress|real|real-400|real-400-pilot|mixed-rows` selects frozen inputs. The default is `toon`, with the
-same data, questions, prompts and fingerprints as existing runs. Dataset names
+`--terset-rules on|off` controls the Terset prompt primer. The default is `on`.
+
+`--suite toon|stress|real|real-400|real-400-pilot|mixed-rows|budgets` selects frozen inputs. The default is `toon`. Dataset names
 are validated within the selected suite. Results record the suite, input
-hashes and source. TOON records the upstream commit. Stress and mixed-rows
+hashes and source. TOON records the upstream commit. Stress, mixed-rows and budgets
 record the generator path and hash, seed and reference date. Real records the generator
 path and hash and both original file hashes. A saved run refuses a different
 plan.
@@ -129,7 +143,7 @@ pnpm bench --suite stress --dry-run
 Plans also list reserved dollars per model and in total. Input cost uses
 `ceil(estimate × margin) + allowance` per call. Output cost reserves the full
 `--per-call-max-output-tokens` cap for every call. The default is 8192 for
-`real-400`, `real-400-pilot` and `mixed-rows`. Other suites default to 128. Supply the cap
+`real-400`, `real-400-pilot`, `mixed-rows` and `budgets`. Other suites default to 128. Supply the cap
 intended for the measured run, for example 2048. Prices come from the selected
 config. A reservation is a spending estimate, with the same limits described
 under Budgets and resume.
@@ -184,6 +198,17 @@ other formats. See the [freeze record](data/mixed-rows/README.md).
 
 ```sh
 pnpm bench --suite mixed-rows --formats json-compact,toon,terset --dry-run
+```
+
+## Budgets suite
+
+`budgets` has six invented production budgets with categories, accounts and
+lines. Each budget has 30 questions about fields, totals, counts, filters
+and order. See the [freeze record](data/budgets/README.md) for the shapes
+and question counts.
+
+```sh
+pnpm bench --suite budgets --formats json-compact,toon,terset --dry-run
 ```
 
 ## HTTP client

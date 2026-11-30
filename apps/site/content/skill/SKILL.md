@@ -5,9 +5,15 @@ description: Read or write Terset, a compact format for JSON records in LLM prom
 
 # Terset
 
-Terset writes a set of JSON records as one terse table. A model reads the same data with fewer tokens. Decoding gives the same JSON back.
+{{VERDICT}}
 
-This is a skill file. Any agent harness that loads skill files can use it.
+{{NUMBERS}}
+
+Terset writes a set of JSON records as one terse table. Decoding gives the same JSON back. This is a skill file. Any agent harness that loads skill files can use it.
+
+## When to keep something else
+
+{{NOT}}
 
 ## Install
 
@@ -36,6 +42,8 @@ Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(te
 
 A list starts with `key[N]:` and a keyed table with `key{N}:`. `N` counts rows. Keyed tables start with `@key`, and each row starts with its key. Fields that only some rows have can follow the columns as `name=value`. Empty cells mean absent. Bare `id` means string IDs. Quoted `"id"` keeps typed cells. Uniform nested fields in rows can use dotted columns. Read `a/b: 1` as `{"a":{"b":1}}`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.
 
+`field[]` marks a list column with a shared child header. Its header and rows sit one space deeper than the parent table. With several child columns, a tab and space mark the child field before its rows.
+
 {{EXAMPLE:users}}
 
 ## Answers
@@ -50,7 +58,6 @@ When ids are long, your code can swap them for 1, 2, 3 before the prompt and map
 
 - The root must be an object or an array.
 - A numeric `-0` and nesting deeper than 500 levels are explicit errors.
-- Lists nested inside a record stay JSON inside their cell.
-- Compact JSON can be smaller for config with no lists and for tiny data.
+- Lists inside rows stay JSON in their cells when child tables save fewer than 256 bytes across the document.
 
 Full guide: https://terset.dev/agents.md

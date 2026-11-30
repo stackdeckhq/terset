@@ -123,10 +123,10 @@ const DATA_START = 'Given the following data in ';
 const DATA_END = '\n```';
 const QUESTION_START = '\n\nQuestion: ';
 
-export function makePrompt(question: Question, format: Format, data: string, primer = primerFor(format, data)): Prompt {
+export function makePrompt(question: Question, format: Format, data: string, primer: string | null = primerFor(format, data)): Prompt {
   const label = format;
   return {
-    system: `Read the supplied data.\n\n${primer}`,
+    system: primer === null ? 'Read the supplied data.' : `Read the supplied data.\n\n${primer}`,
     user: `${DATA_START}${label} format:\n\n\`\`\`\n${data}${DATA_END}${QUESTION_START}${question.prompt}\n\nAnswer format requirements:\n- Provide only the value itself, no explanation\n- For numbers: output digits only (no commas, currency symbols, or units)\n- For dates/field names: use the exact string from the data\n- For lists: output comma-separated values with no spaces\n\nAnswer:`,
   };
 }

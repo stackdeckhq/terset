@@ -1,0 +1,171 @@
+{
+  "dataset": "nws-gridpoint",
+  "questions": 200,
+  "perCallMaxOutputTokens": 8192,
+  "tersetFormat": "1.5",
+  "models": [
+    {
+      "id": "claude-opus-5-5",
+      "runs": {
+        "full": {
+          "runId": "real400-opus-2026-11-28",
+          "runOn": "2026-11-28",
+          "publishedPath": "bench/published/2026-11-28"
+        },
+        "weather": {
+          "runId": "real400-weather15-opus-2026-11-30",
+          "runOn": "2026-11-30",
+          "publishedPath": "bench/published/2026-11-30"
+        }
+      },
+      "scores": {
+        "json-compact": {
+          "correct": 198,
+          "inputTokens": 8364304
+        },
+        "toon": {
+          "correct": 199,
+          "inputTokens": 6893104
+        },
+        "terset-1.1": {
+          "correct": 200,
+          "inputTokens": 8358904
+        },
+        "terset": {
+          "correct": 200,
+          "inputTokens": 6419104
+        }
+      },
+      "paired": [
+        {
+          "comparisonFormat": "json-compact",
+          "total": 200,
+          "tersetOnly": 2,
+          "otherOnly": 0,
+          "gapPoints": 1,
+          "interval95Points": {
+            "lower": -2.0834574835948083,
+            "upper": 3.9994646344594376
+          },
+          "pValue": 0.5,
+          "inputTokensFewerPct": 23.255969653900678
+        },
+        {
+          "comparisonFormat": "toon",
+          "total": 200,
+          "tersetOnly": 1,
+          "otherOnly": 0,
+          "gapPoints": 0.5,
+          "interval95Points": {
+            "lower": -2.1608957719654653,
+            "upper": 3.147879731894898
+          },
+          "pValue": 1,
+          "inputTokensFewerPct": 6.8764376687193485
+        },
+        {
+          "comparisonFormat": "terset-1.1",
+          "total": 200,
+          "tersetOnly": 0,
+          "otherOnly": 0,
+          "gapPoints": 0,
+          "interval95Points": {
+            "lower": -2.167184965290836,
+            "upper": 2.167184965290836
+          },
+          "pValue": 1,
+          "inputTokensFewerPct": 23.206391651345683
+        }
+      ],
+      "wrongAnswers": []
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "runs": {
+        "full": {
+          "runId": "real400-sol-2026-11-28",
+          "runOn": "2026-11-28",
+          "publishedPath": "bench/published/2026-11-28"
+        },
+        "weather": {
+          "runId": "real400-weather15-sol-2026-11-30",
+          "runOn": "2026-11-30",
+          "publishedPath": "bench/published/2026-11-30"
+        }
+      },
+      "scores": {
+        "json-compact": {
+          "correct": 198,
+          "inputTokens": 6838792
+        },
+        "toon": {
+          "correct": 196,
+          "inputTokens": 6251392
+        },
+        "terset-1.1": {
+          "correct": 197,
+          "inputTokens": 6836792
+        },
+        "terset": {
+          "correct": 199,
+          "inputTokens": 5771792
+        }
+      },
+      "paired": [
+        {
+          "comparisonFormat": "json-compact",
+          "total": 200,
+          "tersetOnly": 1,
+          "otherOnly": 0,
+          "gapPoints": 0.5,
+          "interval95Points": {
+            "lower": -2.1608957719654653,
+            "upper": 3.147879731894898
+          },
+          "pValue": 1,
+          "inputTokensFewerPct": 15.602170675756765
+        },
+        {
+          "comparisonFormat": "toon",
+          "total": 200,
+          "tersetOnly": 3,
+          "otherOnly": 0,
+          "gapPoints": 1.5,
+          "interval95Points": {
+            "lower": -1.9292256942419317,
+            "upper": 4.788211348340199
+          },
+          "pValue": 0.25000000000000006,
+          "inputTokensFewerPct": 7.67189131636602
+        },
+        {
+          "comparisonFormat": "terset-1.1",
+          "total": 200,
+          "tersetOnly": 2,
+          "otherOnly": 0,
+          "gapPoints": 1,
+          "interval95Points": {
+            "lower": -2.0834574835948083,
+            "upper": 3.9994646344594376
+          },
+          "pValue": 0.5,
+          "inputTokensFewerPct": 15.577481368454682
+        }
+      ],
+      "wrongAnswers": [
+        {
+          "model": "gpt-6.2-sol",
+          "format": "terset",
+          "dataset": "nws-gridpoint",
+          "questionId": "q236",
+          "prompt": "How many entries in properties.apparentTemperature.values have a numeric value greater than 7.5?",
+          "kind": "count",
+          "expected": "116",
+          "text": "114",
+          "outputTokens": 437,
+          "hitOutputCap": false
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 This is the language-neutral suite for the [Terset format](../packages/terset/SPEC.md).
 This folder holds the Format 1.0 suite. The versioned folders hold the
 suites for [Format 1.1](#format-11), [Format 1.2](#format-12),
-[Format 1.3](#format-13) and [Format 1.4](#format-14).
+[Format 1.3](#format-13), [Format 1.4](#format-14) and [Format 1.5](#format-15).
 JavaScript and Python are two separate implementations, each with its own
 encoder and decoder. Both run every encode, decode and rejection case here
 in CI. The tests use only their language's standard library.
@@ -194,6 +194,15 @@ Run the same checks in `1.4/` with format `"1.4"`. Check 1.3 encoding
 against `encoded13` when present and against `encoded` otherwise.
 Decode both texts to the same value. Keep running all earlier suites,
 including their rejections, against the 1.4 decoder.
+
+## Format 1.5
+
+Format 1.5 adds shared child headers and indented groups. The cases cover
+fallback cells, tags, keyed parents, dotted columns, break rows, the depth
+limit and the document byte margin. Run the same checks in `1.5/` with
+format `"1.5"`. When a case has an `encoded14` string, check it against
+the 1.4 encoder and decode both texts to the same value. Keep running all
+earlier suites, including their rejections, against the 1.5 decoder.
 
 ## Run the package tests
 

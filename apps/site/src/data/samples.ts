@@ -75,3 +75,12 @@ export const DOC_EXAMPLES = {
 } satisfies Readonly<Record<string, JsonRoot>>;
 
 export type DocExampleId = keyof typeof DOC_EXAMPLES;
+
+/** Orders that each hold a list of line items. /format encodes it to show child tables. */
+export const CHILD_EXAMPLE = {
+  orders: [
+    { id: 'A1', customer: 'Ana', lines: [{ product: 'Desk lamp', quantity: 2, unit_price: 19.5 }, { product: 'Bulb', quantity: 4, unit_price: 3.25 }, { product: 'Cable', quantity: 1, unit_price: 6 }] },
+    { id: 'A2', customer: 'Ben', lines: [{ product: 'Chair', quantity: 1, unit_price: 89 }, { product: 'Cushion', quantity: 2, unit_price: 12 }] },
+    { id: 'A3', customer: 'Chen', lines: [{ product: 'Shelf', quantity: 3, unit_price: 24 }, { product: 'Bracket', quantity: 6, unit_price: 2.5 }, { product: 'Screws', quantity: 1, unit_price: 4 }] },
+  ],
+} satisfies JsonObject;

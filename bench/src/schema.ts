@@ -3,9 +3,9 @@ import { z } from 'zod';
 const count = z.number().int().nonnegative();
 export const formatSchema = z.enum(['json-compact', 'json-pretty', 'toon', 'terset']);
 export type Format = z.infer<typeof formatSchema>;
-export const suiteNameSchema = z.enum(['toon', 'stress', 'real', 'real-400', 'real-400-pilot', 'mixed-rows']);
+export const suiteNameSchema = z.enum(['toon', 'stress', 'real', 'real-400', 'real-400-pilot', 'mixed-rows', 'budgets']);
 export function isPairedAccuracySuite(name: z.infer<typeof suiteNameSchema> | undefined): boolean {
-  return name === 'real-400' || name === 'real-400-pilot' || name === 'mixed-rows';
+  return name === 'real-400' || name === 'real-400-pilot' || name === 'mixed-rows' || name === 'budgets';
 }
 // Default formats retain the published order.
 export const FORMATS = ['json-compact', 'json-pretty', 'toon', 'terset'] as const;
@@ -96,15 +96,18 @@ export const encodersSchema = z.object({
 }).strict();
 export type Encoders = z.infer<typeof encodersSchema>;
 /** The Terset format version a run encoded with. Runs without the field predate 1.1 and used 1.0. */
-export const tersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4']);
+export const tersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5']);
 export type TersetFormat = z.infer<typeof tersetFormatSchema>;
-// Published runs used format 1.1.
-export const DEFAULT_TERSET_FORMAT = '1.4' satisfies TersetFormat;
+// New runs encode with this format. A saved run with no format field resumes with 1.1 (see cli.ts).
+export const DEFAULT_TERSET_FORMAT = '1.5' satisfies TersetFormat;
+export const tersetRulesSchema = z.enum(['on', 'off']);
+export type TersetRules = z.infer<typeof tersetRulesSchema>;
 export const resultSchema = z.object({
   version: z.literal(1), runId: runIdSchema, fingerprint: z.string(),
   suite: suiteNameSchema.optional(),
   encoders: encodersSchema.optional(),
   tersetFormat: tersetFormatSchema.optional(),
+  tersetRules: tersetRulesSchema.optional(), // Older runs used rules on.
   mode: z.enum(['fake', 'http']), status: z.enum(['partial', 'complete']),
   reason: z.string().nullable(), plannedCalls: count, budgets: budgetsSchema,
   budgetUsed: usageSchema, rows: z.array(rowSchema), failures: z.array(failureSchema).default([]),

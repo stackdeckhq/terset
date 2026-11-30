@@ -3,6 +3,7 @@
 import type { Trio } from '../../data/bench-schema.ts';
 import { BENCH, PENDING_LABEL, csvNote, formatCount, pct } from '../../data/numbers.ts';
 import { SIZE_LINE } from '../../data/size.ts';
+import { CHILD_MARGIN_LINE, OLD_READER_LINE } from '../../data/versions.ts';
 
 interface KeepItem {
   readonly title: string;
@@ -29,14 +30,14 @@ const ITEMS: readonly KeepItem[] = [
     figure: CONFIG === null ? `Tokens: ${PENDING_LABEL.toLowerCase()}` : `Config sample: ${formatCount(CONFIG.terset)} vs ${formatCount(CONFIG.json)} tokens, ${pct(CONFIG.terset, CONFIG.json)}`,
   },
   ...(CSV_NOTE === '' ? [] : [{ title: 'Flat lists you control', why: CSV_NOTE }]),
-  { title: 'The model writes it back', why: 'Terset is for reading. Ask the model to answer in JSON.' },
-  { title: 'Other parsers read it', why: 'Only the Terset packages for JavaScript and Python read it today.' },
+  { title: 'The model writes it back', why: 'Terset is for reading. Ask for answers in JSON.' },
+  { title: 'Other parsers read it', why: 'Only the JavaScript and Python packages read it.' },
+  { title: 'Older Terset readers', why: OLD_READER_LINE },
 ];
 
 const LIMITS: readonly string[] = [
-  'A numeric -0 is an explicit error. It is never turned into 0 silently.',
-  'Nesting deeper than 500 levels is an explicit error.',
-  'A list of objects nested inside a record stays JSON inside its cell.',
+  'A numeric -0 and nesting deeper than 500 levels are explicit errors.',
+  CHILD_MARGIN_LINE,
   SIZE_LINE,
 ];
 

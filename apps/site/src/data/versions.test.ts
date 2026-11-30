@@ -12,8 +12,9 @@ import { docsMarkdown } from './docs-md.ts';
 import { README_FILES, README_IDS, readBlocks } from './docs-readme.ts';
 import { DOC_LANGS, FAQ_STABLE, FORMAT_LINE, IMPLEMENTATIONS, INSTALL, LANG_LABELS, REGISTRY_URLS, implementationsMarkdown } from './docs.ts';
 import { GENERATED } from './generated.ts';
+import { CHILD_EXAMPLE } from './samples.ts';
 import { PACKAGE_VERSION, REPO_URL } from './site.ts';
-import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FORMAT_EXAMPLE, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, VERSIONS_TEXT, formatDoc } from './versions.ts';
+import { CHILD_MARGIN_BYTES, CHILD_TABLE_EXAMPLE, CONFORMANCE_SUITES, DEFAULT_FORMAT, DEFAULT_FORMAT_SINCE, FORMAT_EXAMPLE, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, PREVIOUS_FORMAT, VERSIONS_TEXT, childBytesLine, formatDoc } from './versions.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
@@ -62,20 +63,30 @@ function runPython(): PythonRun {
 }
 
 describe('format versions', () => {
-  it('lists the versions both packages type as FormatVersion', () => {
+  it('lists the format versions both packages accept', () => {
     const js = /^export type FormatVersion = ([^;]+);$/mu.exec(JS_SOURCE)?.[1] ?? '';
     const py = /^FormatVersion: TypeAlias = Literal\[([^\]]+)\]$/mu.exec(PY_SOURCE)?.[1] ?? '';
     const versions = (union: string): string[] => [...union.matchAll(/"(\d+\.\d+)"/gu)].map((match) => match[1] ?? '');
-    expect(versions(js)).toEqual([...FORMAT_VERSIONS]);
-    expect(versions(py)).toEqual([...FORMAT_VERSIONS]);
+    expect(versions(js)).toEqual(FORMAT_VERSIONS);
+    expect(versions(py)).toEqual(FORMAT_VERSIONS);
   });
 
   it('names as the default the version encode writes with no option, in both packages', () => {
-    expect(DEFAULT_FORMAT).toBe('1.4');
+    expect(DEFAULT_FORMAT).toBe('1.5');
     expect(encode(FORMAT_EXAMPLE.input)).toBe(encode(FORMAT_EXAMPLE.input, { format: DEFAULT_FORMAT }));
     expect(JS_SOURCE).toContain(`const { format = "${DEFAULT_FORMAT}" }`);
     expect(PY_SOURCE).toContain(`format: FormatVersion = "${DEFAULT_FORMAT}"`);
     expect(runPython().defaultText).toBe(FORMAT_EXAMPLE.terset);
+  });
+
+  it('names the release that first reads the default format, the format before it and the child table margin', () => {
+    const changelog = read('CHANGELOG.md');
+    const section = changelog.split(`## ${DEFAULT_FORMAT_SINCE}\n`)[1]?.split('\n## ')[0] ?? '';
+    expect(section).toContain(`write format ${DEFAULT_FORMAT} by default`);
+    expect(section).toContain(`Decoders older than ${DEFAULT_FORMAT_SINCE} reject text that uses child tables`);
+    expect(section).toContain(`\`format: "${PREVIOUS_FORMAT}"\``);
+    expect(JS_SOURCE).toContain(`const MIN_CHILD_SAVINGS_BYTES = ${String(CHILD_MARGIN_BYTES)};`);
+    expect(PY_SOURCE).toContain(`_MIN_CHILD_SAVINGS_BYTES = ${String(CHILD_MARGIN_BYTES)}`);
   });
 
   it('names as frozen the version SPEC.md freezes, and only that one', () => {
@@ -136,7 +147,7 @@ describe('format worked example', () => {
 
   it('puts the versions and the example on /format, after the spec opening and before its first section', () => {
     const doc = formatDoc(read('packages/terset/SPEC.md'));
-    expect(doc.headings.slice(0, 3).map((heading) => heading.text)).toEqual(['Versions', 'Worked example', 'Stability']);
+    expect(doc.headings.slice(0, 4).map((heading) => heading.text)).toEqual(['Versions', 'Worked example', `Child tables, new in ${DEFAULT_FORMAT}`, 'Stability']);
     const html = doc.blocks.map((block) => (block.kind === 'html' ? block.html : block.text)).join('\n');
     expect(html.indexOf('Format version')).toBeLessThan(html.indexOf('id="versions"'));
     for (const suite of CONFORMANCE_SUITES) expect(html).toContain(`<a href="${suite.url}">${suite.path}</a>`);
@@ -145,6 +156,22 @@ describe('format worked example', () => {
     expect(html).toContain('a/b: 1');
     expect(html).toContain('{&quot;a&quot;:{&quot;b&quot;:1}}');
     expect(read('apps/site/src/routes/format.tsx')).toContain('formatDoc(spec)');
+  });
+
+  it('shows child tables once, with the text encode writes and the counts it saves', () => {
+    const { json, terset, previous } = CHILD_TABLE_EXAMPLE;
+    expect(json).toBe(JSON.stringify(CHILD_EXAMPLE));
+    expect(terset).toBe(encode(CHILD_EXAMPLE));
+    expect(previous).toBe(encode(CHILD_EXAMPLE, { format: PREVIOUS_FORMAT }));
+    expect(terset.split('\n')[1]).toMatch(/\tlines\[\]$/u);
+    expect(previous).not.toContain('lines[]');
+    expect(JSON.stringify(decode(terset))).toBe(json);
+    const bytes = (text: string): number => Buffer.byteLength(text, 'utf8');
+    expect(childBytesLine(CHILD_TABLE_EXAMPLE)).toBe(`Compact JSON: ${String(bytes(json))} bytes. Format ${PREVIOUS_FORMAT}: ${String(bytes(previous))}. Format ${DEFAULT_FORMAT}: ${String(bytes(terset))}.`);
+    expect(bytes(previous) - bytes(terset)).toBeGreaterThanOrEqual(CHILD_MARGIN_BYTES);
+    const html = formatDoc(read('packages/terset/SPEC.md')).blocks.map((block) => (block.kind === 'html' ? block.html : block.text)).join('\n');
+    for (const shown of [json, terset, childBytesLine(CHILD_TABLE_EXAMPLE)]) expect(html).toContain(shown);
+    expect(html.split('lines[]').length - 1).toBe(2);
   });
 
   it('says which version is the default and which is frozen, newest first', () => {
@@ -164,7 +191,7 @@ describe('implementations list', () => {
     }
     expect(read('packages/terset/package.json')).toContain(`"name": "${IMPLEMENTATIONS[0]?.packageName ?? ''}"`);
     expect(read('packages/terset-py/pyproject.toml')).toContain(`name = "${IMPLEMENTATIONS[1]?.packageName ?? ''}"`);
-    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, and 1.4');
+    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, and 1.5');
     expect(implementationsMarkdown()).toContain(`Passes the ${VERSIONS_TEXT} suites`);
   });
 

@@ -89,8 +89,8 @@ export function formatTexts(value: JsonRoot, format?: FormatVersion) {
 }
 
 export function requestPlan(inputs: readonly CountInput[]) {
-  // The committed 2026-11-19 Claude token count run used Terset 1.1.
-  const rows = inputs.map((input) => ({ input, texts: formatTexts(input.value, '1.1') }));
+  // Count the text encode writes by default, so the counts match the site's other numbers.
+  const rows = inputs.map((input) => ({ input, texts: formatTexts(input.value) }));
   return { rows, requests: 1 + rows.reduce((total, row) => total + (row.texts.csv === null ? 6 : 7), 0) };
 }
 

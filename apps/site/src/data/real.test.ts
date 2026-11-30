@@ -9,7 +9,7 @@ import { TUNING_DETAIL } from './tuning.ts';
 const ONE = (terset: number, json: number, toon: number): RealData => ({
   tokenizer: 'o200k_base',
   toonVersion: '4.4.0',
-  files: [{ name: 'One file', path: 'bench/data/real/one.json', source: 'https://example.com/one.json', fetched: '2026-11-17', sha256: '0'.repeat(64), bytes: 10, json, jsonPretty: json + 10, toon, toonDefault: toon, terset }],
+  files: [{ name: 'One file', path: 'bench/data/real/one.json', source: 'https://example.com/one.json', fetched: '2026-11-17', sha256: '0'.repeat(64), bytes: 10, json, jsonPretty: json + 10, toon, toonDefault: toon, terset, tersetByFormat: { '1.1': terset, '1.2': terset } }],
 });
 
 describe('real data section', () => {
@@ -30,7 +30,7 @@ describe('real data section', () => {
   it('says where the data comes from, when it was frozen and how it is counted', () => {
     const method = realMethod(REAL);
     expect(method).toContain('2026-11-17');
-    expect(method).toContain('offline counts use Terset 1.4');
+    expect(method).toContain('offline counts use Terset 1.5');
     expect(method).toContain('`bench/data/real/README.md`');
     expect(method).toContain('rulesFor(text)');
   });

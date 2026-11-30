@@ -44,7 +44,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1, 1.2 and 1.3. Pin 1.3 with \`encode(value, { format: "1.3" })\` in JavaScript or \`encode(value, format="1.3")\` in Python.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use \`encode(value, { format: "1.4" })\` in JavaScript or \`encode(value, format="1.4")\` in Python.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript and Python. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
@@ -290,7 +290,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'breaks',
     title: 'Break rows',
-    about: 'In 1.4, a short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
+    about: 'Since 1.4, a short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
     value: {
       log: [
         { ref: 'a', seq: 1, index: 1, note: 'index=9' },
@@ -378,7 +378,7 @@ export const LIMITS: readonly { readonly limit: string; readonly value: string }
   { limit: 'JSON depth', value: '500 levels at most.' },
   { limit: 'Dotted header path', value: '8 segments at most. Anything deeper stays JSON inside the cell.' },
   { limit: 'Slash-separated entry path', value: '8 segments at most. Deeper fields stay in the last entry value.' },
-  { limit: 'Table size', value: 'Two or more records. One record stays JSON.' },
+  { limit: 'Table size', value: 'A regular table needs at least two records. A shared child header can describe one record.' },
   { limit: 'Numbers', value: 'Finite, and not negative zero.' },
   { limit: 'Python integers', value: 'Exactly representable as a binary64 float.' },
 ];
@@ -406,9 +406,9 @@ export const DEPTH_NOTE = 'In Python, very deep data and an already deep call st
 
 export const WHEN_NOT: readonly { readonly title: string; readonly text: string }[] = [
   { title: 'No lists of records.', text: 'Small config files can stay close to compact JSON. The config example uses no rules and ties compact JSON on o200k_base.' },
-  { title: 'One-row lists.', text: 'A list needs two or more objects to become a table.' },
+  { title: 'One-row lists.', text: 'A list needs two or more objects to become a table on its own.' },
   { title: 'Mixed arrays.', text: 'A list with any item that is not an object stays JSON.' },
-  { title: 'Lists inside rows.', text: 'A list inside a table row stays JSON in its cell. A list under an object path can have its own table.' },
+  { title: 'Lists inside rows.', text: 'Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.' },
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
   { title: 'Writing back.', text: 'Terset is for the model to read. Ask for answers in JSON.' },
 ];
@@ -422,7 +422,7 @@ export const PITCH_INTRO =
 /** The highlights after the numbers one. Each is a bold claim and one plain sentence. */
 export const PITCH_HIGHLIGHTS: readonly { readonly title: string; readonly text: string }[] = [
   { title: 'Lossless.', text: '`decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.' },
-  { title: 'Uneven records keep their table.', text: 'A record can skip a field or hold a list and still be one row.' },
+  { title: 'Uneven records keep their table.', text: 'A record can skip fields. Lists of records can share a child header across rows.' },
   { title: 'Same text from JavaScript and Python.', text: 'Both packages pass the same format tests.' },
   { title: 'Zero dependencies.', text: 'Neither package installs anything else.' },
 ];
@@ -444,7 +444,7 @@ export const FAQ_NAME = '**Where does the name come from?** TERse SETs: a set of
 export const DOC_LINKS: readonly { readonly label: string; readonly href: string; readonly about: string }[] = [
   { label: 'Format spec', href: '/format', about: 'Every rule of the format, with examples.' },
   { label: 'Benchmark', href: '/benchmark', about: 'Token counts, answer accuracy, the method and the limits.' },
-  { label: 'Real files', href: '/workload', about: 'Answer accuracy and input tokens on two real public files.' },
+  { label: 'Real files', href: '/workload', about: `Terset ${DEFAULT_FORMAT} input tokens on two real public files, its model answers on the weather file, and earlier runs.` },
   { label: 'Agents', href: '/agents', about: 'Plain files an agent can read, and a prompt to paste.' },
   { label: 'npm', href: NPM_URL, about: `The ${PACKAGE_NAME} package.` },
   { label: 'PyPI', href: PYPI_URL, about: `The ${PYPI_NAME} package.` },
@@ -454,5 +454,6 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
 export const README_REFERENCE = [
   `Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](${DOCS_URL}).`,
   FORMAT_LINE,
+  'In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.',
   'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',
 ].join('\n\n');

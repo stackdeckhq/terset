@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- JavaScript and Python write format 1.5 by default. List and keyed tables can now share child headers for lists inside their rows. The encoder uses child tables when they save at least 256 bytes across the document. Text without child tables matches 1.4 byte for byte.
+- Both packages read formats 1.0 through 1.5. Decoders older than 0.7.0 reject text that uses child tables. Pass `format: "1.4"` in JavaScript or `format="1.4"` in Python when a reader is still on an older version.
+- New benchmark runs and offline counts use 1.5. Saved runs keep the format they used.
+- The gzipped Terset encode bundle grew from 4,179 to 5,417 bytes. The encode and decode bundle grew from 5,923 to 7,981 bytes.
+
 ## 0.6.0
 
 - JavaScript and Python write format 1.4 by default. Sparse break rows in wide list tables can list every field as `name=value`. A table drops columns used only by breaks if each break still has fewer cells than the header. After the first column, filled cells carry their column name if a break shares the column or every filled positional cell in it holds a number. Both kinds of labels use the same fitted rule. Text with a break row always includes "Empty cells mean absent.", even when no cell is empty.

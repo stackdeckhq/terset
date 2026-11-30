@@ -1,27 +1,16 @@
 // The share image repeats published results, so its text must follow the data.
-// Each number is one the README states, written the same way, so the two never disagree.
+// Each number is one the site states, written the same way, so the two never disagree.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ACCURACY, formatRow, intervalsOverlap } from '../data/accuracy.ts';
-import type { AccuracyModel } from '../data/accuracy-schema.ts';
+import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
+import { budgetsSaving } from '../data/budgets.ts';
 import { COUNTERS, benchTotals, totalsNote, underToon } from '../data/numbers.ts';
+import { DEFAULT_FORMAT, FORMAT_VERSIONS } from '../data/versions.ts';
 import { THEME_COLORS } from '../theme.ts';
 import { OG_IMAGE_ALT, OG_IMAGE_PATH, OG_LAYOUT, OG_TEXT, darkToken, ogColors, ogSvg } from './og.ts';
 
 const TOKENS_CSS = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
 const OG_SVG = readFileSync(new URL('../../public/brand/og.svg', import.meta.url), 'utf8');
-
-/** The share of compact JSON's input tokens that Terset saves on one model. */
-function tokenSaving(model: AccuracyModel): number {
-  return 1 - formatRow(model, 'terset').inputTokens / formatRow(model, 'json-compact').inputTokens;
-}
-
-/** The model the image quotes: the one with the largest token saving. */
-function quotedModel(): AccuracyModel {
-  const [best] = [...ACCURACY.models].sort((a, b) => tokenSaving(b) - tokenSaving(a));
-  if (best === undefined) throw new Error('The accuracy data has no models');
-  return best;
-}
 
 function stat(index: number): { readonly value: string; readonly label: string; readonly win: boolean } {
   const found = OG_TEXT.stats[index];
@@ -54,14 +43,19 @@ describe('share image text follows the data', () => {
     expect(stat(1).win).toBe(under === total);
   });
 
-  it('shows right answers from the same model and says the accuracy ranges overlap, never a win', () => {
-    const model = quotedModel();
-    const terset = formatRow(model, 'terset');
-    // The image shows the score of the one published run of that model.
-    expect(stat(2).value).toBe(`${String(terset.correct)} of ${String(ACCURACY.questions)}`);
-    expect(ACCURACY.models.every(intervalsOverlap)).toBe(true);
-    expect(stat(2).label).toBe('Right in 1.1. Ranges overlap.');
-    expect(stat(2).win).toBe(false);
+  it('shows the default format result on the budgets: Terset with rules against TOON', () => {
+    const counts = BUDGETS_ACCURACY.offlineTokenTotals;
+    expect(BUDGETS_ACCURACY.tersetFormat).toBe(DEFAULT_FORMAT);
+    expect(budgetsSaving(BUDGETS_ACCURACY)).toContain(`${stat(2).value} fewer tokens than TOON`);
+    expect(counts['terset-rules']).toBeLessThan(counts.toon);
+    expect(stat(2).label).toBe('fewer than TOON on budgets');
+    expect(stat(2).win).toBe(true);
+  });
+
+  it('shows no result from an older format', () => {
+    for (const older of FORMAT_VERSIONS.filter((version) => version !== DEFAULT_FORMAT)) {
+      for (const item of OG_TEXT.stats) expect(`${item.value} ${item.label}`).not.toContain(older);
+    }
   });
 
   // Overlapping ranges do not show equal accuracy, so the image never calls it a tie or a match.
@@ -72,7 +66,7 @@ describe('share image text follows the data', () => {
 
   it('says every word in the alt text, which uses the same constant', () => {
     for (const words of [...OG_TEXT.headline, ...OG_TEXT.stats.flatMap((item) => [item.value, item.label])]) expect(OG_IMAGE_ALT).toContain(words);
-    expect(OG_IMAGE_PATH).toBe('/og-v10.png');
+    expect(OG_IMAGE_PATH).toBe('/og-v12.png');
   });
 });
 

@@ -5,7 +5,7 @@
 // checked against the data when it is built, and a claim the data no longer supports throws.
 import { ACCURACY_FORMATS } from './accuracy-ids.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from './accuracy-schema.ts';
-import { FORMAT_LABELS, INPUT_TOKENS_LINE, KIND_LABELS, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
+import { ACCURACY_TERSET_FORMAT, FORMAT_LABELS, INPUT_TOKENS_LINE, KIND_LABELS, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
 import { benchHeadline, formatCount, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { CounterId, Counters } from './numbers.ts';
@@ -247,8 +247,6 @@ export function proofLines(file: AccuracyFile, counters: Counters | null): reado
 // Smaller than TOON
 
 export interface ToonCount {
-  readonly smaller: number;
-  readonly total: number;
   readonly text: string;
   readonly tokenizer: string;
   readonly note: string;
@@ -256,7 +254,8 @@ export interface ToonCount {
 
 /**
  * Data sets where Terset is smaller than TOON on the OpenAI tokenizer: the sample cases on
- * o200k_base, plus every benchmark data set as the OpenAI model reported it.
+ * o200k_base, and every benchmark data set as the OpenAI model reported it. The two used
+ * different formats, so each count stands alone with its format and the two are never summed.
  */
 export function smallerThanToon(file: AccuracyFile, counters: Counters | null): ToonCount | null {
   if (counters === null) return null;
@@ -265,14 +264,11 @@ export function smallerThanToon(file: AccuracyFile, counters: Counters | null): 
   if (model === undefined || openai.length > 1) throw new Error('Expected one model on the OpenAI tokenizer');
   const cases = counters.o200k.cases;
   const rows = datasetRows(file, model);
-  const smaller = cases.filter((row) => row.terset < row.toon).length + rows.filter((row) => row.terset < row.toon).length;
-  const total = cases.length + rows.length;
+  const of = (items: readonly { readonly terset: number; readonly toon: number }[]): string => `${String(items.filter((row) => row.terset < row.toon).length)} of ${String(items.length)}`;
   return {
-    smaller,
-    total,
-    text: `Smaller than TOON on ${String(smaller)} of ${String(total)} data sets`,
+    text: `Smaller than TOON on ${of(cases)} sample cases with Terset ${DEFAULT_FORMAT}, and on ${of(rows)} benchmark data sets in earlier runs with Terset ${ACCURACY_TERSET_FORMAT}`,
     tokenizer: OPENAI_TOKENIZER,
-    note: `The ${String(cases.length)} offline sample cases use Terset ${DEFAULT_FORMAT} on o200k_base. The ${String(rows.length)} benchmark data sets use Terset 1.1 as ${model.name} reported them.`,
+    note: `The sample cases use o200k_base. The benchmark data sets are as ${model.name} reported them.`,
   };
 }
 
@@ -309,7 +305,7 @@ export function homeHeadline(bench: BenchFile, counters: Counters | null, id: Co
   if (json * 2 <= total) throw new Error(`The home headline needs Terset under compact JSON in most cases, but ${where} compact JSON in ${String(json)} of ${String(total)}`);
   return {
     title: `Fewer tokens than TOON in ${String(toon)} of ${String(total)} cases.`,
-    tag: id === 'o200k' ? OPENAI_TOKENIZER : `${counter.label}, Terset 1.1`,
+    tag: id === 'o200k' ? OPENAI_TOKENIZER : `${counter.label}, Terset ${DEFAULT_FORMAT}`,
     line: `Fewer than compact JSON in ${String(json)} of ${String(total)}.`,
   };
 }

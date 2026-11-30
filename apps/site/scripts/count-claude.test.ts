@@ -34,6 +34,12 @@ describe('public count inputs and formats', () => {
       'example:users', 'example:shipments', 'example:rows',
     ]);
     expect(requestPlan(inputs).requests).toBe(41);
+    // The plan counts the text encode writes by default.
+    for (const { input, texts } of requestPlan(inputs).rows) {
+      const terset = encode(input.value);
+      const rules = rulesFor(terset);
+      expect(texts.terset).toBe(rules === '' ? terset : `${rules}\n${terset}`);
+    }
     expect(formatTexts(INPUT.value)).toMatchObject({
       json: '{"hello":"world"}', jsonPretty: '{\n  "hello": "world"\n}',
       // Empty rules, so no rules line and no newline before the data.

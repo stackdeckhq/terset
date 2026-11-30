@@ -1,8 +1,19 @@
 # Terset for agents
 
-Use Terset for lists of records. {{BENCH}}
+{{VERDICT}}
 
-## How to get it
+## The numbers
+
+{{NUMBERS}}
+- {{BENCH}}
+
+Method and every answer: https://terset.dev/benchmark.md
+
+## When to keep something else
+
+{{NOT}}
+
+## How to use it
 
 {{RELEASE}}.
 
@@ -12,11 +23,7 @@ Use Terset for lists of records. {{BENCH}}
 {{USAGE}}
 ```
 
-{{FORMAT}}
-
-## The rules
-
-Send `rulesFor(text)` right before the data. For a shared system prompt, use the full `RULES` below.
+Send `rulesFor(text)` right before the data. For a shared system prompt, use the full `RULES`:
 
 ```text
 {{RULES}}
@@ -24,7 +31,7 @@ Send `rulesFor(text)` right before the data. For a shared system prompt, use the
 
 ## How to read it
 
-Tables start with `key[N]:` or `key{N}:`. `N` counts rows. Empty cells mean absent. Read `a/b: 1` as `{"a":{"b":1}}`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.
+Tables start with `key[N]:` or `key{N}:`. `N` counts rows. Read `a/b: 1` as `{"a":{"b":1}}`. A `field[]` column uses a shared child header.
 
 {{EXAMPLE:users}}
 
@@ -33,12 +40,6 @@ A root table starts with `[N]`:
 {{EXAMPLE:rows}}
 
 Ask for answers in JSON.
-
-## Technique: short handles
-
-Swap long IDs for short handles. Map answers back and reject unknown handles.
-
-{{QUALITY}}
 
 ## Limits
 

@@ -1,9 +1,11 @@
 // Fills the content templates with text the generate script produced.
 // Placeholders: {{RULES}}, {{USAGE}}, {{RELEASE}}, {{INSTALL}}, {{FORMAT}},
-// {{QUALITY}}, {{BENCH}} and {{EXAMPLE:<id>}}.
+// {{QUALITY}}, {{BENCH}}, {{VERDICT}}, {{NUMBERS}}, {{NOT}} and {{EXAMPLE:<id>}}.
 // An unknown placeholder, or one left behind, is an error.
 import { PENDING_NOTE, benchSummary, jsonWinsNote } from '../src/data/bench.ts';
 import type { BenchFile } from '../src/data/bench.ts';
+import { BUDGETS_ACCURACY } from '../src/data/budgets-accuracy.ts';
+import { verdictLine, verdictNotLines, verdictNumbers } from '../src/data/verdict.ts';
 import { FORMAT_LINE } from '../src/data/docs.ts';
 import type { GeneratedSamples } from '../src/data/generated-schema.ts';
 import { QUALITY_FAIRNESS, QUALITY_LIMITS, QUALITY_SUMMARY } from '../src/data/quality.ts';
@@ -14,7 +16,9 @@ import { IMPORT_LINE, USAGE_LINES } from '../src/lib/format.ts';
 const RELEASE_TEXT = `Terset ${PACKAGE_VERSION} is licensed under ${PACKAGE_LICENSE}. Source: ${REPO_URL}`;
 const INSTALL_TEXT = `The official packages are \`${PACKAGE_NAME}\` on npm and \`${PYPI_NAME}\` on PyPI. Use \`${INSTALL_COMMANDS.pnpm}\` for JavaScript or \`pip install ${PYPI_NAME}\` for Python. Avoid look-alike package names.`;
 
-const PLACEHOLDER = /\{\{([A-Z]+)(?::([a-z]+))?\}\}/gu;
+const bullets = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join('\n');
+
+const PLACEHOLDER =/\{\{([A-Z]+)(?::([a-z]+))?\}\}/gu;
 
 function example(generated: GeneratedSamples, id: string): string {
   const doc = Object.entries(generated.docExamples).find(([key]) => key === id)?.[1];
@@ -37,6 +41,9 @@ export function renderContent(template: string, generated: GeneratedSamples, ben
     if (name === 'FORMAT') return FORMAT_LINE;
     if (name === 'QUALITY') return `${QUALITY_SUMMARY} ${QUALITY_FAIRNESS} ${QUALITY_LIMITS}`;
     if (name === 'BENCH') return benchText(bench);
+    if (name === 'VERDICT') return verdictLine(bench, BUDGETS_ACCURACY);
+    if (name === 'NUMBERS') return bullets(verdictNumbers(bench, BUDGETS_ACCURACY));
+    if (name === 'NOT') return bullets(verdictNotLines(bench));
     if (name === 'EXAMPLE' && arg !== undefined) return example(generated, arg);
     throw new Error(`Unknown placeholder ${match}`);
   });

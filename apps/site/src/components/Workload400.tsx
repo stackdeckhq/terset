@@ -3,7 +3,8 @@
 // number comes from the data. Cells and lines are built in data/workload-400.ts.
 import { formatCount } from '../data/bench.ts';
 import type { Real400AccuracyFile } from '../data/real-400-accuracy-schema.ts';
-import { NO_ANSWER, WORKLOAD_MODEL_NAMES, fileResults, workloadGroups } from '../data/workload.ts';
+import { earlierRunsTag } from '../data/versions.ts';
+import { NO_ANSWER, WORKLOAD_MODEL_NAMES, WORKLOAD_TERSET_FORMAT, fileResults, workloadGroups } from '../data/workload.ts';
 import {
   PAIRED_HEAD,
   WRONG_400_HEAD,
@@ -19,11 +20,11 @@ import {
   real400WrongSummary,
   wrong400Groups,
 } from '../data/workload-400.ts';
-import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
-import { WEATHER_12_POINTER_LINK, weather12Pointer } from '../data/workload-weather-12.ts';
+import type { WeatherAccuracyFile } from '../data/weather-accuracy.ts';
+import { weatherPointer, weatherPointerLink } from '../data/workload-weather.ts';
 import { Fold } from './Fold.tsx';
 import { Lines, ModelTable, Text } from './WorkloadParts.tsx';
-import { WEATHER_12_ANCHOR } from './WorkloadWeather12.tsx';
+import { weatherAnchor } from './WorkloadWeather.tsx';
 
 type Model = Real400AccuracyFile['models'][number];
 
@@ -145,34 +146,34 @@ function WrongFolds({ file }: { readonly file: Real400AccuracyFile }) {
   ));
 }
 
-/** These runs used Terset 1.1. On the weather file, 1.2 changed the result, so this links to that run. */
-function Weather12Pointer({ file }: { readonly file: Weather12AccuracyFile }) {
+/** These runs used an earlier format. A later rerun of the weather file changed the result, so this links to it. */
+function WeatherPointer({ file }: { readonly file: WeatherAccuracyFile }) {
   return (
     <p>
-      {`${weather12Pointer(file)} `}
-      <a href={`#${WEATHER_12_ANCHOR}`}>{WEATHER_12_POINTER_LINK}</a>
+      {`${weatherPointer(file)} `}
+      <a href={`#${weatherAnchor(file)}`}>{weatherPointerLink(file)}</a>
     </p>
   );
 }
 
 export interface Real400SectionsProps {
   readonly file: Real400AccuracyFile;
-  /** The weather file again with Terset 1.2, which the weather results here point to. */
-  readonly weather12: Weather12AccuracyFile;
+  /** The later weather rerun that the weather results here point to. */
+  readonly weather: WeatherAccuracyFile;
 }
 
-export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
+export function Real400Sections({ file, weather }: Real400SectionsProps) {
   const run = `${formatCount(file.questions)} questions`;
   const strictNote = real400StrictNote(file);
   return (
     <>
       <section className="doc-section bench-sec" id={REAL_400_ANCHOR} aria-labelledby="q400-h">
-        <h2 id="q400-h">{`${run} on the same files`}</h2>
+        <h2 id="q400-h" className="with-tag">{`${run} on the same files`}<span className="tok">{earlierRunsTag(WORKLOAD_TERSET_FORMAT)}</span></h2>
         <Text>
           {real400Headline(file).map((line) => (
             <p key={line}>{line}</p>
           ))}
-          <Weather12Pointer file={weather12} />
+          <WeatherPointer file={weather} />
           <div className="work-file">
             <h3>How it ran</h3>
             <Lines lines={real400Intro(file)} />
@@ -196,7 +197,7 @@ export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
       </section>
 
       <section className="doc-section bench-sec" id="q400-paired" aria-labelledby="q400-paired-h">
-        <h2 id="q400-paired-h">The same question in two formats</h2>
+        <h2 id="q400-paired-h">{`${run}: the same question in two formats`}</h2>
         <Text>
           {pairedReading(file).map((line) => (
             <p key={line}>{line}</p>
@@ -206,13 +207,13 @@ export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
       </section>
 
       <section className="doc-section bench-sec" id="q400-files" aria-labelledby="q400-files-h">
-        <h2 id="q400-files-h">{`${run}, file by file`}</h2>
+        <h2 id="q400-files-h" className="with-tag">{`${run}, file by file`}<span className="tok">{earlierRunsTag(WORKLOAD_TERSET_FORMAT)}</span></h2>
         <Text>
           {fileResults(file).map((result) => (
             <div key={result.dataset} className="work-file">
               <h3>{result.label}</h3>
               <Lines lines={result.lines} />
-              {result.dataset === weather12.dataset ? <Weather12Pointer file={weather12} /> : null}
+              {result.dataset === weather.dataset ? <WeatherPointer file={weather} /> : null}
             </div>
           ))}
         </Text>

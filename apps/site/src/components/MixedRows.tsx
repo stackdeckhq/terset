@@ -1,5 +1,5 @@
 // The mixed-rows section of /benchmark: an invented deploy log where a few rows lack fields, in
-// compact JSON, TOON, Terset 1.2 and Terset 1.3. It takes the data as a prop, so a test can render
+// compact JSON, TOON and several versions of Terset. It takes the data as a prop, so a test can render
 // it from a changed copy and prove that every number comes from the data. Cells and lines are
 // built in data/mixed-rows.ts.
 import type { MixedRowsAccuracyFile } from '../data/mixed-rows-accuracy.ts';
@@ -38,7 +38,7 @@ function ScoreTable({ file }: { readonly file: MixedRowsAccuracyFile }) {
     <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label="Deploy log scores table, scrolls sideways on small screens">
       <table className="bt bt-work">
         <caption className="sr">
-          {'For each model on the deploy log: correct answers, input tokens, cost per correct answer and its change against compact JSON, in compact JSON, TOON, Terset 1.2 and Terset 1.3'}
+          For each model on the deploy log, the scores, input tokens and cost per correct answer by format
         </caption>
         <thead>
           <tr>

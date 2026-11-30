@@ -14,7 +14,7 @@ describe('Terset package integration', () => {
     expect(JSON.stringify(decode('terset', text))).toBe(JSON.stringify(dataset.data));
   });
 
-  it('defaults to format 1.4 and can pin 1.3', () => {
+  it('can pin 1.4 and 1.3 for break rows', () => {
     const data = {
       schedule: [
         { time: 9, room: 'Oak', index: 1, session: 'Maps' },
@@ -23,7 +23,6 @@ describe('Terset package integration', () => {
       ],
     };
     const text = 'schedule[3]:\ntime\troom\tindex\tsession\tname=value\n9\tOak\tindex=1\tMaps\nindex=2\n12\tPine\tindex=3\tSkies';
-    expect(encode('terset', data)).toBe(text);
     expect(encode('terset', data, tersetFormatSchema.parse('1.4'))).toBe(text);
     expect(primerFor('terset', text)).toContain('A row with fewer cells than the header lists all its fields as name=value.');
     expect(primerFor('terset', text)).toMatch(/A cell written as name=value under its own column belongs to that column\.$/u);
@@ -66,6 +65,27 @@ describe('Terset package integration', () => {
     await main(['--dry-run', '--formats', 'terset'], text => output.push(text));
     expect(output.join('\n')).toContain('terset: 244 calls');
     expect(output.join('\n')).toContain('planned calls: 244');
+  });
+
+  it('writes child tables by default and can pin 1.4', () => {
+    const lines = Array.from({ length: 8 }, (_, value) => ({ purchase_order_reference_for_audit: value }));
+    const data = { orders: [{ lines }, { lines: [] }] };
+    const text = encode('terset', data);
+    expect(text).toContain('lines[]');
+    expect(text).toBe(encode('terset', data, '1.5'));
+    expect(encode('terset', data, '1.4')).not.toContain('lines[]');
+  });
+
+  it('defaults to 1.5 from the CLI and accepts a 1.4 override', async () => {
+    const args = ['--dry-run', '--formats', 'terset', '--suite', 'budgets', '--datasets', 'budget-uniform-80', '--limit', '1'];
+    const defaultOutput: string[] = [];
+    const currentOutput: string[] = [];
+    const previousOutput: string[] = [];
+    await main(args, text => defaultOutput.push(text));
+    await main([...args, '--terset-format', '1.5'], text => currentOutput.push(text));
+    await main([...args, '--terset-format', '1.4'], text => previousOutput.push(text));
+    expect(defaultOutput).toEqual(currentOutput);
+    expect(defaultOutput).not.toEqual(previousOutput);
   });
 
   it('plans all formats by default without constructing a network request', async () => {

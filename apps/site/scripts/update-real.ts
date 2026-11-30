@@ -18,7 +18,7 @@ import { TOON_VERSION } from '../src/data/bench.ts';
 import { RealDataSchema } from '../src/data/real-data-schema.ts';
 import type { RealData, RealFile } from '../src/data/real-data-schema.ts';
 import { decode, encode, rulesFor } from '../src/lib/format.ts';
-import type { JsonRoot } from '../src/lib/format.ts';
+import type { FormatVersion, JsonRoot } from '../src/lib/format.ts';
 
 export const REAL_DIR = new URL('../../../bench/data/real/', import.meta.url);
 export const REAL_OUTPUT = fileURLToPath(new URL('../src/data/real-data.json', import.meta.url));
@@ -63,10 +63,15 @@ export function countReal(file: RealSource, decodeText: (text: string) => unknow
   const bytes = readFileSync(fileURLToPath(new URL(file.path.split('/').at(-1) ?? '', REAL_DIR)));
   const value = readRoot(bytes, file.name);
   const json = JSON.stringify(value);
-  const encoded = encode(value);
-  if (JSON.stringify(decodeText(Buffer.from(encoded, 'utf8').toString('utf8'))) !== json) {
-    throw new Error(`Terset round trip failed on ${file.name}`);
-  }
+  /** Terset data plus its fitted rules line, after a checked round trip. */
+  const tersetCount = (format?: FormatVersion): number => {
+    const encoded = encode(value, format === undefined ? {} : { format });
+    if (JSON.stringify(decodeText(Buffer.from(encoded, 'utf8').toString('utf8'))) !== json) {
+      throw new Error(`Terset round trip failed on ${file.name}`);
+    }
+    return count(encoded) + count(rulesFor(encoded));
+  };
+  const terset = tersetCount();
   const toonDefault = count(toonEncode(value));
   return {
     ...file,
@@ -76,7 +81,8 @@ export function countReal(file: RealSource, decodeText: (text: string) => unknow
     jsonPretty: count(JSON.stringify(value, null, 2)),
     toon: Math.min(toonDefault, count(toonEncode(value, { delimiter: '\t' }))),
     toonDefault,
-    terset: count(encoded) + count(rulesFor(encoded)),
+    terset,
+    tersetByFormat: { '1.1': tersetCount('1.1'), '1.2': tersetCount('1.2') },
   };
 }
 

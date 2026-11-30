@@ -6,7 +6,7 @@ import { fakeClient, httpClient } from './clients.ts';
 import { loadSuite, selectQuestions, suiteNameSchema, SuiteUnavailableError } from './data.ts';
 import { describePlan, plan } from './plan.ts';
 import { readSavedRun, run } from './runner.ts';
-import { configSchema, DEFAULT_TERSET_FORMAT, FORMATS, isPairedAccuracySuite, modelSchema, selectedFormatsSchema, tersetFormatSchema } from './schema.ts';
+import { configSchema, DEFAULT_TERSET_FORMAT, FORMATS, isPairedAccuracySuite, modelSchema, selectedFormatsSchema, tersetFormatSchema, tersetRulesSchema } from './schema.ts';
 import type { Budgets } from './schema.ts';
 
 function integer(value: string | undefined, fallback: number, name: string, allowZero = true): number {
@@ -23,6 +23,7 @@ export async function main(args: string[], log: (text: string) => void = console
     'dry-run': { type: 'boolean' }, fake: { type: 'boolean' }, http: { type: 'boolean' },
     config: { type: 'string' }, 'run-id': { type: 'string' }, limit: { type: 'string' },
     formats: { type: 'string' }, datasets: { type: 'string' }, suite: { type: 'string' }, 'terset-format': { type: 'string' },
+    'terset-rules': { type: 'string' },
     'max-calls': { type: 'string' }, 'max-input-tokens': { type: 'string' },
     'max-output-tokens': { type: 'string' }, 'per-call-max-output-tokens': { type: 'string' },
     help: { type: 'boolean' },
@@ -30,6 +31,7 @@ export async function main(args: string[], log: (text: string) => void = console
   if (values.help) {
     log('pnpm bench [--dry-run] [--fake | --http --config FILE] [--run-id ID] [--limit N]\n'
       + `  --suite ${suiteNameSchema.options.join('|')} --formats a,b,c --datasets a,b --terset-format ${tersetFormatSchema.options.join('|')}\n`
+      + '  --terset-rules on|off (default on) controls the Terset prompt primer.\n'
       + '  --max-calls N --max-input-tokens N --max-output-tokens N --per-call-max-output-tokens N\n'
       + 'Fake mode is the default. HTTP mode requires explicit config and all four budget flags.');
     return;
@@ -52,7 +54,11 @@ export async function main(args: string[], log: (text: string) => void = console
     throw new Error('Terset format differs from the saved run');
   }
   const tersetFormat = saved?.tersetFormat ?? requested ?? (saved ? '1.1' : DEFAULT_TERSET_FORMAT);
-  const tasks = plan(config.models, selectQuestions(limit, datasets, suite), formats, suite.datasets, tersetFormat);
+  const tersetRules = tersetRulesSchema.parse(values['terset-rules'] ?? 'on');
+  if (saved && (saved.tersetRules ?? 'on') !== tersetRules) {
+    throw new Error('Terset rules differ from the saved run');
+  }
+  const tasks = plan(config.models, selectQuestions(limit, datasets, suite), formats, suite.datasets, tersetFormat, tersetRules);
   const defaultOutputCap = isPairedAccuracySuite(suite.name) ? 8192 : 128;
   const perCallMaxOutputTokens = integer(values['per-call-max-output-tokens'], defaultOutputCap, 'per-call max output tokens', false);
   log(describePlan(tasks, config.inputReservation, perCallMaxOutputTokens));
@@ -68,7 +74,7 @@ export async function main(args: string[], log: (text: string) => void = console
   const client = mode === 'http' ? httpClient({ maxOutputTokens: budgets.perCallMaxOutputTokens })
     : fakeClient(prompt => answers.get(prompt.user) ?? 'FAKE', budgets.perCallMaxOutputTokens);
   const runId = values['run-id'] ?? `${mode}-${new Date().toISOString().replaceAll(/[^a-zA-Z0-9]/g, '')}`;
-  const result = await run({ runId, directory, tasks, client, mode, budgets, inputReservation: config.inputReservation, suite, tersetFormat });
+  const result = await run({ runId, directory, tasks, client, mode, budgets, inputReservation: config.inputReservation, suite, tersetFormat, tersetRules });
   log(`${result.status}: ${result.rows.length}/${result.plannedCalls} recorded; reason: ${result.reason ?? 'none'}`);
   log(`Results: ${directory}${runId}.json\nSummary: ${directory}${runId}.md`);
   if (result.reason?.startsWith('request failed')) process.exitCode = 1;

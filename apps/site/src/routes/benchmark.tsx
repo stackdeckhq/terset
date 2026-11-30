@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { AccuracyTables, KindTable, PublishedRunsTable } from '../components/AccuracyTables.tsx';
 import { BenchChart } from '../components/BenchChart.tsx';
+import { BudgetsSection } from '../components/Budgets.tsx';
 import { CodeBlock, colorize } from '../components/CodeBlock.tsx';
 import { DocPage, docHead } from '../components/DocPage.tsx';
 import { Fold } from '../components/Fold.tsx';
@@ -11,16 +12,19 @@ import { SampleTables } from '../components/SampleTables.tsx';
 import { StressGroupTables, StressHeadline } from '../components/StressTables.tsx';
 import { SweepTable } from '../components/SweepTable.tsx';
 import { BigNumbers, CostBars, DatasetChart } from '../components/Proof.tsx';
-import { ACCURACY, accuracyIntro, accuracyMethod, accuracyOverlapLine } from '../data/accuracy.ts';
+import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyIntro, accuracyMethod, accuracyOverlapLine } from '../data/accuracy.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
+import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
 import { benchmarkCostMethod, benchmarkKeepElseAll, benchmarkLimits, benchmarkLosses, benchmarkMethod, benchmarkSampleTotals, sampleTotalsLine } from '../data/benchmark-doc.ts';
 import { MIXED_ROWS_ACCURACY } from '../data/mixed-rows-accuracy.ts';
 import { BENCH, BENCH_FILE, CLAUDE, COUNTERS, countersHeadline, countersPageNote } from '../data/numbers.ts';
 import { datasetFoldAbout, proofHeading, smallerThanToon, smallerThanToonLine } from '../data/proof.ts';
 import { REAL, realIntro, realLines, realMethod } from '../data/real.ts';
-import { STRESS, STRESS_FREEZE_NOTE, stressFoldAbout, stressLimitDetail, stressPageIntro } from '../data/stress.ts';
+import { STRESS, STRESS_FREEZE_NOTE, STRESS_TERSET_FORMAT, stressFoldAbout, stressLimitDetail, stressPageIntro } from '../data/stress.ts';
 import { SWEEP, sweepIntro, sweepLines, sweepTitle } from '../data/sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from '../data/tuning.ts';
+import { earlierRunsTag } from '../data/versions.ts';
+import { REAL_RUNS_LINE } from '../data/workload-now.ts';
 import { WORKED_EXAMPLE, WORKED_INTRO, WORKED_PROMPT_ABOUT, WORKED_PROMPT_TITLE, WORKED_TITLE, workedPlacement } from '../data/worked-example.ts';
 import { highlight } from '../lib/format.ts';
 import { inline } from '../lib/markdown.ts';
@@ -104,8 +108,12 @@ function BenchmarkPage() {
       }
     >
       <div className="bench-page">
-        <section className="doc-section bench-sec proof-first" id="accuracy" aria-labelledby="acc-h">
-          <h2 id="acc-h">{proofHeading(ACCURACY)}</h2>
+        <BudgetsSection file={BUDGETS_ACCURACY} first />
+        <section className="doc-section bench-sec" id="accuracy" aria-labelledby="acc-h">
+          <h2 id="acc-h" className="with-tag">
+            {proofHeading(ACCURACY)}
+            <span className="tok">{earlierRunsTag(ACCURACY_TERSET_FORMAT)}</span>
+          </h2>
           <Text>
             <p>{accuracyIntro(ACCURACY)}</p>
           </Text>
@@ -129,7 +137,10 @@ function BenchmarkPage() {
         </section>
         <WorkedExampleSection />
         <section className="doc-section bench-sec" aria-labelledby="cost-bars-h">
-          <h2 id="cost-bars-h">Cost per format</h2>
+          <h2 id="cost-bars-h" className="with-tag">
+            Cost per format
+            <span className="tok">{earlierRunsTag(ACCURACY_TERSET_FORMAT)}</span>
+          </h2>
           <Text>
             <p>What answering every question cost in each format, on each model.</p>
           </Text>
@@ -173,7 +184,10 @@ function BenchmarkPage() {
           </div>
         </section>
         <section className="doc-section bench-sec" id="stress" aria-labelledby="stress-h">
-          <h2 id="stress-h">Stress test</h2>
+          <h2 id="stress-h" className="with-tag">
+            Stress test
+            <span className="tok">{earlierRunsTag(STRESS_TERSET_FORMAT)}</span>
+          </h2>
           <Text>
             <p>{stressPageIntro(STRESS)}</p>
           </Text>
@@ -197,7 +211,8 @@ function BenchmarkPage() {
           <Text>
             <p>{realIntro(REAL)}</p>
             <p>
-              Both models also answered questions on these two files in each format. Every result and wrong answer: <a href="/workload">accuracy on real files</a>.
+              {`${REAL_RUNS_LINE} Every result and wrong answer: `}
+              <a href="/workload">tokens and accuracy on real files</a>.
             </p>
           </Text>
           <RealTable data={REAL} />

@@ -13,7 +13,11 @@
       "jsonPretty": 77638,
       "toon": 64611,
       "toonDefault": 64611,
-      "terset": 38397
+      "terset": 38397,
+      "tersetByFormat": {
+        "1.1": 38397,
+        "1.2": 38397
+      }
     },
     {
       "name": "NWS forecast grid, nested",
@@ -26,7 +30,11 @@
       "jsonPretty": 45755,
       "toon": 31062,
       "toonDefault": 31062,
-      "terset": 28797
+      "terset": 28743,
+      "tersetByFormat": {
+        "1.1": 34068,
+        "1.2": 28797
+      }
     }
   ]
 }

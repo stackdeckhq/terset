@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Trio } from '../../data/bench-schema.ts';
+import { BUDGETS_ACCURACY } from '../../data/budgets-accuracy.ts';
+import { BUDGETS_ANCHOR, budgetsHomeLine } from '../../data/budgets.ts';
 import { BENCH, COUNTERS, formatCount, pct, underJson, underToon } from '../../data/numbers.ts';
 import type { Counter, CounterId, Counters } from '../../data/numbers.ts';
 import { StepBench, benchViews } from './StepBench.tsx';
@@ -37,7 +39,7 @@ describe('step 6 views', () => {
     }
     const [open, claude] = views;
     expect(open?.headline).toEqual({ title: 'Fewer tokens than TOON in 9 of 11 cases.', tag: 'OpenAI tokenizer', line: 'Fewer than compact JSON in 10 of 11.' });
-    expect(claude?.headline).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.1', line: 'Fewer than compact JSON in 10 of 11.' });
+    expect(claude?.headline).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.5', line: 'Fewer than compact JSON in 10 of 11.' });
     expect(open?.orders).toEqual(BENCH.status === 'ready' ? BENCH.samples.orders : null);
     expect(claude?.orders).toEqual(counters.claude.samples.orders);
     expect(open?.foot).toContain('The six orders above use o200k_base.');
@@ -86,7 +88,7 @@ describe('step 6 markup', () => {
     const [open, claude] = benchViews(BENCH, counters);
     if (open === undefined || claude === undefined) throw new Error('Expected two views');
     expect(on('o200k')).toEqual([`${open.headline.title} <span class="tok">OpenAI tokenizer</span>`, open.headline.line, ...trio(counters.o200k.samples.orders), open.foot]);
-    expect(off('claude')).toEqual([`${claude.headline.title} <span class="tok">Claude Opus 5.5, Terset 1.1</span>`, claude.headline.line, ...trio(counters.claude.samples.orders), claude.foot]);
+    expect(off('claude')).toEqual([`${claude.headline.title} <span class="tok">Claude Opus 5.5, Terset 1.5</span>`, claude.headline.line, ...trio(counters.claude.samples.orders), claude.foot]);
     expect(on('claude')).toEqual([]);
     expect(off('o200k')).toEqual([]);
     expect(trio(counters.o200k.samples.orders)).toEqual(['314', '−11.8% against JSON', '356', '405']);
@@ -103,5 +105,10 @@ describe('step 6 markup', () => {
     expect(HOME_CSS).toMatch(/\.swap > \.swap-off \{ visibility: hidden; \}/u);
     // The trio label rule must not reach the swap spans inside the numbers.
     expect(HOME_CSS).not.toMatch(/\.trio span \{/u);
+  });
+
+  it('gives the Terset 1.5 budgets result under the chart, not the older 1.1 accuracy run', () => {
+    expect(html).toContain(`${budgetsHomeLine(BUDGETS_ACCURACY)} <a href="/benchmark#${BUDGETS_ANCHOR}">See the scores and cost</a>`);
+    expect(html).not.toContain('Terset 1.1 used fewer input tokens');
   });
 });

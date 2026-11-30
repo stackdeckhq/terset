@@ -1,28 +1,32 @@
-// The weather file with Terset 1.2: a follow-up to the 400-question sections of /workload, placed
-// right after them. It takes the data as a prop, so a test can render it from a changed copy and
-// prove that every number comes from the data. Cells and lines are built in data/workload-weather-12.ts.
-import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
+// A weather file rerun on /workload: its scores, its paired tests and its wrong answers. The same
+// component shows the Terset 1.5 run, the current model result, and the earlier Terset 1.2 run.
+// It takes the data as props, so a test can render it from a changed copy and prove that every
+// number comes from the data. Cells and lines are built in data/workload-weather.ts.
+import type { WeatherAccuracyFile } from '../data/weather-accuracy.ts';
 import { NO_ANSWER } from '../data/workload.ts';
 import {
-  WEATHER_12_PAIRED_HEAD,
-  WEATHER_12_PAIRED_NOTE,
-  WEATHER_12_PAIRED_TITLE,
-  WEATHER_12_SCORE_HEAD,
-  WEATHER_12_TITLE,
-  WEATHER_12_WRONG_HEAD,
-  WEATHER_12_WRONG_TITLE,
-  weather12Intro,
-  weather12Links,
-  weather12PairedRows,
-  weather12ResultLines,
-  weather12ScoreRows,
-  weather12WrongRows,
-  weather12WrongSummary,
-} from '../data/workload-weather-12.ts';
+  WEATHER_PAIRED_NOTE,
+  WEATHER_SCORE_HEAD,
+  WEATHER_WRONG_HEAD,
+  weatherIntro,
+  weatherLinks,
+  weatherPairedHead,
+  weatherPairedRows,
+  weatherPairedTitle,
+  weatherResultLines,
+  weatherScoreRows,
+  weatherTag,
+  weatherTitle,
+  weatherWrongRows,
+  weatherWrongSummary,
+  weatherWrongTitle,
+} from '../data/workload-weather.ts';
 import { Lines, Text } from './WorkloadParts.tsx';
 
-/** The id of the first weather 1.2 section, for links from the format 1.1 results. */
-export const WEATHER_12_ANCHOR = 'weather12';
+/** The id of a rerun's first section, such as weather15, for links from the format 1.1 results. */
+export function weatherAnchor(file: WeatherAccuracyFile): string {
+  return `weather${file.tersetFormat.replace('.', '')}`;
+}
 
 type Row = readonly string[];
 
@@ -84,16 +88,16 @@ function GroupedTable({ head, rows, label, caption }: GroupedTableProps) {
   );
 }
 
-function WrongTable({ file }: { readonly file: Weather12AccuracyFile }) {
-  const rows = weather12WrongRows(file);
+function WrongTable({ file, version }: { readonly file: WeatherAccuracyFile; readonly version: string }) {
+  const rows = weatherWrongRows(file);
   if (rows.length === 0) return null;
   return (
-    <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label="Terset 1.2 wrong answers table, scrolls sideways on small screens">
+    <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label={`${version} wrong answers table, scrolls sideways on small screens`}>
       <table className="bt bt-wrong">
-        <caption className="sr">{'Every wrong Terset 1.2 answer on the weather file: the model, the question, the expected answer and what the model said'}</caption>
+        <caption className="sr">{`Every wrong ${version} answer on the weather file: the model, the question, the expected answer and what the model said`}</caption>
         <thead>
           <tr>
-            {WEATHER_12_WRONG_HEAD.map((cell) => (
+            {WEATHER_WRONG_HEAD.map((cell) => (
               <th key={cell} scope="col">
                 {cell}
               </th>
@@ -115,51 +119,53 @@ function WrongTable({ file }: { readonly file: Weather12AccuracyFile }) {
   );
 }
 
-export function Weather12Sections({ file }: { readonly file: Weather12AccuracyFile }) {
+export function WeatherSections({ file }: { readonly file: WeatherAccuracyFile }) {
+  const anchor = weatherAnchor(file);
+  const version = `Terset ${file.tersetFormat}`;
   return (
     <>
-      <section className="doc-section bench-sec" id={WEATHER_12_ANCHOR} aria-labelledby="weather12-h">
-        <h2 id="weather12-h">{WEATHER_12_TITLE}</h2>
+      <section className="doc-section bench-sec" id={anchor} aria-labelledby={`${anchor}-h`}>
+        <h2 id={`${anchor}-h`} className="with-tag">{weatherTitle(file)}<span className="tok">{weatherTag(file)}</span></h2>
         <Text>
-          {weather12ResultLines(file).map((line) => (
+          {weatherResultLines(file).map((line) => (
             <p key={line}>{line}</p>
           ))}
           <div className="work-file">
             <h3>How it ran</h3>
-            <Lines lines={weather12Intro(file)} />
+            <Lines lines={weatherIntro(file)} />
           </div>
         </Text>
         <GroupedTable
-          head={WEATHER_12_SCORE_HEAD}
-          rows={weather12ScoreRows(file)}
-          label="Weather file scores table"
-          caption="For each model on the weather file: correct answers and whole-prompt input tokens in compact JSON, TOON, Terset 1.1 and Terset 1.2"
+          head={WEATHER_SCORE_HEAD}
+          rows={weatherScoreRows(file)}
+          label={`${version} weather scores table`}
+          caption={`For each model on the weather file: correct answers and whole-prompt input tokens in compact JSON, TOON, the earlier Terset version and ${version}`}
         />
         <p className="tbl-note">Input tokens are summed over every weather question.</p>
       </section>
 
-      <section className="doc-section bench-sec" id="weather12-paired" aria-labelledby="weather12-paired-h">
-        <h2 id="weather12-paired-h">{WEATHER_12_PAIRED_TITLE}</h2>
+      <section className="doc-section bench-sec" id={`${anchor}-paired`} aria-labelledby={`${anchor}-paired-h`}>
+        <h2 id={`${anchor}-paired-h`}>{weatherPairedTitle(file)}</h2>
         <Text>
-          <p>{WEATHER_12_PAIRED_NOTE}</p>
+          <p>{WEATHER_PAIRED_NOTE}</p>
         </Text>
         <GroupedTable
-          head={WEATHER_12_PAIRED_HEAD}
-          rows={weather12PairedRows(file)}
-          label="Terset 1.2 paired comparison table"
-          caption="For each model, Terset 1.2 against each other format on the same weather questions: how many only Terset 1.2 got right, how many only the other got right, the input token change, the gap in percentage points, its 95% interval and the exact McNemar p value"
+          head={weatherPairedHead(file)}
+          rows={weatherPairedRows(file)}
+          label={`${version} paired comparison table`}
+          caption={`For each model, ${version} against each other format on the same weather questions: how many only ${version} got right, how many only the other got right, the input token change, the gap in percentage points, its 95% interval and the exact McNemar p value`}
         />
       </section>
 
-      <section className="doc-section bench-sec" id="weather12-wrong" aria-labelledby="weather12-wrong-h">
-        <h2 id="weather12-wrong-h">{WEATHER_12_WRONG_TITLE}</h2>
+      <section className="doc-section bench-sec" id={`${anchor}-wrong`} aria-labelledby={`${anchor}-wrong-h`}>
+        <h2 id={`${anchor}-wrong-h`}>{weatherWrongTitle(file)}</h2>
         <Text>
-          <p>{weather12WrongSummary(file)}</p>
+          <p>{weatherWrongSummary(file)}</p>
         </Text>
-        <WrongTable file={file} />
+        <WrongTable file={file} version={version} />
         <Text>
           <ul className="steps-list work-links">
-            {weather12Links(file).map((link) => (
+            {weatherLinks(file).map((link) => (
               <li key={link.href}>
                 <a href={link.href}>{link.label}</a>
               </li>

@@ -7,11 +7,12 @@ import { decode, encode } from '../lib/format.ts';
 import type { FormatVersion, JsonObject } from '../lib/format.ts';
 import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
 import type { Doc } from '../lib/markdown.ts';
+import { CHILD_EXAMPLE } from './samples.ts';
 import { PACKAGE_VERSION, REPO_URL } from './site.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
-/** Every format version the packages read, oldest first. */
-export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4'] as const satisfies readonly FormatVersion[];
+/** Published format versions, oldest first. */
+export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'] as const satisfies readonly FormatVersion[];
 
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
 export const FROZEN_FORMAT: FormatVersion = '1.0';
@@ -51,7 +52,7 @@ function suite(version: FormatVersion, path: string): ConformanceSuite {
 export const CONFORMANCE_SUITES: readonly ConformanceSuite[] = [
   suite('1.0', 'conformance/'), suite('1.1', 'conformance/1.1/'),
   suite('1.2', 'conformance/1.2/'), suite('1.3', 'conformance/1.3/'),
-  suite('1.4', 'conformance/1.4/'),
+  suite('1.4', 'conformance/1.4/'), suite('1.5', 'conformance/1.5/'),
 ];
 
 /** A second spelling of the same value, and the error `decode` throws for it. */
@@ -105,14 +106,44 @@ const BREAK_PROBE = { schedule: [
   { index: 2 },
   { time: 12, room: 'Pine', index: 3, session: 'Skies' },
 ] };
-export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE });
+const CHILD_PROBE = { orders: [
+  { lines: Array.from({ length: 8 }, (_, value) => ({ purchase_order_reference_for_audit: value })) },
+  { lines: [] },
+] };
+export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE, ...CHILD_PROBE });
 
-const VERSION_STATUS: Readonly<Record<FormatVersion, string>> = {
-  '1.0': 'Frozen. The current packages still read and write it.',
-  '1.1': 'Adds named cells for fields only some rows have. The current packages still read and write it.',
-  '1.2': 'Adds slash-separated keys when the document saves at least 256 UTF-8 bytes over 1.1.',
-  '1.3': 'Keeps sparse fields in table columns when that saves space. Nested columns can span absent objects.',
-  '1.4': 'The default. Writes short break rows as name=value cells in wide list tables. Drops unused columns when the breaks still fit. Labels shared and numeric columns after the first in tables with breaks.',
+/** The format before the default, for readers on an older package. */
+export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
+  const previous = FORMAT_VERSIONS[FORMAT_VERSIONS.indexOf(DEFAULT_FORMAT) - 1];
+  if (previous === undefined) throw new Error('The default format has no earlier version');
+  return previous;
+})();
+
+/** The first package version that reads the default format. versions.test.ts checks it against CHANGELOG.md. */
+export const DEFAULT_FORMAT_SINCE = '0.7.0';
+
+/** The tag on a result from an earlier format. Throws for the default format, which is not earlier. */
+export function earlierRunsTag(version: FormatVersion): string {
+  if (version === DEFAULT_FORMAT) throw new Error(`Format ${version} is the default, not an earlier format`);
+  return `Earlier runs, Terset ${version}`;
+}
+
+/** The bytes child tables must save before the encoder writes them. versions.test.ts checks it against both packages. */
+export const CHILD_MARGIN_BYTES = 256;
+
+/** When lists inside rows stay JSON. */
+export const CHILD_MARGIN_LINE = `Lists of records inside rows stay JSON unless child tables save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`;
+
+/** The caveat for readers on an older package, with the option that keeps them working. */
+export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject child tables. For them, pass format "${PREVIOUS_FORMAT}" to encode.`;
+
+const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
+  '1.0': 'Frozen.',
+  '1.1': 'Adds named cells for fields only some rows have.',
+  '1.2': 'Adds slash-separated keys when they save at least 256 UTF-8 bytes.',
+  '1.3': 'Keeps sparse fields in columns when that saves space.',
+  '1.4': 'Writes short break rows as name=value cells in wide tables, and labels some columns.',
+  '1.5': `The default. Adds child tables for lists inside rows when they save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`,
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {
@@ -131,7 +162,7 @@ function versionsMarkdown(): string {
   return [
     '## Versions',
     ['| Format | Status | Conformance suite |', '| --- | --- | --- |', ...rows].join('\n'),
-    `Packages ${PACKAGE_VERSION}, for JavaScript and Python. Both read ${VERSIONS_TEXT} text. Format versions are separate from package versions.`,
+    `Packages ${PACKAGE_VERSION}, for JavaScript and Python. Both read ${VERSIONS_TEXT} text.`,
   ].join('\n\n');
 }
 
@@ -145,13 +176,53 @@ function exampleMarkdown(example: FormatExample): string {
     fence('terset', example.terset),
     `Quotes spell the same value a second way: \`${rejection.spelled}\` in place of \`${rejection.line}\`. That is not the text \`encode\` writes, so \`decode\` rejects it:`,
     fence('text', `SyntaxError: ${rejection.message}`),
-    'Python raises `ValueError` with the same message. Each format version has one canonical text per value.',
+    'Each format version has one canonical text per value.',
     'An empty cell means the field is absent. In a document that clears the path byte margin, `a/b: 1` means `{"a":{"b":1}}`.',
   ].join('\n\n');
 }
 
-/** The Versions and Worked example sections, as Markdown. */
-export const FORMAT_INTRO = [versionsMarkdown(), exampleMarkdown(FORMAT_EXAMPLE)].join('\n\n');
+export interface ChildExample {
+  /** The input as compact JSON. */
+  readonly json: string;
+  /** The default text, with child tables. */
+  readonly terset: string;
+  /** The same input in the format before the default, where the lists stay JSON cells. */
+  readonly previous: string;
+}
+
+const utf8Bytes = (text: string): number => new TextEncoder().encode(text).length;
+
+/** Throws unless the default text uses a child header and both texts decode back to `input`. */
+function buildChildExample(input: JsonObject): ChildExample {
+  const json = JSON.stringify(input);
+  const terset = encode(input);
+  const previous = encode(input, { format: PREVIOUS_FORMAT });
+  if (!/\[\]$/mu.test(terset)) throw new Error('The child table example no longer writes a child header');
+  for (const text of [terset, previous]) if (JSON.stringify(decode(text)) !== json) throw new Error('The child table example no longer decodes back to its input');
+  return { json, terset, previous };
+}
+
+export const CHILD_TABLE_EXAMPLE: ChildExample = buildChildExample(CHILD_EXAMPLE);
+
+/** One line of byte counts for the child table example. */
+export function childBytesLine(example: ChildExample): string {
+  return `Compact JSON: ${String(utf8Bytes(example.json))} bytes. Format ${PREVIOUS_FORMAT}: ${String(utf8Bytes(example.previous))}. Format ${DEFAULT_FORMAT}: ${String(utf8Bytes(example.terset))}.`;
+}
+
+function childMarkdown(example: ChildExample): string {
+  return [
+    `## Child tables, new in ${DEFAULT_FORMAT}`,
+    'JSON in:',
+    fence('json', example.json),
+    'Terset out. `lines[]` marks the list column. Its rows sit one space deeper:',
+    fence('terset', example.terset),
+    childBytesLine(example),
+    OLD_READER_LINE,
+  ].join('\n\n');
+}
+
+/** The Versions, Worked example and Child tables sections, as Markdown. */
+export const FORMAT_INTRO = [versionsMarkdown(), exampleMarkdown(FORMAT_EXAMPLE), childMarkdown(CHILD_TABLE_EXAMPLE)].join('\n\n');
 
 /** The /format page body: the spec's opening, then FORMAT_INTRO, then the spec's sections. /spec.md keeps the spec alone. */
 export function formatDoc(spec: string): Doc {

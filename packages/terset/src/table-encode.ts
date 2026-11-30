@@ -1,6 +1,6 @@
 import { MAX_HEADER_SEGMENTS, NAMED_MARKER, keyText, matchEntry, object, simpleSegment } from "./entry-syntax.ts";
 import { headerOrder } from "./header-order.ts";
-import type { FormatVersion, JsonObject, JsonValue } from "./terset.ts";
+import type { JsonObject, JsonValue, LegacyFormat } from "./terset.ts";
 
 const MIN_MIXED_SAVINGS_BYTES = 256;
 const utf8 = new TextEncoder();
@@ -16,6 +16,13 @@ export function safeId(text: string): boolean {
 type WriteCell = (value: JsonValue) => string;
 interface Column { path: string[]; values: Map<number, JsonValue> }
 interface TableText { bytes: number; parts: string }
+interface TablePlan {
+  headings: string[];
+  named: boolean;
+  rows: string[];
+  breakRows: Set<number>;
+  splitBytes: number | undefined;
+}
 
 function flatten(column: Column, minPresent: number): Column[] {
   if (column.values.size < minPresent) return [column];
@@ -97,9 +104,23 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
   return best;
 }
 
-export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion, entryKeys: string[], maxBytes: number, writeCell: WriteCell): TableText | null {
-  const fields = headerOrder(rows);
-  if (!fields) return null;
+export function table(rows: JsonObject[], format: LegacyFormat, entryKeys: string[], maxBytes: number, writeCell: WriteCell): TableText | null {
+  const plan = planTable(rows, format, entryKeys, maxBytes, writeCell);
+  if (!plan) return null;
+  const parts = [tableHeader(plan.headings, plan.named), ...plan.rows].join("\n");
+  // Keep table and path selection on the 1.3 byte counts.
+  return { bytes: plan.splitBytes ?? utf8.encode(parts).length, parts };
+}
+
+export function tableHeader(headings: string[], named: boolean): string {
+  return (named ? [...headings, NAMED_MARKER] : headings).join("\t");
+}
+
+export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: string[], maxBytes: number,
+  writeCell: WriteCell, allowSingleton = false): TablePlan | null {
+  const fields = allowSingleton && rows.length === 1 ? Object.keys(rows[0]!) : headerOrder(rows);
+  if (!fields?.length) return null;
+  const keyed = entryKeys.length > 0;
   const sparse = format === "1.3" || format === "1.4";
   // Keep only present values so measuring a wide sparse table does not
   // allocate or visit the full grid of potential cells.
@@ -164,7 +185,7 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
   if (keyed) headings.unshift("@key");
   // A name is one field, never a path, so dotted names need quotes.
   const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
-  const lines = [""];
+  const lines: string[] = [];
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index]!;
     if (breakRows.has(index)) {
@@ -191,9 +212,6 @@ export function table(rows: JsonObject[], keyed: boolean, format: FormatVersion,
     if (keyed) cells.unshift(entryKeys[index]!);
     lines.push(cells.join("\t"));
   }
-  if (breakRows.size || split < fields.length) headings.push(NAMED_MARKER);
-  lines[0] = headings.join("\t");
-  const parts = lines.join("\n");
-  // Keep table and path selection on the 1.3 byte counts.
-  return { bytes: breakRows.size ? splitBytes! : utf8.encode(parts).length, parts };
+  return { headings, named: breakRows.size > 0 || split < fields.length, rows: lines, breakRows,
+    splitBytes: breakRows.size ? splitBytes : undefined };
 }

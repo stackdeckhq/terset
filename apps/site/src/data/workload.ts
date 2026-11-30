@@ -2,10 +2,14 @@
 // Every figure comes from real-accuracy-results.json, which scripts/accuracy-real.ts
 // builds from the published runs. No number is typed here. A claim the data no longer supports
 // throws instead of printing, so the page cannot say more than the runs show.
+import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { realChange } from './real.ts';
 import type { RealAccuracyFile } from './real-accuracy-schema.ts';
 import { REPO_URL } from './site.ts';
+
+/** The format the 40-question and 400-question runs encoded with. The run files predate a format field. */
+export const WORKLOAD_TERSET_FORMAT = '1.1' satisfies FormatVersion;
 
 type Model = RealAccuracyFile['models'][number];
 type Row = Model['rows'][number];
@@ -83,21 +87,24 @@ function rangePhrase(file: RealAccuracyFile): string {
   return `${formatCount(min)} to ${formatCount(max)} of ${total}`;
 }
 
+/** "Terset 1.1", the Terset the real-file model runs used, for findings that hold only for that format. */
+const RUN_TERSET = `Terset ${WORKLOAD_TERSET_FORMAT}`;
+
 /**
- * The page's lead, as measured: accuracy is level and Terset used fewer input tokens.
+ * The 40-question summary, as measured: accuracy is level and Terset used fewer input tokens.
  * Throws when the formats are more than one answer apart, or when Terset did not use fewer tokens on a model.
  */
-export function workloadHeadline(file: RealAccuracyFile): readonly string[] {
+export function workloadRunSummary(file: RealAccuracyFile): readonly string[] {
   const { min, max } = correctRange(file);
-  if (max - min > LEVEL_SPREAD) throw new Error(`Accuracy spread is ${String(max - min)} answers; the headline says accuracy is level`);
+  if (max - min > LEVEL_SPREAD) throw new Error(`Accuracy spread is ${String(max - min)} answers; the summary says accuracy is level`);
   const savings = file.models.map((model) => {
     const saving = tersetSaving(model, 'ALL');
-    if (saving <= 0) throw new Error(`Terset did not use fewer input tokens on ${model.id}; the headline says it did`);
+    if (saving <= 0) throw new Error(`Terset did not use fewer input tokens on ${model.id}; the summary says it did`);
     return `${share(saving)} fewer on ${WORKLOAD_MODEL_NAMES[model.id]}`;
   });
   return [
-    `Accuracy was level. Every format got ${rangePhrase(file)} questions right on each model.`,
-    `Terset used fewer whole-prompt input tokens overall: ${listPhrase(savings)}, against compact JSON. These runs used Terset 1.1.`,
+    `With ${RUN_TERSET}, accuracy was level. Every format got ${rangePhrase(file)} questions right on each model.`,
+    `${RUN_TERSET} used fewer whole-prompt input tokens overall: ${listPhrase(savings)}, against compact JSON.`,
     `A sample of ${formatCount(file.questions)} questions is too small to show a difference in accuracy between formats.`,
   ];
 }
@@ -126,8 +133,8 @@ export function lowestFormats(model: Model, dataset: RowDataset): readonly Forma
 
 function lowestPhrase(file: WorkloadShape, dataset: Dataset): string {
   const names = file.models.map((model) => listPhrase(lowestFormats(model, dataset).map((format) => WORKLOAD_FORMAT_LABELS[format])));
-  if (names.every((name) => name === names[0])) return `${names[0] ?? ''} used the fewest input tokens on both models.`;
-  return `The fewest input tokens: ${listPhrase(file.models.map((model, index) => `${names[index] ?? ''} on ${WORKLOAD_MODEL_NAMES[model.id]}`))}.`;
+  if (names.every((name) => name === names[0])) return `In the ${RUN_TERSET} runs, ${names[0] ?? ''} used the fewest input tokens on both models.`;
+  return `In the ${RUN_TERSET} runs, the fewest input tokens: ${listPhrase(file.models.map((model, index) => `${names[index] ?? ''} on ${WORKLOAD_MODEL_NAMES[model.id]}`))}.`;
 }
 
 export interface FileResult {
@@ -138,16 +145,14 @@ export interface FileResult {
 
 /**
  * Per file, wins and losses alike: which format used the fewest input tokens, then Terset
- * and every other format against compact JSON on each model. A near tie says so in words.
+ * and every other format against compact JSON on each model. Each line names the Terset format the runs used.
  */
 export function fileResults(file: WorkloadShape): readonly FileResult[] {
   return file.datasets.map((dataset) => {
     const others = file.formats.filter((format) => format !== BASE && format !== 'terset');
-    const nearTie = file.models.every((model) => Math.abs(tersetSaving(model, dataset)) < NEAR_TIE);
     const lines = [
       lowestPhrase(file, dataset),
-      `Against compact JSON, Terset used ${perModel(file, dataset, 'terset')}.`,
-      ...(nearTie ? [`So on this file Terset saves under ${share(NEAR_TIE)} against compact JSON on both models.`] : []),
+      `Against compact JSON, ${RUN_TERSET} used ${perModel(file, dataset, 'terset')}.`,
       ...others.map((format) => `${WORKLOAD_FORMAT_LABELS[format]} used ${perModel(file, dataset, format)}.`),
     ];
     return { dataset, label: WORKLOAD_DATASET_LABELS[dataset], lines };

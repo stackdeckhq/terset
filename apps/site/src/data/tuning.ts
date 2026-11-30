@@ -5,6 +5,7 @@ import { formatCount } from './bench.ts';
 import { STRESS, stressHeldOutNote } from './stress.ts';
 import { SWEEP } from './sweep.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
+import { WORKLOAD_TERSET_FORMAT } from './workload.ts';
 
 /**
  * What the numbers are and are not checked against. /benchmark shows it in the Accuracy method
@@ -17,4 +18,4 @@ export const TUNING_DETAIL = `The rules line was tuned with the ${String(SWEEP.c
  * their inputs in view while the rules line was tuned, and which did not. Each fact is one the
  * repo records: the full note above, bench/data/stress/README.md and bench/data/real/README.md.
  */
-export const TUNING_NOTE = `The rules line was tuned with the ${String(SWEEP.cases.length)} sample case shapes and the TOON question set behind this ${formatCount(ACCURACY.questions)}-question test in view. So these results are not independent checks of it. ${stressHeldOutNote(STRESS)} The Terset 1.1 runs on the real files used the same encoder and rules.`;
+export const TUNING_NOTE = `The rules line was tuned with the ${String(SWEEP.cases.length)} sample case shapes and the TOON question set behind this ${formatCount(ACCURACY.questions)}-question test in view. So these results are not independent checks of it. ${stressHeldOutNote(STRESS)} The Terset ${WORKLOAD_TERSET_FORMAT} runs on the real files used the same encoder and rules.`;

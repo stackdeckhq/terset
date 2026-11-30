@@ -8,16 +8,18 @@ import type { PublishedSource } from './update-accuracy.ts';
 import { REAL_PUBLISHED_RUNS } from './accuracy-real.ts';
 import { REAL_400_PILOT_RUNS, REAL_400_PUBLISHED_RUNS } from './accuracy-real-400.ts';
 import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS } from './accuracy-stress.ts';
-import { WEATHER_12_PUBLISHED_RUNS } from './accuracy-weather-12.ts';
+import { WEATHER_PUBLISHED_RUNS } from './accuracy-weather.ts';
 import { MIXED_ROWS_PUBLISHED_RUNS } from './accuracy-mixed-rows.ts';
+import { BUDGETS_PUBLISHED_RUNS } from './accuracy-budgets.ts';
 import type { RunFile } from './accuracy-runs.ts';
 import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
 import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile } from '../src/data/accuracy-schema.ts';
 import { REAL_ACCURACY } from '../src/data/real-accuracy.ts';
 import { REAL_400_ACCURACY } from '../src/data/real-400-accuracy.ts';
-import { WEATHER_12_ACCURACY } from '../src/data/weather-12-accuracy.ts';
+import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from '../src/data/weather-accuracy.ts';
 import { MIXED_ROWS_ACCURACY } from '../src/data/mixed-rows-accuracy.ts';
+import { BUDGETS_ACCURACY } from '../src/data/budgets-accuracy.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const OPUS = 'claude-opus-5-5';
@@ -94,8 +96,8 @@ describe('every published run', () => {
   it('lists every run file in bench/published in the script, so none is left out', () => {
     const sources = [
       ...PUBLISHED_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
-      ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...WEATHER_12_PUBLISHED_RUNS,
-      ...MIXED_ROWS_PUBLISHED_RUNS,
+      ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
+      ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS),
     ];
     expect(sources.map((source) => source.path).sort()).toEqual(runFiles);
   });
@@ -103,11 +105,15 @@ describe('every published run', () => {
   it('lists every run file in bench/published in the site data', () => {
     const site = JSON.parse(readFileSync(OUTPUT, 'utf8')) as AccuracyFile;
     const stress = StressAccuracyFileSchema.parse(JSON.parse(readFileSync(STRESS_OUTPUT, 'utf8')));
+    const [sharedMixedRun, ...otherMixedRuns] = MIXED_ROWS_ACCURACY.models.map(({ runs }) => runs['1.5']);
+    if (sharedMixedRun === undefined) throw new Error('No Terset 1.5 deploy log run');
+    for (const run of otherMixedRuns) expect(run).toEqual(sharedMixedRun);
     const runs = [
       ...site.publishedRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
-      ...WEATHER_12_ACCURACY.models.map(({ runs }) => runs['1.2']),
+      ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
+      sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns),
     ];
     expect(runs.map((run) => `${run.publishedPath}/${run.runId}.json`).sort()).toEqual(runFiles);
   });

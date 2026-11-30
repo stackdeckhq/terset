@@ -1,6 +1,6 @@
 // The mixed-rows section of /benchmark and /benchmark.md: an invented deploy log where a few
 // rows lack the fields most rows have. Every figure comes from mixed-rows-accuracy-results.json,
-// which scripts/accuracy-mixed-rows.ts builds from the four published runs. No number is typed
+// which scripts/accuracy-mixed-rows.ts builds from the published runs. No number is typed
 // here. A claim the data no longer supports throws instead of printing.
 import { formatCount } from './bench.ts';
 import type { MixedRowsAccuracyFile } from './mixed-rows-accuracy.ts';
@@ -8,15 +8,19 @@ import { MIXED_ROWS_FORMATS } from './accuracy-ids.ts';
 import { BASE_REFERENCE, WORKLOAD_MODEL_NAMES, blob, listPhrase } from './workload.ts';
 
 type Model = MixedRowsAccuracyFile['models'][number];
-type Format = keyof Model['scores'];
+type Format = (typeof MIXED_ROWS_FORMATS)[number];
 type Score = Model['scores'][Format];
 
 const LABELS = {
   'json-compact': 'Compact JSON',
   toon: 'TOON',
-  'terset-1.2': 'Terset 1.2',
-  'terset-1.3': 'Terset 1.3',
+  'terset-1.2': 'Terset 1.2 (older)',
+  'terset-1.3': 'Terset 1.3 (older)',
+  'terset-1.5': 'Terset 1.5',
 } satisfies Record<Format, string>;
+
+/** Table order: the current Terset first, then the older versions, newest first. */
+const ROW_ORDER = ['json-compact', 'toon', 'terset-1.5', 'terset-1.3', 'terset-1.2'] as const satisfies readonly Format[];
 
 /** Below this p-value, a paired test counts as a significant accuracy difference. */
 const SIGNIFICANT = 0.05;
@@ -56,33 +60,33 @@ export function mixedRowsIntro(file: MixedRowsAccuracyFile): readonly string[] {
   return [
     `The data is an invented deploy log with ${formatCount(file.logRows)} rows in log order. It holds ${formatCount(file.deployEvents)} deploy events, each with a nested service and a list of approvers. It also holds ${formatCount(file.shiftChanges)} shift changes and ${formatCount(file.notes)} notes, which lack those fields.`,
     `Each question filters the log by row position or by field values. Of the ${formatCount(file.questions)} questions, ${formatCount(file.countQuestions)} ask for a count and ${formatCount(file.listQuestions)} ask for a list of event ids in log order. Code scored each answer against the frozen answer key. Each call had an output limit of ${formatCount(file.perCallMaxOutputTokens)} tokens.`,
-    'Format 1.3 was built for lists like this one. It keeps a table\'s columns when a few rows lack fields.',
+    'Terset keeps a table\'s columns when a few rows lack fields. Rows marked older ran earlier Terset versions on the same questions.',
   ];
 }
 
 export function mixedRowsMethod(file: MixedRowsAccuracyFile): readonly string[] {
   const prices = file.models.map((model) => `$${String(model.price.inputPerMillion)} and $${String(model.price.outputPerMillion)} on ${name(model)}`);
   return [
-    'Each model answered every question once in each format, with the whole log in the prompt. Terset 1.3 ran on its own, on the same questions, so each of its answers pairs with the others by question.',
+    'Each model answered every question once in each format, with the whole log in the prompt. Terset 1.3 and 1.5 ran separately on the same questions. We paired answers by question.',
     `Cost uses list prices per million input and output tokens: ${listPhrase(prices)}. Input tokens are as each model reported them.`,
     'The paired tests are exact two-sided McNemar tests on the same questions. All questions use one log, so treat the results as descriptive.',
   ];
 }
 
 /**
- * The results in words. Throws when Terset 1.3 is not the cheapest per correct answer on every
+ * The results in words. Throws when Terset 1.5 is not the cheapest per correct answer on every
  * model, or when a paired test finds a significant accuracy difference.
  */
 export function mixedRowsResultLines(file: MixedRowsAccuracyFile): readonly string[] {
   for (const model of file.models) {
-    const cheapest = MIXED_ROWS_FORMATS.every((format) => costPerCorrect(model.scores['terset-1.3']) <= costPerCorrect(model.scores[format]));
-    if (!cheapest) throw new Error(`Terset 1.3 does not cost the least per correct answer on ${model.id}`);
+    const cheapest = MIXED_ROWS_FORMATS.every((format) => costPerCorrect(model.scores['terset-1.5']) <= costPerCorrect(model.scores[format]));
+    if (!cheapest) throw new Error(`Terset 1.5 does not cost the least per correct answer on ${model.id}`);
   }
-  if (file.models.some(({ paired }) => paired.some(({ pValue }) => pValue < SIGNIFICANT))) {
-    throw new Error('A paired test found a significant difference, so accuracy is not about the same');
+  if (file.models.some(({ paired, paired15 }) => [...paired, ...paired15].some(({ pValue }) => pValue < SIGNIFICANT))) {
+    throw new Error('A paired test found a significant difference, so accuracy is not the same within noise');
   }
   const savings = file.models.map((model, index) => {
-    const words = changeWords(costChange(model, 'terset-1.3'));
+    const words = changeWords(costChange(model, 'terset-1.5'));
     return index === 0 ? `${words} than compact JSON on ${name(model)}` : `${words} on ${name(model)}`;
   });
   const correct = file.models.flatMap((model) => MIXED_ROWS_FORMATS.map((format) => model.scores[format].correct));
@@ -95,14 +99,14 @@ export function mixedRowsResultLines(file: MixedRowsAccuracyFile): readonly stri
   });
   const models = file.models.length === 2 ? 'both models' : 'every model';
   return [
-    `Terset 1.3 cost the least per correct answer on ${models}: ${listPhrase(savings)}.`,
-    `Accuracy was about the same. Every format got ${range} of ${formatCount(file.questions)} right, and none of the paired tests found a statistically significant difference.`,
+    `Terset 1.5 cost the least per correct answer on ${models}. It cost ${listPhrase(savings)}.`,
+    `The formats had the same accuracy within noise. Every format got ${range} of ${formatCount(file.questions)} right.`,
     `TOON cost ${listPhrase(toon)}.`,
   ];
 }
 
 export function mixedRowsScoreRows(file: MixedRowsAccuracyFile): readonly (readonly string[])[] {
-  return file.models.flatMap((model) => MIXED_ROWS_FORMATS.map((format) => {
+  return file.models.flatMap((model) => ROW_ORDER.map((format) => {
     const score = model.scores[format];
     return [
       name(model), LABELS[format],
@@ -120,15 +124,23 @@ export interface MixedRowsLink {
 }
 
 export function mixedRowsLinks(file: MixedRowsAccuracyFile): readonly MixedRowsLink[] {
-  return file.models.flatMap((model) => (['1.2', '1.3'] as const).flatMap((format) => {
+  const links = file.models.flatMap((model) => (['1.2', '1.3'] as const).flatMap((format) => {
     const { publishedPath, runId } = model.runs[format];
-    const formats = format === '1.2' ? 'compact JSON, TOON and Terset 1.2' : 'Terset 1.3';
+    const formats = format === '1.2' ? 'compact JSON, TOON and Terset 1.2 (older)' : 'Terset 1.3 (older)';
     const label = `${name(model)}, ${formats}`;
     return [
       { label: `${label} answers`, href: blob(`${publishedPath}/${runId}.json`) },
       { label: `${label} report`, href: blob(`${publishedPath}/${runId}.md`) },
     ];
   }));
+  const shared = file.models[0]?.runs['1.5'];
+  if (shared === undefined) throw new Error('Missing shared Terset 1.5 run');
+  const path = `${shared.publishedPath}/${shared.runId}`;
+  return [
+    { label: 'Terset 1.5 answers for both models', href: blob(`${path}.json`) },
+    { label: 'Terset 1.5 report for both models', href: blob(`${path}.md`) },
+    ...links,
+  ];
 }
 
 const markdownRow = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
