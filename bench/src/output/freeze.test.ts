@@ -26,6 +26,28 @@ it('records the prompts, seeds, models, cap and pass rule', async () => {
   expect(readme).toContain(PASS_RULE);
 });
 
+it('names the same fields and types in every arm', () => {
+  const task = outputTaskSchema.parse({
+    id: 'example', input: 'One item.', records: [{ id: 'abc' }],
+    columns: [{ path: 'id', type: 'string' }, { path: 'active', type: 'boolean' },
+      { path: 'address.city', type: 'string' }, { path: 'address.zone', type: 'number' }],
+  });
+  const fields = 'id (text), active (true or false), address.city (text), address.zone (number)';
+  for (const arm of ARMS) {
+    const { system } = makeOutputPrompt(task, arm);
+    expect(system).toContain(fields);
+    expect(system).not.toContain('{{');
+  }
+});
+
+it('includes a line break and a tab among the awkward notes', async () => {
+  const tasks = z.array(outputTaskSchema).parse(JSON.parse(await readFile(tasksUrl, 'utf8')) as unknown);
+  const notes = new Set(tasks.filter(task => task.id.startsWith('awkward-100-'))
+    .flatMap(task => task.records.map(record => record.note)));
+  expect(notes.has('two\nlines')).toBe(true);
+  expect(notes.has('left\tright')).toBe(true);
+});
+
 it('covers every shape, size and seed with the same user message across arms', async () => {
   const tasks = z.array(outputTaskSchema).parse(JSON.parse(await readFile(tasksUrl, 'utf8')) as unknown);
   expect(tasks).toHaveLength(TASK_COUNT);

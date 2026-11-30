@@ -19,6 +19,14 @@ it.each([
   });
 });
 
+it.each([
+  ['json', '```json\n[{"id":"abc","quantity":42},{"id":"xyz","quantity":19}]\n```\n'],
+  ['terset', '```\n[2]\nid\tquantity\nabc\t42\nxyz\t19\n```'],
+  ['rows', '```\nabc\t42\nxyz\t19\nEND_ROWS\n```'],
+] satisfies [Arm, string][])('accepts one code fence around a %s answer, the same in every arm', (arm, text) => {
+  expect(scoreAnswer(task, arm, { text, outputTokens: 12 })).toMatchObject({ parsed: true, exact: true });
+});
+
 it('requires the key order and computes the share by record position', () => {
   const text = '[{"quantity":42,"id":"abc"},{"id":"xyz","quantity":19}]';
   expect(scoreAnswer(task, 'json', { text, outputTokens: 12 })).toMatchObject({

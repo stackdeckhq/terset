@@ -10,16 +10,19 @@ const SHAPES = ['even', 'missing', 'awkward', 'nested'] as const;
 const SIZES = [5, 25, 100];
 export const SEEDS = [20261130, 20261131, 20261132, 20261133, 20261134];
 export const END_LINE = 'END_ROWS';
-export const SHARED_PROMPT = 'Write the records in the order given, with fields in the order described. Keep values and types. Omit absent fields. Return only the answer.';
+// Every arm gets the same field names and types, so no arm has to guess a key.
+export const SHARED_PROMPT = 'Write the records in the order given. Each record has these fields, in this order: {{fields}}. A dotted name is a field inside an object. Keep values and types. Omit absent fields. Return only the answer.';
+const TYPE_WORDS = { string: 'text', number: 'number', boolean: 'true or false' } satisfies Record<Column['type'], string>;
 export const ANSWER_PROMPTS = {
   json: 'Return a JSON array of objects.',
   terset: 'Return a Terset 1.5 list of records. Begin with [N] on its own line, where N is the number of records.\n\n' + RULES,
-  rows: `Write one tab-separated row per record using the columns below, without repeating the header, then write ${END_LINE} on its own line. Keep absent cells blank, write "" for empty text, and use JSON quotes to escape text when needed.\n{{header}}`,
+  rows: `Write one tab-separated row per record using the columns below, without repeating the header, then write ${END_LINE} on its own line. Keep absent cells blank and write "" for empty text. Write text that contains a tab, a line break or a double quote as a JSON string.\n{{header}}`,
 } satisfies Record<Arm, string>;
 
 export function makeOutputPrompt(task: OutputTask, arm: Arm): Prompt {
   const instruction = ANSWER_PROMPTS[arm].replace('{{header}}', task.columns.map(column => column.path).join('\t'));
-  return { system: `${SHARED_PROMPT}\n\n${instruction}`, user: task.input };
+  const fields = task.columns.map(column => `${column.path} (${TYPE_WORDS[column.type]})`).join(', ');
+  return { system: `${SHARED_PROMPT.replace('{{fields}}', fields)}\n\n${instruction}`, user: task.input };
 }
 
 const BASE_COLUMNS: Column[] = [
@@ -27,7 +30,7 @@ const BASE_COLUMNS: Column[] = [
   { path: 'quantity', type: 'number' },
   { path: 'active', type: 'boolean' },
 ];
-const AWKWARD_NOTES = ['42', '', undefined, 'brass, small', 'mark "A"'];
+const AWKWARD_NOTES = ['42', '', undefined, 'brass, small', 'mark "A"', 'two\nlines', 'left\tright'];
 
 function generateTask(shape: typeof SHAPES[number], size: number, seed: number): OutputTask {
   let state = seed;
@@ -57,7 +60,7 @@ function generateTask(shape: typeof SHAPES[number], size: number, seed: number):
       : shape === 'missing' && (index + seed) % 3 === 0 ? `tray ${draw(40) + 1}` : undefined;
     if (note !== undefined) {
       record.note = note;
-      sentence += note === '' ? ' Its note is an empty string.' : ` Its note is the text ${JSON.stringify(note)}.`;
+      sentence += note === '' ? ' Its note is an empty string.' : ` Its note is the JSON string ${JSON.stringify(note)}.`;
     }
     if (note === undefined && (shape === 'missing' || shape === 'awkward')) sentence += ' Its note is absent.';
     sentences.push(sentence);

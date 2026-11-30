@@ -19,6 +19,14 @@ function orderedEqual(expected: Value, actual: Value): boolean {
     && expectedKeys.every((key, index) => key === actualKeys[index] && orderedEqual(expected[key], actual[key]));
 }
 
+// The rows reader drops one enclosing code fence. JSON and Terset answers get
+// the same allowance, so no arm fails on a fence that another arm survives.
+function stripFence(text: string): string {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2 || !/^```[\w-]*$/.test(lines[0]?.trim() ?? '') || lines.at(-1)?.trim() !== '```') return text;
+  return lines.slice(1, -1).join('\n');
+}
+
 function isRecords(value: unknown): value is Records {
   return recordsSchema.safeParse(value).success;
 }
@@ -31,7 +39,7 @@ export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, '
   let actual: Records;
   try {
     const value: unknown = arm === 'rows' ? readRows(answer.text, task.columns)
-      : arm === 'json' ? JSON.parse(answer.text) : decode(answer.text);
+      : arm === 'json' ? JSON.parse(stripFence(answer.text)) : decode(stripFence(answer.text));
     if (!isRecords(value)) throw new Error('Expected an array of records');
     actual = value;
   } catch (error) {

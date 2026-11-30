@@ -8,8 +8,8 @@ records, missing notes, awkward notes, and a nested address.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `bench/src/output/freeze.ts` | 4109 | 5b55ecbbafc43b10a93432fb7d827be942e73bf6af912647587f6808b30573ab |
-| `tasks.json` | 413706 | 9ca54a7a2065ccc3822ffb7f56af0f2a5ee951a7289f2bca5f787ada236c806b |
+| `bench/src/output/freeze.ts` | 4582 | 3e18e67418422820def126a7937cdd362d9c3acbe0220d6eb2eab5f35abda34d |
+| `tasks.json` | 421329 | 550507bcc7b7c6ce2c6822a91c4b90479f4e2c43a1d8259926d49df0fd693fa0 |
 
 Regenerate from the repository root with `pnpm --dir bench output:freeze`.
 
@@ -17,13 +17,20 @@ Regenerate from the repository root with `pnpm --dir bench output:freeze`.
 
 The user message is the task's `input` verbatim in every arm. The system
 message starts with the shared text, then a blank line and the arm text.
-In the rows prompt, `{{header}}` is replaced by the task's column paths
-joined by tabs. The end line is `END_ROWS`.
+In the shared text, `{{fields}}` is replaced by the task's fields with
+their types, such as `id (text), quantity (number), active (true or false)`.
+Every arm gets the same list. In the rows prompt, `{{header}}` is replaced
+by the task's column paths joined by tabs. The end line is `END_ROWS`.
+
+The awkward notes are text that looks like a number, an empty string, an
+absent note, a comma, double quotes, a line break and a tab.
+
+The scorer drops one code fence around an answer in every arm.
 
 ### Shared
 
 ```text
-Write the records in the order given, with fields in the order described. Keep values and types. Omit absent fields. Return only the answer.
+Write the records in the order given. Each record has these fields, in this order: {{fields}}. A dotted name is a field inside an object. Keep values and types. Omit absent fields. Return only the answer.
 ```
 
 ### JSON
@@ -43,7 +50,7 @@ Tables use tab-separated headers and rows. Empty cells mean absent. After the he
 ### Rows
 
 ```text
-Write one tab-separated row per record using the columns below, without repeating the header, then write END_ROWS on its own line. Keep absent cells blank, write "" for empty text, and use JSON quotes to escape text when needed.
+Write one tab-separated row per record using the columns below, without repeating the header, then write END_ROWS on its own line. Keep absent cells blank and write "" for empty text. Write text that contains a tab, a line break or a double quote as a JSON string.
 {{header}}
 ```
 
