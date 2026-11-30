@@ -1,5 +1,5 @@
 // The /workload page: input tokens and answer accuracy on two real public files. It opens with
-// the default format's offline counts, then the earlier runs with model answers, each tagged.
+// the default format's offline counts and its weather run, then the earlier runs, each tagged.
 // It takes the data as props, so a test can render it from another file and prove that
 // every number on the page comes from the data. The route passes the committed files.
 // It reuses the /benchmark layout: heading left, text right on wide screens, tables in cards.
@@ -23,7 +23,7 @@ import {
 } from '../data/workload.ts';
 import { WORKLOAD_NOW_TITLE, workloadLead, workloadNowIntro } from '../data/workload-now.ts';
 import type { Real400AccuracyFile } from '../data/real-400-accuracy-schema.ts';
-import type { WeatherAccuracyFile as Weather12AccuracyFile } from '../data/weather-accuracy.ts';
+import type { WeatherAccuracyFile } from '../data/weather-accuracy.ts';
 import { earlierRunsTag } from '../data/versions.ts';
 import { DocPage } from './DocPage.tsx';
 import { RealTable } from './RealTable.tsx';
@@ -38,11 +38,13 @@ export interface WorkloadPageProps {
   readonly real: RealData;
   /** The 400-question run on the same files, shown after the 40-question content. */
   readonly real400: Real400AccuracyFile;
-  /** The weather file again with Terset 1.2, shown right after the 400-question run. */
-  readonly weather12: Weather12AccuracyFile;
+  /** The weather file with the default format, the current model result, shown right after the offline counts. */
+  readonly weather15: WeatherAccuracyFile;
+  /** The weather file with Terset 1.2, an earlier run, shown last. */
+  readonly weather12: WeatherAccuracyFile;
 }
 
-export function WorkloadPage({ file, real, real400, weather12 }: WorkloadPageProps) {
+export function WorkloadPage({ file, real, real400, weather15, weather12 }: WorkloadPageProps) {
   const frozenOn = [...new Set(real.files.map((item) => item.fetched))].join(' and ');
   const wrong = wrongAnswerRows(file);
   const answers = file.questions * file.formats.length * file.models.length;
@@ -53,7 +55,7 @@ export function WorkloadPage({ file, real, real400, weather12 }: WorkloadPagePro
     <DocPage
       kicker="Benchmark, real files"
       title={WORKLOAD_TITLE}
-      lead={workloadLead(real).join(' ')}
+      lead={workloadLead(real, weather15).join(' ')}
       actions={
         <>
           <a className="btn btn-line" href="/benchmark">
@@ -74,6 +76,8 @@ export function WorkloadPage({ file, real, real400, weather12 }: WorkloadPagePro
           </Text>
           <RealTable data={real} />
         </section>
+
+        <WeatherSections file={weather15} />
 
         <section className="doc-section bench-sec" id="results" aria-labelledby="res-h">
           <h2 id="res-h" className="with-tag">{`${run} on two real files`}<span className="tok">{runTag}</span></h2>
@@ -183,7 +187,7 @@ export function WorkloadPage({ file, real, real400, weather12 }: WorkloadPagePro
           </Text>
         </section>
 
-        <Real400Sections file={real400} weather={weather12} />
+        <Real400Sections file={real400} weather={weather15} />
         <WeatherSections file={weather12} />
       </div>
     </DocPage>

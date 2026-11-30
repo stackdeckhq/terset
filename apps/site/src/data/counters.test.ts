@@ -35,6 +35,7 @@ import {
 } from './numbers.ts';
 import { PricesSchema } from './prices-schema.ts';
 import { DEFAULT_FORMAT, FORMAT_VERSIONS } from './versions.ts';
+import { REAL_RUNS_LINE } from './workload-now.ts';
 
 const BENCHMARK_ROUTE = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
 
@@ -97,7 +98,9 @@ describe('Claude counts paired with the bench file', () => {
     // So is the stress test, whose lowest score is on Claude Haiku 5.5 and is listed under "When to keep something else".
     const stressLine = stressKeepElse(STRESS);
     expect(full).toContain(stressLine);
-    const text = (full.slice(0, start) + full.slice(end)).replace(stressLine, '');
+    // So is the real data line, which gives each model's score on the weather run.
+    expect(full).toContain(REAL_RUNS_LINE);
+    const text = (full.slice(0, start) + full.slice(end)).replace(stressLine, '').replace(REAL_RUNS_LINE, '');
     expect(text).not.toContain('Claude');
     expect(text.match(/^\| Case \| Terset \| Compact JSON \| Pretty JSON/gmu)).toHaveLength(1);
     expect(countersHeadline(bench(), counters)).toBe('Fewer tokens than TOON in 9 of 11 cases.');

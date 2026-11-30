@@ -1,33 +1,46 @@
 // The opening of /workload: the default format on both real files, from the offline counts in
-// real-data.json. The model runs further down used earlier formats, so this part has token counts
-// only. A claim the counts no longer support throws instead of printing.
+// real-data.json, and its model answers on the weather file, from the Terset 1.5 weather run.
+// A claim the data no longer supports throws instead of printing.
+import { formatCount } from './bench.ts';
 import type { RealData } from './real-data-schema.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
-import { WORKLOAD_TERSET_FORMAT } from './workload.ts';
-import { WEATHER_12_ACCURACY } from './weather-accuracy.ts';
-
-const WEATHER_12_TERSET_FORMAT = WEATHER_12_ACCURACY.tersetFormat;
+import { WEATHER_15_ACCURACY } from './weather-accuracy.ts';
+import type { WeatherAccuracyFile } from './weather-accuracy.ts';
+import { WORKLOAD_MODEL_NAMES, WORKLOAD_TERSET_FORMAT, listPhrase } from './workload.ts';
 
 export const WORKLOAD_NOW_TITLE = `Terset ${DEFAULT_FORMAT} on both files`;
 
-/** The formats the model runs on the real files used: "Terset 1.1 and 1.2". */
-const RUN_FORMATS = `Terset ${WORKLOAD_TERSET_FORMAT} and ${WEATHER_12_TERSET_FORMAT}`;
+/**
+ * "With Terset 1.5, Claude Opus 5.5 answered 200 of 200 weather questions and GPT 6.2 Sol answered 199 of 200."
+ * Throws unless the run used the default format.
+ */
+function weatherScoreLine(weather: WeatherAccuracyFile): string {
+  if (weather.tersetFormat !== DEFAULT_FORMAT) throw new Error(`The weather run used Terset ${weather.tersetFormat}, not the default Terset ${DEFAULT_FORMAT}`);
+  const total = formatCount(weather.questions);
+  const parts = weather.models.map(({ id, scores }, index) => {
+    const name = WORKLOAD_MODEL_NAMES[id];
+    const score = `${formatCount(scores.terset.correct)} of ${total}`;
+    return index === 0 ? `${name} answered ${score} weather questions` : `${name} answered ${score}`;
+  });
+  return `With Terset ${DEFAULT_FORMAT}, ${listPhrase(parts)}.`;
+}
 
-/** The /benchmark line before its link to /workload. */
-export const REAL_RUNS_LINE = `In earlier runs with ${RUN_FORMATS}, both models answered questions on these two files.`;
+/** The /benchmark and benchmark.md line before the link to /workload. */
+export const REAL_RUNS_LINE = `${weatherScoreLine(WEATHER_15_ACCURACY)} Earlier runs with Terset ${WORKLOAD_TERSET_FORMAT} covered both files.`;
 
 /**
- * The page lead: the default format is the smallest on both files, and the model runs used earlier formats.
- * Throws unless there are two files and the default Terset text is smaller than compact JSON and TOON on each.
+ * The page lead: the default format is the smallest on both files, and its scores on the weather file.
+ * Throws unless there are two files, the default Terset text is smaller than compact JSON and TOON
+ * on each, and the weather run used the default format.
  */
-export function workloadLead(real: RealData): readonly string[] {
+export function workloadLead(real: RealData, weather: WeatherAccuracyFile): readonly string[] {
   if (real.files.length !== 2) throw new Error(`The lead says both files; there are ${String(real.files.length)}`);
   for (const file of real.files) {
     if (file.terset >= file.json || file.terset >= file.toon) throw new Error(`Terset ${DEFAULT_FORMAT} is not the smallest on ${file.name}; the lead says it is`);
   }
   return [
     `Terset ${DEFAULT_FORMAT} is smaller than compact JSON and TOON on both real files.`,
-    `These are offline token counts. The runs with model answers below used ${RUN_FORMATS}.`,
+    weatherScoreLine(weather),
   ];
 }
 

@@ -34,7 +34,7 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   },
   '/workload': {
     title: 'Terset on real JSON files: input tokens and LLM accuracy',
-    description: 'Input tokens for Terset, compact JSON and TOON on two real public files, then answer accuracy from earlier runs on two models, with every wrong answer.',
+    description: 'Input tokens for Terset, compact JSON and TOON on two real files, current Terset accuracy on the weather file, and earlier runs with every wrong answer.',
   },
   '/agents': {
     title: 'Terset for coding agents: LLM prompt, skill and llms.txt',

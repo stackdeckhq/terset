@@ -13,6 +13,7 @@ import { Real400Sections } from './Workload400.tsx';
 import { WeatherSections, weatherAnchor } from './WorkloadWeather.tsx';
 
 const VIEW = readFileSync(new URL('./WorkloadWeather.tsx', import.meta.url), 'utf8');
+const ROUTE = readFileSync(new URL('../routes/workload.tsx', import.meta.url), 'utf8');
 const FILES = [WEATHER_12_ACCURACY, WEATHER_15_ACCURACY] as const;
 
 function render(file: WeatherAccuracyFile): string {
@@ -109,6 +110,10 @@ describe('/workload weather sections', () => {
     const strings = [...VIEW.matchAll(/>([^<>{}]+)</gu)].map((match) => match[1] ?? '');
     for (const value of strings) expect(value, value).not.toMatch(/\d/u);
     expect(VIEW).not.toMatch(/'1\.[0-9]'/u);
+  });
+
+  it('gets both reruns from the route, the default format first', () => {
+    expect(ROUTE).toContain('weather15={WEATHER_15_ACCURACY} weather12={WEATHER_12_ACCURACY}');
   });
 
   it('points from the format 1.1 weather results to the rerun it is given', () => {

@@ -24,6 +24,7 @@ import type { StressAccuracyFile } from './stress.ts';
 import { SWEEP, SWEEP_TABLE_HEAD, SWEEP_TABLE_NOTE, sweepIntro, sweepLines, sweepMethod, sweepTableRows, sweepTitle } from './sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from './tuning.ts';
 import { earlierRunsTag } from './versions.ts';
+import { REAL_RUNS_LINE } from './workload-now.ts';
 import { workedExampleMarkdown } from './worked-example.ts';
 
 export const BENCHMARK_TITLE = 'Terset benchmark';
@@ -170,7 +171,7 @@ function sweepSection(bench: BenchFile): readonly string[] {
 /** The real files: a title, the intro, one line per file, one table and the method. The same order as the page. */
 function realSection(): readonly string[] {
   const head = markdownRow(REAL_TABLE_HEAD);
-  return [`## Real data, ${REAL.tokenizer}`, realIntro(REAL), bullets(realLines(REAL)), `${TOKENS_NOTE} ${TOON_BEST_NOTE}`, [head, markdownRow(REAL_TABLE_HEAD.map(() => '---')), ...realTableRows(REAL).map(markdownRow)].join('\n'), realMethod(REAL)];
+  return [`## Real data, ${REAL.tokenizer}`, realIntro(REAL), REAL_RUNS_LINE, bullets(realLines(REAL)), `${TOKENS_NOTE} ${TOON_BEST_NOTE}`, [head, markdownRow(REAL_TABLE_HEAD.map(() => '---')), ...realTableRows(REAL).map(markdownRow)].join('\n'), realMethod(REAL)];
 }
 
 function countSections(counters: Counters): readonly string[] {

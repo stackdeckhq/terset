@@ -12,11 +12,11 @@ import { REAL_ACCURACY } from './real-accuracy.ts';
 import { REAL } from './real.ts';
 import { STRESS_TERSET_FORMAT } from './stress.ts';
 import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
-import { WEATHER_12_ACCURACY } from './weather-accuracy.ts';
+import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from './weather-accuracy.ts';
 import { weatherPointer, weatherPointerLink, weatherTitle } from './workload-weather.ts';
 import { formatCount } from './bench.ts';
 import { DOC_LINKS } from './docs.ts';
-import { PAGE_SEO } from './seo.ts';
+import { DESCRIPTION_MAX, PAGE_SEO } from './seo.ts';
 import { REAL_RUNS_LINE, WORKLOAD_NOW_TITLE, workloadLead } from './workload-now.ts';
 import { WORKLOAD_TERSET_FORMAT } from './workload.ts';
 
@@ -24,7 +24,7 @@ const README = readFileSync(new URL('../../../../README.md', import.meta.url), '
 const BENCHMARK_ROUTE = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
 
 function workloadHtml(): string {
-  return renderToStaticMarkup(createElement(WorkloadPage, { file: REAL_ACCURACY, real: REAL, real400: REAL_400_ACCURACY, weather12: WEATHER_12_ACCURACY }));
+  return renderToStaticMarkup(createElement(WorkloadPage, { file: REAL_ACCURACY, real: REAL, real400: REAL_400_ACCURACY, weather15: WEATHER_15_ACCURACY, weather12: WEATHER_12_ACCURACY }));
 }
 
 /** The inner HTML of the h2 with this id. */
@@ -86,20 +86,29 @@ describe('earlier results open with the tag', () => {
     expect(weatherTitle(WEATHER_12_ACCURACY)).not.toMatch(/Terset 1\.\d/u);
   });
 
-  it('points from the 1.1 weather results to a later run', () => {
-    expect(weatherPointerLink(WEATHER_12_ACCURACY)).toBe('See the Terset 1.2 weather run.');
-    expect(weatherPointer(WEATHER_12_ACCURACY)).toMatch(/^A later run of the NWS forecast grid with Terset 1\.2 used /u);
+  it('shows the default format weather run as the current result, untagged as earlier', () => {
+    const html = workloadHtml();
+    expect(WEATHER_15_ACCURACY.tersetFormat).toBe(DEFAULT_FORMAT);
+    expect(heading(html, 'weather15-h')).toContain(`Terset ${DEFAULT_FORMAT} on the weather file`);
+    expect(heading(html, 'weather15-h')).not.toContain('Earlier runs');
   });
 
-  it('opens /workload with the default format on both files, before any earlier run', () => {
+  it('points from the 1.1 weather results to the default format run', () => {
+    const html = workloadHtml();
+    expect(html).toContain(`${weatherPointer(WEATHER_15_ACCURACY)} <a href="#weather15">${weatherPointerLink(WEATHER_15_ACCURACY)}</a>`);
+    expect(html).not.toContain('href="#weather12"');
+  });
+
+  it('opens /workload with the default format on both files, then its weather run, before any earlier run', () => {
     const html = workloadHtml();
     expect(heading(html, 'now-h')).toContain(WORKLOAD_NOW_TITLE);
     expect(WORKLOAD_NOW_TITLE).toContain(`Terset ${DEFAULT_FORMAT}`);
-    const order = ['now', 'results', 'q400', 'weather12'].map((id) => html.indexOf(`id="${id}"`));
+    const order = ['now', 'weather15', 'results', 'q400', 'weather12'].map((id) => html.indexOf(`id="${id}"`));
     for (const index of order) expect(index).toBeGreaterThan(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    for (const line of workloadLead(REAL)) expect(html).toContain(line.replace(/'/gu, '&#x27;'));
-    expect(workloadLead(REAL)[0]).toContain(`Terset ${DEFAULT_FORMAT}`);
+    const lead = workloadLead(REAL, WEATHER_15_ACCURACY);
+    for (const line of lead) expect(html).toContain(line.replace(/'/gu, '&#x27;'));
+    expect(lead[0]).toContain(`Terset ${DEFAULT_FORMAT}`);
     expect(html).toContain('>Benchmark, real files<');
   });
 
@@ -115,11 +124,23 @@ describe('earlier results open with the tag', () => {
 
   it('summarises /workload with the default format first, and the runs as earlier', () => {
     const about = DOC_LINKS.find((link) => link.href === '/workload')?.about ?? '';
-    expect(about).toContain(`Terset ${DEFAULT_FORMAT}`);
+    expect(about).toBe(`Terset ${DEFAULT_FORMAT} input tokens on two real public files, its model answers on the weather file, and earlier runs.`);
     expect(about).toContain('earlier runs');
-    expect(REAL_RUNS_LINE).toContain(`earlier runs with Terset ${WORKLOAD_TERSET_FORMAT} and ${WEATHER_12_ACCURACY.tersetFormat}`);
+    expect(REAL_RUNS_LINE.indexOf(`With Terset ${DEFAULT_FORMAT}, `)).toBe(0);
+    expect(REAL_RUNS_LINE).toContain(`Earlier runs with Terset ${WORKLOAD_TERSET_FORMAT} covered both files.`);
     expect(BENCHMARK_ROUTE).toContain('REAL_RUNS_LINE');
-    expect(PAGE_SEO['/workload'].description).toMatch(/earlier runs/u);
+    const description = PAGE_SEO['/workload'].description;
+    // Descriptions type no number, so the current format is "current Terset" here.
+    expect(description).toContain('current Terset accuracy on the weather file');
+    expect(description.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    expect(description).toMatch(/earlier runs/u);
+  });
+
+  it('gives benchmark.md, and so llms-full.txt, the default format weather scores', () => {
+    expect(text).toContain(REAL_RUNS_LINE);
+    for (const model of WEATHER_15_ACCURACY.models) {
+      expect(REAL_RUNS_LINE).toContain(`${formatCount(model.scores.terset.correct)} of ${formatCount(WEATHER_15_ACCURACY.questions)}`);
+    }
   });
 
   it('answers the README accuracy question with the default format first', () => {
