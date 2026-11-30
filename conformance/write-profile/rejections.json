@@ -100,9 +100,9 @@
     "text": "\"pear\"x\nEND_ROWS"
   },
   {
-    "name": "bare double quote",
+    "name": "JSON string followed by more text",
     "columns": [{"path":"label","type":"string"}],
-    "text": "mark \"A\"\nEND_ROWS"
+    "text": "\"5\" pipe\nEND_ROWS"
   },
   {
     "name": "quoted boolean",
@@ -120,29 +120,49 @@
     "text": "\"2\"\nEND_ROWS"
   },
   {
-    "name": "noncanonical decimal",
-    "columns": [{"path":"qty","type":"number"}],
-    "text": "2.0\nEND_ROWS"
-  },
-  {
-    "name": "noncanonical exponent",
-    "columns": [{"path":"qty","type":"number"}],
-    "text": "1e3\nEND_ROWS"
-  },
-  {
-    "name": "missing positive exponent sign",
-    "columns": [{"path":"qty","type":"number"}],
-    "text": "1e21\nEND_ROWS"
-  },
-  {
-    "name": "noncanonical leading zero",
+    "name": "leading zero",
     "columns": [{"path":"qty","type":"number"}],
     "text": "02\nEND_ROWS"
+  },
+  {
+    "name": "leading zero before one digit",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "01\nEND_ROWS"
+  },
+  {
+    "name": "plus sign",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "+1\nEND_ROWS"
+  },
+  {
+    "name": "missing integer digits",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": ".5\nEND_ROWS"
+  },
+  {
+    "name": "missing fraction digits",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1.\nEND_ROWS"
+  },
+  {
+    "name": "missing exponent digits",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1e+\nEND_ROWS"
   },
   {
     "name": "negative zero",
     "columns": [{"path":"qty","type":"number"}],
     "text": "-0\nEND_ROWS"
+  },
+  {
+    "name": "negative zero with a fraction",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "-0.0\nEND_ROWS"
+  },
+  {
+    "name": "negative zero with an exponent",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "-0e5\nEND_ROWS"
   },
   {
     "name": "nonfinite NaN",
@@ -160,14 +180,49 @@
     "text": "1e+309\nEND_ROWS"
   },
   {
+    "name": "large exponent overflow",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1e999\nEND_ROWS"
+  },
+  {
     "name": "binary64 underflow",
     "columns": [{"path":"qty","type":"number"}],
     "text": "1e-325\nEND_ROWS"
   },
   {
+    "name": "underflow just below the smallest subnormal",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "2e-324\nEND_ROWS"
+  },
+  {
+    "name": "large negative exponent underflow",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1e-999\nEND_ROWS"
+  },
+  {
+    "name": "negative underflow",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "-1e-999\nEND_ROWS"
+  },
+  {
     "name": "number cannot contain whitespace",
     "columns": [{"path":"qty","type":"number"}],
     "text": " 2\nEND_ROWS"
+  },
+  {
+    "name": "number cannot end with whitespace",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "2 \nEND_ROWS"
+  },
+  {
+    "name": "digit separators",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1_000\nEND_ROWS"
+  },
+  {
+    "name": "hexadecimal number",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "0x10\nEND_ROWS"
   },
   {
     "name": "number cannot use non-ASCII digits",

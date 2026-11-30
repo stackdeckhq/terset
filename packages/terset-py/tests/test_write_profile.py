@@ -49,9 +49,9 @@ class WriteProfileTests(unittest.TestCase):
             "keep trailing tabs",
             '"" for empty text',
             "as a JSON string",
-            "JSON.stringify spelling for numbers",
         ):
             self.assertIn(phrase, prompt)
+        self.assertNotIn("JSON.stringify", prompt)
         self.assertEqual(prompt.split("\n")[-1], "id\taddress.zone\tactive")
 
     def test_prompt_quotes_reserved_lines(self):

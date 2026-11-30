@@ -6,11 +6,14 @@ import math
 import re
 from typing import Literal, NamedTuple, TypedDict
 
-from ._terset import JsonObject, _KEY, _number, _parse_integer, _unicode
+from ._terset import JsonObject, _KEY, _parse_integer, _unicode
 
 _END_LINE = "END_ROWS"
 _FENCE = re.compile(r"```[A-Za-z0-9_-]*")
-_TYPE_WORDS = {"string": "text", "number": "number", "boolean": "true or false"}
+_NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
+# A zero value needs an unsigned all-zero spelling. This rejects negative zero and underflow.
+_ZERO = re.compile(r"0(?:\.0+)?(?:[eE][+-]?[0-9]+)?")
+_TYPE_WORDS ={"string": "text", "number": "number", "boolean": "true or false"}
 _ColumnType = Literal["string", "number", "boolean"]
 
 
@@ -58,7 +61,6 @@ def write_prompt(columns: Sequence[WriteColumn]) -> str:
     """Build the model's instructions and header for the supplied columns."""
     schema = _read_columns(columns)
     fields = ", ".join(f"{column.path} ({_TYPE_WORDS[column.type]})" for column in schema)
-    numbers = " Use JSON.stringify spelling for numbers." if any(column.type == "number" for column in schema) else ""
     reserved = ""
     if len(schema) == 1 and schema[0].type == "string":
         reserved = " Quote a one-column text value if it is END_ROWS or a fence line like ``` or ```tsv."
@@ -69,36 +71,32 @@ def write_prompt(columns: Sequence[WriteColumn]) -> str:
         f"then write {_END_LINE} on its own line. "
         'Leave absent cells blank, keep trailing tabs, and write "" for empty text. '
         "Write text that contains a tab, a line break or a double quote as a JSON string."
-        f"{numbers}{reserved} Return only the answer.\n{header}"
+        f"{reserved} Return only the answer.\n{header}"
     )
 
 
 def _read_cell(cell: str, column: _Column, row: int) -> str | int | float | bool:
     location = f"Row {row} column {column.path}"
     if column.type == "string":
-        if '"' not in cell:
+        if not cell.startswith('"'):
             return _unicode(cell)
-        message = f"{location} must be a valid JSON string when it contains double quotes."
-        if cell.lstrip(" ").startswith('"'):
-            try:
-                value: object = json.loads(cell)
-            except ValueError as error:
-                raise ValueError(message) from error
-            if isinstance(value, str):
-                return _unicode(value)
+        message = f"{location} must be a valid JSON string when it starts with a double quote."
+        try:
+            value: object = json.loads(cell)
+        except ValueError as error:
+            raise ValueError(message) from error
+        if isinstance(value, str):
+            return _unicode(value)
         raise ValueError(message)
     if column.type == "boolean":
         if cell == "true" or cell == "false":
             return cell == "true"
         raise ValueError(f"{location} must be true or false.")
-    message = f"{location} must be a canonical finite number."
-    try:
-        number = float(cell)
-    except ValueError as error:
-        raise ValueError(message) from error
-    if math.isfinite(number) and _number(number) == cell:
-        return _parse_integer(cell) if "." not in cell and "e" not in cell else number
-    raise ValueError(message)
+    if _NUMBER.fullmatch(cell):
+        number = _parse_integer(cell) if not any(mark in cell for mark in ".eE") else float(cell)
+        if math.isfinite(number) and (number != 0 or _ZERO.fullmatch(cell)):
+            return number
+    raise ValueError(f"{location} must be a finite JSON number.")
 
 
 def _trim_empty_lines(lines: list[str]) -> None:

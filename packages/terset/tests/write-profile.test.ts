@@ -47,7 +47,7 @@ it("writes a prompt with types in column order and a tab-separated header", () =
   assert.match(prompt, /keep trailing tabs/);
   assert.match(prompt, /"" for empty text/);
   assert.match(prompt, /as a JSON string/);
-  assert.match(prompt, /JSON\.stringify spelling for numbers/);
+  assert.doesNotMatch(prompt, /JSON\.stringify/);
   assert.equal(prompt.split("\n").at(-1), "id\taddress.zone\tactive");
 });
 

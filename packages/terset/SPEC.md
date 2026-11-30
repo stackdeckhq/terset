@@ -572,11 +572,17 @@ answer      = (body | fence-open EOL body EOL "```") EOL*
 body        = (row EOL)* "END_ROWS" EOL*
 row         = optional-cell (TAB optional-cell)*
 optional-cell = "" | text-cell | number-cell | boolean-cell
+text-cell   = json-string " "* | bare-text
+number-cell = ["-"] ("0" | nonzero-digit digit*) ["." digit+]
+              [("e" | "E") ["+" | "-"] digit+]
 boolean-cell = "true" | "false"
 fence-open  = "```" [language-tag]
 ```
 
 `EOL` is LF or CRLF, and `TAB` is a literal tab. A bare CR is invalid.
+`digit` is an ASCII digit `0` through `9`, and `nonzero-digit` is `1`
+through `9`. `json-string` is a JSON string. `bare-text` is any nonempty
+text without a tab, CR or LF that does not start with a double quote.
 A language tag is one or more ASCII letters, digits, underscores or
 hyphens. An optional code fence must start on the first line. Its opening
 and closing lines have no padding. Only empty lines may follow the end
@@ -594,17 +600,20 @@ the end line alone. Quote a single text cell equal to `END_ROWS` or a
 fence line so it can be read as data.
 
 An empty cell means the field is absent. In a `string` column, `""`
-means empty text. Text containing a tab, CR, LF or double quote requires a
-JSON string. A text cell containing a double quote must parse as a JSON
-string. The reader accepts any JSON string that fits on one cell and
-preserves bare text as given, including spaces and text that looks
-numeric or boolean.
+means empty text. Text containing a tab, CR or LF requires a JSON string.
+Write text containing a double quote as a JSON string too. A text cell
+that starts with a double quote must parse in full as one JSON string.
+Spaces may follow its closing quote. Any other text cell is bare text.
+The reader keeps bare text as given, including spaces, double quotes
+after the first character, and text that looks numeric or boolean.
 
-Use the number spelling in “Lines and cells” for a `number` column.
-The cell must equal the canonical ECMAScript `JSON.stringify` spelling
-of its finite binary64 value. Negative zero is invalid. A `boolean`
-column accepts exactly `true` and `false`. Quotes and type coercion are
-invalid in both types.
+A `number` cell follows the JSON number grammar above, with no
+whitespace. Its value is the nearest binary64 value, which must be
+finite. A zero value must be spelled without a minus sign and with only
+zero digits, such as `0`, `0.0` or `0e5`. So negative zero is invalid in
+any spelling, and so is a nonzero spelling that rounds to zero, such as
+`1e-325`. A `boolean` column accepts exactly `true` and `false`. Quotes
+and type coercion are invalid in both types.
 
 ### Examples
 
@@ -623,10 +632,12 @@ and quotes are visible. `s`, `n` and `b` after a path stand for `string`,
 | An empty cell is absent. Empty text uses quotes. | `label:s, qty:n` | `"\t\n\"\"\t\nEND_ROWS"` gives `{}` then `{"label":""}`. | `"\"\"\nEND_ROWS"` omits the second cell. |
 | A blank one-column row represents a record. | `label:s` | `"\nEND_ROWS"` gives `[{}]`. | `"\t\nEND_ROWS"` |
 | Reserved one-column lines require quotes as text. | `label:s` | `"\"END_ROWS\"\n\"```tsv\"\nEND_ROWS"` | `"END_ROWS\nEND_ROWS"` |
-| Tabs, line breaks and quotes in text use JSON strings. | `label:s` | `"\"a\\tb\\nc\\\"d\"\nEND_ROWS"` | `"a\tb\nEND_ROWS"` or `"a\"b\nEND_ROWS"` |
-| A JSON string cell must parse in full. | `label:s` | `"\"a\"\nEND_ROWS"` | `"\"a\nEND_ROWS"` or `"\"a\"x\nEND_ROWS"` |
+| Tabs and line breaks in text use JSON strings. | `label:s` | `"\"a\\tb\\nc\\\"d\"\nEND_ROWS"` | `"a\tb\nEND_ROWS"` |
+| A cell that starts with a double quote must parse in full as a JSON string. | `label:s` | `"\"a\"\nEND_ROWS"` | `"\"a\nEND_ROWS"` or `"\"a\"x\nEND_ROWS"` |
+| Any other text cell is bare text, quotes included. | `label:s` | `"5\" pipe\n \"a\"\nEND_ROWS"` gives `{"label":"5\" pipe"}` then `{"label":" \"a\""}`. | `"\"5\" pipe\nEND_ROWS"` |
 | The column type gives the cell its meaning. | `label:s, flag:b` | `"42\tfalse\nEND_ROWS"` gives `{"label":"42","flag":false}`. | `"42\t\"false\"\nEND_ROWS"` or `"42\tFalse\nEND_ROWS"` |
-| Numbers use canonical finite spelling. | `qty:n` | `"1000\n1e+21\n0\nEND_ROWS"` | `"1e3\nEND_ROWS"`, `"-0\nEND_ROWS"`, `"NaN\nEND_ROWS"` or `"Infinity\nEND_ROWS"` |
+| Numbers use the JSON number grammar and a finite value. | `qty:n` | `"1000\n1.50\n1e3\n1E3\n1e21\n0.0\nEND_ROWS"` | `"01\nEND_ROWS"`, `"+1\nEND_ROWS"`, `".5\nEND_ROWS"`, `"1.\nEND_ROWS"`, `"NaN\nEND_ROWS"`, `"Infinity\nEND_ROWS"` or `"1e999\nEND_ROWS"` |
+| Zero has no minus sign, and a nonzero spelling cannot round to zero. | `qty:n` | `"0\n0e5\nEND_ROWS"` | `"-0\nEND_ROWS"`, `"-0.0\nEND_ROWS"`, `"-0e5\nEND_ROWS"` or `"1e-999\nEND_ROWS"` |
 | An object appears when at least one child is present. | `address.city:s, address.zone:n` | `"Paris\t\n\t\nEND_ROWS"` gives `{"address":{"city":"Paris"}}` then `{}`. | `"Paris\nEND_ROWS"` leaves out the zone cell. |
 
 | Column rule | Accept | Reject |

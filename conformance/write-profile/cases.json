@@ -8,8 +8,14 @@
   {
     "name": "spaces and JSON strings",
     "columns": [{"path":"label","type":"string"}],
-    "text": "  raw text  \n \"quoted\" \n\"42\"\nEND_ROWS",
+    "text": "  raw text  \n\"quoted\" \n\"42\"\nEND_ROWS",
     "records": [{"label":"  raw text  "},{"label":"quoted"},{"label":"42"}]
+  },
+  {
+    "name": "bare text with double quotes after the first character",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "5\" pipe\nmark \"A\"\n \"quoted\" \na\"b\nEND_ROWS",
+    "records": [{"label":"5\" pipe"},{"label":"mark \"A\""},{"label":" \"quoted\" "},{"label":"a\"b"}]
   },
   {
     "name": "escaped tabs, newlines and quotes",
@@ -82,6 +88,12 @@
     "columns": [{"path":"qty","type":"number"}],
     "text": "0\n-42\n0.000001\n1e-7\n100000000000000000000\n1e+21\n1000000000000000100\n5e-324\n1.7976931348623157e+308\nEND_ROWS",
     "records": [{"qty":0},{"qty":-42},{"qty":0.000001},{"qty":1e-7},{"qty":100000000000000000000},{"qty":1e+21},{"qty":1000000000000000100},{"qty":5e-324},{"qty":1.7976931348623157e+308}]
+  },
+  {
+    "name": "other JSON number spellings",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1.50\n1.0\n2.0\n1e3\n1E3\n1e+3\n1e21\n-1.5E2\n1e-3\n0.0\n0e5\n0.000E-2\n3e-324\n1.00000000000000000001\nEND_ROWS",
+    "records": [{"qty":1.5},{"qty":1},{"qty":2},{"qty":1000},{"qty":1000},{"qty":1000},{"qty":1e+21},{"qty":-150},{"qty":0.001},{"qty":0},{"qty":0},{"qty":0},{"qty":5e-324},{"qty":1}]
   },
   {
     "name": "partial objects and field order",

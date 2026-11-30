@@ -3,6 +3,9 @@ import type { JsonObject } from "./terset.ts";
 
 const END_LINE = "END_ROWS";
 const FENCE = /^```[A-Za-z0-9_-]*$/;
+const NUMBER = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/;
+// A zero value needs an unsigned all-zero spelling. This rejects negative zero and underflow.
+const ZERO = /^0(?:\.0+)?(?:[eE][+-]?[0-9]+)?$/;
 const TYPE_WORDS = { string: "text", number: "number", boolean: "true or false" } as const;
 
 export interface WriteColumn {
@@ -44,37 +47,34 @@ function readColumns(columns: unknown): Column[] {
 export function writePrompt(columns: readonly WriteColumn[]): string {
   const schema = readColumns(columns);
   const fields = schema.map(({ path, type }) => `${path} (${TYPE_WORDS[type]})`).join(", ");
-  const numbers = schema.some(({ type }) => type === "number") ? " Use JSON.stringify spelling for numbers." : "";
   const reserved = schema.length === 1 && schema[0]?.type === "string"
     ? " Quote a one-column text value if it is END_ROWS or a fence line like ``` or ```tsv." : "";
   return `Write the records in the order given. The fields in order are ${fields}. A dotted name is a field inside an object.\n\n`
     + `Write one tab-separated row per record using the columns below, without repeating the header, then write ${END_LINE} on its own line. `
     + 'Leave absent cells blank, keep trailing tabs, and write "" for empty text. '
     + "Write text that contains a tab, a line break or a double quote as a JSON string."
-    + numbers + reserved + " Return only the answer.\n" + schema.map(({ path }) => path).join("\t");
+    + reserved + " Return only the answer.\n" + schema.map(({ path }) => path).join("\t");
 }
 
 function readCell(cell: string, { path, type }: Column, row: number): string | number | boolean {
   const location = `Row ${row} column ${path}`;
   if (type === "string") {
-    if (!cell.includes('"')) return cell;
-    if (cell.trimStart().startsWith('"')) {
-      try {
-        const value: unknown = JSON.parse(cell);
-        if (typeof value === "string") return value;
-      } catch {
-        // Add the row and column to the parse error.
-      }
+    if (!cell.startsWith('"')) return cell;
+    try {
+      const value: unknown = JSON.parse(cell);
+      if (typeof value === "string") return value;
+    } catch {
+      // Add the row and column to the parse error.
     }
-    throw new SyntaxError(`${location} must be a valid JSON string when it contains double quotes.`);
+    throw new SyntaxError(`${location} must be a valid JSON string when it starts with a double quote.`);
   }
   if (type === "boolean") {
     if (cell === "true" || cell === "false") return cell === "true";
     throw new SyntaxError(`${location} must be true or false.`);
   }
   const value = Number(cell);
-  if (Number.isFinite(value) && String(value) === cell) return value;
-  throw new SyntaxError(`${location} must be a canonical finite number.`);
+  if (NUMBER.test(cell) && Number.isFinite(value) && (value !== 0 || ZERO.test(cell))) return value;
+  throw new SyntaxError(`${location} must be a finite JSON number.`);
 }
 
 function trimEmptyLines(lines: string[]): void {
