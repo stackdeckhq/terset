@@ -36,7 +36,7 @@ function runRoundTrip(): Outcome {
 }
 
 const FACTS: readonly { readonly value: number; readonly label: string }[] = [
-  { value: PACKAGE_FACTS.fuzzObjects, label: 'seeded random roots in the fuzz round trip test' },
+  { value: PACKAGE_FACTS.fuzzObjects, label: 'random JSON inputs the tests encode and decode back, each one exact' },
   { value: PACKAGE_FACTS.runtimeDependencies, label: 'runtime dependencies' },
 ];
 

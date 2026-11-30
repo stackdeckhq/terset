@@ -216,12 +216,12 @@ export interface Mark {
 }
 
 export const MARKS: readonly Mark[] = [
-  { id: 'rk', n: 1, sample: 'orders[6]:', sampleClass: 'rk', about: 'A root key and row count. A list of records follows.' },
-  { id: 'hd', n: 2, sample: 'id  customer  ...', sampleClass: 'fd', about: 'The field names, written once, split by tabs.' },
-  { id: 'id', n: 3, sample: 'ORD-20001', sampleClass: 'id', about: 'A bare id header means each row starts with its id as plain text.' },
-  { id: 'js', n: 4, sample: '{"city":"Lisbon"}', sampleClass: 'json', about: 'Nested values without dotted columns stay JSON cells.' },
-  { id: 'nm', n: 5, sample: 'note=Gift wrap', sampleClass: 'fd', about: 'A field can follow the columns as name=value. A break row lists all its fields this way. A label under its own column names that cell.' },
-  { id: 'qt', n: 6, sample: '"42"', sampleClass: 'qt', about: 'Text that looks like a number, boolean or null gets JSON quotes.' },
+  { id: 'rk', n: 1, sample: 'orders[6]:', sampleClass: 'rk', about: 'The list name and how many records it holds. The records follow, one per row.' },
+  { id: 'hd', n: 2, sample: 'id  customer  ...', sampleClass: 'fd', about: 'The header: each field name once, split by tabs.' },
+  { id: 'id', n: 3, sample: 'ORD-20001', sampleClass: 'id', about: 'When the first header is a plain id, each id is text, even 1 or 007, and needs no quotes.' },
+  { id: 'js', n: 4, sample: '{"city":"Lisbon"}', sampleClass: 'json', about: 'A nested value stays JSON inside its cell, unless its fields split into columns such as ship.city.' },
+  { id: 'nm', n: 5, sample: 'note=Gift wrap', sampleClass: 'fd', about: 'A field can follow the columns as name=value. A mostly empty row writes all its fields this way. Some columns repeat their name in each cell the same way.' },
+  { id: 'qt', n: 6, sample: '"42"', sampleClass: 'qt', about: 'Text that looks like a number, true, false or null gets JSON quotes, so it stays text.' },
 ];
 
 const ABSENT = '<span class="ab" title="Empty cell: the field is absent"></span>';

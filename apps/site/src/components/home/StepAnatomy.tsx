@@ -15,7 +15,7 @@ export const USERS_HTML = highlight(USERS_TERSET, { marks: QUOTED_MARKS, align: 
 if (!USERS_HTML.includes('mk qt')) throw new Error('The users example no longer has a quoted text cell');
 
 const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-const TITLE = `${COUNT_WORDS[MARKS.length] ?? String(MARKS.length)} marks carry all the structure.`;
+const TITLE = `${COUNT_WORDS[MARKS.length] ?? String(MARKS.length)} parts make up the whole table.`;
 
 export function StepAnatomy() {
   return (
