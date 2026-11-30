@@ -178,10 +178,10 @@ print(rules_for(text))`,
   {
     id: 'rules-constant',
     name: { js: 'RULES', py: 'RULES' },
-    summary: 'The full rules text, for a shared or cached system prompt that serves many texts. It is a constant, not a function.',
+    summary: 'The rules text for a shared or cached system prompt that serves many texts. It covers every table except child tables. A text with child tables still needs its own rules line. It is a constant, not a function.',
     signature: { js: 'const RULES: string', py: 'RULES: str' },
     params: { js: [], py: [] },
-    returns: { js: '`string`: every rules sentence, the same in both packages.', py: '`str`: every rules sentence, the same in both packages.' },
+    returns: { js: '`string`: every rules sentence except the two for child tables, the same in both packages.', py: '`str`: every rules sentence except the two for child tables, the same in both packages.' },
     errors: { js: [], py: [] },
     jsFence: 'js',
     example: {

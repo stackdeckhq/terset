@@ -228,7 +228,7 @@ export function quickStartSteps(lang: DocLang): readonly string[] {
   const name = NAMES[lang];
   return [
     `\`${name.encode}(value)\` turns a JSON object or array into Terset text.`,
-    `Send \`${name.rulesFor}(text)\` right before the data. A shared or cached system prompt for many texts takes \`${name.rules}\` instead.`,
+    `Send \`${name.rulesFor}(text)\` right before the data. A shared or cached system prompt for many texts takes \`${name.rules}\` instead. \`${name.rules}\` does not cover child tables, so a text with child tables still needs \`${name.rulesFor}(text)\`.`,
     `\`${name.decode}(text)\` gives back the same value. Ask the model to answer in JSON, since Terset is for reading.`,
   ];
 }
@@ -352,7 +352,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
 export const RULES_INTRO: readonly string[] = [
   'For one text, send `rulesFor(text)` right before the data. The data itself carries no legend.',
   '`rulesFor(text)` returns only the sentences that text needs. In Python it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
-  '`RULES` is the full text, for a shared or cached system prompt that serves many texts. It is the same string in both packages.',
+  '`RULES` holds every sentence except the two for child tables. It is for a shared or cached system prompt that serves many texts. A text with child tables still needs `rulesFor(text)`. `RULES` is the same string in both packages.',
 ];
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
@@ -367,6 +367,8 @@ export const RULES_PARTS: readonly { readonly when: string; readonly adds: strin
   { when: 'A dotted header `a.b` is present', adds: 'The dotted header sentence.' },
   { when: 'An entry has a slash between keys, as in `a/b`', adds: 'The path entry sentence.' },
   { when: 'A filled positional cell carries its column label, as in `index=3` under `index`', adds: 'The labeled cell sentence.' },
+  { when: 'A `field[]` child table is present', adds: 'The child table sentence. It is not in `RULES`.' },
+  { when: 'One header has several child columns', adds: 'The child field sentence. It is not in `RULES`.' },
   { when: 'None of these', adds: 'Nothing. The rules are an empty string.' },
 ];
 
@@ -434,7 +436,7 @@ export const COMPARE_CSV = 'It has no types and cannot tell null, a missing fiel
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
 export const FAQ_STABLE = `**Is it stable?** Format ${FROZEN_FORMAT} is frozen. Formats 1.0 through ${DEFAULT_FORMAT} decode. The encoder writes format ${DEFAULT_FORMAT}. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
-export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send the full `RULES` there instead.';
+export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
 
 export const FAQ_NAME = '**Where does the name come from?** TERse SETs: a set of records, written tersely.';
 

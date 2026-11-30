@@ -154,7 +154,7 @@ function use(lang: DocLang): string {
   const name = NAMES[lang];
   const sample = QUICK_START[lang];
   return [
-    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\` and \`${name.rulesFor}\`.\n\`${name.rulesFor}(text)\` gives only the rules sentences that text needs. \`${name.rules}\` keeps the full rules.`,
+    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\` and \`${name.rulesFor}\`.\n\`${name.rulesFor}(text)\` gives only the rules sentences that text needs. \`${name.rules}\` covers every table except child tables.`,
     `Save this as \`${sample.filename}\`.`,
     fence(LANG_FENCE[lang], sample.code),
     fence('sh', quickStartCommand(lang)),

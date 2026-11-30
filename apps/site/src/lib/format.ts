@@ -21,7 +21,7 @@ export const PY_IMPORT_LINE = `from ${PYPI_NAME} import encode, decode, rules_fo
 export const PY_USAGE_LINES: readonly string[] = ['text = encode(data)  # the data, in the user message', 'rules = rules_for(text)  # right before the data'];
 
 /** Where the rules go, in one line. */
-export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. A shared or cached system prompt for many texts takes the full RULES instead.';
+export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. A shared or cached system prompt for many texts takes RULES instead, except for text with child tables.';
 
 // Syntax
 

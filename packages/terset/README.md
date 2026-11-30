@@ -142,7 +142,7 @@ Zero dependencies. Node 20 and up. Types are included.
 
 <!-- docs:use -->
 The API exports `encode`, `decode`, `RULES` and `rulesFor`.
-`rulesFor(text)` gives only the rules sentences that text needs. `RULES` keeps the full rules.
+`rulesFor(text)` gives only the rules sentences that text needs. `RULES` covers every table except child tables.
 
 Save this as `example.mjs`.
 
@@ -188,7 +188,7 @@ true
 ```
 
 1. `encode(value)` turns a JSON object or array into Terset text.
-2. Send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes `RULES` instead.
+2. Send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes `RULES` instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
 3. `decode(text)` gives back the same value. Ask the model to answer in JSON, since Terset is for reading.
 
 Never write Terset by hand. Always use `encode`.
@@ -444,7 +444,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 
 **Does it change answer accuracy?** On 6 invented budgets, Terset 1.5 with its rules sent 27.3% fewer tokens than TOON. Scores were the same within noise. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 
-**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send the full `RULES` there instead.
+**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
 
 **Where does the name come from?** TERse SETs: a set of records, written tersely.
 <!-- /docs:faq -->

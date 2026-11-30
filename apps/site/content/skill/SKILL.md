@@ -28,7 +28,7 @@ The package exports `encode`, `decode`, `RULES` and `rulesFor` (`rules_for` in P
 {{PYUSAGE}}
 ```
 
-Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes the full rules:
+Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes `RULES`, which covers every table except `field[]` child tables:
 
 ```text
 {{RULES}}
