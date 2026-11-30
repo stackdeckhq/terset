@@ -76,7 +76,8 @@ function validate(value: unknown, depth = 0, ancestors = new Set<object>()): ass
   if (ancestors.has(value)) throw new TypeError("Cyclic JSON data.");
   const array = Array.isArray(value);
   const prototype = array ? null : Object.getPrototypeOf(value) as object | null;
-  if (prototype !== null && Object.getPrototypeOf(prototype) !== null) throw new TypeError("Expected a plain JSON object.");
+  // JSON.stringify would call toJSON and write its result instead of the data. A data key named toJSON holds JSON, never a function.
+  if (typeof (value as { toJSON?: unknown }).toJSON === "function" || (prototype !== null && Object.getPrototypeOf(prototype) !== null)) throw new TypeError("Expected a plain JSON object.");
   if (Object.getOwnPropertySymbols(value).length) throw new TypeError("JSON has no symbol keys.");
   ancestors.add(value);
   if (array) {

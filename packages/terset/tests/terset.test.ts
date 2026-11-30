@@ -100,6 +100,28 @@ describe("terset", () => {
     }
   });
 
+  it("accepts a cross-realm plain object as the root", () => {
+    const foreign = runInNewContext('JSON.parse(\'{"a":1,"toJSON":"data"}\')') as JsonObject;
+    assert.deepEqual(decode(encode(foreign)), { a: 1, toJSON: "data" });
+  });
+
+  it("rejects an object whose toJSON method would replace its data", () => {
+    const parent = Object.create(null) as { toJSON?: () => unknown };
+    parent.toJSON = () => ({ replaced: true });
+    const inherited = Object.assign(Object.create(parent) as JsonObject, { a: 1 });
+    const hidden = Object.defineProperty({ a: 1 }, "toJSON", { value: () => "replaced", enumerable: false });
+    const foreign = runInNewContext('Object.prototype.toJSON = function () { return "replaced"; }; ({ a: 1 })') as JsonObject;
+    const list = Object.defineProperty([1, 2], "toJSON", { value: () => "replaced", enumerable: false });
+    for (const value of [inherited, hidden, foreign, list]) {
+      for (const input of [value, [value, 1], { value }] as JsonRoot[]) {
+        assert.throws(() => encode(input), {
+          name: "TypeError",
+          message: "Expected a plain JSON object.",
+        });
+      }
+    }
+  });
+
   it("supports deeply nested compact JSON", () => {
     let nested: JsonValue = "end";
     for (let i = 0; i < 200; i++) nested = i % 2 ? [nested] : { nested };
