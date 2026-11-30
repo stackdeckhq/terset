@@ -1,0 +1,50 @@
+import { expect, it } from 'vitest';
+import { scoreAnswer } from './score.ts';
+import type { Arm, OutputTask } from './schema.ts';
+
+const task: OutputTask = {
+  id: 'example',
+  columns: [{ path: 'id', type: 'string' }, { path: 'quantity', type: 'number' }],
+  input: 'Two items.',
+  records: [{ id: 'abc', quantity: 42 }, { id: 'xyz', quantity: 19 }],
+};
+
+it.each([
+  ['json', '[{"id":"abc","quantity":42},{"id":"xyz","quantity":19}]'],
+  ['terset', '[2]\nid\tquantity\nabc\t42\nxyz\t19'],
+  ['rows', 'abc\t42\nxyz\t19\nEND_ROWS'],
+] satisfies [Arm, string][])('scores an exact %s answer and keeps the reported token count', (arm, text) => {
+  expect(scoreAnswer(task, arm, { text, outputTokens: 12 })).toMatchObject({
+    parsed: true, exact: true, recordsRight: 2, recordCount: 2, recordShare: 1, outputTokens: 12, cutOff: false,
+  });
+});
+
+it('requires the key order and computes the share by record position', () => {
+  const text = '[{"quantity":42,"id":"abc"},{"id":"xyz","quantity":19}]';
+  expect(scoreAnswer(task, 'json', { text, outputTokens: 12 })).toMatchObject({
+    parsed: true, exact: false, recordsRight: 1, recordShare: 0.5,
+  });
+});
+
+it('compares nested key order and preserves scalar types', () => {
+  const nested = { ...task, records: [{ id: 'abc', address: { city: 'Grid-1', zone: 42 } },
+    { id: 'xyz', address: { city: 'Grid-2', zone: 19 } }] };
+  const text = '[{"id":"abc","address":{"zone":42,"city":"Grid-1"}},{"id":"xyz","address":{"city":"Grid-2","zone":"19"}}]';
+  expect(scoreAnswer(nested, 'json', { text, outputTokens: 12 })).toMatchObject({
+    parsed: true, exact: false, recordsRight: 0, recordShare: 0,
+  });
+});
+
+it('counts a provider cut-off as a failed answer even if its text is valid', () => {
+  const text = '[{"id":"abc","quantity":42},{"id":"xyz","quantity":19}]';
+  expect(scoreAnswer(task, 'json', { text, outputTokens: 8192 }, true)).toMatchObject({
+    parsed: false, exact: false, recordsRight: 0, recordShare: 0, outputTokens: 8192, cutOff: true,
+  });
+});
+
+it('does not discard an unexpected key when validating JSON records', () => {
+  const text = '[{"id":"abc","quantity":42,"__proto__":null},{"id":"xyz","quantity":19}]';
+  expect(scoreAnswer(task, 'json', { text, outputTokens: 12 })).toMatchObject({
+    parsed: true, exact: false, recordsRight: 1,
+  });
+});
