@@ -263,7 +263,7 @@ export function convert(source: string): ConvertResult {
   } catch (error) {
     return { ok: false, title: 'This value cannot be encoded.', detail: message(error), status: 'Cannot encode' };
   }
-  let roundTrip = false;
+  let roundTrip: boolean;
   try {
     roundTrip = JSON.stringify(decode(text)) === JSON.stringify(value);
   } catch {

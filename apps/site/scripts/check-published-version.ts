@@ -56,7 +56,7 @@ export async function checkPublishedVersion(versions: Versions, options: Options
   const lookup = options.fetch ?? fetch;
   const retryMs = options.retryMs ?? 0;
   const deadline = Date.now() + retryMs;
-  let failure = '';
+  let failure: string;
   do {
     failure = '';
     for (const registry of ['npm', 'PyPI'] as const) {
