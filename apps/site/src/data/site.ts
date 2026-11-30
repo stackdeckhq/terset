@@ -19,12 +19,32 @@ export function pageUrl(path: PagePath): string {
   return `${SITE_URL}${path}`;
 }
 
-/** The canonical link and og:url for one page. */
+/** The canonical link, og:url and the text twin links for one page. */
 export function canonicalHead(path: PagePath) {
   return {
     meta: [{ property: 'og:url', content: pageUrl(path) }],
-    links: [{ rel: 'canonical', href: pageUrl(path) }],
+    links: [{ rel: 'canonical', href: pageUrl(path) }, ...textTwinLinks(path)],
   };
+}
+
+export interface AlternateLink {
+  readonly rel: 'alternate';
+  readonly type: string;
+  readonly href: string;
+  readonly title: string;
+}
+
+/** The text files every page points agents to, after the page's own Markdown twin. */
+const EVERY_PAGE_TEXT: readonly RawPath[] = ['/llms.txt', '/llms-full.txt'];
+
+/**
+ * Head links an agent can follow from any page to the plain text versions: the page's own
+ * Markdown twin when it has one, then llms.txt and llms-full.txt.
+ */
+export function textTwinLinks(path: PagePath): readonly AlternateLink[] {
+  const twins = RAW_FILES.filter((file) => file.search.kind === 'canonical' && file.search.page === path);
+  const shared = EVERY_PAGE_TEXT.flatMap((raw) => RAW_FILES.filter((file) => file.path === raw));
+  return [...twins, ...shared].map((file) => ({ rel: 'alternate', type: file.contentType.split(';')[0] ?? file.contentType, href: rawUrl(file.path), title: file.label }));
 }
 
 export interface NavLink {
@@ -85,6 +105,7 @@ export const PACKAGE_LICENSE = 'MIT';
 export const PACKAGE_LANGUAGE = 'JavaScript';
 export const REPO_URL = 'https://github.com/stackdeckhq/terset';
 export const NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}`;
+export const PYPI_URL = `https://pypi.org/project/${PYPI_NAME}/`;
 /** One line that says what ships and where. */
 export const RELEASE_LINE = `${PACKAGE_NAME} ${PACKAGE_VERSION} on npm, ${PACKAGE_LICENSE}`;
 

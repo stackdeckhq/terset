@@ -1,14 +1,20 @@
-// The shared footer: lockup, tagline, the StackDeck attribution and two link columns.
+// The shared footer: lockup, tagline, the StackDeck attribution and three link columns.
+// The "For agents" column puts every plain text route in the HTML of every page, so an
+// agent that reads any page without script can find the text versions.
 import { Link } from '@tanstack/react-router';
-import { NPM_URL, PACKAGE_LICENSE, REPO_URL, TAGLINE } from '../data/site.ts';
-import type { RawPath } from '../data/site.ts';
+import { NAV, NPM_URL, PACKAGE_LICENSE, PYPI_URL, RAW_FILES, REPO_URL, TAGLINE } from '../data/site.ts';
+import type { RawFile, RawPath } from '../data/site.ts';
 import { BrandLockup } from './BrandMark.tsx';
 
 const PROJECT_LINKS: readonly { readonly label: string; readonly href: string }[] = [
   { label: 'npm package', href: NPM_URL },
+  { label: 'PyPI package', href: PYPI_URL },
   { label: 'GitHub repository', href: REPO_URL },
-  { label: 'Spec (spec.md)', href: '/spec.md' satisfies RawPath },
 ];
+
+/** The text routes, shortest first: the index, then everything in one file, then each part. */
+const AGENT_ORDER: readonly RawPath[] = ['/llms.txt', '/llms-full.txt', '/agents.md', '/skill/SKILL.md', '/docs.md', '/spec.md', '/benchmark.md'];
+export const FOOTER_AGENT_FILES: readonly RawFile[] = AGENT_ORDER.flatMap((path) => RAW_FILES.filter((file) => file.path === path));
 
 export function SiteFooter() {
   return (
@@ -28,26 +34,13 @@ export function SiteFooter() {
         <div>
           <h2>Pages</h2>
           <ul>
-            <li>
-              <Link to="/" hash="b2">
-                Converter
-              </Link>
-            </li>
-            <li>
-              <Link to="/docs">Docs</Link>
-            </li>
-            <li>
-              <Link to="/format">Format</Link>
-            </li>
-            <li>
-              <Link to="/benchmark">Benchmark</Link>
-            </li>
-            <li>
-              <Link to="/workload">Real files</Link>
-            </li>
-            <li>
-              <Link to="/agents">Agents</Link>
-            </li>
+            {NAV.map((item) => (
+              <li key={item.label}>
+                <Link to={item.to} {...(item.hash === undefined ? {} : { hash: item.hash })}>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
         <div>
@@ -56,6 +49,16 @@ export function SiteFooter() {
             {PROJECT_LINKS.map((item) => (
               <li key={item.href}>
                 <a href={item.href}>{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2>For agents</h2>
+          <ul className="foot-files">
+            {FOOTER_AGENT_FILES.map((file) => (
+              <li key={file.path}>
+                <a href={file.path}>{file.label}</a>
               </li>
             ))}
           </ul>

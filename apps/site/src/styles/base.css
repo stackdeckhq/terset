@@ -276,9 +276,13 @@ pre, code, .tl, .t, .s1-head { tab-size: 4; }
 
 /* Footer */
 .footer { margin-top: var(--pad-sec); padding-bottom: var(--s-6); }
-.foot { display: grid; gap: var(--s-6); padding-top: var(--s-7); border-top: 1px solid var(--border); }
-@media (min-width: 600px) { .foot { grid-template-columns: 1fr 1fr; } .foot > :first-child { grid-column: 1 / -1; } }
-@media (min-width: 960px) { .foot { grid-template-columns: 2fr 1fr 1fr; } .foot > :first-child { grid-column: auto; } }
+/* Phone: the lockup on top, Pages and Project side by side, the agent files below them. */
+.foot { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6) var(--s-4); padding-top: var(--s-7); border-top: 1px solid var(--border); }
+.foot > :first-child, .foot > :last-child { grid-column: 1 / -1; }
+.foot-files { font-family: var(--mono); }
+@media (max-width: 599px) { .foot .foot-files { grid-template-columns: 1fr 1fr; column-gap: var(--s-4); } }
+@media (min-width: 600px) { .foot { grid-template-columns: repeat(3, minmax(0, 1fr)); } .foot > :last-child { grid-column: auto; } }
+@media (min-width: 960px) { .foot { grid-template-columns: 2fr 1fr 1fr 1fr; } .foot > :first-child { grid-column: auto; } }
 .foot p { color: var(--muted-fg); font-size: var(--t-small); margin-top: var(--s-2); max-width: 36ch; }
 .foot h2 { font-size: 13px; letter-spacing: 0; color: var(--fg); font-weight: 600; line-height: 1.3; }
 .foot ul { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: 0; font-size: var(--t-small); }
