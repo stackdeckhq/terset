@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { RULES, decode, encode, type JsonObject, type JsonValue } from "../src/index.ts";
+import { runInNewContext } from "node:vm";
+import { RULES, decode, encode, type FormatVersion, type JsonObject, type JsonRoot, type JsonValue } from "../src/index.ts";
 
 function roundTrip(value: JsonObject): string {
   const text = encode(value);
@@ -63,6 +64,40 @@ describe("terset", () => {
     assert.equal(Object.getPrototypeOf(decoded), Object.prototype);
     assert.ok(Object.hasOwn(decoded, "__proto__"));
     assert.equal(Object.hasOwn({}, "polluted"), false);
+  });
+
+  it("round trips cross-realm JSON and preserves own data keys in every format", () => {
+    const json = '{"__proto__":{"polluted":true},"constructor":"plain"}';
+    const local = JSON.parse(json) as JsonObject;
+    const foreign = runInNewContext("JSON.parse(json)", { json }) as JsonObject;
+    const foreignArray = runInNewContext("[JSON.parse(json)]", { json }) as JsonValue[];
+    const formats: FormatVersion[] = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"];
+    for (const format of formats) {
+      const pairs: [JsonRoot, JsonRoot][] = [
+        [foreignArray, [local]],
+        [{ nested: foreign }, { nested: local }],
+      ];
+      for (const [input, expected] of pairs) {
+        const encoded = encode(input, { format });
+        assert.equal(encoded, encode(expected, { format }));
+        assert.deepEqual(decode(encoded), expected);
+      }
+      assert.equal(Object.hasOwn(Object.prototype, "polluted"), false);
+    }
+  });
+
+  it("still rejects non-plain objects from either realm", () => {
+    class Record {
+      readonly value = 1;
+    }
+    const examples = ["new (class Record { value = 1 })()", "new Date(0)", "new Map()", "new Set()"];
+    const local = [new Record(), new Date(0), new Map<unknown, unknown>(), new Set<unknown>()];
+    for (const value of [...local, ...examples.map(source => runInNewContext(source) as unknown)]) {
+      assert.throws(() => encode({ value: value as JsonValue }), {
+        name: "TypeError",
+        message: "Expected a plain JSON object.",
+      });
+    }
   });
 
   it("supports deeply nested compact JSON", () => {
