@@ -38,6 +38,25 @@ describe('convert', () => {
     if (!scalar.ok) expect(scalar.status).toBe('Needs an object or array');
   });
 
+  // JSON.parse keeps the last value of a repeated key, so the output matches the parsed data, not the pasted text.
+  it('says so when one object repeats a key, at any depth', () => {
+    const statusFor = (source: string): string => statusOf(convert(source));
+    expect(statusFor('{"a":1,"a":2}')).toBe('Repeated key, last value kept');
+    expect(statusFor('[{"id":1,"n":{"b":1,"b":2}}]')).toBe('Repeated key, last value kept');
+    expect(statusFor('{"a":{"x":1},"a":2}')).toBe('Repeated key, last value kept');
+    expect(statusFor('{"a":1,"\\u0061":2}')).toBe('Repeated key, last value kept');
+    const repeated = convert('{"a":1,"a":2}');
+    expect(repeated.ok && repeated.text).toBe(encode({ a: 2 }));
+  });
+
+  it('keeps the exact status when only different objects share a key, or a string holds one', () => {
+    const statusFor = (source: string): string => statusOf(convert(source));
+    expect(statusFor('[{"a":1},{"a":2}]')).toBe('Round trip exact');
+    expect(statusFor('{"a":{"a":1},"b":[{"a":2}]}')).toBe('Round trip exact');
+    expect(statusFor('{"x":{"a":1},"a":2}')).toBe('Round trip exact');
+    expect(statusFor('{"a":"\\"a\\":1","b":"a","c":["a","a"]}')).toBe('Round trip exact');
+  });
+
   it('returns a message, not a throw, for JSON nested too deep to walk', () => {
     const depth = MAX_CHARS / 2 - 1;
     const deep = `${'['.repeat(depth)}1${']'.repeat(depth)}`;
