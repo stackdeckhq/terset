@@ -17,7 +17,7 @@ import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile } from '../src/data/accuracy-schema.ts';
 import { REAL_ACCURACY } from '../src/data/real-accuracy.ts';
 import { REAL_400_ACCURACY } from '../src/data/real-400-accuracy.ts';
-import { WEATHER_12_ACCURACY } from '../src/data/weather-accuracy.ts';
+import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from '../src/data/weather-accuracy.ts';
 import { MIXED_ROWS_ACCURACY } from '../src/data/mixed-rows-accuracy.ts';
 import { BUDGETS_ACCURACY } from '../src/data/budgets-accuracy.ts';
 
@@ -111,7 +111,7 @@ describe('every published run', () => {
     const runs = [
       ...site.publishedRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
-      ...WEATHER_12_ACCURACY.models.map(({ runs }) => runs.weather),
+      ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
       sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns),
     ];

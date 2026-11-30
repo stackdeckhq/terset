@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { Real400AccuracyFileSchema } from './real-400-accuracy-schema.ts';
 
 /** The Terset formats the weather file was run again with, after the 400-question runs. */
-export const WEATHER_RERUN_FORMATS = ['1.2'] as const;
+export const WEATHER_RERUN_FORMATS = ['1.2', '1.5'] as const;
 
 const Real400 = Real400AccuracyFileSchema.shape;
 const Run = Real400.publishedRuns.element.pick({ runId: true, runOn: true, publishedPath: true });

@@ -33,7 +33,7 @@ import { MixedRowsAccuracyFileSchema } from './mixed-rows-accuracy-schema.ts';
 import { STRESS } from './stress.ts';
 import { SizesSchema } from './sizes-schema.ts';
 import { SWEEP } from './sweep.ts';
-import { WEATHER_12_ACCURACY } from './weather-accuracy.ts';
+import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from './weather-accuracy.ts';
 import { WeatherAccuracyFileSchema } from './weather-accuracy-schema.ts';
 
 export interface DataCheck {
@@ -63,6 +63,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/real-data.json', RealDataSchema, REAL),
   check('src/data/seed-sweep.json', SeedSweepSchema, SWEEP),
   check('src/data/weather-12-accuracy-results.json', WeatherAccuracyFileSchema, WEATHER_12_ACCURACY),
+  check('src/data/weather-15-accuracy-results.json', WeatherAccuracyFileSchema, WEATHER_15_ACCURACY),
   check('src/generated/samples.json', GeneratedSamplesSchema, GENERATED),
   check('src/generated/sizes.json', SizesSchema, SIZES),
 ];

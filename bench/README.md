@@ -81,7 +81,7 @@ frozen question and take its group from the question's type. Stress input
 tokens come from each model's report, including Claude.
 
 `pnpm accuracy` also builds the 40-question and 400-question real data files,
-the weather comparison between formats 1.1 and 1.2, and the mixed-rows
+the weather comparisons of format 1.1 with 1.2 and with 1.5, and the mixed-rows
 comparison across formats 1.2, 1.3 and 1.5. It also builds the budgets
 comparison, including offline token counts. `pnpm accuracy:budgets` rebuilds
 only the budgets file.

@@ -33,4 +33,16 @@ describe('weather rerun accuracy data', () => {
       { model: 'gpt-6.2-sol', questionId: 'q358', text: '2026-11-20T01:00:00+00:00/PT1H', expected: '2026-11-20T02:00:00+00:00/PT1H', hitOutputCap: false },
     ]);
   });
+
+  it('matches the Terset 1.5 weather answer counts and reported input tokens beside the same earlier runs', () => {
+    const file = WeatherAccuracyFileSchema.parse(JSON.parse(weatherAccuracyText('1.5')));
+    expect(file.tersetFormat).toBe('1.5');
+    expect(scores('1.5')).toEqual([
+      [[198, 8_364_304], [199, 6_893_104], [200, 8_358_904], [200, 6_419_104]],
+      [[198, 6_838_792], [196, 6_251_392], [197, 6_836_792], [199, 5_771_792]],
+    ]);
+    expect(file.models.map(({ runs }) => runs.weather.runId)).toEqual(['real400-weather15-opus-2026-11-30', 'real400-weather15-sol-2026-11-30']);
+    expect(file.models.map(({ runs }) => runs.full.runId)).toEqual(['real400-opus-2026-11-28', 'real400-sol-2026-11-28']);
+    expect(file.models.flatMap(({ wrongAnswers }) => wrongAnswers.map(({ model, questionId }) => [model, questionId]))).toEqual([['gpt-6.2-sol', 'q236']]);
+  });
 });

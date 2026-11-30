@@ -12,6 +12,7 @@ const [OPUS, SOL] = REAL_ACCURACY_MODELS;
 /** The committed site data for each rerun. */
 export const WEATHER_ACCURACY_OUTPUTS = {
   '1.2': new URL('../src/data/weather-12-accuracy-results.json', import.meta.url),
+  '1.5': new URL('../src/data/weather-15-accuracy-results.json', import.meta.url),
 } as const satisfies Record<WeatherRerunFormat, URL>;
 
 /** The weather-only run files for each rerun, one per model, in REAL_400_PUBLISHED_RUNS order. */
@@ -19,6 +20,10 @@ export const WEATHER_PUBLISHED_RUNS = {
   '1.2': [
     { model: OPUS, path: 'bench/published/2026-11-28/real400-weather12-opus-2026-11-28.json' },
     { model: SOL, path: 'bench/published/2026-11-28/real400-weather12-sol-2026-11-28.json' },
+  ],
+  '1.5': [
+    { model: OPUS, path: 'bench/published/2026-11-30/real400-weather15-opus-2026-11-30.json' },
+    { model: SOL, path: 'bench/published/2026-11-30/real400-weather15-sol-2026-11-30.json' },
   ],
 } as const satisfies Record<WeatherRerunFormat, readonly { readonly model: string; readonly path: string }[]>;
 
