@@ -10,7 +10,7 @@ function fallbackCopy(text: string): boolean {
   area.style.left = '-9999px';
   document.body.appendChild(area);
   area.select();
-  let ok = false;
+  let ok: boolean;
   try {
     // execCommand is deprecated but it is the only fallback outside a secure
     // context. eslint.config.mjs allows it in this file only.
