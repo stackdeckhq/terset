@@ -2,28 +2,35 @@ import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { hash } from '../data.ts';
-import { ANSWER_PROMPTS, END_LINE, SEEDS, SHARED_PROMPT, makeOutputPrompt, serializeTasks } from './freeze.ts';
-import { ARMS, MODEL_IDS, OUTPUT_CAP, PASS_RULE, ROUND_ONE_ARMS, TASK_COUNT, outputTaskSchema } from './schema.ts';
+import { ANSWER_PROMPTS, END_LINE, ROUND_TWO_SEEDS, SEEDS, SHARED_PROMPT, makeOutputPrompt, outputDataUrl, serializeTasks } from './freeze.ts';
+import { ARMS, MODEL_IDS, OUTPUT_CAP, PASS_RULE, ROUND_ONE_ARMS, TASK_COUNT, TOON_DECODE_OPTIONS, WIN_RULE, outputTaskSchema } from './schema.ts';
+import type { Round } from './schema.ts';
 
 const tasksUrl = new URL('../../data/output/tasks.json', import.meta.url);
-const readmeUrl = new URL('../../data/output/README.md', import.meta.url);
+const rounds: Round[] = ['1', '2'];
 
-it('matches the frozen task and generator hashes', async () => {
+it.each(rounds)('matches the round %s frozen task and generator hashes', async round => {
+  const data = outputDataUrl(round);
+  const sourceName = round === '1' ? 'freeze-round-one.ts.txt' : 'freeze.ts';
   const [readme, tasks, source] = await Promise.all([
-    readFile(readmeUrl, 'utf8'), readFile(tasksUrl), readFile(new URL('./freeze-round-one.ts.txt', import.meta.url)),
+    readFile(new URL('README.md', data), 'utf8'),
+    readFile(new URL('tasks.json', data)),
+    readFile(new URL(sourceName, import.meta.url)),
   ]);
   expect(readme).toContain(`| \`tasks.json\` | ${tasks.length} | ${hash(tasks)} |`);
   expect(readme).toContain(`| \`bench/src/output/freeze.ts\` | ${source.length} | ${hash(source)} |`);
-  expect(tasks.toString()).toBe(serializeTasks());
+  expect(tasks.toString()).toBe(serializeTasks(round));
 });
 
-it('records the prompts, seeds, models, cap and pass rule', async () => {
-  const readme = await readFile(readmeUrl, 'utf8');
-  for (const prompt of [SHARED_PROMPT, ...ROUND_ONE_ARMS.map(arm => ANSWER_PROMPTS[arm])]) {
+it.each(rounds)('records the round %s prompts, seeds, models, cap and rule', async round => {
+  const readme = await readFile(new URL('README.md', outputDataUrl(round)), 'utf8');
+  const [arms, seeds, rule] = round === '1' ? [ROUND_ONE_ARMS, SEEDS, PASS_RULE] : [ARMS, ROUND_TWO_SEEDS, WIN_RULE];
+  for (const prompt of [SHARED_PROMPT, ...arms.map(arm => ANSWER_PROMPTS[arm])]) {
     expect(readme).toContain(`\`\`\`text\n${prompt}\n\`\`\``);
   }
-  for (const value of [END_LINE, ...SEEDS, ...MODEL_IDS, OUTPUT_CAP]) expect(readme).toContain(`\`${value}\``);
-  expect(readme).toContain(PASS_RULE);
+  for (const value of [END_LINE, ...seeds, ...MODEL_IDS, OUTPUT_CAP]) expect(readme).toContain(`\`${value}\``);
+  expect(readme).toContain(rule);
+  if (round === '2') expect(readme).toContain('`strict: ' + String(TOON_DECODE_OPTIONS.strict) + '`');
 });
 
 it('names the same fields and types in every arm', () => {
@@ -48,11 +55,13 @@ it('includes a line break and a tab among the awkward notes', async () => {
   expect(notes.has('left\tright')).toBe(true);
 });
 
-it('covers every shape, size and seed with the same user message across arms', async () => {
-  const tasks = z.array(outputTaskSchema).parse(JSON.parse(await readFile(tasksUrl, 'utf8')) as unknown);
+it.each(rounds)('covers every round %s shape, size and seed with the same user message across arms', async round => {
+  const taskFile = new URL('tasks.json', outputDataUrl(round));
+  const tasks = z.array(outputTaskSchema).parse(JSON.parse(await readFile(taskFile, 'utf8')) as unknown);
+  const seeds = round === '1' ? SEEDS : ROUND_TWO_SEEDS;
   expect(tasks).toHaveLength(TASK_COUNT);
   const ids = ['even', 'missing', 'awkward', 'nested'].flatMap(shape => [5, 25, 100]
-    .flatMap(size => SEEDS.map(seed => `${shape}-${size}-${seed}`)));
+    .flatMap(size => seeds.map(seed => `${shape}-${size}-${seed}`)));
   expect(tasks.map(task => task.id)).toEqual(ids);
   for (const task of tasks) {
     expect(task.records).toHaveLength(Number(task.id.split('-')[1]));

@@ -69,4 +69,7 @@ it('scores a Terset answer with an extra JSON string spelling', () => {
   const labeled = { ...task, records: [{ id: 'abc', quantity: 42, label: 'brass, small' },
     { id: 'xyz', quantity: 19, label: 'large' }] };
   expect(scoreAnswer(labeled, 'terset', { text, outputTokens: 12 })).toMatchObject({ parsed: true, exact: true });
+  expect(scoreAnswer(labeled, 'terset', { text, outputTokens: 12 }, false, '1')).toMatchObject({
+    parsed: false, exact: false,
+  });
 });

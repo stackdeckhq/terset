@@ -1,15 +1,18 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { RULES } from '@stackdeck/terset';
 import { hash } from '../data.ts';
 import { PRIMERS } from '../formats.ts';
 import type { Prompt } from '../formats.ts';
-import type { Arm, Column, OutputTask } from './schema.ts';
+import { roundSchema } from './schema.ts';
+import type { Arm, Column, OutputTask, Round } from './schema.ts';
 
 const SHAPES = ['even', 'missing', 'awkward', 'nested'] as const;
 const SIZES = [5, 25, 100];
 export const SEEDS = [20261130, 20261131, 20261132, 20261133, 20261134];
+export const ROUND_TWO_SEEDS = [20261201, 20261202, 20261203, 20261204, 20261205];
 export const END_LINE = 'END_ROWS';
 // Every arm gets the same field names and types, so no arm has to guess a key.
 export const SHARED_PROMPT = 'Write the records in the order given. Each record has these fields, in this order: {{fields}}. A dotted name is a field inside an object. Keep values and types. Omit absent fields. Return only the answer.';
@@ -71,14 +74,23 @@ function generateTask(shape: typeof SHAPES[number], size: number, seed: number):
   return { id: `${shape}-${size}-${seed}`, columns, input: sentences.join('\n'), records };
 }
 
-export function serializeTasks(): string {
-  const tasks = SHAPES.flatMap(shape => SIZES.flatMap(size => SEEDS.map(seed => generateTask(shape, size, seed))));
+export function outputDataUrl(round: Round): URL {
+  return new URL(round === '1' ? '../../data/output/' : '../../data/output-2/', import.meta.url);
+}
+
+export function serializeTasks(round: Round = '1'): string {
+  const seeds = round === '1' ? SEEDS : ROUND_TWO_SEEDS;
+  const tasks = SHAPES.flatMap(shape => SIZES.flatMap(size => seeds.map(seed => generateTask(shape, size, seed))));
   return `[\n${tasks.map(task => JSON.stringify(task)).join(',\n')}\n]\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const destination = process.argv[2] ?? fileURLToPath(new URL('../../data/output/', import.meta.url));
-  const text = serializeTasks();
+  const { values, positionals } = parseArgs({
+    options: { round: { type: 'string' } }, args: process.argv.slice(2), allowPositionals: true,
+  });
+  const round = roundSchema.parse(values.round ?? '1');
+  const destination = positionals[0] ?? fileURLToPath(outputDataUrl(round));
+  const text = serializeTasks(round);
   await mkdir(destination, { recursive: true });
   await writeFile(join(destination, 'tasks.json'), text);
   console.log(`tasks.json: ${Buffer.byteLength(text)} bytes; SHA-256 ${hash(text)}`);

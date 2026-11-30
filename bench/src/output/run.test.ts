@@ -7,8 +7,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import sampleConfig from '../../models.sample.json' with { type: 'json' };
 import * as clients from '../clients.ts';
-import { main, outputResultSchema } from './run.ts';
-import { ARMS, MODEL_IDS, OUTPUT_CAP, outputTaskSchema } from './schema.ts';
+import { main, markdown, outputResultSchema } from './run.ts';
+import { ARMS, MODEL_IDS, OUTPUT_CAP, outputTaskSchema, WIN_RULE } from './schema.ts';
 
 const directories: string[] = [];
 async function scratch(): Promise<string> {
@@ -59,7 +59,10 @@ it('scores 60 of 60 in each fake arm and reports the same totals as a recount of
   const result = outputResultSchema.parse(JSON.parse(await readFile(join(directory, 'fake.json'), 'utf8')) as unknown);
   const report = await readFile(join(directory, 'fake.md'), 'utf8');
   expect(result.status).toBe('complete');
+  expect(result.round).toBe('2');
   expect(result.rows).toHaveLength(480);
+  expect(result.rows.every(row => /-2026120[1-5]$/.test(row.taskId))).toBe(true);
+  expect(report).toContain(WIN_RULE);
   for (const model of MODEL_IDS) {
     const section = report.split(`## ${model}\n`)[1]?.split('\n## ')[0];
     expect(section).toBeDefined();
@@ -76,9 +79,35 @@ it('scores 60 of 60 in each fake arm and reports the same totals as a recount of
       return `| ${arm} | ${parsed}/60 | ${exact}/60 | ${right}/${total} | ${tokens} | ${cutOff} |`;
     });
     expect(section?.split('\n').filter(line => /^\| (json|toon|terset|rows) /.test(line))).toEqual(recount);
-    expect(section).toContain('Pass rule: **pass**');
+    const tokens = (arm: string) => rows.filter(row => row.arm === arm).reduce((sum, row) => sum + row.outputTokens, 0);
+    const win = tokens('terset') < Math.min(tokens('json'), tokens('toon'));
+    expect(section).toContain('Win rule: **' + (win ? 'win' : 'no win') + '**');
+  }
+
+  const tiedAccuracy = result.rows.map(row => ({ ...row, outputTokens: row.arm === 'terset' ? 10 : 20 }));
+  expect(markdown({ ...result, rows: tiedAccuracy }).match(/Win rule: \*\*win\*\*/g)).toHaveLength(2);
+  for (const baseline of ['json', 'toon']) {
+    const tokenTie = tiedAccuracy.map(row => row.arm === baseline ? { ...row, outputTokens: 10 } : row);
+    expect(markdown({ ...result, rows: tokenTie }).match(/Win rule: \*\*no win\*\*/g)).toHaveLength(2);
+
+    const extraMiss = tiedAccuracy.map(row => row.arm === 'terset' || row.arm === baseline
+      ? { ...row, exact: row.arm === baseline } : { ...row, exact: false });
+    expect(markdown({ ...result, rows: extraMiss }).match(/Win rule: \*\*no win\*\*/g)).toHaveLength(2);
   }
 }, 30_000);
+
+it('keeps the original three-arm comparison when round one is selected', async () => {
+  const directory = await scratch();
+  const result = await main(['--round', '1', '--fake', '--run-id', 'round-one'], SILENT, directory);
+  const report = await readFile(join(directory, 'round-one.md'), 'utf8');
+  if (!result) throw new Error('Missing round-one result');
+  const { round, ...legacyResult } = result;
+  expect(round).toBe('1');
+  expect(result.rows).toHaveLength(360);
+  expect(result.rows.every(row => row.arm !== 'toon' && /-2026113[0-4]$/.test(row.taskId))).toBe(true);
+  expect(report.match(/Pass rule: \*\*pass\*\*/g)).toHaveLength(2);
+  expect(markdown(outputResultSchema.parse(legacyResult))).toBe(report);
+});
 
 it.each(MODEL_IDS)('resumes %s through fake fetch and retains the charge for the failed request', async modelId => {
   const model = sampleConfig.models[modelId === MODEL_IDS[0] ? 0 : 1];
@@ -88,7 +117,7 @@ it.each(MODEL_IDS)('resumes %s through fake fetch and retains the charge for the
   const config = join(directory, 'models.json');
   await writeFile(config, JSON.stringify({ models: [{ ...model, id: modelId }] }));
   const options = ['--http', '--config', config, '--run-id', 'resume', ...HTTP_BUDGET];
-  const tasks = z.array(outputTaskSchema).parse(JSON.parse(await readFile(new URL('../../data/output/tasks.json', import.meta.url), 'utf8')) as unknown);
+  const tasks = z.array(outputTaskSchema).parse(JSON.parse(await readFile(new URL('../../data/output-2/tasks.json', import.meta.url), 'utf8')) as unknown);
   const task = tasks[0];
   if (!task) throw new Error('Missing task');
 
@@ -128,5 +157,5 @@ it.each(MODEL_IDS)('resumes %s through fake fetch and retains the charge for the
   ]);
   const report = await readFile(join(directory, 'resume.md'), 'utf8');
   expect(report).toContain('| terset | 0/1 | 0/1 | 0/5 | 11 | 1 |');
-  expect(report).toContain('Pass rule: pending');
+  expect(report).toContain('Win rule: pending');
 });

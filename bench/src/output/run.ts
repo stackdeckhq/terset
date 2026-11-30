@@ -15,11 +15,14 @@ import { estimateCost, reserveInput } from '../plan.ts';
 import { budgetStop } from '../runner.ts';
 import { budgetsSchema, configSchema, inputReservationSchema, modelSchema, responseSchema, runIdSchema, usageSchema } from '../schema.ts';
 import type { Budgets, InputReservation, Model, Usage } from '../schema.ts';
-import { makeOutputPrompt } from './freeze.ts';
+import { makeOutputPrompt, outputDataUrl } from './freeze.ts';
 import { writeRows } from './rows.ts';
 import { scoreAnswer } from './score.ts';
-import { ARMS, armSchema, MAX_EXTRA_MISSES, MIN_TOKEN_SAVINGS_PERCENT, MODEL_IDS, OUTPUT_CAP, outputTaskSchema, PASS_RULE, TASK_COUNT } from './schema.ts';
-import type { Arm, OutputTask } from './schema.ts';
+import {
+  ARMS, armSchema, MAX_EXTRA_MISSES, MIN_TOKEN_SAVINGS_PERCENT, MODEL_IDS, OUTPUT_CAP, outputTaskSchema,
+  PASS_RULE, ROUND_ONE_ARMS, roundSchema, TASK_COUNT, WIN_RULE,
+} from './schema.ts';
+import type { Arm, OutputTask, Round } from './schema.ts';
 
 const responseWithLimit = responseSchema.extend({ limitReached: z.boolean().optional() });
 const count = z.number().int().nonnegative();
@@ -33,6 +36,7 @@ const attemptSchema = callIdentity.extend({
 });
 export const outputResultSchema = z.object({
   version: z.literal(1), runId: runIdSchema, fingerprint: z.string(),
+  round: roundSchema.optional(),
   mode: z.enum(['fake', 'http']), status: z.enum(['partial', 'complete']), reason: z.string().nullable(),
   models: z.array(modelSchema).min(1), plannedCalls: count, budgets: budgetsSchema,
   inputReservation: inputReservationSchema, budgetUsed: usageSchema,
@@ -52,31 +56,49 @@ function callKey({ model, arm, taskId }: Identity): string {
   return JSON.stringify([model, arm, taskId]);
 }
 
-function markdown(result: Result): string {
+function armsFor(round: Round): readonly Arm[] {
+  return round === '1' ? ROUND_ONE_ARMS : ARMS;
+}
+
+export function markdown(result: Result): string {
+  const round = result.round ?? '1';
   const lines = [`# Model output test (${result.mode})`, '',
     `Run ${result.runId} is ${result.status}. ${result.rows.length}/${result.plannedCalls} answers recorded.`, ''];
   if (result.reason) lines.push(`Run stopped: ${result.reason}.`, '');
-  lines.push(PASS_RULE, '');
+  lines.push(round === '1' ? PASS_RULE : WIN_RULE, '');
   for (const model of result.models) {
     lines.push(`## ${model.id}`, '',
       '| Arm | Parsed | Exact | Records right | Output tokens | Cut-off answers |',
       '| --- | ---: | ---: | ---: | ---: | ---: |');
-    const counts = ARMS.map(arm => {
+    const counts = new Map(armsFor(round).map(arm => {
       const rows = result.rows.filter(row => row.model === model.id && row.arm === arm);
-      return rows.reduce((sum, row) => ({
+      const count = rows.reduce((sum, row) => ({
         calls: sum.calls + 1, parsed: sum.parsed + Number(row.parsed), exact: sum.exact + Number(row.exact),
         right: sum.right + row.recordsRight, records: sum.records + row.recordCount,
         tokens: sum.tokens + row.outputTokens, cutOff: sum.cutOff + Number(row.cutOff),
       }), { calls: 0, parsed: 0, exact: 0, right: 0, records: 0, tokens: 0, cutOff: 0 });
-    });
-    for (const [index, arm] of ARMS.entries()) {
-      const count = counts[index];
-      if (!count) throw new Error('Missing arm totals');
+      return [arm, count] as const;
+    }));
+    for (const [arm, count] of counts) {
       lines.push(`| ${arm} | ${count.parsed}/${count.calls} | ${count.exact}/${count.calls} | ${count.right}/${count.records} | ${count.tokens} | ${count.cutOff} |`);
     }
-    const [json, , , rows] = counts;
     lines.push('');
-    if (!json || !rows || counts.some(count => count.calls !== TASK_COUNT) || json.tokens === 0) {
+    const json = counts.get('json');
+    const full = [...counts.values()].every(count => count.calls === TASK_COUNT);
+    if (round === '2') {
+      const terset = counts.get('terset');
+      const toon = counts.get('toon');
+      if (!json || !terset || !toon || !full) {
+        lines.push('Win rule: pending a full comparison.', '');
+      } else {
+        const win = terset.exact >= json.exact && terset.exact >= toon.exact
+          && terset.tokens < json.tokens && terset.tokens < toon.tokens;
+        lines.push(win ? 'Win rule: **win**.' : 'Win rule: **no win**.', '');
+      }
+      continue;
+    }
+    const rows = counts.get('rows');
+    if (!json || !rows || !full || json.tokens === 0) {
       lines.push('Pass rule: pending a full comparison with reported JSON output tokens.', '');
       continue;
     }
@@ -88,8 +110,8 @@ function markdown(result: Result): string {
   return lines.join('\n');
 }
 
-function plannedCalls(tasks: OutputTask[], models: Model[], input: InputReservation): Call[][] {
-  return tasks.map(task => ARMS.flatMap(arm => {
+function plannedCalls(tasks: OutputTask[], models: Model[], input: InputReservation, round: Round): Call[][] {
+  return tasks.map(task => armsFor(round).flatMap(arm => {
     const prompt = makeOutputPrompt(task, arm);
     const estimatedInputTokens = estimateInputTokens(prompt);
     const reservedInputTokens = reserveInput(estimatedInputTokens, input);
@@ -136,10 +158,10 @@ function charge(used: Usage, inputTokens: number, outputTokens: number): void {
 }
 
 async function run(options: {
-  directory: string; runId: string; groups: Call[][]; budgets: Budgets; mode: Result['mode'];
+  directory: string; runId: string; groups: Call[][]; budgets: Budgets; mode: Result['mode']; round: Round;
   inputReservation: InputReservation; models: Model[]; client: Client;
 }): Promise<Result> {
-  const { directory, runId, groups, budgets, client, mode, inputReservation, models } = options;
+  const { directory, runId, groups, budgets, client, mode, inputReservation, models, round } = options;
   const calls = groups.flat();
   const fingerprint = hash(JSON.stringify({ mode, cap: client.maxOutputTokens, inputReservation, calls }));
   const jsonPath = join(directory, `${runId}.json`);
@@ -148,10 +170,12 @@ async function run(options: {
   const lock = await open(lockPath, 'wx');
   try {
     const result: Result = await readSavedResult(jsonPath) ?? {
-      version: 1, runId, fingerprint, mode, status: 'partial', reason: null, models, plannedCalls: calls.length,
+      version: 1, runId, fingerprint, mode, round, status: 'partial', reason: null, models, plannedCalls: calls.length,
       budgets, inputReservation, budgetUsed: { calls: 0, inputTokens: 0, outputTokens: 0 }, rows: [], attempts: [],
     };
-    if (result.runId !== runId || result.fingerprint !== fingerprint) throw new Error('Run id belongs to a different output plan or mode');
+    if (result.runId !== runId || result.fingerprint !== fingerprint || (result.round ?? '1') !== round) {
+      throw new Error('Run id belongs to a different output plan or mode');
+    }
     const valid = new Set(calls.map(call => callKey(callIdentityFor(call))));
     const done = new Set(result.rows.map(callKey));
     const accounted: Usage = { calls: 0, inputTokens: 0, outputTokens: 0 };
@@ -209,7 +233,7 @@ async function run(options: {
         }
         const { limitReached, ...response } = answer;
         const cutOff = limitReached ?? (mode === 'http' && response.outputTokens >= client.maxOutputTokens);
-        const scores = scoreAnswer(call.task, call.arm, response, cutOff);
+        const scores = scoreAnswer(call.task, call.arm, response, cutOff, round);
         result.attempts.pop();
         result.rows.push({ ...callIdentityFor(call), ...response, ...scores });
         used.inputTokens += response.inputTokens - attempt.inputTokens;
@@ -242,14 +266,14 @@ export async function main(args: string[], log: (text: string) => void = console
   directory = fileURLToPath(new URL('../../results/', import.meta.url)), transport?: Transport): Promise<Result | undefined> {
   const { values } = parseArgs({ args, options: {
     'dry-run': { type: 'boolean' }, fake: { type: 'boolean' }, http: { type: 'boolean' },
-    config: { type: 'string' }, 'run-id': { type: 'string' }, help: { type: 'boolean' },
+    config: { type: 'string' }, 'run-id': { type: 'string' }, help: { type: 'boolean' }, round: { type: 'string' },
     'max-calls': { type: 'string' }, 'max-input-tokens': { type: 'string' },
     'max-output-tokens': { type: 'string' }, 'per-call-max-output-tokens': { type: 'string' },
   } });
   if (values.help) {
-    log('pnpm --dir bench output [--dry-run] [--fake | --http] [--config FILE] [--run-id ID]\n'
+    log('pnpm --dir bench output [--round 1|2] [--dry-run] [--fake | --http] [--config FILE] [--run-id ID]\n'
       + '  --max-calls N --max-input-tokens N --max-output-tokens N --per-call-max-output-tokens 8192\n'
-      + 'Fake mode is the default. HTTP mode requires explicit config and all four budget flags.');
+      + 'Round two and fake mode are the defaults. HTTP mode requires explicit config and all four budget flags.');
     return;
   }
   if (values.fake && values.http) throw new Error('Choose either fake or HTTP mode');
@@ -264,10 +288,11 @@ export async function main(args: string[], log: (text: string) => void = console
   });
   const modelIds = z.array(z.enum(MODEL_IDS)).parse(config.models.map(model => model.id));
   if (new Set(modelIds).size !== modelIds.length) throw new Error('Model ids must be unique');
-  const source = await readFile(new URL('../../data/output/tasks.json', import.meta.url), 'utf8');
+  const round = roundSchema.parse(values.round ?? '2');
+  const source = await readFile(new URL('tasks.json', outputDataUrl(round)), 'utf8');
   const tasks = z.array(outputTaskSchema).length(TASK_COUNT).parse(JSON.parse(source) as unknown);
   if (new Set(tasks.map(task => task.id)).size !== tasks.length) throw new Error('Task ids must be unique');
-  const groups = plannedCalls(tasks, config.models, config.inputReservation);
+  const groups = plannedCalls(tasks, config.models, config.inputReservation, round);
   const calls = groups.flat();
   log(describePlan(calls, config.inputReservation));
   if (values['dry-run']) { log('Dry run: no calls made and no results written.'); return; }
@@ -291,7 +316,7 @@ export async function main(args: string[], log: (text: string) => void = console
       return renderAnswer(call);
     }, OUTPUT_CAP);
   }
-  const result = await run({ directory, runId, groups, budgets, client, mode, ...config });
+  const result = await run({ directory, runId, groups, budgets, client, mode, round, ...config });
   log(markdown(result));
   log(`Results: ${join(directory, `${runId}.json`)}\nSummary: ${join(directory, `${runId}.md`)}`);
   return result;

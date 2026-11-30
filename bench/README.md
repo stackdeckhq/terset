@@ -213,20 +213,26 @@ pnpm bench --suite budgets --formats json-compact,toon,terset --dry-run
 
 ## Model output test
 
-The output test asks models to write 60 sets of invented records as JSON,
+Round two asks models to write 60 sets of invented records as JSON, TOON,
 Terset 1.5 and tab-separated rows. Each arm gets the same sentences.
-The [freeze record](data/output/README.md) lists the prompts and pass rule.
+The [round-two freeze record](data/output-2/README.md) lists the prompts,
+reader settings and win rule.
 
 ```sh
-pnpm --dir bench output:freeze
+pnpm --dir bench output:freeze:2
 pnpm --dir bench output --dry-run
 pnpm --dir bench output --fake --run-id output-fake
 ```
 
 The dry run uses sample prices and reserves 8192 output tokens per call.
-It uses the GPT 6.1 Sol sample price for GPT 6.2 Sol. Supply `--config FILE`
-to use other prices. The fake run checks the readers and scorer with known
-answers and writes JSON and Markdown to `bench/results/`.
+The sample prices use the `gpt-6.1-sol` rate for `gpt-6.2-sol`. Supply
+`--config FILE` to use other prices. The fake run checks the readers and
+scorer with known answers and writes JSON and Markdown to `bench/results/`.
+
+Use `--round 1` for the [original comparison](data/output/README.md), with
+three arms and strict Terset decoding. `output:freeze` still regenerates the
+original tasks. The original generator source is archived beside the current
+generator so its recorded hash can still be checked.
 
 HTTP mode requires `--http`, `--config` and the four budget flags described
 below. Set `--per-call-max-output-tokens 8192` and reuse the same

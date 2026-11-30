@@ -1,5 +1,5 @@
 import { decode, encode } from '@stackdeck/terset';
-import type { JsonRoot } from '@stackdeck/terset';
+import type { JsonObject, JsonRoot, JsonValue } from '@stackdeck/terset';
 import type { Records } from './schema.ts';
 
 const NAMED_CELL = /^("(?:[^"\\]|\\.)*"|[\w.-]+)=(.+)$/;
@@ -46,6 +46,10 @@ function normalizeTable(text: string): string {
   return [count, header, ...normalized].join('\n');
 }
 
+function isRecord(row: JsonValue): row is JsonObject {
+  return row !== null && typeof row === 'object' && !Array.isArray(row);
+}
+
 export function readTerset(text: string): Records {
   if (!/^\[\d+\]\n/.test(text)) throw new SyntaxError('Expected a Terset list table.');
   let value: JsonRoot;
@@ -55,7 +59,7 @@ export function readTerset(text: string): Records {
     if (!(error instanceof SyntaxError)) throw error;
     value = decode(normalizeTable(text));
   }
-  if (!Array.isArray(value) || !value.every(row => row !== null && typeof row === 'object' && !Array.isArray(row))) {
+  if (!Array.isArray(value) || !value.every(isRecord)) {
     throw new SyntaxError('Expected an array of records.');
   }
   return value;

@@ -1,8 +1,9 @@
+import { decode as decodeStrictTerset } from '@stackdeck/terset';
 import { decode as decodeToon } from '@toon-format/toon';
 import type { Response } from '../schema.ts';
 import { readRows } from './rows.ts';
 import { recordsSchema, TOON_DECODE_OPTIONS } from './schema.ts';
-import type { Arm, OutputTask, Records } from './schema.ts';
+import type { Arm, OutputTask, Records, Round } from './schema.ts';
 import { readTerset } from './terset-lenient.ts';
 
 type Value = Records[number][string] | undefined;
@@ -32,7 +33,8 @@ function isRecords(value: unknown): value is Records {
   return recordsSchema.safeParse(value).success;
 }
 
-export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, 'text' | 'outputTokens'>, cutOff = false) {
+export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, 'text' | 'outputTokens'>,
+  cutOff = false, round: Round = '2') {
   const recordCount = task.records.length;
   const base = { outputTokens: answer.outputTokens, recordCount, cutOff };
   const failed = { ...base, parsed: false, exact: false, recordsRight: 0, recordShare: 0 };
@@ -44,7 +46,7 @@ export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, '
     switch (arm) {
       case 'json': value = JSON.parse(text); break;
       case 'toon': value = decodeToon(text, TOON_DECODE_OPTIONS); break;
-      case 'terset': value = readTerset(text); break;
+      case 'terset': value = round === '1' ? decodeStrictTerset(text) : readTerset(text); break;
       case 'rows': value = readRows(answer.text, task.columns); break;
     }
     if (!isRecords(value)) throw new Error('Expected an array of records');
