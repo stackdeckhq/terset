@@ -182,7 +182,7 @@ const data = {
 
 const text = encode(data);
 
-// One text: send its fitted rules right before the data.
+// One text: send its rules line right before the data.
 const messages = [
   { role: "system", content: "You read Terset data." },
   { role: "user", content: \`Which users have no role?\\n\\n\${rulesFor(text)}\\n\${text}\` },
@@ -207,7 +207,7 @@ data: JsonRoot = {
 
 text = encode(data)
 
-# One text: send its fitted rules right before the data.
+# One text: send its rules line right before the data.
 messages = [
     {"role": "system", "content": "You read Terset data."},
     {"role": "user", "content": f"Which users have no role?\\n\\n{rules_for(text)}\\n{text}"},

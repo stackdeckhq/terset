@@ -280,7 +280,7 @@ function benchSummary(): string {
     ['Pretty JSON', 'jsonPretty'],
   ];
   return [
-    `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its fitted rules line. ${TOON_BEST_NOTE}`,
+    `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its rules line. ${TOON_BEST_NOTE}`,
     [`| Format | ${o200k.name} | ${claude.label} |`, '| --- | --- | --- |', ...rows.map(([name, key]) => `| ${name} | ${formatCount(open[key])} | ${formatCount(own[key])} |`)].join('\n'),
     [o200k, claude].map((counter) => `- ${counterLosses(counter)}`).join('\n'),
     `${BOTH_COUNTS_FORMAT} Open the section below for every case, the input cost and the method.`,

@@ -33,13 +33,16 @@ function formatLabels(file: BudgetsAccuracyFile): Readonly<Record<BudgetsFormat,
   };
 }
 
-/** "176 to 180 of 180". Throws when the scores stop supporting "the same within noise". */
+/**
+ * "176 to 180 of 180". Throws when the scores stop supporting "the gaps could be chance":
+ * a paired test finds a significant gap, or the scores spread more than 4 apart.
+ */
 export function budgetsScoreRange(file: BudgetsAccuracyFile): string {
   const allCorrect = file.models.flatMap(({ scores }) => BUDGETS_FORMATS.map((format) => scores[format].correct));
   const low = Math.min(...allCorrect);
   const high = Math.max(...allCorrect);
   if (high - low > 4 || file.models.some(({ paired }) => paired.some(({ pValue }) => pValue < 0.05))) {
-    throw new Error('The budgets results no longer support the same accuracy within noise');
+    throw new Error('The budgets results no longer support "the gaps could be chance"');
   }
   const range = low === high ? formatCount(high) : `${formatCount(low)} to ${formatCount(high)}`;
   return `${range} of ${formatCount(file.questions)}`;
@@ -67,7 +70,7 @@ export function budgetsHomeLine(file: BudgetsAccuracyFile): string {
   budgetsScoreRange(file);
   const counts = file.offlineTokenTotals;
   const saving = lowerFirst(compareTokens(counts['terset-rules'], counts.toon, 'TOON'));
-  return `${budgetsCountedLead(file)} ${saving}. Scores were the same within noise.`;
+  return `${budgetsCountedLead(file)} ${saving}. Score gaps could be chance.`;
 }
 
 /** What the models reported for Terset with rules against TOON: "26.8% fewer tokens than TOON on Opus 5.5 and ...". */
@@ -82,7 +85,7 @@ export function budgetsResultLines(file: BudgetsAccuracyFile): readonly string[]
   return [
     `${budgetsCountedLead(file)} ${budgetsSaving(file)}.`,
     `Sent to the models, it had ${budgetsSentSaving(file)}, by the input tokens each model reported.`,
-    `Scores were the same within noise: ${budgetsScoreRange(file)}, with rules and without.`,
+    `Scores were ${budgetsScoreRange(file)}, with rules and without. The gaps could be chance.`,
   ];
 }
 

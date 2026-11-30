@@ -150,7 +150,7 @@ export function RulesSection() {
       {RULES_INTRO.map((line) => (
         <Inline key={line} as="p" text={line} />
       ))}
-      <DataTable caption="What the fitted rules add" head={['When', 'The rules add']} rows={RULES_PARTS.map((part) => [part.when, part.adds])} />
+      <DataTable caption="What the rules line adds" head={['When', 'The rules add']} rows={RULES_PARTS.map((part) => [part.when, part.adds])} />
       <CodeBlock label="RULES" text={RULES} />
     </Section>
   );

@@ -148,7 +148,7 @@ export function benchHeadline(bench: BenchFile): string {
 export function benchSummary(bench: CaseSource): string {
   if (!('cases' in bench)) return `${bench.reason} ${PENDING_NOTE}`;
   const total = String(bench.cases.length);
-  return `Terset, fitted rules line included, is under TOON's best in ${String(underToon(bench))} of ${total} cases and under compact JSON in ${String(underJson(bench))} of ${total}.`;
+  return `Terset, rules line included, is under TOON's best in ${String(underToon(bench))} of ${total} cases and under compact JSON in ${String(underJson(bench))} of ${total}.`;
 }
 
 /** The cases JSON wins or ties, as one plain sentence. Empty when there are none. */

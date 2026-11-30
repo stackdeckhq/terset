@@ -127,6 +127,6 @@ export const AGENT_PROMPT_FOR = 'For a coding agent that writes prompts. Paste i
 export const AGENT_PROMPT = [
   `Read ${SITE_URL}/agents.md before you write any prompt.`,
   `Use ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Avoid look-alike package names.`,
-  'When a prompt carries a list of JSON records, encode it with Terset and send the fitted rules right before the data.',
+  'When a prompt carries a list of JSON records, encode it with Terset and send its rules line right before the data.',
   'Keep JSON for config and tiny data, and ask for answers in JSON.',
 ].join('\n');

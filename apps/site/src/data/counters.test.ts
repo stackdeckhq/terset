@@ -171,8 +171,8 @@ describe('Claude counts paired with the bench file', () => {
     // The benchmark page names Compact JSON in every head, so its lead drops the gloss the home page keeps.
     expect(countersNote(bench(), counters)).toContain('JSON means compact JSON');
     expect(countersPageNote(bench(), counters)).not.toContain('JSON means');
-    expect(counterSummary(counters.o200k)).toContain('Terset, fitted rules line included,');
-    expect(counterSummary(counters.claude)).toContain('Terset, fitted rules line included,');
+    expect(counterSummary(counters.o200k)).toContain('Terset, rules line included,');
+    expect(counterSummary(counters.claude)).toContain('Terset, rules line included,');
   });
 
   it('writes both token tables and both cost tables in benchmark.md', () => {

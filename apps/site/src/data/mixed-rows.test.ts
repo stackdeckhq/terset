@@ -32,7 +32,7 @@ describe('mixed-rows benchmark text', () => {
   it('states the cost result, then level accuracy, then TOON in both directions', () => {
     expect(mixedRowsResultLines(MIXED_ROWS_ACCURACY)).toEqual([
       'Terset 1.5 cost the least per correct answer on both models. It cost 38.9% less than compact JSON on Claude Opus 5.5 and 38.9% less on GPT 6.2 Sol.',
-      'The formats had the same accuracy within noise. Every format got between 196 and 200 of 200 right.',
+      'Every format got between 196 and 200 of 200 right. The accuracy gaps could be chance.',
       'TOON cost 6.2% less per correct answer than compact JSON on Claude Opus 5.5 and 12.8% more on GPT 6.2 Sol.',
     ]);
   });
@@ -50,7 +50,7 @@ describe('mixed-rows benchmark text', () => {
     const pair = file.models[0]?.[key][0];
     if (pair === undefined) throw new Error('No pair');
     pair.pValue = 0.01;
-    expect(() => mixedRowsResultLines(file)).toThrow(/same within noise/u);
+    expect(() => mixedRowsResultLines(file)).toThrow(/not just chance/u);
   });
 
   it('shows five formats per model, the current Terset before the older ones, with cost per correct answer against compact JSON', () => {

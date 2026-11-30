@@ -30,7 +30,7 @@ const PER_LANGUAGE = new Set(['Install', 'Use it']);
 /** Built from parts so this file does not contain the phrase it bans. */
 const STALE_PYPI = ['Coming', 'soon', 'on', 'PyPI'].join(' ');
 
-/** The old advice to put the fitted rules in the system prompt. Built from parts for the same reason. */
+/** The old advice to put the rules line in the system prompt. Built from parts for the same reason. */
 const STALE_PLACEMENT = ['in', 'the', 'system', 'prompt', 'once'].join(' ');
 
 describe('README blocks', () => {
@@ -157,7 +157,7 @@ describe('README blocks', () => {
     expect(hits).toEqual([]);
   });
 
-  it('sends the fitted rules right before the data and keeps RULES for a shared system prompt', () => {
+  it('sends the rules line right before the data and keeps RULES for a shared system prompt', () => {
     for (const lang of ['js', 'py'] as const) {
       const [, placement] = quickStartSteps(lang);
       expect(placement).toContain('right before the data');

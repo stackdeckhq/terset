@@ -12,14 +12,14 @@ describe('budgets benchmark', () => {
   it('gives the home page one short line from the budgets data', () => {
     const counts = BUDGETS_ACCURACY.offlineTokenTotals;
     expect(budgetsHomeLine(BUDGETS_ACCURACY)).toContain(compareTokens(counts['terset-rules'], counts.toon, 'TOON').replace('F', 'f'));
-    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. Scores were the same within noise.');
+    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. Score gaps could be chance.');
   });
 
   it('publishes the budgets scores and both sets of answers in the Markdown route', () => {
     const markdown = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE);
     const section = markdown.split('## Production budgets\n')[1]?.split('\n## ')[0];
     expect(section).toBeDefined();
-    expect(section).toContain('Scores were the same within noise');
+    expect(section).toContain('The gaps could be chance.');
     expect(section).toContain('| Opus 5.5 | Terset 1.5 with rules | 178 of 180 | 700,379 | 7,853 | $2.9586 |');
     expect(section).toContain('| Sol 6.2 | Terset 1.5 without rules | 180 of 180 | 524,970 | 3,005 | $1.0800 |');
     expect(section).toContain('budgets-15-rules-8k.json');
@@ -46,7 +46,7 @@ describe('budgets benchmark', () => {
     expect(budgetsResultLines(BUDGETS_ACCURACY)).toEqual([
       `Counted offline on 6 invented budgets, Terset 1.5 with its rules had ${lower(compareTokens(counts['terset-rules'], counts.toon, 'TOON'))} and ${lower(compareTokens(counts['terset-rules'], counts['json-compact'], 'compact JSON'))}.`,
       `Sent to the models, it had ${sent[0] ?? ''} on Opus 5.5 and ${sent[1] ?? ''} on Sol 6.2, by the input tokens each model reported.`,
-      'Scores were the same within noise: 176 to 180 of 180, with rules and without.',
+      'Scores were 176 to 180 of 180, with rules and without. The gaps could be chance.',
     ]);
     expect(budgetsResultLines(BUDGETS_ACCURACY).slice(0, 2)).toEqual([
       'Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON.',

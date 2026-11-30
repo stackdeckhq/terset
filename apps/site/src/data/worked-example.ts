@@ -18,7 +18,7 @@ export interface WorkedExample {
   /** The input as compact JSON. */
   readonly json: string;
   readonly terset: string;
-  /** The fitted rules line for `terset`. */
+  /** The rules line for `terset`. */
   readonly rules: string;
   /** A made-up question, so the prompt is complete. */
   readonly question: string;

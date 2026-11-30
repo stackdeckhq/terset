@@ -7,7 +7,7 @@
 //   pnpm sweep     rewrite the summary
 //
 // Counts match `pnpm numbers` exactly: compact JSON, TOON's best of its comma
-// and tab forms, and Terset plus its fitted rules line. Every Terset output is
+// and tab forms, and Terset plus its rules line. Every Terset output is
 // decoded after UTF-8 transport and compared with its input before it counts.
 // Each change is Terset against the other format, signed like the "vs JSON
 // compact" column of the sample table: negative means Terset is smaller.

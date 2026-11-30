@@ -1,4 +1,4 @@
-// Step 7: a real prompt. The fitted rules right before the table, then the
+// Step 7: a real prompt. The rules line right before the table, then the
 // question, in one user message. The code lines come from the format adapter.
 import { Link } from '@tanstack/react-router';
 import { formatCount } from '../../data/numbers.ts';
@@ -11,7 +11,7 @@ import { Reveal, Step } from './Step.tsx';
 const QUESTION = 'Which orders shipped?';
 
 const MESSAGE_HTML =
-  `<span class="blk b-l"><span class="lab">User message: the fitted rules</span>${esc(ORDERS_RULES)}</span>` +
+  `<span class="blk b-l"><span class="lab">User message: the rules line</span>${esc(ORDERS_RULES)}</span>` +
   `<span class="blk b-t"><span class="lab">Then the table</span><span class="fade-x"><span class="xs" tabindex="0" role="region" aria-label="The table. Scrolls sideways.">${ORDERS_HL}</span></span></span>` +
   `<span class="blk b-q"><span class="lab">Question</span>${esc(QUESTION)}</span>`;
 
@@ -29,9 +29,9 @@ export function StepPrompt() {
         <div className="composer">
           <div className="code-h">
             <span className="fn">Prompt with the six orders</span>
-            <span>Fitted rules: {RULES_COUNT} tokens</span>
+            <span>Rules line: {RULES_COUNT} tokens</span>
           </div>
-          <div className="msg" tabIndex={0} aria-label="Example prompt: the fitted rules, then the table and the question" dangerouslySetInnerHTML={{ __html: MESSAGE_HTML }} />
+          <div className="msg" tabIndex={0} aria-label="Example prompt: the rules line, then the table and the question" dangerouslySetInnerHTML={{ __html: MESSAGE_HTML }} />
           <p className="split-note">{RULES_PLACEMENT}</p>
         </div>
         <div className="side">

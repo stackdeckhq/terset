@@ -155,7 +155,7 @@ describe('numbers JavaScript would change', () => {
 });
 
 describe('promptText', () => {
-  it('puts the fitted rules line, then a newline, then the data', () => {
+  it('puts the rules line, then a newline, then the data', () => {
     const text = encode(SAMPLES.orders);
     const rules = rulesFor(text);
     expect(rules).not.toBe('');

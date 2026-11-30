@@ -161,7 +161,7 @@ const data = {
 
 const text = encode(data);
 
-// One text: send its fitted rules right before the data.
+// One text: send its rules line right before the data.
 const messages = [
   { role: "system", content: "You read Terset data." },
   { role: "user", content: `Which users have no role?\n\n${rulesFor(text)}\n${text}` },
@@ -234,7 +234,7 @@ Full rules: [terset.dev/format](https://terset.dev/format).
 ## Benchmark
 
 <!-- docs:bench-summary -->
-Total tokens over all 11 cases. Lower is better. Terset counts include its fitted rules line. TOON best is the smaller of TOON's comma and tab forms.
+Total tokens over all 11 cases. Lower is better. Terset counts include its rules line. TOON best is the smaller of TOON's comma and tab forms.
 
 | Format | o200k_base | Claude Opus 5.5 |
 | --- | --- | --- |
@@ -271,7 +271,7 @@ Both counts use Terset 1.5. Open the section below for every case, the input cos
 | Orders with line items | 2,992 | 4,678 | 5,846 | 4,982 | -36.0% |
 | Total | 42,137 | 58,808 | 70,846 | 46,068 | -28.3% |
 
-Terset, fitted rules line included, is under TOON's best in 9 of 11 cases and under compact JSON in 10 of 11.
+Terset, rules line included, is under TOON's best in 9 of 11 cases and under compact JSON in 10 of 11.
 
 Over all 11 cases, Terset totals 42,137 tokens: 28.3% fewer than compact JSON (58,808), 51.6% fewer than pretty JSON (87,020), 40.5% fewer than YAML (70,846), and 8.5% fewer than TOON's best (46,068).
 
@@ -292,7 +292,7 @@ Over all 11 cases, Terset totals 42,137 tokens: 28.3% fewer than compact JSON (5
 | Orders with line items | 4,137 | 7,002 | 7,208 | 6,268 | -40.9% |
 | Total | 57,057 | 86,102 | 88,145 | 61,360 | -33.7% |
 
-Terset, fitted rules line included, is under TOON's best in 10 of 11 cases and under compact JSON in 10 of 11.
+Terset, rules line included, is under TOON's best in 10 of 11 cases and under compact JSON in 10 of 11.
 
 Over all 11 cases, Terset totals 57,057 tokens: 33.7% fewer than compact JSON (86,102), 49.8% fewer than pretty JSON (113,574), 35.3% fewer than YAML (88,145), and 7.0% fewer than TOON's best (61,360).
 
@@ -339,7 +339,7 @@ How it was measured:
 - The `o200k_base` counts use Terset 1.5 and run locally.
 - The Claude counts come from Anthropic's token count endpoint for `claude-opus-5-5`, run on 2026-11-29 UTC with Terset 1.5.
 - Each text is sent as one user message. The same run also counts the one-letter text "a", which comes back as 9 tokens. Its 8 tokens of fixed message framing are taken off every count, assuming "a" itself is 1 token.
-- Terset is sent as rulesFor(text), a newline and the data, in one message, so its Claude counts include the fitted rules line. When rulesFor(text) is empty, the text is sent as the data alone.
+- Terset is sent as rulesFor(text), a newline and the data, in one message, so its Claude counts include the rules line. When rulesFor(text) is empty, the text is sent as the data alone.
 - Every Claude case was made from the same input as the o200k_base case of the same name. The build checks this by comparing the compact JSON counted locally with o200k_base.
 - All 11 case inputs are made-up data in this repository: `apps/site/src/data/count-cases.json`, built by `pnpm cases` from seed 20261117. `pnpm numbers` recounts them with o200k_base.
 - The seed sweep is `pnpm sweep`. It draws each case shape from seeds 20261117 to 20262116 with the same generator, counts each draw with o200k_base as above, and writes `apps/site/src/data/seed-sweep.json`. A range is the 5th to the 95th percentile by nearest rank. A tie is not smaller. The Claude counts use seed 20261117 only.
@@ -407,7 +407,7 @@ Each model ran once, with every format, on 2026-11-19. Each table shows that one
 The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate.
 Against compact JSON, Terset cost 29.6% less on Claude Opus 5.5 and 26.4% less on GPT 6.1 Sol.
 
-Cost is at API list price: input and output tokens times list prices read on 2026-11-17. Input tokens are as each model reported them. Temperature 0 where the model accepts it. These runs used Terset 1.1 with fitted rules for each text.
+Cost is at API list price: input and output tokens times list prices read on 2026-11-17. Input tokens are as each model reported them. Temperature 0 where the model accepts it. These runs used Terset 1.1 with a rules line for each text.
 
 Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-11-19](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-11-19).
 
@@ -442,7 +442,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 <!-- docs:faq -->
 **Is it stable?** Format 1.0 is frozen. Formats 1.0 through 1.5 decode. The encoder writes format 1.5. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. Scores were the same within noise. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
+**Does it change answer accuracy?** Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. Score gaps could be chance. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 
 **Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
 

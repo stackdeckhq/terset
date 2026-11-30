@@ -357,7 +357,7 @@ export function costLine(file: AccuracyFile): string {
 /** How the run was made, in at most five short lines. Inline Markdown: code spans and links. */
 export function accuracyMethod(file: AccuracyFile): readonly string[] {
   return [
-    `Tables use ${formatCount(file.calls)} answered calls from runs on ${runDates(file)}. ${failedCallsLine(file)} These runs used Terset ${ACCURACY_TERSET_FORMAT} with fitted rules for each text.`,
+    `Tables use ${formatCount(file.calls)} answered calls from runs on ${runDates(file)}. ${failedCallsLine(file)} These runs used Terset ${ACCURACY_TERSET_FORMAT} with a rules line for each text.`,
     // The short hash fits a phone column; the link keeps the full one.
     `Questions from the open [TOON benchmark](https://github.com/toon-format/toon) (MIT), commit [${file.upstreamSha.slice(0, 7)}](https://github.com/toon-format/toon/commit/${file.upstreamSha}).`,
     'Temperature 0 where the model accepts it, scored by fixed rules with no model judge.',
@@ -383,7 +383,7 @@ export function accuracyReadmeBlock(file: AccuracyFile): string {
     ACCURACY_FORMAT_NOTE,
     accuracyRunsNote(file),
     accuracySummary(file).join('\n'),
-    `${costLine(file)} ${INPUT_TOKENS_LINE} Temperature 0 where the model accepts it. These runs used Terset ${ACCURACY_TERSET_FORMAT} with fitted rules for each text.`,
+    `${costLine(file)} ${INPUT_TOKENS_LINE} Temperature 0 where the model accepts it. These runs used Terset ${ACCURACY_TERSET_FORMAT} with a rules line for each text.`,
     `Method and limits: [terset.dev/benchmark](${SITE_URL}/benchmark#accuracy). Every answer and its score: ${publishedLinks(file)}.`,
   ].join('\n\n');
 }

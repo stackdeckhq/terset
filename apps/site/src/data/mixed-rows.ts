@@ -83,7 +83,7 @@ export function mixedRowsResultLines(file: MixedRowsAccuracyFile): readonly stri
     if (!cheapest) throw new Error(`Terset 1.5 does not cost the least per correct answer on ${model.id}`);
   }
   if (file.models.some(({ paired, paired15 }) => [...paired, ...paired15].some(({ pValue }) => pValue < SIGNIFICANT))) {
-    throw new Error('A paired test found a significant difference, so accuracy is not the same within noise');
+    throw new Error('A paired test found a significant difference, so the accuracy gaps are not just chance');
   }
   const savings = file.models.map((model, index) => {
     const words = changeWords(costChange(model, 'terset-1.5'));
@@ -100,7 +100,7 @@ export function mixedRowsResultLines(file: MixedRowsAccuracyFile): readonly stri
   const models = file.models.length === 2 ? 'both models' : 'every model';
   return [
     `Terset 1.5 cost the least per correct answer on ${models}. It cost ${listPhrase(savings)}.`,
-    `The formats had the same accuracy within noise. Every format got ${range} of ${formatCount(file.questions)} right.`,
+    `Every format got ${range} of ${formatCount(file.questions)} right. The accuracy gaps could be chance.`,
     `TOON cost ${listPhrase(toon)}.`,
   ];
 }
