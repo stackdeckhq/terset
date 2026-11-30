@@ -5,15 +5,9 @@ description: Read or write Terset, a compact format for JSON records in LLM prom
 
 # Terset
 
+Terset writes a set of JSON records as one terse table, so a prompt carries the same data in fewer tokens. Decoding gives the same JSON back. This is a skill file. Any agent harness that loads skill files can use it.
+
 {{VERDICT}}
-
-{{NUMBERS}}
-
-Terset writes a set of JSON records as one terse table. Decoding gives the same JSON back. This is a skill file. Any agent harness that loads skill files can use it.
-
-## When to keep something else
-
-{{NOT}}
 
 ## Install
 
@@ -23,11 +17,15 @@ Terset writes a set of JSON records as one terse table. Decoding gives the same 
 
 ## Encode
 
-The package exports `encode`, `decode`, `RULES` and `rulesFor`.
+The package exports `encode`, `decode`, `RULES` and `rulesFor` (`rules_for` in Python).
 `rulesFor(text)` gives only the rules sentences that text needs.
 
 ```js
 {{USAGE}}
+```
+
+```python
+{{PYUSAGE}}
 ```
 
 Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes the full rules:
@@ -46,6 +44,10 @@ A list starts with `key[N]:` and a keyed table with `key{N}:`. `N` counts rows. 
 
 {{EXAMPLE:users}}
 
+A root array starts with `[N]`. Here the quoted `"id"` header keeps the numbers typed, and quotes keep `"007"` and `"true"` as text:
+
+{{EXAMPLE:rows}}
+
 ## Answers
 
 Ask the model to answer in JSON, not Terset.
@@ -53,6 +55,14 @@ Ask the model to answer in JSON, not Terset.
 ## Short handles
 
 When ids are long, your code can swap them for 1, 2, 3 before the prompt and map them back after. Flag any handle the input never had. This is a technique, not a package feature. It helped JSON as much as Terset in one small measured task.
+
+## When to keep something else
+
+{{NOT}}
+
+## The numbers
+
+{{NUMBERS}}
 
 ## Limits
 
