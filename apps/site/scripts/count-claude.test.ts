@@ -11,6 +11,7 @@ import { encode as toonEncode } from '@toon-format/toon';
 import { stringify as yamlStringify } from 'yaml';
 import type { CountInput, CountOptions } from './count-claude.ts';
 import { rulesFor, encode } from '../src/lib/format.ts';
+import { DEFAULT_FORMAT } from '../src/data/versions.ts';
 
 const INPUT: CountInput = { id: 'example:test', source: 'example', name: 'test', value: { hello: 'world' } };
 const KEY = 'test-key-never-log';
@@ -85,7 +86,7 @@ describe('counting and framing', () => {
     expect(result).toMatchObject({
       status: 'ready', model: 'claude-test', endpoint: ENDPOINT, countedAt: '2026-11-12T12:00:00Z',
       baseline: { text: 'a', assumedTextTokens: 1, inputTokens: 10, overheadTokens: 9 },
-      method: METHOD, rulesMode: 'fitted', requests: 7,
+      method: METHOD, rulesMode: 'fitted', tersetFormat: DEFAULT_FORMAT, requests: 7,
       rows: [{ id: INPUT.id, json: 12, jsonPretty: 16, yaml: 13, toon: 11, csv: null, terset: 31 }],
     });
     expect(fetch).toHaveBeenCalledTimes(7);

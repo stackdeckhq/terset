@@ -67,6 +67,18 @@ describe('budget guards and saved results', () => {
     expect(await readFile(join(path, 'old-format.md'), 'utf8')).toContain('Terset format: 1.1.');
     await expect(main([...args, '--terset-format', '1.2'], () => {}, path)).rejects.toThrow('Terset format differs');
   });
+  it('resumes a saved run with no format field as format 1.0', async () => {
+    const path = await directory();
+    const args = ['--run-id', 'no-format', '--limit', '1', '--formats', 'terset'];
+    await main([...args, '--terset-format', '1.0', '--max-calls', '0'], () => {}, path);
+    const file = join(path, 'no-format.json');
+    const before = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
+    delete before.tersetFormat;
+    await writeFile(file, JSON.stringify(before));
+    await main(args, () => {}, path);
+    const saved: unknown = JSON.parse(await readFile(file, 'utf8'));
+    expect(saved).toMatchObject({ fingerprint: before.fingerprint, tersetFormat: '1.0', status: 'complete' });
+  });
   it('compares equal complete question sets after a failed call and a budget stop', async () => {
     const fake = client();
     const original = fake.ask.bind(fake);

@@ -65,6 +65,9 @@ describe('Claude counts paired with the bench file', () => {
     expect(countersNote(bench(), counters)).toContain(both);
     expect(countersPageNote(bench(), counters)).toMatch(new RegExp(`^${both.replaceAll('.', '\\.')} `, 'u'));
     expect(claudeMethod(claude())[0]).toContain(`with Terset ${DEFAULT_FORMAT}.`);
+    expect(claude().tersetFormat).toBe(DEFAULT_FORMAT);
+    expect(() => claudeMethod({ ...claude(), tersetFormat: '1.1' })).toThrow(`The Claude counts used Terset 1.1, not the default Terset ${DEFAULT_FORMAT}`);
+    expect(() => claudeMethod({ ...claude(), tersetFormat: undefined })).toThrow('The Claude counts record no Terset format');
     for (const text of [countersNote(bench(), counters), countersPageNote(bench(), counters), ...claudeMethod(claude())]) {
       for (const older of FORMAT_VERSIONS.filter((version) => version !== DEFAULT_FORMAT)) expect(text).not.toContain(`Terset ${older}`);
     }

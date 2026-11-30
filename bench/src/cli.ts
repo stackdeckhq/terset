@@ -53,7 +53,7 @@ export async function main(args: string[], log: (text: string) => void = console
   if (saved?.tersetFormat !== undefined && requested !== undefined && saved.tersetFormat !== requested) {
     throw new Error('Terset format differs from the saved run');
   }
-  const tersetFormat = saved?.tersetFormat ?? requested ?? (saved ? '1.1' : DEFAULT_TERSET_FORMAT);
+  const tersetFormat = saved?.tersetFormat ?? requested ?? (saved ? '1.0' : DEFAULT_TERSET_FORMAT);
   const tersetRules = tersetRulesSchema.parse(values['terset-rules'] ?? 'on');
   if (saved && (saved.tersetRules ?? 'on') !== tersetRules) {
     throw new Error('Terset rules differ from the saved run');

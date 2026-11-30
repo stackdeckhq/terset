@@ -10,6 +10,7 @@ import { ClaudeReadySchema } from '../src/data/claude-counts-schema.ts';
 import type { ClaudeReady, ClaudeRow } from '../src/data/claude-counts-schema.ts';
 import { DOC_EXAMPLES, SAMPLE_IDS, SAMPLE_LABELS, SAMPLES } from '../src/data/samples.ts';
 import { rulesFor, decode, encode } from '../src/lib/format.ts';
+import { DEFAULT_FORMAT } from '../src/data/versions.ts';
 import type { FormatVersion, JsonObject, JsonRoot, JsonValue } from '../src/lib/format.ts';
 import { parseNeutralInputs } from './claude-inputs.ts';
 
@@ -213,7 +214,7 @@ export async function countClaude(inputs: readonly CountInput[], options: CountO
   return ClaudeReadySchema.parse({
     status: 'ready', model: options.model, countedAt: options.utcDate(), endpoint: ENDPOINT,
     baseline: { text: 'a', assumedTextTokens: 1, inputTokens: baselineTokens, overheadTokens: baselineTokens - 1 },
-    method: METHOD, rulesMode: 'fitted', requests, rows,
+    method: METHOD, rulesMode: 'fitted', tersetFormat: DEFAULT_FORMAT, requests, rows,
   });
 }
 

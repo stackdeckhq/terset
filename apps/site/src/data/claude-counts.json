@@ -11,6 +11,7 @@
   },
   "method": "One user message per text. Subtract the same-run input_tokens for \"a\", then add 1, assuming \"a\" is one Claude text token. This estimates text tokens by removing fixed message framing. TOON is the smaller count of default and tab forms. Terset is rulesFor(text), a newline, then encoded data in one message; when rulesFor(text) is empty it is the encoded data alone. CSV is a root record list or the only field of an object; nested cells use compact JSON, null and absent cells are empty. csvExact compares the record list with cells inferred as JSON scalar values or plain text. o200kJson is compact JSON counted locally with o200k_base for input verification. Counts do not measure answer quality.",
   "rulesMode": "fitted",
+  "tersetFormat": "1.5",
   "requests": 113,
   "rows": [
     {
