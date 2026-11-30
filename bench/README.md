@@ -52,6 +52,11 @@ the separate pilot for the 400-question run.
   compact JSON, TOON and Terset with rules. `budgets-15-norules-8k` answers
   those questions in Terset without rules. All three used an 8,192-token
   output limit and completed without request failures.
+- [2026-11-30](published/2026-11-30), format 1.5. The weather runs are
+  `real400-weather15-opus-2026-11-30` and `real400-weather15-sol-2026-11-30`.
+  Each answers the same 200 weather questions as the 1.2 weather runs using
+  Terset 1.5 with its rules. Both used an 8,192-token output limit and
+  completed without request failures.
 
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
