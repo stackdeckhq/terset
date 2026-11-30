@@ -64,7 +64,7 @@ export function sectionTitle(id: DocsSectionId): string {
   return DOCS_SECTIONS.find((section) => section.id === id)?.title ?? id;
 }
 
-export const QUICK_START_INTRO = 'Encode the data, send the fitted rules with it, and decode to check the round trip.';
+export const QUICK_START_INTRO = 'Encode the data and send its rules line right before it. Decode the text to check that you get the same JSON back.';
 export const CHEAT_INTRO = 'Common shapes, as JSON and as the text `encode` writes for them. The Terset side is made by the encoder when the site builds. The gaps are tabs.';
 export const API_INTRO = 'Every public name in both packages. Pick a language to see its signatures, errors and examples.';
 export const EXPORTS_LINE: PerLang<string> = {

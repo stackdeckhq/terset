@@ -25,6 +25,7 @@ import {
   counterSummary,
   counterTotals,
   countersHeadline,
+  countersNamed,
   countersNote,
   countersPageNote,
   formatCents,
@@ -151,6 +152,13 @@ describe('Claude counts paired with the bench file', () => {
     const lost = withRows((rows) => rows.map((row) => (row.name === 'UI text, uneven rows' ? { ...row, terset: row.json + 1 } : row)));
     const split = buildCounters(bench(), lost, PRICES);
     expect(countersHeadline(bench(), split)).toBe('Fewer tokens than compact JSON in 10 of 11 cases on o200k_base and 9 on Claude.');
+  });
+
+  it('names both counters in plain words, and says nothing while the Claude counts are pending', () => {
+    const counters = buildCounters(bench(), claude(), PRICES);
+    expect(countersNamed(counters)).toBe('The two counters are o200k_base, an open tokenizer, and the token count Claude Opus 5.5 reports for the same text.');
+    expect(countersNamed(null)).toBe('');
+    expect(countersNamed(counters === null ? null : { o200k: counters.o200k, claude: null })).toBe('');
   });
 
   it('says beside every headline count that Terset carries the rules line fitted to each text', () => {

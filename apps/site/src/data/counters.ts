@@ -99,6 +99,15 @@ export function countersHeadline(bench: BenchFile, counters: Counters | null): s
   return `Fewer tokens than compact JSON in ${String(open)} of ${total} cases on o200k_base and ${String(claude)} on Claude.`;
 }
 
+/**
+ * Says what "both counters" means, for a reader who meets the phrase in the headline.
+ * Empty until the Claude counts are in, since the headline then names one counter only.
+ */
+export function countersNamed(counters: Counters | null): string {
+  if (counters === null || counters.claude === null) return '';
+  return `The two counters are ${counters.o200k.name}, an open tokenizer, and the token count ${counters.claude.label} reports for the same text.`;
+}
+
 /** Both counters count the text the encoder writes by default. */
 export const BOTH_COUNTS_FORMAT = `Both counts use Terset ${DEFAULT_FORMAT}.`;
 

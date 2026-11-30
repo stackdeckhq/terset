@@ -54,7 +54,7 @@ export interface NavLink {
 }
 
 export const NAV: readonly NavLink[] = [
-  { label: 'Converter', to: '/', hash: 'b2' },
+  { label: 'Try it', to: '/', hash: 'b2' },
   { label: 'Docs', to: '/docs' },
   { label: 'Format', to: '/format' },
   { label: 'Benchmark', to: '/benchmark' },
