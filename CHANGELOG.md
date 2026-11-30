@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1
+
+- The JavaScript encoder accepts plain objects created in another JavaScript context, such as a `vm` sandbox or another window. Before, it rejected them.
+- The JavaScript encoder rejects an object or array that has a `toJSON` method. Before, the method's result could replace the data in the output. A data key named `toJSON` still works.
+- The Python docs say that `encode` takes only built-in `dict` and `list` values. The behavior did not change.
+- The READMEs lead with what Terset is, the install line and the two calls.
+- The format did not change. Encoded text is the same as in 0.7.0.
+- The gzipped Terset encode bundle grew from 5,417 to 5,427 bytes. The encode and decode bundle grew from 7,981 to 7,990 bytes.
+
 ## 0.7.0
 
 - JavaScript and Python write format 1.5 by default. List and keyed tables can now share child headers for lists inside their rows. The encoder uses child tables when they save at least 256 bytes across the document. Text without child tables matches 1.4 byte for byte.
