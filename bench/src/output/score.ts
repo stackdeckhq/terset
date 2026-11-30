@@ -1,8 +1,9 @@
-import { decode } from '@stackdeck/terset';
+import { decode as decodeToon } from '@toon-format/toon';
 import type { Response } from '../schema.ts';
 import { readRows } from './rows.ts';
-import { recordsSchema } from './schema.ts';
+import { recordsSchema, TOON_DECODE_OPTIONS } from './schema.ts';
 import type { Arm, OutputTask, Records } from './schema.ts';
+import { readTerset } from './terset-lenient.ts';
 
 type Value = Records[number][string] | undefined;
 
@@ -19,7 +20,7 @@ function orderedEqual(expected: Value, actual: Value): boolean {
     && expectedKeys.every((key, index) => key === actualKeys[index] && orderedEqual(expected[key], actual[key]));
 }
 
-// The rows reader drops one enclosing code fence. JSON and Terset answers get
+// The rows reader drops one enclosing code fence. The other answers get
 // the same allowance, so no arm fails on a fence that another arm survives.
 function stripFence(text: string): string {
   const lines = text.trim().split(/\r?\n/);
@@ -38,8 +39,14 @@ export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, '
   if (cutOff) return { ...failed, error: 'Output limit reached' };
   let actual: Records;
   try {
-    const value: unknown = arm === 'rows' ? readRows(answer.text, task.columns)
-      : arm === 'json' ? JSON.parse(stripFence(answer.text)) : decode(stripFence(answer.text));
+    const text = stripFence(answer.text);
+    let value: unknown;
+    switch (arm) {
+      case 'json': value = JSON.parse(text); break;
+      case 'toon': value = decodeToon(text, TOON_DECODE_OPTIONS); break;
+      case 'terset': value = readTerset(text); break;
+      case 'rows': value = readRows(answer.text, task.columns); break;
+    }
     if (!isRecords(value)) throw new Error('Expected an array of records');
     actual = value;
   } catch (error) {

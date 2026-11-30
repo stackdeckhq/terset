@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
-export const armSchema = z.enum(['json', 'terset', 'rows']);
+export const armSchema = z.enum(['json', 'toon', 'terset', 'rows']);
 export type Arm = z.infer<typeof armSchema>;
 export const ARMS = armSchema.options;
+export const ROUND_ONE_ARMS = ['json', 'terset', 'rows'] satisfies readonly Arm[];
+export const TOON_DECODE_OPTIONS = { strict: false };
 export const MODEL_IDS = ['claude-opus-5-5', 'gpt-6.2-sol'] as const;
 export const OUTPUT_CAP = 8192;
 export const TASK_COUNT = 60;

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { encode } from '@stackdeck/terset';
+import { encode as encodeToon } from '@toon-format/toon';
 import { z } from 'zod';
 import sampleConfig from '../../models.sample.json' with { type: 'json' };
 import { fakeClient, httpClient } from '../clients.ts';
@@ -73,7 +74,7 @@ function markdown(result: Result): string {
       if (!count) throw new Error('Missing arm totals');
       lines.push(`| ${arm} | ${count.parsed}/${count.calls} | ${count.exact}/${count.calls} | ${count.right}/${count.records} | ${count.tokens} | ${count.cutOff} |`);
     }
-    const [json, , rows] = counts;
+    const [json, , , rows] = counts;
     lines.push('');
     if (!json || !rows || counts.some(count => count.calls !== TASK_COUNT) || json.tokens === 0) {
       lines.push('Pass rule: pending a full comparison with reported JSON output tokens.', '');
@@ -227,6 +228,7 @@ async function run(options: {
 function renderAnswer({ task, arm }: Call): string {
   switch (arm) {
     case 'json': return JSON.stringify(task.records);
+    case 'toon': return encodeToon(task.records);
     case 'terset': return encode(task.records, { format: '1.5' });
     case 'rows': return writeRows(task.records, task.columns);
   }

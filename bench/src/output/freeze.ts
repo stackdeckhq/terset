@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RULES } from '@stackdeck/terset';
 import { hash } from '../data.ts';
+import { PRIMERS } from '../formats.ts';
 import type { Prompt } from '../formats.ts';
 import type { Arm, Column, OutputTask } from './schema.ts';
 
@@ -15,6 +16,7 @@ export const SHARED_PROMPT = 'Write the records in the order given. Each record 
 const TYPE_WORDS = { string: 'text', number: 'number', boolean: 'true or false' } satisfies Record<Column['type'], string>;
 export const ANSWER_PROMPTS = {
   json: 'Return a JSON array of objects.',
+  toon: 'Return a TOON array of records.\n\n' + PRIMERS.toon,
   terset: 'Return a Terset 1.5 list of records. Begin with [N] on its own line, where N is the number of records.\n\n' + RULES,
   rows: `Write one tab-separated row per record using the columns below, without repeating the header, then write ${END_LINE} on its own line. Keep absent cells blank and write "" for empty text. Write text that contains a tab, a line break or a double quote as a JSON string.\n{{header}}`,
 } satisfies Record<Arm, string>;

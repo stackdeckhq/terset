@@ -2,6 +2,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encode } from '@stackdeck/terset';
+import { encode as encodeToon } from '@toon-format/toon';
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import sampleConfig from '../../models.sample.json' with { type: 'json' };
@@ -32,14 +33,14 @@ it('prints a dry run without constructing clients or writing results', async () 
   const http = vi.spyOn(clients, 'httpClient');
   const fake = vi.spyOn(clients, 'fakeClient');
   const log = vi.fn<(text: string) => void>();
-  await main(['--dry-run', '--http', '--config', config, '--max-calls', '360', ...HTTP_BUDGET], log, directory);
+  await main(['--dry-run', '--http', '--config', config, '--max-calls', '480', ...HTTP_BUDGET], log, directory);
   expect(http).not.toHaveBeenCalled();
   expect(fake).not.toHaveBeenCalled();
   expect(await readdir(directory)).toEqual(['models.json']);
   const plan = log.mock.calls.flat().join('\n');
-  expect(plan).toMatch(/\| claude-opus-5-5 \| 180 \| \d+ \| \d+ \| 1474560 \| \$\d+\.\d+ \|/);
-  expect(plan).toMatch(/\| gpt-6\.2-sol \| 180 \| \d+ \| \d+ \| 1474560 \| \$\d+\.\d+ \|/);
-  expect(plan).toMatch(/\| Total \| 360 \| \d+ \| \d+ \| 2949120 \| \$\d+\.\d+ \|/);
+  expect(plan).toMatch(/\| claude-opus-5-5 \| 240 \| \d+ \| \d+ \| 1966080 \| \$\d+\.\d+ \|/);
+  expect(plan).toMatch(/\| gpt-6\.2-sol \| 240 \| \d+ \| \d+ \| 1966080 \| \$\d+\.\d+ \|/);
+  expect(plan).toMatch(/\| Total \| 480 \| \d+ \| \d+ \| 3932160 \| \$\d+\.\d+ \|/);
 });
 
 it('requires config and all four budget flags before HTTP mode', async () => {
@@ -58,7 +59,7 @@ it('scores 60 of 60 in each fake arm and reports the same totals as a recount of
   const result = outputResultSchema.parse(JSON.parse(await readFile(join(directory, 'fake.json'), 'utf8')) as unknown);
   const report = await readFile(join(directory, 'fake.md'), 'utf8');
   expect(result.status).toBe('complete');
-  expect(result.rows).toHaveLength(360);
+  expect(result.rows).toHaveLength(480);
   for (const model of MODEL_IDS) {
     const section = report.split(`## ${model}\n`)[1]?.split('\n## ')[0];
     expect(section).toBeDefined();
@@ -74,7 +75,7 @@ it('scores 60 of 60 in each fake arm and reports the same totals as a recount of
       expect([parsed, exact, answers.length, right, total, cutOff]).toEqual([60, 60, 60, 2600, 2600, 0]);
       return `| ${arm} | ${parsed}/60 | ${exact}/60 | ${right}/${total} | ${tokens} | ${cutOff} |`;
     });
-    expect(section?.split('\n').filter(line => /^\| (json|terset|rows) /.test(line))).toEqual(recount);
+    expect(section?.split('\n').filter(line => /^\| (json|toon|terset|rows) /.test(line))).toEqual(recount);
     expect(section).toContain('Pass rule: **pass**');
   }
 }, 30_000);
@@ -101,25 +102,27 @@ it.each(MODEL_IDS)('resumes %s through fake fetch and retains the charge for the
   const fetcher = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(reply(JSON.stringify(task.records), 9))
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(reply(encodeToon(task.records), 10))
     .mockResolvedValueOnce(reply(encode(task.records), 11, true))
     .mockResolvedValueOnce(reply('missing end line', 13));
   const transport = { fetch: fetcher, baseUrl: 'https://example.invalid', apiKey: 'fixture-token' };
-  const stopped = await main([...options, '--max-calls', '2'], SILENT, directory, transport);
+  const stopped = await main([...options, '--max-calls', '3'], SILENT, directory, transport);
   expect(stopped?.reason).toBe('max calls');
   expect(fetcher).not.toHaveBeenCalled();
 
-  const partial = await main([...options, '--max-calls', '3'], SILENT, directory, transport);
+  const partial = await main([...options, '--max-calls', '4'], SILENT, directory, transport);
   expect(partial?.rows.map(row => row.arm)).toEqual(['json']);
-  expect(partial?.attempts).toMatchObject([{ arm: 'terset', status: 'failed', outputTokens: 8192 }]);
+  expect(partial?.attempts).toMatchObject([{ arm: 'toon', status: 'failed', outputTokens: 8192 }]);
   expect(fetcher).toHaveBeenCalledTimes(2);
 
-  const resumed = await main([...options, '--max-calls', '4'], SILENT, directory, transport);
-  expect(fetcher).toHaveBeenCalledTimes(4);
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(Array.from({ length: 4 }, () =>
+  const resumed = await main([...options, '--max-calls', '5'], SILENT, directory, transport);
+  expect(fetcher).toHaveBeenCalledTimes(5);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(Array.from({ length: 5 }, () =>
     `https://example.invalid/v1/${api === 'anthropic' ? 'messages' : 'chat/completions'}`));
-  expect(resumed?.budgetUsed).toMatchObject({ calls: 4, outputTokens: 8225 });
+  expect(resumed?.budgetUsed).toMatchObject({ calls: 5, outputTokens: 8235 });
   expect(resumed?.rows).toMatchObject([
     { arm: 'json', parsed: true, exact: true, cutOff: false, outputTokens: 9 },
+    { arm: 'toon', parsed: true, exact: true, cutOff: false, outputTokens: 10 },
     { arm: 'terset', parsed: false, exact: false, cutOff: true, outputTokens: 11 },
     { arm: 'rows', parsed: false, exact: false, cutOff: false, outputTokens: 13, error: 'Missing END_ROWS end line' },
   ]);

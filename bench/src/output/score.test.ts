@@ -56,3 +56,17 @@ it('does not discard an unexpected key when validating JSON records', () => {
     parsed: true, exact: false, recordsRight: 1,
   });
 });
+
+it('reads a fenced TOON answer with a mismatched array count in loose mode', () => {
+  const text = '\x60\x60\x60toon\n[3]{id,quantity}:\n  abc,42\n  xyz,19\n\x60\x60\x60';
+  expect(scoreAnswer(task, 'toon', { text, outputTokens: 12 })).toMatchObject({
+    parsed: true, exact: true, recordsRight: 2,
+  });
+});
+
+it('scores a Terset answer with an extra JSON string spelling', () => {
+  const text = '[2]\nid\tquantity\tlabel\nabc\t42\t"brass, small"\nxyz\t19\tlarge';
+  const labeled = { ...task, records: [{ id: 'abc', quantity: 42, label: 'brass, small' },
+    { id: 'xyz', quantity: 19, label: 'large' }] };
+  expect(scoreAnswer(labeled, 'terset', { text, outputTokens: 12 })).toMatchObject({ parsed: true, exact: true });
+});
