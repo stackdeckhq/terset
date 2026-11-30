@@ -533,6 +533,110 @@ the versions newer than themselves. These checks reject noncanonical
 splits, partial empty nested groups and path documents that fall short of
 the byte margin.
 
+## Write profile
+
+Use the write profile when code supplies the columns and a model writes
+the records. The profile takes a separate column list and answer. The
+canonical decoder follows the rules in “Decoder”. Format versions 1.0
+through 1.5 and `RULES` retain their existing meaning.
+
+JavaScript exports `writePrompt(columns)` and `readRows(text, columns)`.
+Python exports `write_prompt(columns)` and `read_rows(text, columns)`.
+The prompt helper returns one string. It describes the paths and types in
+column order, asks for rows and an end line, and ends with the column paths
+joined by tabs on a header line. The reader returns a list of records.
+Both functions raise `SyntaxError` in JavaScript or `ValueError` in
+Python for invalid columns. The reader uses the same error type for an
+invalid answer.
+
+### Columns
+
+Supply at least one column. Each column has a `path` string and a `type`
+of `string`, `number` or `boolean`. Each `path` has one or two segments
+joined by a dot. Segments match `[A-Za-z_$][A-Za-z0-9_$-]*`. A two-segment
+path names a field in an object. Every path is unique. A top-level
+field and an object cannot share a name. Paths are case-sensitive.
+
+All rows use the same columns and types. A record can omit any field.
+When all cells for an object are absent, omit the object. A present child
+places its parent in field order, and later children follow column order.
+Create fields as own data, including `__proto__` and `constructor`.
+The profile supports flat records and one level of nested objects. Lists
+inside records, keyed maps, deeper paths and columns that change type
+are outside its scope.
+
+### Answer grammar
+
+```text
+answer      = (body | fence-open EOL body EOL "```") EOL*
+body        = (row EOL)* "END_ROWS" EOL*
+row         = optional-cell (TAB optional-cell)*
+optional-cell = "" | text-cell | number-cell | boolean-cell
+boolean-cell = "true" | "false"
+fence-open  = "```" [language-tag]
+```
+
+`EOL` is LF or CRLF, and `TAB` is a literal tab. A bare CR is invalid.
+A language tag is one or more ASCII letters, digits, underscores or
+hyphens. An optional code fence must start on the first line. Its opening
+and closing lines have no padding. Only empty lines may follow the end
+line or the closing fence. An empty line before `END_ROWS` is a row with
+one absent cell. A fence line cannot appear among the rows.
+
+Write exactly one row per record and one cell per column, in column order.
+Keep trailing tabs for trailing absent cells. Leave the header out of the
+answer. The reader treats every line before the end line as a data row.
+A line equal to the header can still be a valid row if its cells fit the
+declared types.
+
+`END_ROWS` must appear on its own line, with no padding. Zero records use
+the end line alone. Quote a single text cell equal to `END_ROWS` or a
+fence line so it can be read as data.
+
+An empty cell means the field is absent. In a `string` column, `""`
+means empty text. Text containing a tab, CR, LF or double quote requires a
+JSON string. A text cell containing a double quote must parse as a JSON
+string. The reader accepts any JSON string that fits on one cell and
+preserves bare text as given, including spaces and text that looks
+numeric or boolean.
+
+Use the number spelling in “Lines and cells” for a `number` column.
+The cell must equal the canonical ECMAScript `JSON.stringify` spelling
+of its finite binary64 value. Negative zero is invalid. A `boolean`
+column accepts exactly `true` and `false`. Quotes and type coercion are
+invalid in both types.
+
+### Examples
+
+The answer column shows JSON strings so that tabs, line endings, spaces
+and quotes are visible. `s`, `n` and `b` after a path stand for `string`,
+`number` and `boolean`.
+
+| Rule | Columns | Accept | Reject |
+| --- | --- | --- | --- |
+| Each row has the declared width and order. | `label:s, qty:n` | `"pear\t2\nEND_ROWS"` | `"2\tpear\nEND_ROWS"` or `"pear\nEND_ROWS"` |
+| The answer contains data rows only. | `label:s, qty:n` | `"pear\t2\nEND_ROWS"` | `"label\tqty\npear\t2\nEND_ROWS"` |
+| The exact end line is required, including for zero rows. | `label:s` | `"END_ROWS"` | `""` or `"pear\nEND_ROWS "` |
+| Only empty lines may follow the end. | `label:s` | `"pear\nEND_ROWS\n\n"` | `"END_ROWS\npear"` or `"END_ROWS\n "` |
+| One enclosing fence is allowed. | `label:s` | `"```tsv\npear\nEND_ROWS\n```"` | `"```\npear\nEND_ROWS"` or `"```\n```tsv\npear\nEND_ROWS\n```\n```"` |
+| LF and CRLF delimit lines. | `label:s` | `"pear\r\nEND_ROWS\r\n"` | `"pear\rEND_ROWS"` |
+| An empty cell is absent. Empty text uses quotes. | `label:s, qty:n` | `"\t\n\"\"\t\nEND_ROWS"` gives `{}` then `{"label":""}`. | `"\"\"\nEND_ROWS"` omits the second cell. |
+| A blank one-column row represents a record. | `label:s` | `"\nEND_ROWS"` gives `[{}]`. | `"\t\nEND_ROWS"` |
+| Reserved one-column lines require quotes as text. | `label:s` | `"\"END_ROWS\"\n\"```tsv\"\nEND_ROWS"` | `"END_ROWS\nEND_ROWS"` |
+| Tabs, line breaks and quotes in text use JSON strings. | `label:s` | `"\"a\\tb\\nc\\\"d\"\nEND_ROWS"` | `"a\tb\nEND_ROWS"` or `"a\"b\nEND_ROWS"` |
+| A JSON string cell must parse in full. | `label:s` | `"\"a\"\nEND_ROWS"` | `"\"a\nEND_ROWS"` or `"\"a\"x\nEND_ROWS"` |
+| The column type gives the cell its meaning. | `label:s, flag:b` | `"42\tfalse\nEND_ROWS"` gives `{"label":"42","flag":false}`. | `"42\t\"false\"\nEND_ROWS"` or `"42\tFalse\nEND_ROWS"` |
+| Numbers use canonical finite spelling. | `qty:n` | `"1000\n1e+21\n0\nEND_ROWS"` | `"1e3\nEND_ROWS"`, `"-0\nEND_ROWS"`, `"NaN\nEND_ROWS"` or `"Infinity\nEND_ROWS"` |
+| An object appears when at least one child is present. | `address.city:s, address.zone:n` | `"Paris\t\n\t\nEND_ROWS"` gives `{"address":{"city":"Paris"}}` then `{}`. | `"Paris\nEND_ROWS"` leaves out the zone cell. |
+
+| Column rule | Accept | Reject |
+| --- | --- | --- |
+| At least one column, with a supported type. | `name:s` | An empty list, or `name:array` |
+| A path has one or two valid segments. | `name:s, address.city:s` | An empty path, `.city`, `street name` or `a.b.c` |
+| Each path is unique. | `address.city:s, address.zone:n` | `address.city:s, address.city:n` |
+| A parent name cannot also be a field. | `address.city:s, zone:n` | `address.city:s, address:s` |
+| Property names are own fields. | `__proto__.flag:b, constructor:s` | `__proto__.flag:b, __proto__:s` |
+
 ## Limits
 
 Header paths have at most 8 segments. Deeper object values stay JSON cells
