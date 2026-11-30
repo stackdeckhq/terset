@@ -81,14 +81,15 @@ export interface RawFile {
 const MARKDOWN = 'text/markdown; charset=utf-8';
 const PLAIN = 'text/plain; charset=utf-8';
 
+/** The text routes, in reading order: start here, everything in one file, then each part. */
 export const RAW_FILES: readonly RawFile[] = [
-  { path: '/agents.md', label: 'agents.md', about: 'The agent guide. When to use Terset, the encode call, the rules and how to read a table.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/agents' } },
+  { path: '/llms.txt', label: 'llms.txt', about: 'Start here. What Terset is, install, a short example, the rules and a link to every other file.', contentType: PLAIN, search: { kind: 'none' } },
+  { path: '/llms-full.txt', label: 'llms-full.txt', about: 'The agent guide, the reference, the spec and the benchmark in one file.', contentType: PLAIN, search: { kind: 'noindex' } },
+  { path: '/agents.md', label: 'agents.md', about: 'The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/agents' } },
   { path: '/skill/SKILL.md', label: 'SKILL.md', about: 'A skill file any agent harness can load. It teaches reading and writing Terset.', contentType: MARKDOWN, search: { kind: 'none' } },
   { path: '/docs.md', label: 'docs.md', about: 'The reference for JavaScript and Python. Install, the API, errors and limits.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/docs' } },
   { path: '/spec.md', label: 'spec.md', about: 'Every rule of the format, with examples.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/format' } },
   { path: '/benchmark.md', label: 'benchmark.md', about: 'The method, the limits and every token count.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/benchmark' } },
-  { path: '/llms.txt', label: 'llms.txt', about: 'A short index of these files for language models.', contentType: PLAIN, search: { kind: 'none' } },
-  { path: '/llms-full.txt', label: 'llms-full.txt', about: 'The agent guide, the reference, the spec and the benchmark in one file.', contentType: PLAIN, search: { kind: 'noindex' } },
 ];
 
 export function rawUrl(path: RawPath): string {

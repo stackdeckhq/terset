@@ -95,30 +95,19 @@ function SkillSection() {
 function AgentsPage() {
   return (
     <DocPage kicker="For agents" title={TITLE} lead={VERDICT}>
-      <section className="doc-section verdict" aria-labelledby="why-h">
-        <h2 id="why-h">The numbers</h2>
-        <ul className="steps-list">
-          {NUMBERS.map((line) => <li key={line}>{line}</li>)}
-        </ul>
-        <p>
-          <Link to="/benchmark" hash={BUDGETS_ANCHOR}>Method and every answer</Link>
-        </p>
-        <h3>When to keep something else</h3>
-        <ul className="steps-list">
-          {NOT.map((line) => <li key={line}>{line}</li>)}
-        </ul>
-      </section>
       <PromptCard level={2} />
       <section className="doc-section" aria-labelledby="files-h">
-        <h2 id="files-h">Raw files</h2>
-        <p>Plain text files. Sizes are o200k_base tokens.</p>
+        <h2 id="files-h">Text files</h2>
+        <p>
+          Plain text an agent can fetch without running a page. Start with <code>llms.txt</code>. Every page here links it and <code>llms-full.txt</code> in its head and footer, and a page with a Markdown version links that too. Sizes are token counts from o200k_base, a common tokenizer.
+        </p>
         <div className="raw-head" aria-hidden="true">
           <span>File</span>
           <span>What it is for</span>
           <span>Size</span>
           <span />
         </div>
-        <ul className="raw-list" aria-label="Raw files">
+        <ul className="raw-list" aria-label="Text files">
           {LISTED_FILES.map((file) => (
             <RawRow key={file.path} file={file} />
           ))}
@@ -128,6 +117,19 @@ function AgentsPage() {
       <section className="doc-section" aria-labelledby="read-h">
         <h2 id="read-h">How to read a Terset table</h2>
         <Markdown blocks={READING.blocks} />
+      </section>
+      <section className="doc-section verdict" aria-labelledby="why-h">
+        <h2 id="why-h">When to keep something else</h2>
+        <ul className="steps-list">
+          {NOT.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+        <h3>The numbers</h3>
+        <ul className="steps-list">
+          {NUMBERS.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+        <p>
+          <Link to="/benchmark" hash={BUDGETS_ANCHOR}>Method and every answer</Link>
+        </p>
       </section>
       <HandlesTechnique />
     </DocPage>

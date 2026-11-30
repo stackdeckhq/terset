@@ -3,7 +3,7 @@
 // agent that reads any page without script can find the text versions.
 import { Link } from '@tanstack/react-router';
 import { NAV, NPM_URL, PACKAGE_LICENSE, PYPI_URL, RAW_FILES, REPO_URL, TAGLINE } from '../data/site.ts';
-import type { RawFile, RawPath } from '../data/site.ts';
+import type { RawFile } from '../data/site.ts';
 import { BrandLockup } from './BrandMark.tsx';
 
 const PROJECT_LINKS: readonly { readonly label: string; readonly href: string }[] = [
@@ -12,9 +12,8 @@ const PROJECT_LINKS: readonly { readonly label: string; readonly href: string }[
   { label: 'GitHub repository', href: REPO_URL },
 ];
 
-/** The text routes, shortest first: the index, then everything in one file, then each part. */
-const AGENT_ORDER: readonly RawPath[] = ['/llms.txt', '/llms-full.txt', '/agents.md', '/skill/SKILL.md', '/docs.md', '/spec.md', '/benchmark.md'];
-export const FOOTER_AGENT_FILES: readonly RawFile[] = AGENT_ORDER.flatMap((path) => RAW_FILES.filter((file) => file.path === path));
+/** Every text route, in the reading order RAW_FILES keeps. */
+export const FOOTER_AGENT_FILES: readonly RawFile[] = RAW_FILES;
 
 export function SiteFooter() {
   return (
