@@ -1,7 +1,6 @@
-import { decode as decodeStrictTerset } from '@stackdeck/terset';
+import { decode as decodeStrictTerset, readRows } from '@stackdeck/terset';
 import { decode as decodeToon } from '@toon-format/toon';
 import type { Response } from '../schema.ts';
-import { readRows } from './rows.ts';
 import { recordsSchema, TOON_DECODE_OPTIONS } from './schema.ts';
 import type { Arm, OutputTask, Records, Round } from './schema.ts';
 import { readTerset } from './terset-lenient.ts';
@@ -41,7 +40,7 @@ function isRecords(value: unknown): value is Records {
   return recordsSchema.safeParse(value).success;
 }
 
-export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, 'text' | 'outputTokens'>,
+export async function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, 'text' | 'outputTokens'>,
   cutOff = false, round: Round = '2') {
   const recordCount = task.records.length;
   const base = { outputTokens: answer.outputTokens, recordCount, cutOff };
@@ -49,13 +48,21 @@ export function scoreAnswer(task: OutputTask, arm: Arm, answer: Pick<Response, '
   if (cutOff) return { ...failed, error: 'Output limit reached' };
   let actual: Records;
   try {
-    const text = stripFence(answer.text);
     let value: unknown;
     switch (arm) {
-      case 'json': value = JSON.parse(text); break;
-      case 'toon': value = unwrapSingleArray(decodeToon(text, TOON_DECODE_OPTIONS)); break;
-      case 'terset': value = round === '1' ? decodeStrictTerset(text) : readTerset(text); break;
-      case 'rows': value = readRows(answer.text, task.columns); break;
+      case 'json': value = JSON.parse(stripFence(answer.text)); break;
+      case 'toon': value = unwrapSingleArray(decodeToon(stripFence(answer.text), TOON_DECODE_OPTIONS)); break;
+      case 'terset': {
+        const text = stripFence(answer.text);
+        value = round === '1' ? decodeStrictTerset(text) : readTerset(text);
+        break;
+      }
+      case 'rows': {
+        const { readRows: readLegacyRows } = await import('./rows.ts');
+        value = readLegacyRows(answer.text, task.columns);
+        break;
+      }
+      case 'profile': value = readRows(answer.text, task.columns); break;
     }
     if (!isRecords(value)) throw new Error('Expected an array of records');
     actual = value;

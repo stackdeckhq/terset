@@ -17,11 +17,11 @@ import { budgetStop } from '../runner.ts';
 import { budgetsSchema, configSchema, inputReservationSchema, modelSchema, responseSchema, runIdSchema, usageSchema } from '../schema.ts';
 import type { Budgets, InputReservation, Model, Usage } from '../schema.ts';
 import { makeOutputPrompt, outputDataUrl } from './freeze.ts';
-import { writeRows } from './rows.ts';
+import type { writeRows } from './rows.ts';
 import { scoreAnswer } from './score.ts';
 import {
   ARMS, armSchema, MAX_EXTRA_MISSES, MIN_TOKEN_SAVINGS_PERCENT, MODEL_IDS, OUTPUT_CAP, outputTaskSchema,
-  PASS_RULE, ROUND_ONE_ARMS, roundSchema, TASK_COUNT, WIN_RULE,
+  PASS_RULE, PROFILE_WIN_RULE, ROUND_ONE_ARMS, ROUND_THREE_ARMS, roundSchema, TASK_COUNT, WIN_RULE,
 } from './schema.ts';
 import type { Arm, OutputTask, Round } from './schema.ts';
 
@@ -58,7 +58,7 @@ function callKey({ model, arm, taskId }: Identity): string {
 }
 
 function armsFor(round: Round): readonly Arm[] {
-  return round === '1' ? ROUND_ONE_ARMS : ARMS;
+  return round === '1' ? ROUND_ONE_ARMS : round === '2' ? ARMS : ROUND_THREE_ARMS;
 }
 
 export function markdown(result: Result): string {
@@ -66,7 +66,7 @@ export function markdown(result: Result): string {
   const lines = [`# Model output test (${result.mode})`, '',
     `Run ${result.runId} is ${result.status}. ${result.rows.length}/${result.plannedCalls} answers recorded.`, ''];
   if (result.reason) lines.push(`Run stopped: ${result.reason}.`, '');
-  lines.push(round === '1' ? PASS_RULE : WIN_RULE, '');
+  lines.push(round === '1' ? PASS_RULE : round === '2' ? WIN_RULE : PROFILE_WIN_RULE, '');
   for (const model of result.models) {
     lines.push(`## ${model.id}`, '',
       '| Arm | Parsed | Exact | Records right | Output tokens | Cut-off answers |',
@@ -86,14 +86,14 @@ export function markdown(result: Result): string {
     lines.push('');
     const json = counts.get('json');
     const full = [...counts.values()].every(count => count.calls === TASK_COUNT);
-    if (round === '2') {
-      const terset = counts.get('terset');
+    if (round !== '1') {
+      const contender = counts.get(round === '2' ? 'terset' : 'profile');
       const toon = counts.get('toon');
-      if (!json || !terset || !toon || !full) {
+      if (!json || !contender || !toon || !full) {
         lines.push('Win rule: pending a full comparison.', '');
       } else {
-        const win = terset.exact >= json.exact && terset.exact >= toon.exact
-          && terset.tokens < json.tokens && terset.tokens < toon.tokens;
+        const win = contender.exact >= json.exact && contender.exact >= toon.exact
+          && contender.tokens < json.tokens && contender.tokens < toon.tokens;
         lines.push(win ? 'Win rule: **win**.' : 'Win rule: **no win**.', '');
       }
       continue;
@@ -269,7 +269,7 @@ async function run(options: {
         }
         const { limitReached, ...response } = answer;
         const cutOff = limitReached ?? (mode === 'http' && response.outputTokens >= client.maxOutputTokens);
-        const scores = scoreAnswer(call.task, call.arm, response, cutOff, round);
+        const scores = await scoreAnswer(call.task, call.arm, response, cutOff, round);
         result.attempts.pop();
         result.rows.push({ ...callIdentityFor(call), ...response, ...scores });
         used.inputTokens += response.inputTokens - attempt.inputTokens;
@@ -284,12 +284,13 @@ async function run(options: {
   }
 }
 
-function renderAnswer({ task, arm }: Call): string {
+function renderAnswer({ task, arm }: Call, encodeRows: typeof writeRows): string {
   switch (arm) {
     case 'json': return JSON.stringify(task.records);
     case 'toon': return encodeToon(task.records);
     case 'terset': return encode(task.records, { format: '1.5' });
-    case 'rows': return writeRows(task.records, task.columns);
+    case 'rows':
+    case 'profile': return encodeRows(task.records, task.columns);
   }
 }
 
@@ -306,9 +307,9 @@ export async function main(args: string[], log: (text: string) => void = console
     'max-output-tokens': { type: 'string' }, 'per-call-max-output-tokens': { type: 'string' },
   } });
   if (values.help) {
-    log('pnpm --dir bench output [--round 1|2] [--dry-run] [--fake | --http] [--config FILE] [--run-id ID]\n'
+    log('pnpm --dir bench output [--round 1|2|3] [--dry-run] [--fake | --http] [--config FILE] [--run-id ID]\n'
       + '  --max-calls N --max-input-tokens N --max-output-tokens N --per-call-max-output-tokens 8192\n'
-      + 'Round two and fake mode are the defaults. HTTP mode requires explicit config and all four budget flags.');
+      + 'Round three and fake mode are the defaults. HTTP mode requires explicit config and all four budget flags.');
     return;
   }
   if (values.fake && values.http) throw new Error('Choose either fake or HTTP mode');
@@ -323,7 +324,7 @@ export async function main(args: string[], log: (text: string) => void = console
   });
   const modelIds = z.array(z.enum(MODEL_IDS)).parse(config.models.map(model => model.id));
   if (new Set(modelIds).size !== modelIds.length) throw new Error('Model ids must be unique');
-  const round = roundSchema.parse(values.round ?? '2');
+  const round = roundSchema.parse(values.round ?? '3');
   const source = await readFile(new URL('tasks.json', outputDataUrl(round)), 'utf8');
   const tasks = z.array(outputTaskSchema).length(TASK_COUNT).parse(JSON.parse(source) as unknown);
   if (new Set(tasks.map(task => task.id)).size !== tasks.length) throw new Error('Task ids must be unique');
@@ -344,11 +345,12 @@ export async function main(args: string[], log: (text: string) => void = console
   if (mode === 'http') {
     client = httpClient({ ...transport, maxOutputTokens: OUTPUT_CAP, reportOutputLimit: true });
   } else {
+    const { writeRows: encodeRows } = await import('./rows.ts');
     const byPrompt = new Map(calls.map(call => [JSON.stringify(call.prompt), call]));
     client = fakeClient(prompt => {
       const call = byPrompt.get(JSON.stringify(prompt));
       if (!call) throw new Error('Missing fake answer');
-      return renderAnswer(call);
+      return renderAnswer(call, encodeRows);
     }, OUTPUT_CAP);
   }
   const result = await run({ directory, runId, groups, budgets, client, mode, round, ...config });
