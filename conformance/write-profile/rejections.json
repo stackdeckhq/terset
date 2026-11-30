@@ -1,0 +1,248 @@
+[
+  {
+    "name": "missing end line",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "pear\n"
+  },
+  {
+    "name": "empty answer",
+    "columns": [{"path":"label","type":"string"}],
+    "text": ""
+  },
+  {
+    "name": "padded end line",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "pear\nEND_ROWS "
+  },
+  {
+    "name": "data after end line",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "END_ROWS\npear"
+  },
+  {
+    "name": "duplicate end line",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "END_ROWS\nEND_ROWS"
+  },
+  {
+    "name": "spaces after end line",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "END_ROWS\n "
+  },
+  {
+    "name": "tabs after end line",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "END_ROWS\n\t"
+  },
+  {
+    "name": "data after closing fence",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```tsv\npear\nEND_ROWS\n```\npear"
+  },
+  {
+    "name": "data before closing fence",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```tsv\npear\nEND_ROWS\npear\n```"
+  },
+  {
+    "name": "unclosed fence",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```\npear\nEND_ROWS"
+  },
+  {
+    "name": "nested fence",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```\n```tsv\npear\nEND_ROWS\n```\n```"
+  },
+  {
+    "name": "padded closing fence",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```tsv\npear\nEND_ROWS\n``` "
+  },
+  {
+    "name": "fence opener must be the first line",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\n```\npear\nEND_ROWS\n```"
+  },
+  {
+    "name": "lone CR",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "pear\rEND_ROWS\nEND_ROWS"
+  },
+  {
+    "name": "too few cells",
+    "columns": [{"path":"label","type":"string"},{"path":"qty","type":"number"}],
+    "text": "pear\nEND_ROWS"
+  },
+  {
+    "name": "too many cells",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "left\tright\nEND_ROWS"
+  },
+  {
+    "name": "repeated typed header",
+    "columns": [{"path":"label","type":"string"},{"path":"qty","type":"number"}],
+    "text": "label\tqty\npear\t2\nEND_ROWS"
+  },
+  {
+    "name": "unclosed string",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\"pear\nEND_ROWS"
+  },
+  {
+    "name": "invalid JSON escape",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\"pea\\q\"\nEND_ROWS"
+  },
+  {
+    "name": "junk after JSON string",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\"pear\"x\nEND_ROWS"
+  },
+  {
+    "name": "bare double quote",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "mark \"A\"\nEND_ROWS"
+  },
+  {
+    "name": "quoted boolean",
+    "columns": [{"path":"flag","type":"boolean"}],
+    "text": "\"false\"\nEND_ROWS"
+  },
+  {
+    "name": "non-literal boolean",
+    "columns": [{"path":"flag","type":"boolean"}],
+    "text": "False\nEND_ROWS"
+  },
+  {
+    "name": "quoted number",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "\"2\"\nEND_ROWS"
+  },
+  {
+    "name": "noncanonical decimal",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "2.0\nEND_ROWS"
+  },
+  {
+    "name": "noncanonical exponent",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1e3\nEND_ROWS"
+  },
+  {
+    "name": "missing positive exponent sign",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1e21\nEND_ROWS"
+  },
+  {
+    "name": "noncanonical leading zero",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "02\nEND_ROWS"
+  },
+  {
+    "name": "negative zero",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "-0\nEND_ROWS"
+  },
+  {
+    "name": "nonfinite NaN",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "NaN\nEND_ROWS"
+  },
+  {
+    "name": "nonfinite Infinity",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "Infinity\nEND_ROWS"
+  },
+  {
+    "name": "binary64 overflow",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1e+309\nEND_ROWS"
+  },
+  {
+    "name": "binary64 underflow",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "1e-325\nEND_ROWS"
+  },
+  {
+    "name": "number cannot contain whitespace",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": " 2\nEND_ROWS"
+  },
+  {
+    "name": "number cannot use non-ASCII digits",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "٢\nEND_ROWS"
+  },
+  {
+    "name": "missing cell in a nested group",
+    "columns": [{"path":"a.b","type":"string"},{"path":"a.c","type":"string"}],
+    "text": "pear\nEND_ROWS"
+  },
+  {
+    "name": "empty column list",
+    "columns": [],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "invalid column entry",
+    "columns": [null],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "unsupported type",
+    "columns": [{"path":"name","type":"array"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "empty column path",
+    "columns": [{"path":"","type":"string"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "empty path segment",
+    "columns": [{"path":"a.","type":"string"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "path containing a space",
+    "columns": [{"path":"street name","type":"string"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "path containing a newline",
+    "columns": [{"path":"name\n","type":"string"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "path deeper than one nested object",
+    "columns": [{"path":"a.b.c","type":"string"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "duplicate column path",
+    "columns": [{"path":"a.b","type":"string"},{"path":"a.b","type":"number"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "scalar before child path",
+    "columns": [{"path":"a","type":"string"},{"path":"a.b","type":"string"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  },
+  {
+    "name": "scalar after child path",
+    "columns": [{"path":"a.b","type":"string"},{"path":"a","type":"string"}],
+    "text": "END_ROWS",
+    "invalidColumns": true
+  }
+]

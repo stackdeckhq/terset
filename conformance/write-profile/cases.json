@@ -1,0 +1,104 @@
+[
+  {
+    "name": "typed flat rows",
+    "columns": [{"path":"label","type":"string"},{"path":"qty","type":"number"},{"path":"flag","type":"boolean"}],
+    "text": "42\t2\tfalse\nfalse\t0\ttrue\nEND_ROWS",
+    "records": [{"label":"42","qty":2,"flag":false},{"label":"false","qty":0,"flag":true}]
+  },
+  {
+    "name": "spaces and JSON strings",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "  raw text  \n \"quoted\" \n\"42\"\nEND_ROWS",
+    "records": [{"label":"  raw text  "},{"label":"quoted"},{"label":"42"}]
+  },
+  {
+    "name": "escaped tabs, newlines and quotes",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\"left\\tright\\nnext\\r\\n\\\"quoted\\\"\"\nEND_ROWS",
+    "records": [{"label":"left\tright\nnext\r\n\"quoted\""}]
+  },
+  {
+    "name": "escaped Unicode code units",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\"\\ud800\"\n\"\\ud83d\\ude00\"\nEND_ROWS",
+    "records": [{"label":"\ud800"},{"label":"😀"}]
+  },
+  {
+    "name": "absent cells and empty text",
+    "columns": [{"path":"label","type":"string"},{"path":"qty","type":"number"}],
+    "text": "\t\n\"\"\t\n\t3\nEND_ROWS",
+    "records": [{},{"label":""},{"qty":3}]
+  },
+  {
+    "name": "one-column blank rows are records",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\npear\n\nEND_ROWS",
+    "records": [{},{"label":"pear"},{}]
+  },
+  {
+    "name": "zero records",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "END_ROWS",
+    "records": []
+  },
+  {
+    "name": "trailing empty lines",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "pear\nEND_ROWS\n\n",
+    "records": [{"label":"pear"}]
+  },
+  {
+    "name": "plain enclosing fence",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```\npear\nEND_ROWS\n```",
+    "records": [{"label":"pear"}]
+  },
+  {
+    "name": "tagged fence with CRLF and empty lines",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```text_1-tsv\r\npear\nEND_ROWS\r\n\r\n```\r\n\r\n",
+    "records": [{"label":"pear"}]
+  },
+  {
+    "name": "quoted one-column reserved lines",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "\"END_ROWS\"\n\"```\"\n\"```tsv\"\nEND_ROWS",
+    "records": [{"label":"END_ROWS"},{"label":"```"},{"label":"```tsv"}]
+  },
+  {
+    "name": "sentinel text in a wider row",
+    "columns": [{"path":"label","type":"string"},{"path":"qty","type":"number"}],
+    "text": "END_ROWS\t\nEND_ROWS",
+    "records": [{"label":"END_ROWS"}]
+  },
+  {
+    "name": "a header lookalike can be a text row",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "label\nEND_ROWS",
+    "records": [{"label":"label"}]
+  },
+  {
+    "name": "canonical finite binary64 numbers",
+    "columns": [{"path":"qty","type":"number"}],
+    "text": "0\n-42\n0.000001\n1e-7\n100000000000000000000\n1e+21\n1000000000000000100\n5e-324\n1.7976931348623157e+308\nEND_ROWS",
+    "records": [{"qty":0},{"qty":-42},{"qty":0.000001},{"qty":1e-7},{"qty":100000000000000000000},{"qty":1e+21},{"qty":1000000000000000100},{"qty":5e-324},{"qty":1.7976931348623157e+308}]
+  },
+  {
+    "name": "partial objects and field order",
+    "columns": [{"path":"address.city","type":"string"},{"path":"name","type":"string"},{"path":"address.zone","type":"number"},{"path":"flag","type":"boolean"}],
+    "text": "\tpear\t10\tfalse\nParis\t\t\ttrue\n\tplum\t\t\nEND_ROWS",
+    "records": [{"name":"pear","address":{"zone":10},"flag":false},{"address":{"city":"Paris"},"flag":true},{"name":"plum"}]
+  },
+  {
+    "name": "safe own fields",
+    "columns": [{"path":"__proto__.flag","type":"boolean"},{"path":"__proto__.constructor","type":"string"},{"path":"constructor","type":"string"}],
+    "text": "false\tpear\tplum\nEND_ROWS",
+    "records": [{"__proto__":{"flag":false,"constructor":"pear"},"constructor":"plum"}]
+  },
+  {
+    "name": "case-sensitive names and simple segments",
+    "columns": [{"path":"$name_1","type":"string"},{"path":"a-b","type":"string"},{"path":"A-b","type":"string"}],
+    "text": "one\ttwo\tthree\nEND_ROWS",
+    "records": [{"$name_1":"one","a-b":"two","A-b":"three"}]
+  }
+]

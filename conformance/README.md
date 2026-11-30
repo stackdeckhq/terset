@@ -4,6 +4,7 @@ This is the language-neutral suite for the [Terset format](../packages/terset/SP
 This folder holds the Format 1.0 suite. The versioned folders hold the
 suites for [Format 1.1](#format-11), [Format 1.2](#format-12),
 [Format 1.3](#format-13), [Format 1.4](#format-14) and [Format 1.5](#format-15).
+The [write profile](#write-profile) has its own suite.
 JavaScript and Python are two separate implementations, each with its own
 encoder and decoder. Both run every encode, decode and rejection case here
 in CI. The tests use only their language's standard library.
@@ -203,6 +204,26 @@ limit and the document byte margin. Run the same checks in `1.5/` with
 format `"1.5"`. When a case has an `encoded14` string, check it against
 the 1.4 encoder and decode both texts to the same value. Keep running all
 earlier suites, including their rejections, against the 1.5 decoder.
+
+## Write profile
+
+`write-profile/` sits beside the versioned suites because it tests the
+row reader with external columns. `write-profile/manifest.json` identifies
+it as `{ "profile": "write" }`.
+
+- `cases.json` is an array of `{ "name": string, "columns": columns,
+  "text": string, "records": object[] }`. Pass the answer `text` and
+  `columns` to the row reader and compare the records in order, including
+  each record's field order. The number and escape rules above apply.
+- `rejections.json` has the same `name`, `columns` and `text` fields.
+  The row reader must refuse each pair. If `"invalidColumns": true`
+  appears, the prompt helper must also refuse the columns.
+
+In a valid case, `columns` is an array of `{ "path": string, "type":
+"string" | "number" | "boolean" }`. The answer starts with the first
+data row, an opening code fence or `END_ROWS`. The application supplies the
+header through the columns. The canonical encoder and decoder tests still
+run against their format-specific fixtures.
 
 ## Run the package tests
 
