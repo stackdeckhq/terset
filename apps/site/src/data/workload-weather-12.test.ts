@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { REAL } from './real.ts';
 import type { RealData } from './real-data-schema.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
-import { WEATHER_12_ACCURACY } from './weather-12-accuracy.ts';
+import { WEATHER_12_ACCURACY } from './weather-accuracy.ts';
 import {
   WEATHER_12_POINTER_LINK,
   WEATHER_12_TITLE,

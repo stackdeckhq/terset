@@ -2,16 +2,17 @@
   "dataset": "nws-gridpoint",
   "questions": 200,
   "perCallMaxOutputTokens": 8192,
+  "tersetFormat": "1.2",
   "models": [
     {
       "id": "claude-opus-5-5",
       "runs": {
-        "1.1": {
+        "full": {
           "runId": "real400-opus-2026-11-28",
           "runOn": "2026-11-28",
           "publishedPath": "bench/published/2026-11-28"
         },
-        "1.2": {
+        "weather": {
           "runId": "real400-weather12-opus-2026-11-28",
           "runOn": "2026-11-28",
           "publishedPath": "bench/published/2026-11-28"
@@ -30,7 +31,7 @@
           "correct": 200,
           "inputTokens": 8358904
         },
-        "terset-1.2": {
+        "terset": {
           "correct": 200,
           "inputTokens": 6439504
         }
@@ -81,12 +82,12 @@
     {
       "id": "gpt-6.2-sol",
       "runs": {
-        "1.1": {
+        "full": {
           "runId": "real400-sol-2026-11-28",
           "runOn": "2026-11-28",
           "publishedPath": "bench/published/2026-11-28"
         },
-        "1.2": {
+        "weather": {
           "runId": "real400-weather12-sol-2026-11-28",
           "runOn": "2026-11-28",
           "publishedPath": "bench/published/2026-11-28"
@@ -105,7 +106,7 @@
           "correct": 197,
           "inputTokens": 6836792
         },
-        "terset-1.2": {
+        "terset": {
           "correct": 199,
           "inputTokens": 5782592
         }

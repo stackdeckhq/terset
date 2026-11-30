@@ -12,7 +12,7 @@ import { REAL_ACCURACY } from './real-accuracy.ts';
 import { REAL } from './real.ts';
 import { STRESS_TERSET_FORMAT } from './stress.ts';
 import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
-import { WEATHER_12_ACCURACY } from './weather-12-accuracy.ts';
+import { WEATHER_12_ACCURACY } from './weather-accuracy.ts';
 import { WEATHER_12_POINTER_LINK, WEATHER_12_TERSET_FORMAT, WEATHER_12_TITLE, weather12Pointer } from './workload-weather-12.ts';
 import { formatCount } from './bench.ts';
 import { DOC_LINKS } from './docs.ts';

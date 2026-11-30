@@ -4,7 +4,7 @@
 // data. Cells and lines are built in data/workload-weather-12.ts.
 import type { RealData } from '../data/real-data-schema.ts';
 import { earlierRunsTag } from '../data/versions.ts';
-import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
+import type { WeatherAccuracyFile as Weather12AccuracyFile } from '../data/weather-accuracy.ts';
 import { NO_ANSWER } from '../data/workload.ts';
 import {
   WEATHER_12_PAIRED_HEAD,

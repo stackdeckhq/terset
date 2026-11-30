@@ -9,7 +9,7 @@ import { REAL } from '../data/real.ts';
 import { REAL_ACCURACY } from '../data/real-accuracy.ts';
 import type { RealAccuracyFile } from '../data/real-accuracy-schema.ts';
 import { REAL_400_ACCURACY } from '../data/real-400-accuracy.ts';
-import { WEATHER_12_ACCURACY } from '../data/weather-12-accuracy.ts';
+import { WEATHER_12_ACCURACY } from '../data/weather-accuracy.ts';
 import { WorkloadPage } from './Workload.tsx';
 
 const ROUTE = readFileSync(new URL('../routes/workload.tsx', import.meta.url), 'utf8');

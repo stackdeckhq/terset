@@ -4,7 +4,7 @@ import { WORKLOAD_TITLE, WorkloadPage } from '../components/Workload.tsx';
 import { REAL } from '../data/real.ts';
 import { REAL_ACCURACY } from '../data/real-accuracy.ts';
 import { REAL_400_ACCURACY } from '../data/real-400-accuracy.ts';
-import { WEATHER_12_ACCURACY } from '../data/weather-12-accuracy.ts';
+import { WEATHER_12_ACCURACY } from '../data/weather-accuracy.ts';
 
 export const Route = createFileRoute('/workload')({
   head: () => docHead('/workload', WORKLOAD_TITLE),

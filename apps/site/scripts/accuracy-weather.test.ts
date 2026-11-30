@@ -1,18 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { WEATHER_12_ACCURACY_OUTPUT, weather12AccuracyText } from './accuracy-weather-12.ts';
-import { Weather12AccuracyFileSchema } from '../src/data/weather-12-accuracy-schema.ts';
+import { WEATHER_ACCURACY_OUTPUTS, weatherAccuracyText } from './accuracy-weather.ts';
+import { WEATHER_RERUN_FORMATS, WeatherAccuracyFileSchema } from '../src/data/weather-accuracy-schema.ts';
 
-describe('Terset 1.2 weather accuracy data', () => {
-  it('keeps the site data byte-identical to a rebuild from the four published runs', () => {
-    expect(readFileSync(WEATHER_12_ACCURACY_OUTPUT, 'utf8')).toBe(weather12AccuracyText());
+/** Each model's scores as [correct, input tokens], in table order. */
+function scores(format: typeof WEATHER_RERUN_FORMATS[number]) {
+  const file = WeatherAccuracyFileSchema.parse(JSON.parse(weatherAccuracyText(format)));
+  return file.models.map((model) => Object.values(model.scores).map(({ correct, inputTokens }) => [correct, inputTokens]));
+}
+
+describe('weather rerun accuracy data', () => {
+  it.each(WEATHER_RERUN_FORMATS)('keeps the Terset %s site data byte-identical to a rebuild from the published runs', (format) => {
+    expect(readFileSync(WEATHER_ACCURACY_OUTPUTS[format], 'utf8')).toBe(weatherAccuracyText(format));
   });
 
-  it('matches the weather-only answer counts, reported input tokens and paired scores', () => {
-    const file = Weather12AccuracyFileSchema.parse(JSON.parse(weather12AccuracyText()));
+  it('matches the Terset 1.2 weather answer counts, reported input tokens and paired scores', () => {
+    const file = WeatherAccuracyFileSchema.parse(JSON.parse(weatherAccuracyText('1.2')));
     expect(file.questions).toBe(200);
     expect(file.dataset).toBe('nws-gridpoint');
-    expect(file.models.map(({ scores }) => Object.values(scores).map(({ correct, inputTokens }) => [correct, inputTokens]))).toEqual([
+    expect(file.tersetFormat).toBe('1.2');
+    expect(scores('1.2')).toEqual([
       [[198, 8_364_304], [199, 6_893_104], [200, 8_358_904], [200, 6_439_504]],
       [[198, 6_838_792], [196, 6_251_392], [197, 6_836_792], [199, 5_782_592]],
     ]);

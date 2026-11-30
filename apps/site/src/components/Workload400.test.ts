@@ -9,7 +9,7 @@ import { REAL } from '../data/real.ts';
 import { REAL_ACCURACY } from '../data/real-accuracy.ts';
 import { REAL_400_ACCURACY } from '../data/real-400-accuracy.ts';
 import type { Real400AccuracyFile } from '../data/real-400-accuracy-schema.ts';
-import { WEATHER_12_ACCURACY } from '../data/weather-12-accuracy.ts';
+import { WEATHER_12_ACCURACY } from '../data/weather-accuracy.ts';
 import { pairedGroups } from '../data/workload-400.ts';
 import { WorkloadPage } from './Workload.tsx';
 import { Real400Sections } from './Workload400.tsx';

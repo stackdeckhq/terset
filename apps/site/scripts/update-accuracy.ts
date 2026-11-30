@@ -21,7 +21,8 @@ import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts'
 import { REAL_ACCURACY_OUTPUT, realAccuracyText } from './accuracy-real.ts';
 import { REAL_400_ACCURACY_OUTPUT, real400AccuracyText } from './accuracy-real-400.ts';
 import { RunFile, equalField, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
-import { WEATHER_12_ACCURACY_OUTPUT, weather12AccuracyText } from './accuracy-weather-12.ts';
+import { WEATHER_RERUN_FORMATS } from '../src/data/weather-accuracy-schema.ts';
+import { WEATHER_ACCURACY_OUTPUTS, weatherAccuracyText } from './accuracy-weather.ts';
 import { MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsAccuracyText } from './accuracy-mixed-rows.ts';
 import { BUDGETS_ACCURACY_OUTPUT, budgetsAccuracyText } from './accuracy-budgets.ts';
 import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS, stressAccuracyText, updateStressReadme } from './accuracy-stress.ts';
@@ -181,7 +182,7 @@ export function accuracyText(): string {
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const realText = realAccuracyText();
   const real400Text = real400AccuracyText();
-  const weather12Text = weather12AccuracyText();
+  const weatherTexts = WEATHER_RERUN_FORMATS.map((format) => [format, weatherAccuracyText(format)] as const);
   const mixedRowsText = mixedRowsAccuracyText();
   const budgetsText = budgetsAccuracyText();
   writeFileSync(OUTPUT, accuracyText());
@@ -189,7 +190,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   writeFileSync(STRESS_OUTPUT, stressText);
   writeFileSync(REAL_ACCURACY_OUTPUT, realText);
   writeFileSync(REAL_400_ACCURACY_OUTPUT, real400Text);
-  writeFileSync(WEATHER_12_ACCURACY_OUTPUT, weather12Text);
+  for (const [format, text] of weatherTexts) writeFileSync(WEATHER_ACCURACY_OUTPUTS[format], text);
   writeFileSync(MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsText);
   writeFileSync(BUDGETS_ACCURACY_OUTPUT, budgetsText);
   const stress = StressAccuracyFileSchema.parse(JSON.parse(stressText));
@@ -202,6 +203,6 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   }
   console.log(`Updated accuracy data and README tables from ${String(PUBLISHED_RUNS.length)} TOON runs and ${String(STRESS_PUBLISHED_RUNS.length)} stress runs.`);
   console.log('Updated real accuracy data for the 40-question and 400-question suites.');
-  console.log('Updated the weather accuracy comparison for Terset 1.2.');
+  console.log(`Updated the weather accuracy comparisons for Terset ${WEATHER_RERUN_FORMATS.join(' and ')}.`);
   console.log('Updated the mixed-rows and budgets accuracy comparisons.');
 }

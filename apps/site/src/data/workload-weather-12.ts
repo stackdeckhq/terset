@@ -2,7 +2,7 @@ import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import type { RealData } from './real-data-schema.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
-import type { Weather12AccuracyFile } from './weather-12-accuracy.ts';
+import type { WeatherAccuracyFile as Weather12AccuracyFile } from './weather-accuracy.ts';
 import { pairedTestCells } from './workload-400.ts';
 import { NEAR_TIE, NO_ANSWER, WORKLOAD_DATASET_LABELS, WORKLOAD_MODEL_NAMES, WORKLOAD_TERSET_FORMAT, blob, listPhrase } from './workload.ts';
 
@@ -15,9 +15,9 @@ const LABELS = {
   'json-compact': 'Compact JSON',
   toon: 'TOON',
   'terset-1.1': 'Terset 1.1',
-  'terset-1.2': 'Terset 1.2',
+  terset: 'Terset 1.2',
 } satisfies Record<Format, string>;
-const FORMATS: readonly Format[] = ['json-compact', 'toon', 'terset-1.1', 'terset-1.2'];
+const FORMATS: readonly Format[] = ['json-compact', 'toon', 'terset-1.1', 'terset'];
 
 export const WEATHER_12_TITLE = 'The closest run with model answers';
 export const WEATHER_12_PAIRED_TITLE = 'Terset 1.2 against each format';
@@ -45,7 +45,7 @@ export function weather12ResultLines(file: Weather12AccuracyFile): readonly stri
   const lines = file.models.map(({ id, scores, paired }) => {
     const baseline = paired.find(({ comparisonFormat }) => comparisonFormat === 'json-compact');
     if (baseline === undefined) throw new Error(`${id} has no compact JSON comparison`);
-    return `${WORKLOAD_MODEL_NAMES[id]} got ${formatCount(scores['terset-1.2'].correct)} of ${formatCount(file.questions)} right with Terset 1.2 and used ${tokensFewer(baseline.inputTokensFewerPct)} input tokens than compact JSON.`;
+    return `${WORKLOAD_MODEL_NAMES[id]} got ${formatCount(scores.terset.correct)} of ${formatCount(file.questions)} right with Terset 1.2 and used ${tokensFewer(baseline.inputTokensFewerPct)} input tokens than compact JSON.`;
   });
   if (file.models.every(({ paired }) => paired.every(({ pValue }) => pValue >= 0.05))) {
     lines.push('None of the paired tests found a statistically significant accuracy difference.');
@@ -154,8 +154,7 @@ export function weather12Pointer(file: Weather12AccuracyFile): string {
 }
 
 export function weather12Links(file: Weather12AccuracyFile) {
-  return file.models.flatMap(({ id, runs }) => (['1.1', '1.2'] as const).flatMap((format) => {
-    const { publishedPath, runId } = runs[format];
+  return file.models.flatMap(({ id, runs }) => ([['1.1', runs.full], ['1.2', runs.weather]] as const).flatMap(([format, { publishedPath, runId }]) => {
     const label = `${WORKLOAD_MODEL_NAMES[id]}, Terset ${format}`;
     return [
       { label: `${label} answers`, href: blob(`${publishedPath}/${runId}.json`) },

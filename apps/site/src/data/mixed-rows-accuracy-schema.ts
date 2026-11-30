@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { REAL_ACCURACY_MODELS } from './real-accuracy-schema.ts';
-import { Weather12AccuracyFileSchema } from './weather-12-accuracy-schema.ts';
+import { WeatherAccuracyFileSchema } from './weather-accuracy-schema.ts';
 
-const Weather12 = Weather12AccuracyFileSchema.shape.models.element.shape;
-const Run = Weather12.runs.shape['1.2'];
+const Weather = WeatherAccuracyFileSchema.shape.models.element.shape;
+const Run = Weather.runs.shape.weather;
 const Count = z.number().int().nonnegative();
 const Score = z.strictObject({
   correct: Count.max(200),
@@ -11,7 +11,7 @@ const Score = z.strictObject({
   outputTokens: Count,
   totalCost: z.number().positive(),
 });
-const Paired = Weather12.paired.element.omit({ inputTokensFewerPct: true }).extend({
+const Paired = Weather.paired.element.omit({ inputTokensFewerPct: true }).extend({
   comparisonFormat: z.enum(['json-compact', 'toon', 'terset-1.2']),
 });
 const Paired15 = Paired.extend({ comparisonFormat: z.enum(['json-compact', 'toon', 'terset-1.2', 'terset-1.3']) });

@@ -23,7 +23,7 @@ import {
 } from '../data/workload.ts';
 import { WORKLOAD_NOW_TITLE, workloadLead, workloadNowIntro } from '../data/workload-now.ts';
 import type { Real400AccuracyFile } from '../data/real-400-accuracy-schema.ts';
-import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
+import type { WeatherAccuracyFile as Weather12AccuracyFile } from '../data/weather-accuracy.ts';
 import { earlierRunsTag } from '../data/versions.ts';
 import { DocPage } from './DocPage.tsx';
 import { RealTable } from './RealTable.tsx';

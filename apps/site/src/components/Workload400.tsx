@@ -20,7 +20,7 @@ import {
   real400WrongSummary,
   wrong400Groups,
 } from '../data/workload-400.ts';
-import type { Weather12AccuracyFile } from '../data/weather-12-accuracy.ts';
+import type { WeatherAccuracyFile as Weather12AccuracyFile } from '../data/weather-accuracy.ts';
 import { WEATHER_12_POINTER_LINK, weather12Pointer } from '../data/workload-weather-12.ts';
 import { Fold } from './Fold.tsx';
 import { Lines, ModelTable, Text } from './WorkloadParts.tsx';
