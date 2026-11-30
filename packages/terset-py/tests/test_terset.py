@@ -1,11 +1,14 @@
 """Conformance and rejection tests, using only the standard library."""
 
+from collections import OrderedDict
+from collections.abc import Iterator, Mapping
 import json
 import math
 from pathlib import Path
 import re
 import random
 import sys
+from types import MappingProxyType
 import unittest
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -67,6 +70,32 @@ class ConformanceTests(unittest.TestCase):
 
         self.assertEqual(typing_smoke.decoded, typing_smoke.data)
         self.assertEqual(decode(typing_smoke.nested_text), typing_smoke.nested)
+
+    def test_encode_documents_and_enforces_its_container_contract(self) -> None:
+        class DictRecord(dict[str, int]):
+            pass
+
+        class OrderedRecord(OrderedDict[str, int]):
+            pass
+
+        class Record(Mapping[str, int]):
+            def __getitem__(self, key: str) -> int:
+                return {"x": 1}[key]
+
+            def __iter__(self) -> Iterator[str]:
+                return iter(("x",))
+
+            def __len__(self) -> int:
+                return 1
+
+        for value in ((), MappingProxyType({"x": 1}), OrderedRecord(x=1), Record(), DictRecord(x=1)):
+            with self.subTest(container=type(value).__name__):
+                with self.assertRaisesRegex(TypeError, r"^Expected plain JSON data\.$"):
+                    encode(value)
+                with self.assertRaisesRegex(TypeError, r"^Expected plain JSON data\.$"):
+                    encode({"nested": value})
+
+        self.assertIn("read-only", encode.__doc__ or "")
 
     def test_shared_cases(self):
         # The root conformance suite is frozen format 1.0. Fixture numbers

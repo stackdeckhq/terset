@@ -338,7 +338,10 @@ answers remain unchanged. Round-trip tests apply before intentional corruption.
 
 Scoring ports upstream's deterministic normalizer. Numbers extract the first
 numeric token and accept grouping, currency, percentages, tolerance and decimal
-rounding. Booleans accept yes/no equivalents. Dates normalize to calendar dates.
+rounding. Booleans accept yes/no equivalents. Dates keep a leading ISO date
+as written. Other dates use the calendar date in the answer's own zone when
+the parser can read it. The scorer uses UTC when no zone is given or the
+written calendar date cannot be recovered.
 Strings trim quotes/fences and ignore case unless overridden. Comma-separated
 lists either preserve or ignore order; empty items are dropped as upstream does.
 There is no model judge or question type needing a replacement judge.

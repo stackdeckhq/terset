@@ -70,3 +70,12 @@ export function sharedCases(): string {
   // conformance/cases.json is the frozen format 1.0 suite.
   return `${JSON.stringify(inputs.map((entry) => "recipe" in entry ? entry : { ...entry, encoded: encode(entry.input, { format: "1.0" }) }), null, 2)}\n`;
 }
+
+export function leadingIdChildCase() {
+  const name = "child table in the leading id column";
+  const field = "source_purchase_order_line_reference_identifier_for_auditing";
+  const id = [1, 2, 3, 4, 5].map(reference => ({ [field]: reference }));
+  const input = [{ id }, {}] satisfies JsonRoot;
+  const encoded = `[2]\n"id"[]\n ${field}\n\n 1\n 2\n 3\n 4\n 5\n`;
+  return { name, input, encoded };
+}
