@@ -169,7 +169,7 @@ export interface PairedGroup {
   readonly rows: readonly PairedRow[];
 }
 
-/** The test cells of a paired row: the signed gap, its 95% interval and the exact p. Shared with the weather 1.2 table. */
+/** The test cells of a paired row: the signed gap, its 95% interval and the exact p. Shared with the weather rerun tables. */
 export function pairedTestCells(pair: Pick<Pair, 'gapPoints' | 'interval95Points' | 'pValue'>): Pick<PairedRow, 'gap' | 'interval' | 'p'> {
   const gap = Number(pair.gapPoints.toFixed(2)) === 0 ? '0' : `${pair.gapPoints < 0 ? '−' : '+'}${shortNumber(Math.abs(pair.gapPoints))}`;
   return {
