@@ -33,8 +33,8 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
     description: 'How many tokens Terset saves over JSON in LLM prompts: token counts per case, input cost at list price, answer accuracy, the method and the limits.',
   },
   '/workload': {
-    title: 'Terset on real JSON files: LLM accuracy and input tokens',
-    description: 'Accuracy and whole-prompt input tokens for Terset, compact JSON and TOON on two real public files, two models and two question sets, with every wrong answer.',
+    title: 'Terset on real JSON files: input tokens and LLM accuracy',
+    description: 'Input tokens for Terset, compact JSON and TOON on two real public files, then answer accuracy from earlier runs on two models, with every wrong answer.',
   },
   '/agents': {
     title: 'Terset for coding agents: LLM prompt, skill and llms.txt',

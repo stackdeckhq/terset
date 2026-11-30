@@ -24,6 +24,7 @@ import { STRESS, STRESS_FREEZE_NOTE, STRESS_TERSET_FORMAT, stressFoldAbout, stre
 import { SWEEP, sweepIntro, sweepLines, sweepTitle } from '../data/sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from '../data/tuning.ts';
 import { earlierRunsTag } from '../data/versions.ts';
+import { REAL_RUNS_LINE } from '../data/workload-now.ts';
 import { WORKED_EXAMPLE, WORKED_INTRO, WORKED_PROMPT_ABOUT, WORKED_PROMPT_TITLE, WORKED_TITLE, workedPlacement } from '../data/worked-example.ts';
 import { highlight } from '../lib/format.ts';
 import { inline } from '../lib/markdown.ts';
@@ -210,7 +211,8 @@ function BenchmarkPage() {
           <Text>
             <p>{realIntro(REAL)}</p>
             <p>
-              Both models also answered questions on these two files in each format. Every result and wrong answer: <a href="/workload">accuracy on real files</a>.
+              {`${REAL_RUNS_LINE} Every result and wrong answer: `}
+              <a href="/workload">tokens and accuracy on real files</a>.
             </p>
           </Text>
           <RealTable data={REAL} />
