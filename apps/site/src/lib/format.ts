@@ -3,7 +3,7 @@
 // package. When the format changes, this file and the generated samples are
 // what change. Everything below "Syntax" mirrors packages/terset/SPEC.md.
 import type { JsonValue } from '@stackdeck/terset';
-import { PACKAGE_NAME } from '../data/site.ts';
+import { PACKAGE_NAME, PYPI_NAME } from '../data/site.ts';
 import { hlJson, NUM, span } from './highlight.ts';
 import { esc } from './text.ts';
 
@@ -16,8 +16,12 @@ export const IMPORT_LINE = `import { encode, decode, rulesFor } from "${PACKAGE_
 /** The two lines a caller writes. `data` is the root object or array. */
 export const USAGE_LINES: readonly string[] = ['const text = encode(data); // the data, in the user message', 'const rules = rulesFor(text); // right before the data'];
 
+/** The same import and two lines in Python, for the agent files. */
+export const PY_IMPORT_LINE = `from ${PYPI_NAME} import encode, decode, rules_for`;
+export const PY_USAGE_LINES: readonly string[] = ['text = encode(data)  # the data, in the user message', 'rules = rules_for(text)  # right before the data'];
+
 /** Where the rules go, in one line. */
-export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. A shared or cached system prompt for many texts takes the full RULES instead.';
+export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. A shared or cached system prompt for many texts takes RULES instead, except for text with child tables.';
 
 // Syntax
 
@@ -216,12 +220,12 @@ export interface Mark {
 }
 
 export const MARKS: readonly Mark[] = [
-  { id: 'rk', n: 1, sample: 'orders[6]:', sampleClass: 'rk', about: 'A root key and row count. A list of records follows.' },
-  { id: 'hd', n: 2, sample: 'id  customer  ...', sampleClass: 'fd', about: 'The field names, written once, split by tabs.' },
-  { id: 'id', n: 3, sample: 'ORD-20001', sampleClass: 'id', about: 'A bare id header means each row starts with its id as plain text.' },
-  { id: 'js', n: 4, sample: '{"city":"Lisbon"}', sampleClass: 'json', about: 'Nested values without dotted columns stay JSON cells.' },
-  { id: 'nm', n: 5, sample: 'note=Gift wrap', sampleClass: 'fd', about: 'A field can follow the columns as name=value. A break row lists all its fields this way. A label under its own column names that cell.' },
-  { id: 'qt', n: 6, sample: '"42"', sampleClass: 'qt', about: 'Text that looks like a number, boolean or null gets JSON quotes.' },
+  { id: 'rk', n: 1, sample: 'orders[6]:', sampleClass: 'rk', about: 'The list name and how many records it holds. The records follow, one per row.' },
+  { id: 'hd', n: 2, sample: 'id  customer  ...', sampleClass: 'fd', about: 'The header: each field name once, split by tabs.' },
+  { id: 'id', n: 3, sample: 'ORD-20001', sampleClass: 'id', about: 'When the first header is a plain id, each id is text, even 1 or 007, and needs no quotes.' },
+  { id: 'js', n: 4, sample: '{"city":"Lisbon"}', sampleClass: 'json', about: 'A nested value stays JSON inside its cell, unless its fields split into columns such as ship.city.' },
+  { id: 'nm', n: 5, sample: 'note=Gift wrap', sampleClass: 'fd', about: 'A field can follow the columns as name=value. A mostly empty row writes all its fields this way. Some columns repeat their name in each cell the same way.' },
+  { id: 'qt', n: 6, sample: '"42"', sampleClass: 'qt', about: 'Text that looks like a number, true, false or null gets JSON quotes, so it stays text.' },
 ];
 
 const ABSENT = '<span class="ab" title="Empty cell: the field is absent"></span>';

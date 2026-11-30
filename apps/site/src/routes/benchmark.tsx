@@ -17,7 +17,7 @@ import { BYTES, bytesLine } from '../data/bytes.ts';
 import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
 import { benchmarkCostMethod, benchmarkKeepElseAll, benchmarkLimits, benchmarkLosses, benchmarkMethod, benchmarkSampleTotals, sampleTotalsLine } from '../data/benchmark-doc.ts';
 import { MIXED_ROWS_ACCURACY } from '../data/mixed-rows-accuracy.ts';
-import { BENCH, BENCH_FILE, CLAUDE, COUNTERS, countersHeadline, countersPageNote } from '../data/numbers.ts';
+import { BENCH, BENCH_FILE, CLAUDE, COUNTERS, countersHeadline, countersNamed, countersPageNote } from '../data/numbers.ts';
 import { datasetFoldAbout, proofHeading, smallerThanToon, smallerThanToonLine } from '../data/proof.ts';
 import { REAL, realIntro, realLines, realMethod } from '../data/real.ts';
 import { STRESS, STRESS_FREEZE_NOTE, STRESS_TERSET_FORMAT, stressFoldAbout, stressLimitDetail, stressPageIntro } from '../data/stress.ts';
@@ -100,7 +100,7 @@ function BenchmarkPage() {
     <DocPage
       kicker={BENCH.status === 'pending' ? 'Benchmark, numbers pending' : 'Benchmark'}
       title={TITLE}
-      lead={`${countersHeadline(BENCH, COUNTERS)} ${countersPageNote(BENCH, COUNTERS)}`}
+      lead={[countersHeadline(BENCH, COUNTERS), countersNamed(COUNTERS), countersPageNote(BENCH, COUNTERS)].filter((part) => part !== '').join(' ')}
       actions={
         <a className="btn btn-line" href="/benchmark.md">
           Raw benchmark.md

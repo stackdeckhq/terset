@@ -16,7 +16,7 @@ import { COUNTERS, counterLosses } from './numbers.ts';
 import { SAMPLES } from './samples.ts';
 import type { CodeSample } from './docs.ts';
 import { README_FILES, README_IDS, expectedBlocks, h2Headings, readBlocks, sections } from './docs-readme.ts';
-import { PACKAGE_VERSION } from './site.ts';
+import { PACKAGE_VERSION, RAW_FILES } from './site.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
 
@@ -30,7 +30,7 @@ const PER_LANGUAGE = new Set(['Install', 'Use it']);
 /** Built from parts so this file does not contain the phrase it bans. */
 const STALE_PYPI = ['Coming', 'soon', 'on', 'PyPI'].join(' ');
 
-/** The old advice to put the fitted rules in the system prompt. Built from parts for the same reason. */
+/** The old advice to put the rules line in the system prompt. Built from parts for the same reason. */
 const STALE_PLACEMENT = ['in', 'the', 'system', 'prompt', 'once'].join(' ');
 
 describe('README blocks', () => {
@@ -92,6 +92,31 @@ describe('README blocks', () => {
     });
   }
 
+  it('puts install, the two calls and the agent files right under the pitch in every README', () => {
+    const wanted: Readonly<Record<(typeof README_IDS)[number], readonly string[]>> = {
+      root: ['npm install @stackdeck/terset', 'rulesFor(text)', 'pip install terset', 'rules_for(text)'],
+      js: ['npm install @stackdeck/terset', 'rulesFor(text)'],
+      py: ['pip install terset', 'rules_for(text)'],
+    };
+    for (const id of README_IDS) {
+      const text = read(README_FILES[id]);
+      const quick = readBlocks(text).get('quick') ?? '';
+      for (const line of wanted[id]) expect(quick, README_FILES[id]).toContain(line);
+      expect(quick, README_FILES[id]).toContain('(https://terset.dev/llms.txt)');
+      expect(text.indexOf('<!-- docs:quick -->'), README_FILES[id]).toBeGreaterThan(text.indexOf('<!-- /docs:pitch -->'));
+      expect(text.indexOf('<!-- docs:quick -->'), README_FILES[id]).toBeLessThan(text.indexOf('<!-- docs:contents -->'));
+    }
+    expect(readBlocks(read(README_FILES.js)).get('quick')).not.toContain('pip install');
+    expect(readBlocks(read(README_FILES.py)).get('quick')).not.toContain('npm install');
+  });
+
+  it('lists every agent file in the For agents block of every README', () => {
+    for (const id of README_IDS) {
+      const block = readBlocks(read(README_FILES[id])).get('agents') ?? '';
+      for (const file of RAW_FILES) expect(block, `${README_FILES[id]} ${file.path}`).toContain(`(https://terset.dev${file.path})`);
+    }
+  });
+
   it('puts the losses line of each counter in the benchmark summary of every README', () => {
     if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the committed counters should be ready');
     for (const id of README_IDS) {
@@ -132,7 +157,7 @@ describe('README blocks', () => {
     expect(hits).toEqual([]);
   });
 
-  it('sends the fitted rules right before the data and keeps RULES for a shared system prompt', () => {
+  it('sends the rules line right before the data and keeps RULES for a shared system prompt', () => {
     for (const lang of ['js', 'py'] as const) {
       const [, placement] = quickStartSteps(lang);
       expect(placement).toContain('right before the data');

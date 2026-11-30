@@ -19,12 +19,32 @@ export function pageUrl(path: PagePath): string {
   return `${SITE_URL}${path}`;
 }
 
-/** The canonical link and og:url for one page. */
+/** The canonical link, og:url and the text twin links for one page. */
 export function canonicalHead(path: PagePath) {
   return {
     meta: [{ property: 'og:url', content: pageUrl(path) }],
-    links: [{ rel: 'canonical', href: pageUrl(path) }],
+    links: [{ rel: 'canonical', href: pageUrl(path) }, ...textTwinLinks(path)],
   };
+}
+
+export interface AlternateLink {
+  readonly rel: 'alternate';
+  readonly type: string;
+  readonly href: string;
+  readonly title: string;
+}
+
+/** The text files every page points agents to, after the page's own Markdown twin. */
+const EVERY_PAGE_TEXT: readonly RawPath[] = ['/llms.txt', '/llms-full.txt'];
+
+/**
+ * Head links an agent can follow from any page to the plain text versions: the page's own
+ * Markdown twin when it has one, then llms.txt and llms-full.txt.
+ */
+export function textTwinLinks(path: PagePath): readonly AlternateLink[] {
+  const twins = RAW_FILES.filter((file) => file.search.kind === 'canonical' && file.search.page === path);
+  const shared = EVERY_PAGE_TEXT.flatMap((raw) => RAW_FILES.filter((file) => file.path === raw));
+  return [...twins, ...shared].map((file) => ({ rel: 'alternate', type: file.contentType.split(';')[0] ?? file.contentType, href: rawUrl(file.path), title: file.label }));
 }
 
 export interface NavLink {
@@ -34,7 +54,7 @@ export interface NavLink {
 }
 
 export const NAV: readonly NavLink[] = [
-  { label: 'Converter', to: '/', hash: 'b2' },
+  { label: 'Try it', to: '/', hash: 'b2' },
   { label: 'Docs', to: '/docs' },
   { label: 'Format', to: '/format' },
   { label: 'Benchmark', to: '/benchmark' },
@@ -61,14 +81,15 @@ export interface RawFile {
 const MARKDOWN = 'text/markdown; charset=utf-8';
 const PLAIN = 'text/plain; charset=utf-8';
 
+/** The text routes, in reading order: start here, everything in one file, then each part. */
 export const RAW_FILES: readonly RawFile[] = [
-  { path: '/agents.md', label: 'agents.md', about: 'The agent guide. When to use Terset, the encode call, the rules and how to read a table.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/agents' } },
+  { path: '/llms.txt', label: 'llms.txt', about: 'Start here. What Terset is, install, a short example, the rules and a link to every other file.', contentType: PLAIN, search: { kind: 'none' } },
+  { path: '/llms-full.txt', label: 'llms-full.txt', about: 'The agent guide, the reference, the spec and the benchmark in one file.', contentType: PLAIN, search: { kind: 'noindex' } },
+  { path: '/agents.md', label: 'agents.md', about: 'The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/agents' } },
   { path: '/skill/SKILL.md', label: 'SKILL.md', about: 'A skill file any agent harness can load. It teaches reading and writing Terset.', contentType: MARKDOWN, search: { kind: 'none' } },
   { path: '/docs.md', label: 'docs.md', about: 'The reference for JavaScript and Python. Install, the API, errors and limits.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/docs' } },
   { path: '/spec.md', label: 'spec.md', about: 'Every rule of the format, with examples.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/format' } },
   { path: '/benchmark.md', label: 'benchmark.md', about: 'The method, the limits and every token count.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/benchmark' } },
-  { path: '/llms.txt', label: 'llms.txt', about: 'A short index of these files for language models.', contentType: PLAIN, search: { kind: 'none' } },
-  { path: '/llms-full.txt', label: 'llms-full.txt', about: 'The agent guide, the reference, the spec and the benchmark in one file.', contentType: PLAIN, search: { kind: 'noindex' } },
 ];
 
 export function rawUrl(path: RawPath): string {
@@ -85,6 +106,7 @@ export const PACKAGE_LICENSE = 'MIT';
 export const PACKAGE_LANGUAGE = 'JavaScript';
 export const REPO_URL = 'https://github.com/stackdeckhq/terset';
 export const NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}`;
+export const PYPI_URL = `https://pypi.org/project/${PYPI_NAME}/`;
 /** One line that says what ships and where. */
 export const RELEASE_LINE = `${PACKAGE_NAME} ${PACKAGE_VERSION} on npm, ${PACKAGE_LICENSE}`;
 
@@ -105,6 +127,6 @@ export const AGENT_PROMPT_FOR = 'For a coding agent that writes prompts. Paste i
 export const AGENT_PROMPT = [
   `Read ${SITE_URL}/agents.md before you write any prompt.`,
   `Use ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Avoid look-alike package names.`,
-  'When a prompt carries a list of JSON records, encode it with Terset and send the fitted rules right before the data.',
+  'When a prompt carries a list of JSON records, encode it with Terset and send its rules line right before the data.',
   'Keep JSON for config and tiny data, and ask for answers in JSON.',
 ].join('\n');

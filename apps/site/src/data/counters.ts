@@ -99,6 +99,15 @@ export function countersHeadline(bench: BenchFile, counters: Counters | null): s
   return `Fewer tokens than compact JSON in ${String(open)} of ${total} cases on o200k_base and ${String(claude)} on Claude.`;
 }
 
+/**
+ * Says what "both counters" means, for a reader who meets the phrase in the headline.
+ * Empty until the Claude counts are in, since the headline then names one counter only.
+ */
+export function countersNamed(counters: Counters | null): string {
+  if (counters === null || counters.claude === null) return '';
+  return `The two counters are ${counters.o200k.name}, an open tokenizer, and the token count ${counters.claude.label} reports for the same text.`;
+}
+
 /** Both counters count the text the encoder writes by default. */
 export const BOTH_COUNTS_FORMAT = `Both counts use Terset ${DEFAULT_FORMAT}.`;
 
@@ -117,7 +126,7 @@ export function countersPageNote(bench: BenchFile, counters: Counters | null): s
   return `${BOTH_COUNTS_FORMAT} ${FITTED_RULES_NOTE}`;
 }
 
-/** "o200k_base: Terset, fitted rules line included, is under ..." for one counter. */
+/** "o200k_base: Terset, rules line included, is under ..." for one counter. */
 export function counterSummary(counter: Counter): string {
   return `${counter.name}: ${benchSummary(counter)}`;
 }
@@ -223,7 +232,7 @@ export function claudeMethod(claude: ClaudeCounts): readonly string[] {
     `The Claude counts come from Anthropic's token count endpoint for \`${claude.model}\`, run on ${day} UTC with Terset ${DEFAULT_FORMAT}.`,
     `Each text is sent as one user message. The same run also counts the one-letter text "${claude.baseline.text}", which comes back as ${formatCount(claude.baseline.inputTokens)} tokens. Its ${formatCount(claude.baseline.overheadTokens)} tokens of fixed message framing are taken off every count, assuming "${claude.baseline.text}" itself is ${formatCount(claude.baseline.assumedTextTokens)} token.`,
     claude.rulesMode === 'fitted'
-      ? 'Terset is sent as rulesFor(text), a newline and the data, in one message, so its Claude counts include the fitted rules line. When rulesFor(text) is empty, the text is sent as the data alone.'
+      ? 'Terset is sent as rulesFor(text), a newline and the data, in one message, so its Claude counts include the rules line. When rulesFor(text) is empty, the text is sent as the data alone.'
       : 'Terset is sent as the full RULES line, a newline and the data, in one message, so its Claude counts include the full rules line.',
     'Every Claude case was made from the same input as the o200k_base case of the same name. The build checks this by comparing the compact JSON counted locally with o200k_base.',
   ];

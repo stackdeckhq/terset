@@ -19,7 +19,7 @@ export const CaseRowSchema = z.strictObject({
   csv: Count.nullable(),
   /** Whether the CSV read back to the exact typed data. Null when there is no CSV. */
   csvExact: z.boolean().nullable(),
-  /** Terset data plus its fitted rules line. */
+  /** Terset data plus its rules line. */
   terset: Count,
 });
 

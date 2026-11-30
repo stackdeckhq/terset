@@ -1,8 +1,38 @@
 # Terset
 
-> TERse SETs. It writes a set of records as one terse table, so a model reads the same data with fewer tokens.
+> Terset is a compact text format for lists of JSON records in LLM prompts. It writes the records as one table, so the model reads the same data with fewer tokens. Decoding gives the exact JSON back.
 
 {{VERDICT}}
+
+{{INSTALL}}
+
+JavaScript:
+
+```js
+{{USAGE}}
+```
+
+Python:
+
+```python
+{{PYUSAGE}}
+```
+
+Never write Terset by hand. Send the rules right before the data, and ask the model to answer in JSON.
+
+This is what a model sees:
+
+{{EXAMPLE:users}}
+
+These are the full rules, `RULES`. They cover every table except `field[]` child tables. `rulesFor(text)` sends only the sentences one text needs, child tables included:
+
+```text
+{{RULES}}
+```
+
+Tables start with `key[N]:` or `key{N}:`, or `[N]` for a root array. `N` counts rows. Read `a/b: 1` as `{"a":{"b":1}}`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.
+
+The numbers:
 
 {{NUMBERS}}
 
@@ -10,17 +40,13 @@ When to keep something else:
 
 {{NOT}}
 
-{{FORMAT}}
-
-Read `a/b: 1` as `{"a":{"b":1}}`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths. Both packages pass the shared format tests in `conformance/`.
+{{FORMAT}} Both packages pass the shared format tests in `conformance/`.
 
 {{RELEASE}}.
 
-{{INSTALL}}
-
 ## Start here
 
-- [Agent guide](https://terset.dev/agents.md): Everything an agent needs in one read. When to use Terset, the encode call, the rules sentence and how to read a table.
+- [Agent guide](https://terset.dev/agents.md): Everything an agent needs in one read. Install, the encode call, the rules, how to read a table and when not to use it.
 
 ## Reference
 

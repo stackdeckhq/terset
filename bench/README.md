@@ -72,7 +72,7 @@ The stress suite has its own published list and generated file,
 `apps/site/src/data/accuracy-stress-results.json`. `pnpm accuracy` also builds
 its README blocks. It records correct answers, totals and reported input
 tokens overall and per group, with each run id and date. Each model shows one
-run. Gaps of a few questions are within noise. The stress checks require the same suite, data hashes, generator source
+run. Gaps of a few questions could be chance. The stress checks require the same suite, data hashes, generator source
 and hash, seed, reference date, tokenizer, input reservation, per-call output
 cap and encoder versions. Each run must hold only its listed model and the
 frozen question set exactly once in every format. The checks hash the repository's

@@ -60,7 +60,7 @@ export const API: readonly ApiEntry[] = [
         { name: 'options.format', type: 'FormatVersion', about: 'Defaults to `"1.5"`. Pass `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
       ],
       py: [
-        { name: 'value', type: 'JsonInputRoot', about: 'A `dict` or `list` of JSON values.' },
+        { name: 'value', type: 'JsonInputRoot', about: 'A built-in `dict` or `list` of JSON values. Every container inside it must also be a built-in `dict` or `list`.' },
         { name: 'format', type: 'FormatVersion', about: 'Keyword only. Defaults to `"1.5"`. Pass `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
       ],
     },
@@ -72,7 +72,7 @@ export const API: readonly ApiEntry[] = [
         { type: 'TypeError', when: '`options` is not an object or `options.format` is outside the supported versions.' },
       ],
       py: [
-        { type: 'TypeError', when: 'The root is not a `dict` or `list`, or a value is not JSON: another type, a key that is not a string, or a cycle.' },
+        { type: 'TypeError', when: 'The root is not a `dict` or `list`, or a value is not JSON: another type such as a tuple or a `dict` subclass, a key that is not a string, or a cycle.' },
         { type: 'TypeError', when: 'A number is `nan`, infinite or `-0`, an `int` is not exact as a float, or the data nests deeper than 500 levels.' },
         { type: 'TypeError', when: '`format` is outside the supported versions or is passed by position.' },
       ],
@@ -178,10 +178,10 @@ print(rules_for(text))`,
   {
     id: 'rules-constant',
     name: { js: 'RULES', py: 'RULES' },
-    summary: 'The full rules text, for a shared or cached system prompt that serves many texts. It is a constant, not a function.',
+    summary: 'The rules text for a shared or cached system prompt that serves many texts. It covers every table except child tables. A text with child tables still needs its own rules line. It is a constant, not a function.',
     signature: { js: 'const RULES: string', py: 'RULES: str' },
     params: { js: [], py: [] },
-    returns: { js: '`string`: every rules sentence, the same in both packages.', py: '`str`: every rules sentence, the same in both packages.' },
+    returns: { js: '`string`: every rules sentence except the two for child tables, the same in both packages.', py: '`str`: every rules sentence except the two for child tables, the same in both packages.' },
     errors: { js: [], py: [] },
     jsFence: 'js',
     example: {
@@ -247,7 +247,7 @@ print(encode(data))`,
     },
     differs: {
       js: 'Five types, imported with `import type`.',
-      py: 'Two more aliases, `JsonInputValue` and `JsonInputRoot`, accept read-only `Mapping` and `Sequence` input.',
+      py: 'Two more aliases, `JsonInputValue` and `JsonInputRoot`, use read-only `Mapping` and `Sequence` so type checkers accept narrower `dict` and `list` types. At run time, `encode` accepts only built-in `dict` and `list`. A tuple, another mapping or a subclass raises `TypeError`.',
     },
   },
 ];

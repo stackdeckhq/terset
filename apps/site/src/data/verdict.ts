@@ -4,7 +4,7 @@
 import { PENDING_NOTE, benchTotals, compareTokens, formatCount } from './bench.ts';
 import type { CaseRow, CaseSource } from './bench.ts';
 import type { BudgetsAccuracyFile } from './budgets-accuracy.ts';
-import { budgetsSaving, budgetsScoreRange } from './budgets.ts';
+import { budgetsCountedLead, budgetsSaving, budgetsScoreRange } from './budgets.ts';
 import { OLD_READER_LINE } from './versions.ts';
 
 const lowerFirst = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
@@ -19,12 +19,12 @@ export function verdictLine(bench: CaseSource, budgets: BudgetsAccuracyFile): st
     if (!under(totals.terset, totals.toon, totals.json)) throw new Error('The sample totals no longer back "fewer tokens in total"');
   }
   budgetsScoreRange(budgets);
-  return 'Use Terset when a prompt holds lists of JSON records. In total it sends fewer tokens than TOON or compact JSON, with scores the same within noise.';
+  return 'Use Terset when a prompt holds lists of JSON records. In total it sends fewer tokens than TOON or compact JSON. Score gaps could be chance.';
 }
 
 /** The numbers behind the verdict, one line each. */
 export function verdictNumbers(bench: CaseSource, budgets: BudgetsAccuracyFile): readonly string[] {
-  const budgetLine = `On ${formatCount(budgets.datasets.length)} invented budgets, Terset ${budgets.tersetFormat} with its rules sent ${budgetsSaving(budgets)}. Scores were ${budgetsScoreRange(budgets)} for every format, the same within noise.`;
+  const budgetLine = `${budgetsCountedLead(budgets)} ${budgetsSaving(budgets)}. Scores were ${budgetsScoreRange(budgets)} for every format. The gaps could be chance.`;
   if (!('cases' in bench)) return [`Sample case counts are pending. ${PENDING_NOTE}`, budgetLine];
   const totals = benchTotals(bench);
   return [

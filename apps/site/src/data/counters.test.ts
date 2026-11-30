@@ -25,6 +25,7 @@ import {
   counterSummary,
   counterTotals,
   countersHeadline,
+  countersNamed,
   countersNote,
   countersPageNote,
   formatCents,
@@ -153,6 +154,13 @@ describe('Claude counts paired with the bench file', () => {
     expect(countersHeadline(bench(), split)).toBe('Fewer tokens than compact JSON in 10 of 11 cases on o200k_base and 9 on Claude.');
   });
 
+  it('names both counters in plain words, and says nothing while the Claude counts are pending', () => {
+    const counters = buildCounters(bench(), claude(), PRICES);
+    expect(countersNamed(counters)).toBe('The two counters are o200k_base, an open tokenizer, and the token count Claude Opus 5.5 reports for the same text.');
+    expect(countersNamed(null)).toBe('');
+    expect(countersNamed(counters === null ? null : { o200k: counters.o200k, claude: null })).toBe('');
+  });
+
   it('says beside every headline count that Terset carries the rules line fitted to each text', () => {
     const counters = buildCounters(bench(), claude(), PRICES);
     if (counters === null || counters.claude === null) throw new Error('should pair');
@@ -163,8 +171,8 @@ describe('Claude counts paired with the bench file', () => {
     // The benchmark page names Compact JSON in every head, so its lead drops the gloss the home page keeps.
     expect(countersNote(bench(), counters)).toContain('JSON means compact JSON');
     expect(countersPageNote(bench(), counters)).not.toContain('JSON means');
-    expect(counterSummary(counters.o200k)).toContain('Terset, fitted rules line included,');
-    expect(counterSummary(counters.claude)).toContain('Terset, fitted rules line included,');
+    expect(counterSummary(counters.o200k)).toContain('Terset, rules line included,');
+    expect(counterSummary(counters.claude)).toContain('Terset, rules line included,');
   });
 
   it('writes both token tables and both cost tables in benchmark.md', () => {

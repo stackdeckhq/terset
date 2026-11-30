@@ -18,7 +18,7 @@ export interface WorkedExample {
   /** The input as compact JSON. */
   readonly json: string;
   readonly terset: string;
-  /** The fitted rules line for `terset`. */
+  /** The rules line for `terset`. */
   readonly rules: string;
   /** A made-up question, so the prompt is complete. */
   readonly question: string;
@@ -68,6 +68,11 @@ function buildWorkedExample(input: JsonObject, question: string): WorkedExample 
 }
 
 export const WORKED_EXAMPLE: WorkedExample = buildWorkedExample(INPUT, QUESTION);
+
+/** The rules line and the data with a newline between them: the text the README and the home page count. */
+export function rulesAndData({ rules, terset }: WorkedExample): string {
+  return rules === '' ? terset : `${rules}\n${terset}`;
+}
 
 /** Repeats the same four record shapes, with a unique id on each row. */
 export function workedExampleAtSize(count: number): WorkedExample {

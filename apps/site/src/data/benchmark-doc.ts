@@ -113,7 +113,7 @@ export function benchmarkMethod(bench: BenchFile, claude: ClaudeCounts = NO_CLAU
     'CSV is plain comma CSV for data that is one list of records, and n/a otherwise. Each CSV is read back and checked; lossy means it did not come back as the same typed data.',
     bench.status === 'ready'
       ? `Terset o200k_base counts include rulesFor(text), fitted to each encoded text, once per prompt. The full RULES reference is ${formatCount(bench.rulesTokens)} tokens.`
-      : 'Terset counts will include the fitted rules line, once per prompt.',
+      : 'Terset counts will include the rules line, once per prompt.',
     'Each Terset output is decoded and compared with its input, after UTF-8 transport, before it is counted.',
   ];
 }

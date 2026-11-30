@@ -6,7 +6,7 @@
 //
 // Counts follow `pnpm numbers` exactly, with o200k_base run locally: compact
 // JSON, pretty JSON with a 2-space indent, TOON's best of its comma and tab
-// forms, and Terset plus its fitted rules line, rulesFor(text). TOON with
+// forms, and Terset plus its rules line, rulesFor(text). TOON with
 // default options alone is kept too. Every Terset text is decoded after UTF-8
 // transport and compared with its input before it counts; the run stops if not.
 import { createHash } from 'node:crypto';
@@ -63,7 +63,7 @@ export function countReal(file: RealSource, decodeText: (text: string) => unknow
   const bytes = readFileSync(fileURLToPath(new URL(file.path.split('/').at(-1) ?? '', REAL_DIR)));
   const value = readRoot(bytes, file.name);
   const json = JSON.stringify(value);
-  /** Terset data plus its fitted rules line, after a checked round trip. */
+  /** Terset data plus its rules line, after a checked round trip. */
   const tersetCount = (format?: FormatVersion): number => {
     const encoded = encode(value, format === undefined ? {} : { format });
     if (JSON.stringify(decodeText(Buffer.from(encoded, 'utf8').toString('utf8'))) !== json) {

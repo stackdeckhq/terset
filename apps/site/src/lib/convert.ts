@@ -6,13 +6,18 @@ import { bytes } from './text.ts';
 export const MAX_CHARS = 60_000;
 
 /** Every status the converter can show. The page reserves room for the widest one. */
-export const STATUSES = ['Round trip exact', 'Round trip failed', 'Too long', 'Waiting for valid JSON', 'Needs an object or array', 'Number would round', 'Cannot encode'] as const;
+export const STATUSES = ['Round trip exact', 'Round trip failed', 'Repeated key, last value kept', 'Too long', 'Waiting for valid JSON', 'Needs an object or array', 'Number would round', 'Cannot encode'] as const;
 export type Status = (typeof STATUSES)[number];
+type ConvertedStatus = 'Round trip exact' | 'Round trip failed' | 'Repeated key, last value kept';
 
-/** The status line for a result. */
+/**
+ * The status line for a result. A repeated key means the output matches the parsed data,
+ * where JSON.parse kept the last value, and not the pasted text, so it is not called exact.
+ */
 export function statusOf(result: ConvertResult): Status {
-  if (result.ok) return result.roundTrip ? 'Round trip exact' : 'Round trip failed';
-  return result.status;
+  if (!result.ok) return result.status;
+  if (!result.roundTrip) return 'Round trip failed';
+  return result.repeatedKey ? 'Repeated key, last value kept' : 'Round trip exact';
 }
 
 export type ConvertResult =
@@ -21,11 +26,13 @@ export type ConvertResult =
       /** The encoded text, exactly as encode() returns it. What the copy button copies. */
       readonly text: string;
       readonly roundTrip: boolean;
+      /** Whether one object in the pasted text has the same key twice. */
+      readonly repeatedKey: boolean;
       readonly jsonBytes: number;
       readonly tersetBytes: number;
       readonly value: JsonRoot;
     }
-  | { readonly ok: false; readonly title: string; readonly detail: string; readonly status: Exclude<Status, 'Round trip exact' | 'Round trip failed'> };
+  | { readonly ok: false; readonly title: string; readonly detail: string; readonly status: Exclude<Status, ConvertedStatus> };
 
 function isJsonValue(value: unknown): value is JsonValue {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
@@ -179,6 +186,43 @@ export function changedNumbers(json: string): readonly ChangedNumber[] {
   return changed;
 }
 
+/** An object or array open at the scan point. An object keeps the keys it has so far. */
+type Open = { readonly keys: Set<string>; expectKey: boolean } | null;
+
+/**
+ * Whether one object in valid JSON text has the same key twice, at any depth.
+ * Keys compare by their decoded text, so "a" and "a" are the same key.
+ * The same key in two different objects is normal. Strings that are values are skipped.
+ */
+export function hasRepeatedKey(json: string): boolean {
+  // One entry per open bracket: a key set for an object, null for an array. A loop, not recursion, so deep nesting is safe.
+  const open: Open[] = [];
+  let index = 0;
+  while (index < json.length) {
+    const char = json.charAt(index);
+    const top = open.at(-1) ?? null;
+    if (char === '"') {
+      const end = afterString(json, index);
+      if (top?.expectKey === true) {
+        const key: unknown = JSON.parse(json.slice(index, end));
+        if (typeof key === 'string') {
+          if (top.keys.has(key)) return true;
+          top.keys.add(key);
+        }
+        top.expectKey = false;
+      }
+      index = end;
+      continue;
+    }
+    if (char === '{') open.push({ keys: new Set(), expectKey: true });
+    else if (char === '[') open.push(null);
+    else if (char === '}' || char === ']') open.pop();
+    else if (char === ',' && top !== null) top.expectKey = true;
+    index += 1;
+  }
+  return false;
+}
+
 // A number longer than this is cut short in the message, so the output pane stays readable.
 const SHOWN_CHARS = 40;
 
@@ -269,5 +313,5 @@ export function convert(source: string): ConvertResult {
   } catch {
     roundTrip = false;
   }
-  return { ok: true, text, roundTrip, jsonBytes: bytes(JSON.stringify(value)), tersetBytes: bytes(text), value };
+  return { ok: true, text, roundTrip, repeatedKey: hasRepeatedKey(source), jsonBytes: bytes(JSON.stringify(value)), tersetBytes: bytes(text), value };
 }

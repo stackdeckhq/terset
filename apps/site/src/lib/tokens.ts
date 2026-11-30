@@ -3,7 +3,7 @@
 // click. A static import anywhere in the page code would put the table in the main
 // chunk; scripts/check-build.ts fails the build if it does.
 // It counts the way the bench does (scripts/update-numbers.ts): compact JSON alone,
-// and Terset text plus its fitted rules line, each counted on its own and summed.
+// and Terset text plus its rules line, each counted on its own and summed.
 import { decode, encode } from 'gpt-tokenizer/encoding/o200k_base';
 import { rulesFor } from './format.ts';
 import type { JsonRoot } from './format.ts';
@@ -45,7 +45,7 @@ export interface LiveJson {
   readonly pieces: readonly string[];
 }
 
-/** The Terset side: the fitted rules line and the text, split apart, and their summed count. */
+/** The Terset side: the rules line and the text, split apart, and their summed count. */
 export interface LiveTerset {
   readonly count: number;
   readonly rules: readonly string[];
@@ -57,7 +57,7 @@ export interface LiveTokens {
   readonly terset: LiveTerset;
 }
 
-/** Compact JSON of `value`, and the Terset `text` with its fitted rules line, counted and split with o200k_base. */
+/** Compact JSON of `value`, and the Terset `text` with its rules line, counted and split with o200k_base. */
 export function liveTokens(value: JsonRoot, text: string): LiveTokens {
   const json = JSON.stringify(value);
   const rules = rulesFor(text);

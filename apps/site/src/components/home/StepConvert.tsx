@@ -144,7 +144,8 @@ export function StepConvert() {
   };
 
   const status = statusOf(result);
-  const good = result.ok && result.roundTrip;
+  // Only an exact round trip of the pasted text is shown as good. A repeated key lost a value before encoding.
+  const good = status === 'Round trip exact';
   const copy = copyable(source, settled, result);
   return (
     <Step id="b2" title="Paste rows. Get the table.">

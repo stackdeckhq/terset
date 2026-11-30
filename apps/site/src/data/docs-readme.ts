@@ -41,10 +41,12 @@ import {
 } from './docs.ts';
 import type { DocLang } from './docs.ts';
 import { PRICES } from './prices.ts';
-import { SITE_URL, TAGLINE } from './site.ts';
+import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, USAGE_LINES } from '../lib/format.ts';
+import { INSTALL_COMMANDS, PYPI_NAME, RAW_FILES, rawUrl, SITE_URL, TAGLINE } from './site.ts';
+import type { RawPath } from './site.ts';
 import { SWEEP, sweepReadmeLine } from './sweep.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
-import { WORKED_EXAMPLE, WORKED_README_PLACEMENT, workedExampleAtSize } from './worked-example.ts';
+import { WORKED_EXAMPLE, WORKED_README_PLACEMENT, rulesAndData, workedExampleAtSize } from './worked-example.ts';
 import type { WorkedExample } from './worked-example.ts';
 
 /** The three READMEs that carry docs blocks. Paths are from the repository root. */
@@ -56,18 +58,10 @@ export const README_FILES = {
 export type ReadmeId = keyof typeof README_FILES;
 export const README_IDS: readonly ReadmeId[] = ['root', 'js', 'py'];
 
-export type BlockName = 'header' | 'pitch' | 'contents' | 'see-it' | 'install' | 'install-py' | 'use' | 'use-py' | 'compare' | 'bench-summary' | 'bench-details' | 'when-not' | 'faq' | 'reference' | 'implementations' | 'agents';
+export type BlockName = 'header' | 'pitch' | 'quick' | 'contents' | 'see-it' | 'install' | 'install-py' | 'use' | 'use-py' | 'compare' | 'bench-summary' | 'bench-details' | 'when-not' | 'faq' | 'reference' | 'implementations' | 'agents';
 
-/** The raw agent files the READMEs list, in order. */
-const AGENT_FILES: readonly (readonly [path: string, about: string])[] = [
-  ['/llms.txt', 'the index.'],
-  ['/agents.md', 'everything an agent needs in one read.'],
-  ['/docs.md', 'this reference as one plain file.'],
-  ['/spec.md', 'every rule of the format.'],
-  ['/benchmark.md', 'every count, the method and the limits.'],
-  ['/skill/SKILL.md', 'a skill file an agent harness can load.'],
-  ['/llms-full.txt', 'the guide, the reference, the spec and the benchmark in one file.'],
-];
+/** The text files an agent reads first, linked from the quick start. */
+const FIRST_AGENT_FILES: readonly RawPath[] = ['/llms.txt', '/agents.md', '/llms-full.txt'];
 
 const fence = (lang: string, text: string): string => `\`\`\`${lang}\n${text}\n\`\`\``;
 const CONVERTER_URL = `${SITE_URL}/#b2`;
@@ -117,6 +111,40 @@ function contents(headings: readonly string[]): string {
   return ['**Contents**', '', ...headings.map((heading) => `- [${heading}](#${githubAnchor(heading)})`)].join('\n');
 }
 
+/** Where each README keeps the full runnable example for a language. */
+const FULL_EXAMPLE_ANCHOR: Readonly<Record<ReadmeId, Partial<Record<DocLang, string>>>> = {
+  root: { js: '#use-it', py: '#python' },
+  js: { js: '#use-it' },
+  py: { py: '#use-it' },
+};
+
+/** The install line and the two calls, the same lines the agent files show. */
+const QUICK_CODE: Readonly<Record<DocLang, { readonly install: string; readonly code: string }>> = {
+  js: { install: INSTALL_COMMANDS.npm, code: [IMPORT_LINE, ...USAGE_LINES].join('\n') },
+  py: { install: `pip install ${PYPI_NAME}`, code: [PY_IMPORT_LINE, ...PY_USAGE_LINES].join('\n') },
+};
+
+/**
+ * Install and the two calls, right under the pitch, so a reader or an agent can start
+ * without scrolling. The full runnable example stays under Use it.
+ */
+function quick(id: ReadmeId): string {
+  const langs: readonly DocLang[] = id === 'root' ? ['js', 'py'] : [id];
+  const anchors = FULL_EXAMPLE_ANCHOR[id];
+  const full = langs.map((lang) => `[${LANG_LABELS[lang]}](${anchors[lang] ?? '#use-it'})`).join(' and ');
+  const agentLinks = FIRST_AGENT_FILES.flatMap((path) => RAW_FILES.filter((file) => file.path === path)).map((file) => `[${file.label}](${rawUrl(file.path)})`);
+  const perLang = langs.flatMap((lang) => {
+    const label = langs.length > 1 ? [`${LANG_LABELS[lang]}:`] : [];
+    return [...label, fence('sh', QUICK_CODE[lang].install), fence(LANG_FENCE[lang], QUICK_CODE[lang].code)];
+  });
+  return [
+    '**Quick start**',
+    ...perLang,
+    `\`data\` is any JSON object or array. Send the rules right before the data, and ask the model to answer in JSON. Full example: ${full}.`,
+    `For agents: ${agentLinks.join(', ')}. [All agent files](#for-agents).`,
+  ].join('\n\n');
+}
+
 function install(lang: DocLang): string {
   const info = INSTALL[lang];
   return [...info.commands.map((item) => fence('sh', item.command)), info.note].join('\n\n');
@@ -126,7 +154,7 @@ function use(lang: DocLang): string {
   const name = NAMES[lang];
   const sample = QUICK_START[lang];
   return [
-    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\` and \`${name.rulesFor}\`.\n\`${name.rulesFor}(text)\` gives only the rules sentences that text needs. \`${name.rules}\` keeps the full rules.`,
+    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\` and \`${name.rulesFor}\`.\n\`${name.rulesFor}(text)\` gives only the rules sentences that text needs. \`${name.rules}\` covers every table except child tables.`,
     `Save this as \`${sample.filename}\`.`,
     fence(LANG_FENCE[lang], sample.code),
     fence('sh', quickStartCommand(lang)),
@@ -140,8 +168,9 @@ function use(lang: DocLang): string {
   ].join('\n\n');
 }
 
-function exampleCounts({ json, terset, rules }: WorkedExample) {
-  const prompt = rules === '' ? terset : `${rules}\n${terset}`;
+function exampleCounts(example: WorkedExample) {
+  const { json, terset } = example;
+  const prompt = rulesAndData(example);
   const jsonTokens = tokenize(json).length;
   const promptTokens = tokenize(prompt).length;
   const row = (label: string, value: string, tokens: number): string =>
@@ -184,7 +213,7 @@ function seeIt(): string {
     fence('json', example.json),
     fence('text', example.terset),
     'The gaps between cells are real tab characters.',
-    'The fitted rules line for this text:',
+    'The rules line for this text. It holds only the rules this text needs:',
     fence('text', example.rules),
     `${WORKED_README_PLACEMENT} The [benchmark page](${SITE_URL}/benchmark#what-gets-sent) shows the full prompt.`,
     'Counts use the `o200k_base` tokenizer. The rules line and the data are counted together with a newline between them.',
@@ -219,7 +248,7 @@ function pitch(): string {
   const { o200k, claude } = readmeCounters();
   const open = benchTotals(o200k);
   const own = benchTotals(claude);
-  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than TOON's best form, counted with the \`${o200k.name}\` tokenizer. The saved ${claude.label} counts show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
+  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than the best form of TOON, another table format for prompts. These counts use the open \`${o200k.name}\` tokenizer. The saved ${claude.label} counts show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
   return [PITCH_INTRO, [tokens, ...PITCH_HIGHLIGHTS.map((item) => `- **${item.title}** ${item.text}`)].join('\n')].join('\n\n');
 }
 
@@ -251,7 +280,7 @@ function benchSummary(): string {
     ['Pretty JSON', 'jsonPretty'],
   ];
   return [
-    `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its fitted rules line. ${TOON_BEST_NOTE}`,
+    `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its rules line. ${TOON_BEST_NOTE}`,
     [`| Format | ${o200k.name} | ${claude.label} |`, '| --- | --- | --- |', ...rows.map(([name, key]) => `| ${name} | ${formatCount(open[key])} | ${formatCount(own[key])} |`)].join('\n'),
     [o200k, claude].map((counter) => `- ${counterLosses(counter)}`).join('\n'),
     `${BOTH_COUNTS_FORMAT} Open the section below for every case, the input cost and the method.`,
@@ -310,14 +339,21 @@ function whenNot(): string {
 }
 
 function agents(): string {
-  const lines = AGENT_FILES.map(([path, about]) => `- [terset.dev${path}](${SITE_URL}${path}): ${about}`);
-  return ['Plain files an agent can read:', '', ...lines].join('\n');
+  const lines = RAW_FILES.map((file) => `- [terset.dev${file.path}](${rawUrl(file.path)}): ${file.about}`);
+  return [
+    'Plain text files an agent can fetch without running a page. Every page on terset.dev links all of them in its footer, and llms.txt and llms-full.txt in its head.',
+    '',
+    ...lines,
+    '',
+    `To teach a coding agent Terset, paste the prompt at [terset.dev/agents](${SITE_URL}/agents) into its instructions.`,
+  ].join('\n');
 }
 
 /** The blocks one README carries, rendered from the source. `text` gives the README's own headings for its contents list. */
 export function expectedBlocks(id: ReadmeId, text: string): Partial<Record<BlockName, string>> {
   const shared = {
     pitch: pitch(),
+    quick: quick(id),
     contents: contents(h2Headings(text)),
     'see-it': seeIt(),
     compare: compare(),

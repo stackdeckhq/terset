@@ -14,6 +14,7 @@ import { GeneratedSamplesSchema } from '../src/data/generated-schema.ts';
 import { AGENT_PROMPT, PACKAGE_NAME, REPO_URL } from '../src/data/site.ts';
 import { SizesSchema } from '../src/data/sizes-schema.ts';
 import type { Sizes } from '../src/data/sizes-schema.ts';
+import { WORKED_EXAMPLE, rulesAndData } from '../src/data/worked-example.ts';
 import { encode as tokens } from 'gpt-tokenizer/encoding/o200k_base';
 import { BANNED_NAMES, BANNED_NOTE, loadAgentFileBannedNames } from './banned.ts';
 import { renderContent } from './render-content.ts';
@@ -89,6 +90,11 @@ const sizes: Sizes = {
     '/llms.txt': tokens(llms).length,
     '/llms-full.txt': tokens(full).length,
     '/skill/SKILL.md': tokens(skill).length,
+  },
+  worked: {
+    json: tokens(WORKED_EXAMPLE.json).length,
+    data: tokens(WORKED_EXAMPLE.terset).length,
+    prompt: tokens(rulesAndData(WORKED_EXAMPLE)).length,
   },
 };
 writeFileSync(`${OUT}sizes.json`, `${JSON.stringify(SizesSchema.parse(sizes), null, 2)}\n`);

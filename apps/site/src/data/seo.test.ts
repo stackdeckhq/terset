@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { docHead } from '../components/DocPage.tsx';
 import { DOCS_TITLE } from './docs.ts';
 import { DESCRIPTION_MAX, homeJsonLd, homeMeta, jsonLdScript, PAGE_SEO, seoMeta, TITLE_MAX } from './seo.ts';
-import { GOOGLE_SITE_VERIFICATION, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, PAGE_PATHS, REPO_URL, SITE_NAME, SITE_URL, TAGLINE } from './site.ts';
+import { GOOGLE_SITE_VERIFICATION, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, PAGE_PATHS, RAW_FILES, rawUrl, REPO_URL, SITE_NAME, SITE_URL, TAGLINE, textTwinLinks } from './site.ts';
 
 // Other formats a title must not name. Titles use the words people search for the problem.
 const OTHER_FORMATS = /\b(?:TOON|YAML|CSV|XML|TSV)\b/iu;
@@ -59,10 +59,33 @@ describe('page titles and descriptions', () => {
     }
   });
 
-  it('puts the doc page copy in its head, with the canonical link', () => {
+  it('puts the doc page copy in its head, with the canonical link and the text twins', () => {
     const head = docHead('/format', 'The Terset format');
     expect(head.meta).toEqual([...seoMeta('/format'), { property: 'og:url', content: 'https://terset.dev/format' }]);
-    expect(head.links).toEqual([{ rel: 'canonical', href: 'https://terset.dev/format' }]);
+    expect(head.links).toEqual([
+      { rel: 'canonical', href: 'https://terset.dev/format' },
+      { rel: 'alternate', type: 'text/markdown', href: 'https://terset.dev/spec.md', title: 'spec.md' },
+      { rel: 'alternate', type: 'text/plain', href: 'https://terset.dev/llms.txt', title: 'llms.txt' },
+      { rel: 'alternate', type: 'text/plain', href: 'https://terset.dev/llms-full.txt', title: 'llms-full.txt' },
+    ]);
+  });
+});
+
+describe('text twin links for agents', () => {
+  it('points every page at llms.txt and llms-full.txt', () => {
+    for (const path of PAGE_PATHS) {
+      const hrefs = textTwinLinks(path).map((link) => link.href);
+      expect(hrefs).toContain(rawUrl('/llms.txt'));
+      expect(hrefs).toContain(rawUrl('/llms-full.txt'));
+    }
+  });
+
+  it('names each mirrored page its own Markdown file first', () => {
+    for (const file of RAW_FILES) {
+      if (file.search.kind !== 'canonical') continue;
+      expect(textTwinLinks(file.search.page)[0]).toEqual({ rel: 'alternate', type: 'text/markdown', href: rawUrl(file.path), title: file.label });
+    }
+    expect(textTwinLinks('/').map((link) => link.title)).toEqual(['llms.txt', 'llms-full.txt']);
   });
 });
 

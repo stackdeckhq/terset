@@ -4,7 +4,7 @@
 // docs.test.ts fails when a README drifts or an example's output changes.
 // Inline text may use `code`, **bold** and [links](https://terset.dev).
 import type { JsonRoot } from '../lib/format.ts';
-import { INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, SITE_URL } from './site.ts';
+import { INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
 import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
 
 export const DOC_LANGS = ['js', 'py'] as const;
@@ -16,7 +16,6 @@ export const LANG_LABELS: PerLang<string> = { js: 'JavaScript', py: 'Python' };
 /** The fence tag each language's code uses. */
 export const LANG_FENCE: PerLang<string> = { js: 'js', py: 'python' };
 
-export const PYPI_URL = `https://pypi.org/project/${PYPI_NAME}/`;
 export const DOCS_URL = `${SITE_URL}/docs`;
 
 /** A runnable example and the exact text it prints. A test runs every one. */
@@ -65,7 +64,7 @@ export function sectionTitle(id: DocsSectionId): string {
   return DOCS_SECTIONS.find((section) => section.id === id)?.title ?? id;
 }
 
-export const QUICK_START_INTRO = 'Encode the data, send the fitted rules with it, and decode to check the round trip.';
+export const QUICK_START_INTRO = 'Encode the data and send its rules line right before it. Decode the text to check that you get the same JSON back.';
 export const CHEAT_INTRO = 'Common shapes, as JSON and as the text `encode` writes for them. The Terset side is made by the encoder when the site builds. The gaps are tabs.';
 export const API_INTRO = 'Every public name in both packages. Pick a language to see its signatures, errors and examples.';
 export const EXPORTS_LINE: PerLang<string> = {
@@ -183,7 +182,7 @@ const data = {
 
 const text = encode(data);
 
-// One text: send its fitted rules right before the data.
+// One text: send its rules line right before the data.
 const messages = [
   { role: "system", content: "You read Terset data." },
   { role: "user", content: \`Which users have no role?\\n\\n\${rulesFor(text)}\\n\${text}\` },
@@ -208,7 +207,7 @@ data: JsonRoot = {
 
 text = encode(data)
 
-# One text: send its fitted rules right before the data.
+# One text: send its rules line right before the data.
 messages = [
     {"role": "system", "content": "You read Terset data."},
     {"role": "user", "content": f"Which users have no role?\\n\\n{rules_for(text)}\\n{text}"},
@@ -229,7 +228,7 @@ export function quickStartSteps(lang: DocLang): readonly string[] {
   const name = NAMES[lang];
   return [
     `\`${name.encode}(value)\` turns a JSON object or array into Terset text.`,
-    `Send \`${name.rulesFor}(text)\` right before the data. A shared or cached system prompt for many texts takes \`${name.rules}\` instead.`,
+    `Send \`${name.rulesFor}(text)\` right before the data. A shared or cached system prompt for many texts takes \`${name.rules}\` instead. \`${name.rules}\` does not cover child tables, so a text with child tables still needs \`${name.rulesFor}(text)\`.`,
     `\`${name.decode}(text)\` gives back the same value. Ask the model to answer in JSON, since Terset is for reading.`,
   ];
 }
@@ -250,7 +249,7 @@ export const LANG_NOTES: PerLang<readonly string[]> = {
     'An `int` that a binary64 float cannot hold exactly, such as `9007199254740993`, raises `TypeError` instead of rounding.',
     'Numeric `-0`, `nan`, infinities, cycles and types other than `dict`, `list`, `str`, numbers, `bool` and `None` raise `TypeError`.',
     'Dictionary order is kept, with array-index keys such as `"2"` and `"10"` first, in numeric order, as in JavaScript.',
-    '`encode` takes the read-only `JsonInputRoot` type. `decode` returns `JsonRoot`. The package ships `py.typed`.',
+    '`encode` takes the read-only `JsonInputRoot` type, so type checkers accept narrower `dict` and `list` types. At run time, every container must be a built-in `dict` or `list`. A tuple, another mapping or a subclass raises `TypeError`. `decode` returns `JsonRoot`. The package ships `py.typed`.',
   ],
 };
 
@@ -353,7 +352,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
 export const RULES_INTRO: readonly string[] = [
   'For one text, send `rulesFor(text)` right before the data. The data itself carries no legend.',
   '`rulesFor(text)` returns only the sentences that text needs. In Python it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
-  '`RULES` is the full text, for a shared or cached system prompt that serves many texts. It is the same string in both packages.',
+  '`RULES` holds every sentence except the two for child tables. It is for a shared or cached system prompt that serves many texts. A text with child tables still needs `rulesFor(text)`. `RULES` is the same string in both packages.',
 ];
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
@@ -368,6 +367,8 @@ export const RULES_PARTS: readonly { readonly when: string; readonly adds: strin
   { when: 'A dotted header `a.b` is present', adds: 'The dotted header sentence.' },
   { when: 'An entry has a slash between keys, as in `a/b`', adds: 'The path entry sentence.' },
   { when: 'A filled positional cell carries its column label, as in `index=3` under `index`', adds: 'The labeled cell sentence.' },
+  { when: 'A `field[]` child table is present', adds: 'The child table sentence. It is not in `RULES`.' },
+  { when: 'One header has several child columns', adds: 'The child field sentence. It is not in `RULES`.' },
   { when: 'None of these', adds: 'Nothing. The rules are an empty string.' },
 ];
 
@@ -417,12 +418,12 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
 
 /** The problem and the idea, right under the README title. */
 export const PITCH_INTRO =
-  'JSON repeats every key in every record, and a model reads each repeat as input tokens. Terset writes a list of records as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.';
+  'Terset is a compact text format for sending lists of JSON records to a language model. JSON repeats every key in every record, and the model reads each repeat as input tokens. Terset writes the list as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.';
 
 /** The highlights after the numbers one. Each is a bold claim and one plain sentence. */
 export const PITCH_HIGHLIGHTS: readonly { readonly title: string; readonly text: string }[] = [
   { title: 'Lossless.', text: '`decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.' },
-  { title: 'Uneven records keep their table.', text: 'A record can skip fields. Lists of records can share a child header across rows.' },
+  { title: 'Uneven records keep their table.', text: 'A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.' },
   { title: 'Same text from JavaScript and Python.', text: 'Both packages pass the same format tests.' },
   { title: 'Zero dependencies.', text: 'Neither package installs anything else.' },
 ];
@@ -435,7 +436,7 @@ export const COMPARE_CSV = 'It has no types and cannot tell null, a missing fiel
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
 export const FAQ_STABLE = `**Is it stable?** Format ${FROZEN_FORMAT} is frozen. Formats 1.0 through ${DEFAULT_FORMAT} decode. The encoder writes format ${DEFAULT_FORMAT}. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
-export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send the full `RULES` there instead.';
+export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
 
 export const FAQ_NAME = '**Where does the name come from?** TERse SETs: a set of records, written tersely.';
 

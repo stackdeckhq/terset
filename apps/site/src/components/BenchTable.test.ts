@@ -62,7 +62,7 @@ describe('bench table per counter', () => {
     expect(html).toContain(`<td>${formatCount(first.terset)}</td>`);
   });
 
-  it('says under the token table that each Terset count carries the fitted rules line', () => {
+  it('says under the token table that each Terset count carries the rules line', () => {
     expect(render(fixtureCounter(), false)).toContain(FITTED_RULES_NOTE);
   });
 });
