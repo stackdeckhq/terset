@@ -214,6 +214,11 @@ export function costMethod(counters: Counters, readOn: Prices['readOn']): readon
 export function claudeMethod(claude: ClaudeCounts): readonly string[] {
   if (claude.status === 'pending') return [];
   const day = claude.countedAt.slice(0, 10);
+  // Every page labels these counts with the default format, so the file must say it used it.
+  if (claude.tersetFormat === undefined) throw new Error('The Claude counts record no Terset format; count them again');
+  if (claude.tersetFormat !== DEFAULT_FORMAT) {
+    throw new Error(`The Claude counts used Terset ${claude.tersetFormat}, not the default Terset ${DEFAULT_FORMAT}; count them again`);
+  }
   return [
     `The Claude counts come from Anthropic's token count endpoint for \`${claude.model}\`, run on ${day} UTC with Terset ${DEFAULT_FORMAT}.`,
     `Each text is sent as one user message. The same run also counts the one-letter text "${claude.baseline.text}", which comes back as ${formatCount(claude.baseline.inputTokens)} tokens. Its ${formatCount(claude.baseline.overheadTokens)} tokens of fixed message framing are taken off every count, assuming "${claude.baseline.text}" itself is ${formatCount(claude.baseline.assumedTextTokens)} token.`,
