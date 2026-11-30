@@ -69,6 +69,11 @@ function buildWorkedExample(input: JsonObject, question: string): WorkedExample 
 
 export const WORKED_EXAMPLE: WorkedExample = buildWorkedExample(INPUT, QUESTION);
 
+/** The rules line and the data with a newline between them: the text the README and the home page count. */
+export function rulesAndData({ rules, terset }: WorkedExample): string {
+  return rules === '' ? terset : `${rules}\n${terset}`;
+}
+
 /** Repeats the same four record shapes, with a unique id on each row. */
 export function workedExampleAtSize(count: number): WorkedExample {
   const users = Array.from({ length: count }, (_, index) => ({

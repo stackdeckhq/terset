@@ -44,7 +44,7 @@ import { PRICES } from './prices.ts';
 import { SITE_URL, TAGLINE } from './site.ts';
 import { SWEEP, sweepReadmeLine } from './sweep.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
-import { WORKED_EXAMPLE, WORKED_README_PLACEMENT, workedExampleAtSize } from './worked-example.ts';
+import { WORKED_EXAMPLE, WORKED_README_PLACEMENT, rulesAndData, workedExampleAtSize } from './worked-example.ts';
 import type { WorkedExample } from './worked-example.ts';
 
 /** The three READMEs that carry docs blocks. Paths are from the repository root. */
@@ -140,8 +140,9 @@ function use(lang: DocLang): string {
   ].join('\n\n');
 }
 
-function exampleCounts({ json, terset, rules }: WorkedExample) {
-  const prompt = rules === '' ? terset : `${rules}\n${terset}`;
+function exampleCounts(example: WorkedExample) {
+  const { json, terset } = example;
+  const prompt = rulesAndData(example);
   const jsonTokens = tokenize(json).length;
   const promptTokens = tokenize(prompt).length;
   const row = (label: string, value: string, tokens: number): string =>
