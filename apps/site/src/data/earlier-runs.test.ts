@@ -80,6 +80,8 @@ describe('earlier results open with the tag', () => {
     expect(heading(html, 'res-h')).toContain(earlierRunsTag(WORKLOAD_TERSET_FORMAT));
     expect(heading(html, 'file-h')).toContain(earlierRunsTag(WORKLOAD_TERSET_FORMAT));
     expect(heading(html, 'q400-h')).toContain(earlierRunsTag(WORKLOAD_TERSET_FORMAT));
+    expect(heading(html, 'q400-files-h')).toContain(earlierRunsTag(WORKLOAD_TERSET_FORMAT));
+    expect(heading(html, 'q400-paired-h')).toContain(`${formatCount(REAL_400_ACCURACY.questions)} questions`);
     expect(heading(html, 'weather12-h')).toContain(earlierRunsTag(WEATHER_12_TERSET_FORMAT));
     expect(WEATHER_12_TITLE).not.toMatch(/Terset 1\.\d/u);
   });

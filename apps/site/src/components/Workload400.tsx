@@ -197,7 +197,7 @@ export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
       </section>
 
       <section className="doc-section bench-sec" id="q400-paired" aria-labelledby="q400-paired-h">
-        <h2 id="q400-paired-h">The same question in two formats</h2>
+        <h2 id="q400-paired-h">{`${run}: the same question in two formats`}</h2>
         <Text>
           {pairedReading(file).map((line) => (
             <p key={line}>{line}</p>
@@ -207,7 +207,7 @@ export function Real400Sections({ file, weather12 }: Real400SectionsProps) {
       </section>
 
       <section className="doc-section bench-sec" id="q400-files" aria-labelledby="q400-files-h">
-        <h2 id="q400-files-h">{`${run}, file by file`}</h2>
+        <h2 id="q400-files-h" className="with-tag">{`${run}, file by file`}<span className="tok">{earlierRunsTag(WORKLOAD_TERSET_FORMAT)}</span></h2>
         <Text>
           {fileResults(file).map((result) => (
             <div key={result.dataset} className="work-file">
