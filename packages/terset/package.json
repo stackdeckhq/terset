@@ -30,7 +30,7 @@
     },
     "types": "./dist/index.d.ts"
   },
-  "files": ["dist", "SPEC.md", "README.md", "LICENSE"],
+  "files": ["dist", "SPEC.md", "SKILL.md", "README.md", "LICENSE"],
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "test": "node --test tests/*.test.ts",

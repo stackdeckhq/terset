@@ -33,4 +33,4 @@ Source = "https://github.com/stackdeckhq/terset"
 where = ["src"]
 
 [tool.setuptools.package-data]
-terset = ["py.typed"]
+terset = ["py.typed", "SKILL.md"]

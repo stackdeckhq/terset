@@ -22,6 +22,7 @@
     "bytes": "node apps/site/scripts/update-bytes.ts",
     "bundle:sizes": "node apps/site/scripts/measure-bundle-sizes.ts",
     "docs:readme": "node apps/site/scripts/update-readmes.ts",
+    "docs:skill": "pnpm --dir apps/site run generate && pnpm --dir apps/site run docs --package-skill",
     "build": "pnpm --dir packages/terset build && pnpm --dir apps/site build",
     "deploy:check": "pnpm --dir apps/site run deploy:check",
     "deploy": "pnpm build && pnpm --dir apps/site run deploy",
