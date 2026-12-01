@@ -18,7 +18,7 @@ function model(file: AccuracyFile, id: string): AccuracyModel {
 }
 
 const OPUS = model(FIXTURE, 'claude-opus-5-5');
-const SOL = model(FIXTURE, 'gpt-6.1-sol');
+const SOL = model(FIXTURE, 'gpt-6.2-sol');
 
 /** A copy of the fixture with Opus's keyed data set changed. */
 function withOpusKeyed(terset: number): AccuracyFile {
@@ -89,7 +89,7 @@ describe('big numbers', () => {
   });
 
   it('names the tokenizer behind each model and how its input tokens were counted', () => {
-    expect(bigNumbersNote(FIXTURE)).toBe('Input tokens: Claude Opus 5.5 on the Claude tokenizer, GPT 6.1 Sol on the OpenAI tokenizer. Input tokens are as each model reported them.');
+    expect(bigNumbersNote(FIXTURE)).toBe('Input tokens: Claude Opus 5.5 on the Claude tokenizer, GPT 6.2 Sol on the OpenAI tokenizer. Input tokens are as each model reported them.');
   });
 
   it('says cost is at API list price with the price read date', () => {
@@ -119,7 +119,7 @@ describe('data sets', () => {
     const file = withOpusKeyed(190);
     const loss = (item: AccuracyModel) => datasetRows(file, item).filter((row) => row.vsJson.verdict === 'more').map((row) => [row.kind, row.vsJson.text]);
     expect(loss(model(file, 'claude-opus-5-5'))).toEqual([['keyed', '+5.6%']]);
-    expect(loss(model(file, 'gpt-6.1-sol'))).toEqual([]);
+    expect(loss(model(file, 'gpt-6.2-sol'))).toEqual([]);
   });
 
   it('says the result per model in one line', () => {
@@ -145,12 +145,18 @@ describe('data sets', () => {
 
 describe('smaller than TOON', () => {
   it('counts the 11 sample cases and every Sol data set apart, each with its format, on the OpenAI tokenizer', () => {
-    // 9 of the 11 committed sample cases, and 3 of the 3 fixture data sets. The two used different formats, so they are never summed.
+    // 9 of the 11 committed sample cases, and 3 of the 3 fixture data sets. They are counted apart and never summed.
     expect(smallerThanToon(FIXTURE, COUNTERS)).toEqual({
-      text: `Smaller than TOON on 9 of 11 sample cases with Terset ${DEFAULT_FORMAT}, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.1`,
+      text: `Smaller than TOON on 9 of 11 sample cases and on 3 of 3 benchmark data sets, both with Terset ${DEFAULT_FORMAT}`,
       tokenizer: 'OpenAI tokenizer',
-      note: 'The sample cases use o200k_base. The benchmark data sets are as GPT 6.1 Sol reported them.',
+      note: 'The sample cases use o200k_base. The benchmark data sets are as GPT 6.2 Sol reported them.',
     });
+  });
+
+  it('names the earlier format when the benchmark data sets come from earlier runs', () => {
+    expect(smallerThanToon({ ...FIXTURE, tersetFormat: '1.1' }, COUNTERS)?.text).toBe(
+      `Smaller than TOON on 9 of 11 sample cases with Terset ${DEFAULT_FORMAT}, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.1`,
+    );
   });
 
   it('gives nothing while the bench is pending', () => {
@@ -245,9 +251,9 @@ describe('benchmark.md lines', () => {
     expect(proofLines(FIXTURE, COUNTERS)).toEqual([
       'Fewer input tokens than compact JSON: 33.3% on Opus and 27.3% on Sol. Each model counts with its own tokenizer.',
       'Lower cost than compact JSON: 29.4% on Opus and 25.0% on Sol.',
-      'Smaller than TOON on 9 of 11 sample cases with Terset 1.5, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.1 (OpenAI tokenizer). The sample cases use o200k_base. The benchmark data sets are as GPT 6.1 Sol reported them.',
+      'Smaller than TOON on 9 of 11 sample cases and on 3 of 3 benchmark data sets, both with Terset 1.5 (OpenAI tokenizer). The sample cases use o200k_base. The benchmark data sets are as GPT 6.2 Sol reported them.',
       'Claude Opus 5.5 (Claude tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
-      'GPT 6.1 Sol (OpenAI tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
+      'GPT 6.2 Sol (OpenAI tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
     ]);
   });
 });

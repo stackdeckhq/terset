@@ -5,7 +5,7 @@
 // checked against the data when it is built, and a claim the data no longer supports throws.
 import { ACCURACY_FORMATS } from './accuracy-ids.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from './accuracy-schema.ts';
-import { ACCURACY_TERSET_FORMAT, FORMAT_LABELS, INPUT_TOKENS_LINE, KIND_LABELS, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
+import { FORMAT_LABELS, INPUT_TOKENS_LINE, KIND_LABELS, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
 import { benchHeadline, formatCount, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { CounterId, Counters } from './numbers.ts';
@@ -14,7 +14,7 @@ import { DEFAULT_FORMAT } from './versions.ts';
 /** The tokenizer behind each model's input tokens. */
 const MODEL_TOKENIZERS: Readonly<Record<string, string>> = {
   'claude-opus-5-5': 'Claude tokenizer',
-  'gpt-6.1-sol': 'OpenAI tokenizer',
+  'gpt-6.2-sol': 'OpenAI tokenizer',
 };
 
 export const OPENAI_TOKENIZER = 'OpenAI tokenizer';
@@ -43,7 +43,7 @@ export interface CostBar {
   readonly costText: string;
   /** The bar's length against the most expensive format for this model, 0 to 1. Bars start at zero. */
   readonly fraction: number;
-  /** Where the cost comes from, one short line each so it fits beside the bar: ["run 2026-11-19"]. */
+  /** Where the cost comes from, one short line each so it fits beside the bar: ["run 2026-12-01"]. */
   readonly runs: readonly string[];
   readonly terset: boolean;
   /** The lowest cost for this model. Its number is bold, whichever format it is. */
@@ -254,8 +254,8 @@ export interface ToonCount {
 
 /**
  * Data sets where Terset is smaller than TOON on the OpenAI tokenizer: the sample cases on
- * o200k_base, and every benchmark data set as the OpenAI model reported it. The two used
- * different formats, so each count stands alone with its format and the two are never summed.
+ * o200k_base, and every benchmark data set as the OpenAI model reported it. The two come from
+ * different counts and can use different formats, so each count stands alone and the two are never summed.
  */
 export function smallerThanToon(file: AccuracyFile, counters: Counters | null): ToonCount | null {
   if (counters === null) return null;
@@ -265,8 +265,11 @@ export function smallerThanToon(file: AccuracyFile, counters: Counters | null): 
   const cases = counters.o200k.cases;
   const rows = datasetRows(file, model);
   const of = (items: readonly { readonly terset: number; readonly toon: number }[]): string => `${String(items.filter((row) => row.terset < row.toon).length)} of ${String(items.length)}`;
+  const text = file.tersetFormat === DEFAULT_FORMAT
+    ? `Smaller than TOON on ${of(cases)} sample cases and on ${of(rows)} benchmark data sets, both with Terset ${DEFAULT_FORMAT}`
+    : `Smaller than TOON on ${of(cases)} sample cases with Terset ${DEFAULT_FORMAT}, and on ${of(rows)} benchmark data sets in earlier runs with Terset ${file.tersetFormat}`;
   return {
-    text: `Smaller than TOON on ${of(cases)} sample cases with Terset ${DEFAULT_FORMAT}, and on ${of(rows)} benchmark data sets in earlier runs with Terset ${ACCURACY_TERSET_FORMAT}`,
+    text,
     tokenizer: OPENAI_TOKENIZER,
     note: `The sample cases use o200k_base. The benchmark data sets are as ${model.name} reported them.`,
   };

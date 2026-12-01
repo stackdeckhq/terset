@@ -7,7 +7,7 @@
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import benchRaw from './bench-results.json' with { type: 'json' };
 import claudeRaw from './claude-counts.json' with { type: 'json' };
-import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyOverlapLine } from './accuracy.ts';
+import { ACCURACY, accuracyOverlapLine } from './accuracy.ts';
 import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
 import { BUDGETS_ANCHOR, budgetsHomeLine } from './budgets.ts';
 import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotals, benchTotalsRow, formatCount, totalsNote, tsvSizeNote, underJson, underToon } from './bench.ts';
@@ -341,8 +341,8 @@ function benchDetails(): string {
 
 /** Short answers to the questions a new reader asks first. */
 function faq(): string {
-  // The default format's scores first, then its tokens; the larger earlier run follows, named as earlier.
-  const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In earlier runs with Terset ${ACCURACY_TERSET_FORMAT}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [Answer accuracy](#answer-accuracy).`;
+  // The budgets scores first, then their tokens; the larger 244-question run follows, with its format named.
+  const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In a second test with Terset ${ACCURACY.tersetFormat}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [Answer accuracy](#answer-accuracy).`;
   const tsv = `**What does it add over TSV?** ${tsvSizeNote(benchRaw as BenchFile, true)} ${TSV_ADDS}`;
   const structured = `${FAQ_STRUCTURED} ${writeProfileFewerLine(WRITE_PROFILE_RUN)} See [Writing records](${SITE_URL}/benchmark#${WRITE_PROFILE_ANCHOR}).`;
   return [FAQ_STABLE, accuracy, tsv, structured, FAQ_RULES, FAQ_NAME].join('\n\n');

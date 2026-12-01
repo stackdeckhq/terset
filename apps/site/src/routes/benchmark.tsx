@@ -13,7 +13,7 @@ import { StressGroupTables, StressHeadline } from '../components/StressTables.ts
 import { SweepTable } from '../components/SweepTable.tsx';
 import { WriteProfileSection } from '../components/WriteProfile.tsx';
 import { BigNumbers, CostBars, DatasetChart } from '../components/Proof.tsx';
-import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyIntro, accuracyMethod, accuracyOverlapLine } from '../data/accuracy.ts';
+import { ACCURACY, accuracyIntro, accuracyTag, accuracyMethod, accuracyOverlapLine } from '../data/accuracy.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
 import { benchmarkCostMethod, benchmarkKeepElseAll, benchmarkLimits, benchmarkLosses, benchmarkMethod, benchmarkSampleTotals, sampleTotalsLine } from '../data/benchmark-doc.ts';
@@ -98,6 +98,7 @@ function BenchmarkPage() {
   const toon = smallerThanToon(ACCURACY, COUNTERS);
   const sampleLine = sampleTotalsLine(BENCH, COUNTERS);
   const losses = benchmarkLosses(BENCH, COUNTERS);
+  const accuracyTagText = accuracyTag(ACCURACY);
   return (
     <DocPage
       kicker={BENCH.status === 'pending' ? 'Benchmark, numbers pending' : 'Benchmark'}
@@ -112,9 +113,9 @@ function BenchmarkPage() {
       <div className="bench-page">
         <BudgetsSection file={BUDGETS_ACCURACY} first />
         <section className="doc-section bench-sec" id="accuracy" aria-labelledby="acc-h">
-          <h2 id="acc-h" className="with-tag">
+          <h2 id="acc-h" className={accuracyTagText === null ? undefined : 'with-tag'}>
             {proofHeading(ACCURACY)}
-            <span className="tok">{earlierRunsTag(ACCURACY_TERSET_FORMAT)}</span>
+            {accuracyTagText === null ? null : <span className="tok">{accuracyTagText}</span>}
           </h2>
           <Text>
             <p>{accuracyIntro(ACCURACY)}</p>
@@ -139,9 +140,9 @@ function BenchmarkPage() {
         </section>
         <WorkedExampleSection />
         <section className="doc-section bench-sec" aria-labelledby="cost-bars-h">
-          <h2 id="cost-bars-h" className="with-tag">
+          <h2 id="cost-bars-h" className={accuracyTagText === null ? undefined : 'with-tag'}>
             Cost per format
-            <span className="tok">{earlierRunsTag(ACCURACY_TERSET_FORMAT)}</span>
+            {accuracyTagText === null ? null : <span className="tok">{accuracyTagText}</span>}
           </h2>
           <Text>
             <p>What answering every question cost in each format, on each model.</p>

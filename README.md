@@ -535,38 +535,36 @@ Token counts say nothing about answer quality. Terset is about fewer tokens. Oth
 
 ### Answer accuracy
 
-Earlier runs, Terset 1.1.
-
-On 244 questions and two models, Terset 1.1 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on both models.
+On 244 questions and two models, Terset 1.5 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on both models.
 
 #### Claude Opus 5.5
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
 | --- | --- | --- | --- | --- | --- | --- |
-| Terset | 242 of 244 | 99.2% | 97.1% to 99.8% | 1,220,011 | $5.75 | - |
-| Compact JSON | 241 of 244 | 98.8% | 96.4% to 99.6% | 1,796,661 | $8.16 | 29.6% |
-| Pretty JSON | 241 of 244 | 98.8% | 96.4% to 99.6% | 2,334,345 | $10.30 | 44.2% |
-| TOON | 242 of 244 | 99.2% | 97.1% to 99.8% | 1,400,264 | $6.46 | 11.0% |
+| Terset | 242 of 244 | 99.2% | 97.1% to 99.8% | 1,128,151 | $5.46 | - |
+| Compact JSON | 241 of 244 | 98.8% | 96.4% to 99.6% | 1,796,661 | $8.19 | 33.3% |
+| Pretty JSON | 241 of 244 | 98.8% | 96.4% to 99.6% | 2,334,345 | $10.33 | 47.1% |
+| TOON | 242 of 244 | 99.2% | 97.1% to 99.8% | 1,400,264 | $6.48 | 15.7% |
 
-#### GPT 6.1 Sol
+#### GPT 6.2 Sol
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
 | --- | --- | --- | --- | --- | --- | --- |
-| Terset | 243 of 244 | 99.6% | 97.7% to 99.9% | 843,325 | $1.84 | - |
-| Compact JSON | 237 of 244 | 97.1% | 94.2% to 98.6% | 1,158,229 | $2.50 | 26.4% |
-| Pretty JSON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,696,152 | $3.56 | 48.4% |
-| TOON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,020,628 | $2.19 | 16.1% |
+| Terset | 241 of 244 | 98.8% | 96.4% to 99.6% | 790,477 | $1.71 | - |
+| Compact JSON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,158,229 | $2.46 | 30.5% |
+| Pretty JSON | 239 of 244 | 98.0% | 95.3% to 99.1% | 1,696,152 | $3.53 | 51.6% |
+| TOON | 239 of 244 | 98.0% | 95.3% to 99.1% | 1,020,628 | $2.16 | 21.0% |
 
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 
-Each model ran once, with every format, on 2026-11-19. Each table shows that one run.
+Each model ran once, with every format, on 2026-12-01. Each table shows that one run.
 
 The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate.
-Against compact JSON, Terset cost 29.6% less on Claude Opus 5.5 and 26.4% less on GPT 6.1 Sol.
+Against compact JSON, Terset cost 33.3% less on Claude Opus 5.5 and 30.5% less on GPT 6.2 Sol.
 
-Cost is at API list price: input and output tokens times list prices read on 2026-11-17. Input tokens are as each model reported them. Temperature 0 where the model accepts it. These runs used Terset 1.1 with a rules line for each text.
+Cost is at API list price: input and output tokens times list prices read on 2026-11-26. Input tokens are as each model reported them. Temperature 0 where the model accepts it. These runs used Terset 1.5 with a rules line for each text.
 
-Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-11-19](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-11-19).
+Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-12-01](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-01).
 
 ### Stress accuracy
 
@@ -600,7 +598,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 <!-- docs:faq -->
 **Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.5. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.5 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
+**Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In a second test with Terset 1.5, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 
 **What does it add over TSV?** On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form. Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 

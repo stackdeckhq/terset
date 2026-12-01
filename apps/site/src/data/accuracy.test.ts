@@ -9,6 +9,7 @@ import {
   ACCURACY_KIND_NOTE,
   ACCURACY_RUNS_HEAD,
   ACCURACY_TABLE_HEAD,
+  accuracyEarlierRunsLine,
   accuracyHomeLine,
   accuracyIntro,
   accuracyKindLine,
@@ -68,10 +69,18 @@ function rowOf(rows: readonly MutableRow[], format: AccuracyFormat): MutableRow 
 }
 
 describe('accuracy', () => {
-  it('names the earlier GPT model the committed runs and their costs used', () => {
-    expect(accuracyIntro(ACCURACY)).toBe(
-      'Each model answered the same 244 questions about the same data, sent in each of four formats. These runs used Terset 1.1. The GPT runs and their costs used GPT 6.1 Sol, an earlier model than the GPT 6.2 Sol in the newer runs.',
+  it('names the format the committed runs used', () => {
+    expect(accuracyIntro(ACCURACY)).toBe('Each model answered the same 244 questions about the same data, sent in each of four formats. These runs used Terset 1.5.');
+  });
+
+  it('names the earlier runs, their format and models, and links each answer file', () => {
+    expect(accuracyEarlierRunsLine(FIXTURE)).toBe(
+      'Earlier runs of the same questions used Terset 1.1 on Claude Opus 5.5 and GPT 6.1 Sol. Their answers: [fixture-old-opus](https://github.com/stackdeckhq/terset/blob/main/bench/published/2098-01-01/fixture-old-opus.md) and [fixture-old-sol](https://github.com/stackdeckhq/terset/blob/main/bench/published/2098-01-01/fixture-old-sol.md).',
     );
+    expect(accuracyEarlierRunsLine({ ...FIXTURE, earlierRuns: [] })).toBeNull();
+    const [first, second] = FIXTURE.earlierRuns;
+    if (first === undefined || second === undefined) throw new Error('no earlier runs');
+    expect(() => accuracyEarlierRunsLine({ ...FIXTURE, earlierRuns: [first, { ...second, tersetFormat: '1.2' }] })).toThrow(/more than one format/u);
   });
 
   it('shows every format with its score, interval, tokens and cost, Terset first', () => {
@@ -104,7 +113,7 @@ describe('accuracy', () => {
     expect(ACCURACY_RUNS_HEAD).toEqual(['Run', 'Date', 'Model', 'Failed attempts']);
     expect(publishedRunsRows(FIXTURE)).toEqual([
       ['fixture-opus', '2099-01-01', 'Claude Opus 5.5', '0'],
-      ['fixture-sol', '2099-01-01', 'GPT 6.1 Sol', '2, retried'],
+      ['fixture-sol', '2099-01-01', 'GPT 6.2 Sol', '2, retried'],
     ]);
   });
 
@@ -189,13 +198,13 @@ describe('accuracy', () => {
   });
 
   it('puts the token result first on the home line, then the overlap sentence', () => {
-    expect(accuracyHomeLine(FIXTURE)).toBe('On 244 questions and two models, Terset 1.1 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on both models.');
+    expect(accuracyHomeLine(FIXTURE)).toBe('On 244 questions and two models, Terset 1.5 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on both models.');
   });
 
   it('keeps the result to two lines under the tables', () => {
     expect(accuracySummary(FIXTURE)).toEqual([
       'The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate.',
-      'Against compact JSON, Terset cost 29.4% less on Claude Opus 5.5 and 25.0% less on GPT 6.1 Sol.',
+      'Against compact JSON, Terset cost 29.4% less on Claude Opus 5.5 and 25.0% less on GPT 6.2 Sol.',
     ]);
   });
 
@@ -236,9 +245,10 @@ describe('accuracy', () => {
     expect(text).not.toMatch(/[–—]/u);
   });
 
-  it('names the runs, the upstream commit, how tokens were counted and the published results in at most five lines', () => {
+  it('names the runs, the upstream commit, how tokens were counted and the published results in at most six lines, the earlier runs last', () => {
     const lines = accuracyMethod(FIXTURE);
-    expect(lines.length).toBeLessThanOrEqual(5);
+    expect(lines.length).toBeLessThanOrEqual(6);
+    expect(lines.at(-1)).toBe(accuracyEarlierRunsLine(FIXTURE));
     const method = lines.join('\n');
     expect(method).toContain('[2099-01-01](https://github.com/stackdeckhq/terset/tree/main/bench/published/2099-01-01)');
     // A 40-character hash cannot fit a 390 px column, so the text shows the short hash

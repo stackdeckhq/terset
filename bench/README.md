@@ -15,10 +15,10 @@ copied unchanged into `bench/published/<date>/`, with the run's JSON file and
 its Markdown report. The published real runs include both question sets and
 the separate pilot for the 400-question run.
 
-- 2026-11-19, format 1.1. The TOON suite runs are
-  `accuracy-opus-2026-11-19` and `accuracy-sol-2026-11-19`, 244 questions in
-  four formats. Terset got 242 of 244 on Claude Opus 5.5 and 243 of 244 on
-  GPT 6.1 Sol. The stress suite runs are `stress-opus-2026-11-19`,
+- [2026-11-19](published/2026-11-19), format 1.1. The earlier TOON suite
+  runs are `accuracy-opus-2026-11-19` and `accuracy-sol-2026-11-19`, on
+  Claude Opus 5.5 and GPT 6.1 Sol. The 2026-12-01 runs replace them on the
+  site. The stress suite runs are `stress-opus-2026-11-19`,
   `stress-sol-2026-11-19` and `stress-haiku-2026-11-19`, 120 questions in four
   formats. Terset got 119, 118 and 113 of 120. Three calls failed, none of
   them Terset's: pretty JSON q235 on Opus, TOON q219 on Sol and compact JSON
@@ -57,6 +57,10 @@ the separate pilot for the 400-question run.
   Each answers the same 200 weather questions as the 1.2 weather runs using
   Terset 1.5 with its rules. Both used an 8,192-token output limit and
   completed without request failures.
+- [2026-12-01](published/2026-12-01), format 1.5. The TOON suite runs are
+  `accuracy15-opus-2026-12-01` and `accuracy15-sol-2026-12-01`, 244 questions
+  in four formats. Terset got 242 of 244 on Claude Opus 5.5 and 241 of 244 on
+  GPT 6.2 Sol. Both completed without request failures.
 - [2026-12-01](published/2026-12-01), the write profile. The model output
   run is `output3-2026-12-01`. Both models wrote the 60 round-three record
   sets as JSON, TOON and the write profile. It used an 8,192-token output
@@ -66,8 +70,10 @@ the separate pilot for the 400-question run.
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
 run per model, and each run must hold only its model. No run is picked.
+The earlier 2026-11-19 runs are listed for reference only. They must use an
+earlier format on the same data.
 Input tokens are as each model reported them, including Claude.
-The runs must share data hashes, the upstream commit, the tokenizer, the
+The runs must share data hashes, the upstream commit, the Terset format, the tokenizer, the
 per-call output cap, the input reservation and the question set.
 Each table row records its run date. Tests fail when the committed site file
 or a README accuracy block drifts from the published runs, or when a run file in

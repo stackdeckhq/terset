@@ -9,16 +9,20 @@ import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, Accura
 import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { REPO_URL, SITE_URL } from './site.ts';
-import { earlierRunsTag } from './versions.ts';
-import { WORKLOAD_MODEL_NAMES } from './workload.ts';
+import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
 
 export type { AccuracyFile, AccuracyModel, AccuracyRow };
 
 /** Typed without zod, so the browser skips it. data-check.ts proves it against AccuracyFileSchema. */
 export const ACCURACY = raw as AccuracyFile;
 
-/** The format these runs encoded with. The run files predate a format field, so it is stated here once. */
-export const ACCURACY_TERSET_FORMAT: FormatVersion = '1.1';
+/** The format these runs encoded with, as every run file records it. */
+export const ACCURACY_TERSET_FORMAT: FormatVersion = ACCURACY.tersetFormat;
+
+/** The tag on the accuracy headings: null while the runs use the default format, else "Earlier runs, Terset 1.x". */
+export function accuracyTag(file: AccuracyFile): string | null {
+  return file.tersetFormat === DEFAULT_FORMAT ? null : earlierRunsTag(file.tersetFormat);
+}
 
 export const FORMAT_LABELS: Readonly<Record<AccuracyFormat, string>> = {
   terset: 'Terset',
@@ -179,12 +183,20 @@ function modelsPhrase(file: AccuracyFile): string {
 
 /** The sentence that opens the accuracy section. */
 export function accuracyIntro(file: AccuracyFile): string {
-  const intro = `Each model answered the same ${formatCount(file.questions)} questions about the same data, sent in each of four formats. These runs used Terset ${ACCURACY_TERSET_FORMAT}.`;
-  // The newer runs use a later GPT model, so name the one these runs and their costs used.
-  const current = WORKLOAD_MODEL_NAMES['gpt-6.2-sol'];
-  const older = file.models.filter((model) => model.id.startsWith('gpt-') && model.name !== current).map((model) => model.name);
-  if (older.length === 0) return intro;
-  return `${intro} The GPT runs and their costs used ${older.join(' and ')}, an earlier model than the ${current} in the newer runs.`;
+  return `Each model answered the same ${formatCount(file.questions)} questions about the same data, sent in each of four formats. These runs used Terset ${file.tersetFormat}.`;
+}
+
+/**
+ * Where the earlier runs of the same questions are, in two sentences with a link to each
+ * run's report. Null when there is none. Throws unless they all used one format.
+ */
+export function accuracyEarlierRunsLine(file: AccuracyFile): string | null {
+  const [first] = file.earlierRuns;
+  if (first === undefined) return null;
+  if (file.earlierRuns.some((run) => run.tersetFormat !== first.tersetFormat)) throw new Error('The earlier accuracy runs used more than one format');
+  const models = listPhrase(file.earlierRuns.map((run) => run.modelName));
+  const links = listPhrase(file.earlierRuns.map((run) => `[${run.runId}](${REPO_URL}/blob/main/${run.publishedPath}/${run.runId}.md)`));
+  return `Earlier runs of the same questions used Terset ${first.tersetFormat} on ${models}. Their answers: ${links}.`;
 }
 
 /** The result in two lines under the tables. Each claim is checked against the data; the overlap line checks its own. */
@@ -215,7 +227,7 @@ export function accuracyOverlapLine(file: AccuracyFile): string {
 /** One line for the home page, where the token savings are shown: the token result first, then the overlap. */
 export function accuracyHomeLine(file: AccuracyFile): string {
   assertClaim(file.models.every((model) => formatRow(model, 'terset').inputTokens < formatRow(model, 'json-compact').inputTokens), 'Terset used fewer input tokens than compact JSON');
-  return `On ${formatCount(file.questions)} questions and ${countWord(file.models.length)} models, Terset ${ACCURACY_TERSET_FORMAT} used fewer input tokens than compact JSON. ${accuracyRangesOverlap(file)}`;
+  return `On ${formatCount(file.questions)} questions and ${countWord(file.models.length)} models, Terset ${file.tersetFormat} used fewer input tokens than compact JSON. ${accuracyRangesOverlap(file)}`;
 }
 
 /** How each kind of data is named: in the table, and inside a sentence. */
@@ -238,7 +250,7 @@ export const KIND_LABELS: Readonly<Record<AccuracyKindId, { readonly label: stri
 /** Short model names for the column heads of the kind table, where the full names are too wide. */
 const SHORT_MODEL_NAMES: Readonly<Record<string, string>> = {
   'claude-opus-5-5': 'Opus',
-  'gpt-6.1-sol': 'Sol',
+  'gpt-6.2-sol': 'Sol',
 };
 
 export function shortModelName(model: AccuracyModel): string {
@@ -360,15 +372,17 @@ export function costLine(file: AccuracyFile): string {
   return `Cost is at API list price: input and output tokens times list prices read on ${reads}.`;
 }
 
-/** How the run was made, in at most five short lines. Inline Markdown: code spans and links. */
+/** How the run was made, in at most six short lines, the last on earlier runs. Inline Markdown: code spans and links. */
 export function accuracyMethod(file: AccuracyFile): readonly string[] {
+  const earlier = accuracyEarlierRunsLine(file);
   return [
-    `Tables use ${formatCount(file.calls)} answered calls from runs on ${runDates(file)}. ${failedCallsLine(file)} These runs used Terset ${ACCURACY_TERSET_FORMAT} with a rules line for each text.`,
+    `Tables use ${formatCount(file.calls)} answered calls from runs on ${runDates(file)}. ${failedCallsLine(file)} These runs used Terset ${file.tersetFormat} with a rules line for each text.`,
     // The short hash fits a phone column; the link keeps the full one.
     `Questions from the open [TOON benchmark](https://github.com/toon-format/toon) (MIT), commit [${file.upstreamSha.slice(0, 7)}](https://github.com/toon-format/toon/commit/${file.upstreamSha}).`,
     'Temperature 0 where the model accepts it, scored by fixed rules with no model judge.',
     `${costLine(file)} ${INPUT_TOKENS_LINE}`,
     `Every answer and its score: ${publishedLinks(file)}. The questions and the steps to run it yourself: [bench](${REPO_URL}/tree/main/bench).`,
+    ...(earlier === null ? [] : [earlier]),
   ];
 }
 
@@ -381,15 +395,16 @@ export function accuracyMarkdownTable(model: AccuracyModel): string {
 
 /** The accuracy block both READMEs carry, word for word. */
 export function accuracyReadmeBlock(file: AccuracyFile): string {
+  const tag = accuracyTag(file);
   return [
     '### Answer accuracy',
-    `${earlierRunsTag(ACCURACY_TERSET_FORMAT)}.`,
+    ...(tag === null ? [] : [`${tag}.`]),
     accuracyHomeLine(file),
     ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model)]),
     ACCURACY_FORMAT_NOTE,
     accuracyRunsNote(file),
     accuracySummary(file).join('\n'),
-    `${costLine(file)} ${INPUT_TOKENS_LINE} Temperature 0 where the model accepts it. These runs used Terset ${ACCURACY_TERSET_FORMAT} with a rules line for each text.`,
+    `${costLine(file)} ${INPUT_TOKENS_LINE} Temperature 0 where the model accepts it. These runs used Terset ${file.tersetFormat} with a rules line for each text.`,
     `Method and limits: [terset.dev/benchmark](${SITE_URL}/benchmark#accuracy). Every answer and its score: ${publishedLinks(file)}.`,
   ].join('\n\n');
 }
