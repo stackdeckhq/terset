@@ -14,7 +14,7 @@ import { DOC_LANGS, FAQ_STABLE, FORMAT_LINE, IMPLEMENTATIONS, INSTALL, LANG_LABE
 import { GENERATED } from './generated.ts';
 import { CHILD_EXAMPLE } from './samples.ts';
 import { PACKAGE_VERSION, REPO_URL } from './site.ts';
-import { CHILD_MARGIN_BYTES, CHILD_TABLE_EXAMPLE, CONFORMANCE_SUITES, DEFAULT_FORMAT, DEFAULT_FORMAT_SINCE, FORMAT_EXAMPLE, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, PREVIOUS_FORMAT, VERSIONS_TEXT, childBytesLine, formatDoc } from './versions.ts';
+import { CHILD_MARGIN_BYTES, CHILD_TABLE_EXAMPLE, CONFORMANCE_SUITES, DEFAULT_FORMAT, DEFAULT_FORMAT_SINCE, FIRST_PUBLISHED, FORMAT_EXAMPLE, FORMAT_INTRO, FORMAT_VERSIONS, FROZEN_FORMAT, PREVIOUS_FORMAT, VERSIONS_TEXT, childBytesLine, formatDoc } from './versions.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
@@ -176,7 +176,7 @@ describe('format worked example', () => {
 
   it('says which version is the default and which is frozen, newest first', () => {
     expect(FORMAT_INTRO).toContain(`| ${DEFAULT_FORMAT} | The default.`);
-    expect(FORMAT_INTRO).toContain(`| ${FROZEN_FORMAT} | Frozen.`);
+    expect(FORMAT_INTRO).toContain(`| ${FROZEN_FORMAT} | The first version. Later versions do not change what its text means.`);
     expect(FORMAT_INTRO.indexOf(`| ${DEFAULT_FORMAT} |`)).toBeLessThan(FORMAT_INTRO.indexOf(`| ${FROZEN_FORMAT} |`));
   });
 });
@@ -208,7 +208,13 @@ describe('implementations list', () => {
   it('states the format versions in the docs and FAQ lines from the same source', () => {
     expect(FORMAT_LINE).toContain(`format version ${DEFAULT_FORMAT} by default`);
     expect(FORMAT_LINE).toContain(`format ${FROZEN_FORMAT} still decodes`);
-    expect(FAQ_STABLE).toContain(`Format ${FROZEN_FORMAT} is frozen`);
+    // A maturity answer, not a promise: young, old text still decodes, newer text needs a newer decoder.
+    expect(FAQ_STABLE).not.toMatch(/frozen/iu);
+    expect(FAQ_STABLE).toContain(`first published in ${FIRST_PUBLISHED}`);
+    expect(FAQ_STABLE).toContain(`format ${FROZEN_FORMAT} still decodes`);
+    expect(FAQ_STABLE).toContain('needs a decoder at least as new');
+    expect(FAQ_STABLE).toContain('pin `format`');
+    expect(FAQ_STABLE).toContain('rules text sent to the model may still change');
     expect(FAQ_STABLE).toContain(`writes format ${DEFAULT_FORMAT}`);
   });
 });

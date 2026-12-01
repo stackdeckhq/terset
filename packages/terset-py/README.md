@@ -463,7 +463,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 ## FAQ
 
 <!-- docs:faq -->
-**Is it stable?** Format 1.0 is frozen. Formats 1.0 through 1.5 decode. The encoder writes format 1.5. The packages are at 0.x, so their API can still change.
+**Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.5. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.5 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
 **Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 

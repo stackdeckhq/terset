@@ -5,7 +5,7 @@
 // Inline text may use `code`, **bold** and [links](https://terset.dev).
 import type { JsonRoot } from '../lib/format.ts';
 import { INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
-import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
+import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
 
 export const DOC_LANGS = ['js', 'py'] as const;
 export type DocLang = (typeof DOC_LANGS)[number];
@@ -445,7 +445,7 @@ export const COMPARE_TOON_SHAPE = 'When records skip a field or hold a list, TOO
 export const COMPARE_CSV = 'It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.';
 
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
-export const FAQ_STABLE = `**Is it stable?** Format ${FROZEN_FORMAT} is frozen. Formats 1.0 through ${DEFAULT_FORMAT} decode. The encoder writes format ${DEFAULT_FORMAT}. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
+export const FAQ_STABLE = `**Is it stable?** It is a young format, first published in ${FIRST_PUBLISHED}. Text written in format ${FROZEN_FORMAT} still decodes, and so does text in every later format up to ${DEFAULT_FORMAT}. Each newer format needs a decoder at least as new. When some readers run an older package, pin \`format\` when you encode. The encoder writes format ${DEFAULT_FORMAT} by default. The rules text sent to the model may still change. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
 export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
 
