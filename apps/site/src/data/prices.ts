@@ -7,9 +7,9 @@ import type { Price, Prices } from './prices-schema.ts';
 export type { Price, Prices };
 
 export const PRICES: Prices = {
-  readOn: '2026-11-17',
+  readOn: '2026-11-26',
   o200k: {
-    model: 'GPT 6.1 Sol',
+    model: 'GPT 6.2 Sol',
     counter: 'o200k_base',
     usdPerMillionInput: 2,
     condition: 'context up to 272K',

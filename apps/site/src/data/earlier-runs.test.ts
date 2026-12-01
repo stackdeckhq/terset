@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WorkloadPage } from '../components/Workload.tsx';
-import { ACCURACY_TERSET_FORMAT } from './accuracy.ts';
+import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyEarlierRunsLine, accuracyHomeLine, accuracyIntro, accuracyMethod, accuracyTag } from './accuracy.ts';
 import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
 import { REAL_400_ACCURACY } from './real-400-accuracy.ts';
@@ -53,26 +53,33 @@ describe('earlier runs tag', () => {
     expect(() => earlierRunsTag(DEFAULT_FORMAT)).toThrow(/default/u);
   });
 
-  it('marks the accuracy, stress and real-file runs, which used an earlier format', () => {
-    for (const format of [ACCURACY_TERSET_FORMAT, STRESS_TERSET_FORMAT, WORKLOAD_TERSET_FORMAT, WEATHER_12_ACCURACY.tersetFormat]) expect(format).not.toBe(DEFAULT_FORMAT);
+  it('marks the stress and real-file runs, which used an earlier format', () => {
+    for (const format of [STRESS_TERSET_FORMAT, WORKLOAD_TERSET_FORMAT, WEATHER_12_ACCURACY.tersetFormat]) expect(format).not.toBe(DEFAULT_FORMAT);
+  });
+
+  it('shows the 244-question accuracy runs as current, untagged, with the earlier runs linked', () => {
+    expect(ACCURACY_TERSET_FORMAT).toBe(DEFAULT_FORMAT);
+    expect(accuracyTag(ACCURACY)).toBeNull();
+    expect(BENCHMARK_ROUTE).toContain('accuracyTag(ACCURACY)');
+    expect(ACCURACY.earlierRuns.map((run) => run.tersetFormat)).toEqual(['1.1', '1.1']);
+    expect(accuracyMethod(ACCURACY).at(-1)).toBe(accuracyEarlierRunsLine(ACCURACY));
   });
 });
 
 describe('earlier results open with the tag', () => {
   const text = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE);
 
-  it.each([
-    ['## Answer accuracy', ACCURACY_TERSET_FORMAT],
-    ['## Stress test', STRESS_TERSET_FORMAT],
-  ] as const)('in benchmark.md, %s', (heading, format) => {
-    expect(firstParagraph(text, heading)).toBe(`${earlierRunsTag(format)}.`);
+  it('in benchmark.md, ## Stress test', () => {
+    expect(firstParagraph(text, '## Stress test')).toBe(`${earlierRunsTag(STRESS_TERSET_FORMAT)}.`);
   });
 
-  it.each([
-    ['### Answer accuracy', ACCURACY_TERSET_FORMAT],
-    ['### Stress accuracy', STRESS_TERSET_FORMAT],
-  ] as const)('in the README, %s', (heading, format) => {
-    expect(firstParagraph(README, heading)).toBe(`${earlierRunsTag(format)}.`);
+  it('in the README, ### Stress accuracy', () => {
+    expect(firstParagraph(README, '### Stress accuracy')).toBe(`${earlierRunsTag(STRESS_TERSET_FORMAT)}.`);
+  });
+
+  it('opens the default format accuracy section with its intro, not a tag', () => {
+    expect(firstParagraph(text, '## Answer accuracy')).toBe(accuracyIntro(ACCURACY));
+    expect(firstParagraph(README, '### Answer accuracy')).toBe(accuracyHomeLine(ACCURACY));
   });
 
   it('tags every earlier /workload run heading', () => {
@@ -143,10 +150,10 @@ describe('earlier results open with the tag', () => {
     }
   });
 
-  it('answers the README accuracy question with the default format first', () => {
+  it('answers the README accuracy question with the default format', () => {
     const answer = README.split('\n').find((line) => line.startsWith('**Does it change answer accuracy?**')) ?? '';
     expect(answer).toContain(`Terset ${DEFAULT_FORMAT}`);
-    expect(answer).toContain(`In earlier runs with Terset ${ACCURACY_TERSET_FORMAT},`);
-    expect(answer.indexOf(`Terset ${DEFAULT_FORMAT}`)).toBeLessThan(answer.indexOf(`Terset ${ACCURACY_TERSET_FORMAT}`));
+    expect(answer).toContain(`In a second test with Terset ${DEFAULT_FORMAT},`);
+    expect(answer).not.toContain('earlier runs');
   });
 });

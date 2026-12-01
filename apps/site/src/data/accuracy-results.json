@@ -1,25 +1,42 @@
 {
   "publishedRuns": [
     {
+      "runId": "accuracy15-opus-2026-12-01",
+      "runOn": "2026-12-01",
+      "publishedPath": "bench/published/2026-12-01",
+      "model": "claude-opus-5-5",
+      "failedRequests": 0
+    },
+    {
+      "runId": "accuracy15-sol-2026-12-01",
+      "runOn": "2026-12-01",
+      "publishedPath": "bench/published/2026-12-01",
+      "model": "gpt-6.2-sol",
+      "failedRequests": 0
+    }
+  ],
+  "earlierRuns": [
+    {
       "runId": "accuracy-opus-2026-11-19",
       "runOn": "2026-11-19",
       "publishedPath": "bench/published/2026-11-19",
-      "model": "claude-opus-5-5",
-      "failedRequests": 1
+      "modelName": "Claude Opus 5.5",
+      "tersetFormat": "1.1"
     },
     {
       "runId": "accuracy-sol-2026-11-19",
       "runOn": "2026-11-19",
       "publishedPath": "bench/published/2026-11-19",
-      "model": "gpt-6.1-sol",
-      "failedRequests": 1
+      "modelName": "GPT 6.1 Sol",
+      "tersetFormat": "1.1"
     }
   ],
+  "tersetFormat": "1.5",
   "upstreamSha": "22caca377f08d737789a2ca60ab02c425a3aa947",
   "questions": 244,
   "datasets": 13,
   "calls": 1952,
-  "failedCalls": 2,
+  "failedCalls": 0,
   "models": [
     {
       "id": "claude-opus-5-5",
@@ -28,7 +45,7 @@
       "inputPerMillion": 4,
       "outputPerMillion": 20,
       "priceSource": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "priceReadOn": "2026-11-17",
+      "priceReadOn": "2026-11-26",
       "rows": [
         {
           "format": "terset",
@@ -36,9 +53,9 @@
           "total": 244,
           "low": 0.9706117105007331,
           "high": 0.9977492777777971,
-          "inputTokens": 1220011,
-          "outputTokens": 43496,
-          "totalCost": 5.749964
+          "inputTokens": 1128151,
+          "outputTokens": 47479,
+          "totalCost": 5.462184
         },
         {
           "format": "json-compact",
@@ -47,8 +64,8 @@
           "low": 0.964481398748853,
           "high": 0.9958099146273562,
           "inputTokens": 1796661,
-          "outputTokens": 48770,
-          "totalCost": 8.162044
+          "outputTokens": 50110,
+          "totalCost": 8.188844
         },
         {
           "format": "json-pretty",
@@ -57,8 +74,8 @@
           "low": 0.964481398748853,
           "high": 0.9958099146273562,
           "inputTokens": 2334345,
-          "outputTokens": 48313,
-          "totalCost": 10.30364
+          "outputTokens": 49588,
+          "totalCost": 10.32914
         },
         {
           "format": "toon",
@@ -67,59 +84,59 @@
           "low": 0.9706117105007331,
           "high": 0.9977492777777971,
           "inputTokens": 1400264,
-          "outputTokens": 43078,
-          "totalCost": 6.462616
+          "outputTokens": 44016,
+          "totalCost": 6.481376
         }
       ]
     },
     {
-      "id": "gpt-6.1-sol",
-      "name": "GPT 6.1 Sol",
+      "id": "gpt-6.2-sol",
+      "name": "GPT 6.2 Sol",
       "inputTokensFrom": "model-report",
       "inputPerMillion": 2,
       "outputPerMillion": 10,
       "priceSource": "https://developers.openai.com/api/docs/pricing",
-      "priceReadOn": "2026-11-17",
+      "priceReadOn": "2026-11-26",
       "rows": [
         {
           "format": "terset",
-          "correct": 243,
+          "correct": 241,
           "total": 244,
-          "low": 0.9771544911855791,
-          "high": 0.9992761719952722,
-          "inputTokens": 843325,
-          "outputTokens": 15402,
-          "totalCost": 1.84067
+          "low": 0.964481398748853,
+          "high": 0.9958099146273562,
+          "inputTokens": 790477,
+          "outputTokens": 12904,
+          "totalCost": 1.709994
         },
         {
           "format": "json-compact",
-          "correct": 237,
+          "correct": 238,
           "total": 244,
-          "low": 0.94197743468984,
-          "high": 0.9860351790770849,
+          "low": 0.9473998127592713,
+          "high": 0.9886824759099744,
           "inputTokens": 1158229,
-          "outputTokens": 18464,
-          "totalCost": 2.501098
+          "outputTokens": 14244,
+          "totalCost": 2.458898
         },
         {
           "format": "json-pretty",
-          "correct": 238,
+          "correct": 239,
           "total": 244,
-          "low": 0.9473998127592713,
-          "high": 0.9886824759099744,
+          "low": 0.9529358324479501,
+          "high": 0.9912161311236168,
           "inputTokens": 1696152,
-          "outputTokens": 17258,
-          "totalCost": 3.564884
+          "outputTokens": 13828,
+          "totalCost": 3.530584
         },
         {
           "format": "toon",
-          "correct": 238,
+          "correct": 239,
           "total": 244,
-          "low": 0.9473998127592713,
-          "high": 0.9886824759099744,
+          "low": 0.9529358324479501,
+          "high": 0.9912161311236168,
           "inputTokens": 1020628,
-          "outputTokens": 15273,
-          "totalCost": 2.193986
+          "outputTokens": 12272,
+          "totalCost": 2.163976
         }
       ]
     }
@@ -142,7 +159,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 97489,
             "json-compact": 165713,
@@ -169,7 +186,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 45191,
             "json-compact": 73721,
@@ -196,7 +213,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 289258,
             "json-compact": 387862,
@@ -216,16 +233,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 149009,
+            "terset": 138359,
             "json-compact": 221159,
             "json-pretty": 282509,
             "toon": 236309
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 109423,
+            "terset": 102643,
             "json-compact": 147793,
             "json-pretty": 206773,
             "toon": 178393
@@ -243,16 +260,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 367225,
+            "terset": 286537,
             "json-compact": 471529,
             "json-pretty": 637374,
             "toon": 431800
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 236980,
+            "terset": 191347,
             "json-compact": 291387,
             "json-pretty": 456781,
             "toon": 309632
@@ -277,7 +294,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 25934,
             "json-compact": 44726,
@@ -304,7 +321,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 15581,
             "json-compact": 23401,
@@ -324,16 +341,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 35919,
+            "terset": 35397,
             "json-compact": 34933,
             "json-pretty": 46185,
             "toon": 36499
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 20649,
+            "terset": 20214,
             "json-compact": 19170,
             "json-pretty": 29523,
             "toon": 22128
@@ -358,7 +375,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 569,
             "json-compact": 898,
@@ -385,7 +402,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 506,
             "json-compact": 785,
@@ -412,7 +429,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 639,
             "json-compact": 1019,
@@ -439,7 +456,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 566,
             "json-compact": 893,
@@ -466,7 +483,7 @@
           }
         },
         {
-          "id": "gpt-6.1-sol",
+          "id": "gpt-6.2-sol",
           "inputTokens": {
             "terset": 540,
             "json-compact": 861,

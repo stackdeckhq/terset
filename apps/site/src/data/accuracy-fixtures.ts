@@ -14,15 +14,20 @@ function accuracyRow(format: AccuracyFormat, correct: number, inputTokens: numbe
 
 function accuracyKind(kind: AccuracyKind['kind'], questions: number, terset: number, compact: number, toon: number): AccuracyKind {
   const inputTokens = { terset, 'json-compact': compact, 'json-pretty': compact * 2, toon };
-  return { kind, datasets: [kind], questions, models: [{ id: 'claude-opus-5-5', inputTokens: { ...inputTokens } }, { id: 'gpt-6.1-sol', inputTokens: { ...inputTokens } }] };
+  return { kind, datasets: [kind], questions, models: [{ id: 'claude-opus-5-5', inputTokens: { ...inputTokens } }, { id: 'gpt-6.2-sol', inputTokens: { ...inputTokens } }] };
 }
 
 /** Two models, one run each. Terset costs less than compact JSON on both, and every interval overlaps. */
 export const ACCURACY_FIXTURE: AccuracyFile = {
   publishedRuns: [
     { runId: 'fixture-opus', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', model: 'claude-opus-5-5', failedRequests: 0 },
-    { runId: 'fixture-sol', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', model: 'gpt-6.1-sol', failedRequests: 2 },
+    { runId: 'fixture-sol', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', model: 'gpt-6.2-sol', failedRequests: 2 },
   ],
+  earlierRuns: [
+    { runId: 'fixture-old-opus', runOn: '2098-01-01', publishedPath: 'bench/published/2098-01-01', modelName: 'Claude Opus 5.5', tersetFormat: '1.1' },
+    { runId: 'fixture-old-sol', runOn: '2098-01-01', publishedPath: 'bench/published/2098-01-01', modelName: 'GPT 6.1 Sol', tersetFormat: '1.1' },
+  ],
+  tersetFormat: '1.5',
   upstreamSha: '0123456789abcdef0123456789abcdef01234567',
   questions: 244,
   datasets: 13,
@@ -40,7 +45,7 @@ export const ACCURACY_FIXTURE: AccuracyFile = {
       ],
     },
     {
-      id: 'gpt-6.1-sol', name: 'GPT 6.1 Sol', inputTokensFrom: 'model-report', inputPerMillion: 2, outputPerMillion: 10,
+      id: 'gpt-6.2-sol', name: 'GPT 6.2 Sol', inputTokensFrom: 'model-report', inputPerMillion: 2, outputPerMillion: 10,
       priceSource: 'https://developers.openai.com/api/docs/pricing', priceReadOn: '2026-11-17',
       rows: [
         accuracyRow('terset', 242, 800_000, 20_000, [2, 10]),
