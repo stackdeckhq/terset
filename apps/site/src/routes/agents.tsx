@@ -11,7 +11,7 @@ import { BUDGETS_ANCHOR } from '../data/budgets.ts';
 import { sectionTitle } from '../data/docs.ts';
 import type { DocsSectionId } from '../data/docs.ts';
 import { BENCH, formatCount } from '../data/numbers.ts';
-import { RAW_FILES, rawUrl } from '../data/site.ts';
+import { PACKAGED_SKILL, RAW_FILES, rawUrl } from '../data/site.ts';
 import type { RawFile, RawPath } from '../data/site.ts';
 import { SIZES } from '../data/sizes.ts';
 import { verdictLine, verdictNotLines, verdictNumbers } from '../data/verdict.ts';
@@ -88,6 +88,9 @@ function SkillSection() {
             <code id={id}>{SKILL_FILE.label}</code> <span className="raw-size">{tokens(SKILL_PATH)}</span>
           </p>
           <p>{SKILL_FILE.about}</p>
+          <p>
+            From 0.8.1, both packages ship this file: <code>{PACKAGED_SKILL.js}</code> in JavaScript and <code>{PACKAGED_SKILL.py}</code> in Python.
+          </p>
         </div>
         <FileTools path={SKILL_PATH} nameId={id} />
       </div>
