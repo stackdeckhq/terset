@@ -47,7 +47,7 @@ describe('bench table per counter', () => {
     const html = render(counter, true);
     expect(html.match(/<table class="bt">/gu)).toHaveLength(2);
     expect(html.match(/tabindex="0" role="region"/gu)).toHaveLength(2);
-    expect(html.indexOf('Bench table, o200k_base tokens')).toBeLessThan(html.indexOf('Cost table, GPT 6.1 Sol'));
+    expect(html.indexOf('Bench table, o200k_base tokens')).toBeLessThan(html.indexOf('Cost table, GPT 6.2 Sol'));
     const [, terset, json, delta] = costTotalsRow(counter);
     expect(html).toContain(`<td>${terset}</td><td>${json}</td><td>${delta}</td>`);
     expect(html).toContain('$2 per million input tokens, context up to 272K');

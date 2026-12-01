@@ -473,7 +473,7 @@ Claude Opus 5.5 at $4 per million input tokens, on the Claude counts:
 | Orders with line items | $16.55 | $28.01 | $11.46 less |
 | Total | $228.23 | $344.41 | $116.18 less |
 
-GPT 6.1 Sol at $2 per million input tokens, context up to 272K, on the `o200k_base` counts:
+GPT 6.2 Sol at $2 per million input tokens, context up to 272K, on the `o200k_base` counts:
 
 | Case | Terset | Compact JSON | Terset vs compact JSON |
 |---|---|---|---|
@@ -512,8 +512,8 @@ How the cost was worked out:
 
 - Cost is the input tokens of one request times the list price, shown per 1,000 requests of that case. It is input only: no output tokens, no caching and no discounts. It is not a bill.
 - Claude Opus 5.5 is $4 per million input tokens ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). It is applied to the Claude counts.
-- GPT 6.1 Sol is $2 per million input tokens, context up to 272K ([pricing](https://developers.openai.com/api/docs/pricing)). It is applied to the `o200k_base` counts. Those are tokenizer counts, not counts reported for that model, so the GPT 6.1 Sol figure assumes that tokenizer.
-- Both pricing pages were read on 2026-11-17.
+- GPT 6.2 Sol is $2 per million input tokens, context up to 272K ([pricing](https://developers.openai.com/api/docs/pricing)). It is applied to the `o200k_base` counts. Those are tokenizer counts, not counts reported for that model, so the GPT 6.2 Sol figure assumes that tokenizer.
+- Both pricing pages were read on 2026-11-26.
 
 Where Terset does not win:
 
