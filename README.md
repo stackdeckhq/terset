@@ -654,6 +654,8 @@ To teach a coding agent Terset, paste the prompt at [terset.dev/agents](https://
 - [`packages/terset-py`](./packages/terset-py): the Python package. Zero dependencies.
 - [`apps/site`](./apps/site): the site at terset.dev, with the docs, the benchmark and the agent files.
 
+Built by Luis Serrano at StackDeck.
+
 ## Develop
 
 Node 24 and pnpm 10.

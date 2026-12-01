@@ -518,6 +518,7 @@ To teach a coding agent Terset, paste the prompt at [terset.dev/agents](https://
 
 The code, tests and site live at
 [github.com/stackdeckhq/terset](https://github.com/stackdeckhq/terset).
+Built by Luis Serrano at StackDeck.
 
 ## License
 
