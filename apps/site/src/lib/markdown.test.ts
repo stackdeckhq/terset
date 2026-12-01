@@ -41,6 +41,41 @@ describe('withoutTitle', () => {
   });
 });
 
+describe('code spans', () => {
+  it('keeps a single-backtick span as it was', () => {
+    expect(inline('Use `a <b>` here.')).toBe('Use <code>a &lt;b&gt;</code> here.');
+  });
+
+  it('closes a span only at a run of the same length, so triple backticks stay inside', () => {
+    expect(inline('Accept `"```tsv\\npear\\n```"` only.')).toBe('Accept <code>&quot;```tsv\\npear\\n```&quot;</code> only.');
+  });
+
+  it('reads a double-backtick span that holds one backtick, without its padding spaces', () => {
+    expect(inline('A `` ` `` tick and `` `x` `` too.')).toBe('A <code>`</code> tick and <code>`x`</code> too.');
+  });
+
+  it('keeps a span of only spaces as it is', () => {
+    expect(inline('Blank `  ` span.')).toBe('Blank <code>  </code> span.');
+  });
+
+  it('strips one space only when the content starts and ends with one', () => {
+    expect(inline('`` a`` and ``b ``')).toBe('<code> a</code> and <code>b </code>');
+  });
+
+  it('leaves an unmatched run as literal text', () => {
+    expect(inline('a ``b` c **d**')).toBe('a ``b` c <strong>d</strong>');
+  });
+
+  it('renders the spec table cells with backtick runs in full', () => {
+    const out = html('| Rule | Accept |\n| --- | --- |\n| Fence. | `"```\\n```tsv\\npear\\n```\\n```"` |');
+    expect(out).toContain('<td><code>&quot;```\\n```tsv\\npear\\n```\\n```&quot;</code></td>');
+  });
+
+  it('uses the span content in heading ids', () => {
+    expect(parseMarkdown('## The `` `END_ROWS` `` line').headings).toEqual([{ id: 'the-end-rows-line', text: 'The `END_ROWS` line' }]);
+  });
+});
+
 describe('inline dates', () => {
   it('has a nowrap class in the base styles', () => {
     expect(readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')).toMatch(/\n\.nowrap \{ white-space: nowrap; \}/u);

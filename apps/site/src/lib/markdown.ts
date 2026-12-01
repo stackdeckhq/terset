@@ -39,14 +39,75 @@ function keepDates(html: string): string {
     .join('');
 }
 
+/** A piece of inline text: a code span's content, or text read as Markdown. */
+interface Piece {
+  readonly code: boolean;
+  readonly text: string;
+}
+
+/** Length of the run of backticks that starts at `start`. */
+function runLength(text: string, start: number): number {
+  let end = start;
+  while (text[end] === '`') end++;
+  return end - start;
+}
+
+/**
+ * A code span's content as standard Markdown shows it: one leading and one trailing
+ * space are dropped when the content has both and is not only spaces.
+ */
+function spanContent(raw: string): string {
+  return raw.length >= 2 && raw.startsWith(' ') && raw.endsWith(' ') && raw.trim() !== '' ? raw.slice(1, -1) : raw;
+}
+
+/**
+ * Splits inline text into code spans and other text. As in standard Markdown, a span opens
+ * with a run of N backticks and closes at the next run of exactly N. A run with no match is text.
+ */
+function splitCode(text: string): Piece[] {
+  const pieces: Piece[] = [];
+  let textStart = 0;
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== '`') {
+      i++;
+      continue;
+    }
+    const open = runLength(text, i);
+    let close = i + open;
+    let found = -1;
+    while (close < text.length) {
+      if (text[close] !== '`') {
+        close++;
+        continue;
+      }
+      const run = runLength(text, close);
+      if (run === open) {
+        found = close;
+        break;
+      }
+      close += run;
+    }
+    if (found === -1) {
+      i += open;
+      continue;
+    }
+    if (i > textStart) pieces.push({ code: false, text: text.slice(textStart, i) });
+    pieces.push({ code: true, text: spanContent(text.slice(i + open, found)) });
+    i = found + open;
+    textStart = i;
+  }
+  if (textStart < text.length) pieces.push({ code: false, text: text.slice(textStart) });
+  return pieces;
+}
+
 /** Inline Markdown to HTML. Code spans are cut out first, so nothing inside them is read as Markdown. */
 export function inline(text: string): string {
-  return text
-    .split(/(`[^`]+`)/u)
-    .map((part) => {
-      if (part.length > 1 && part.startsWith('`') && part.endsWith('`')) return `<code>${esc(part.slice(1, -1))}</code>`;
+  return splitCode(text)
+    .map((piece) => {
+      if (piece.code) return `<code>${esc(piece.text)}</code>`;
       return keepDates(
-        esc(part)
+        esc(piece.text)
           .replace(LINK, (_match, label: string, href: string) => `<a href="${safeHref(href)}">${label}</a>`)
           .replace(BOLD, '<strong>$1</strong>'),
       );
@@ -56,7 +117,9 @@ export function inline(text: string): string {
 
 /** Plain text of an inline string, for heading ids and the table of contents. */
 function plain(text: string): string {
-  return text.replace(/`([^`]+)`/gu, '$1').replace(BOLD, '$1').replace(LINK, '$1');
+  return splitCode(text)
+    .map((piece) => (piece.code ? piece.text : piece.text.replace(BOLD, '$1').replace(LINK, '$1')))
+    .join('');
 }
 
 function cells(row: string): string[] {
