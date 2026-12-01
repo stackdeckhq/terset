@@ -10,6 +10,7 @@ import {
   ACCURACY_RUNS_HEAD,
   ACCURACY_TABLE_HEAD,
   accuracyHomeLine,
+  accuracyIntro,
   accuracyKindLine,
   accuracyLines,
   accuracyMarkdownTable,
@@ -67,6 +68,12 @@ function rowOf(rows: readonly MutableRow[], format: AccuracyFormat): MutableRow 
 }
 
 describe('accuracy', () => {
+  it('names the earlier GPT model the committed runs and their costs used', () => {
+    expect(accuracyIntro(ACCURACY)).toBe(
+      'Each model answered the same 244 questions about the same data, sent in each of four formats. These runs used Terset 1.1. The GPT runs and their costs used GPT 6.1 Sol, an earlier model than the GPT 6.2 Sol in the newer runs.',
+    );
+  });
+
   it('shows every format with its score, interval, tokens and cost, Terset first', () => {
     expect(ACCURACY_TABLE_HEAD).toEqual(['Format', 'Correct', 'Accuracy', '95% interval', 'Input tokens', 'Cost', 'Terset costs less by']);
     expect(accuracyTableRows(OPUS)).toEqual([

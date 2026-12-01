@@ -23,6 +23,15 @@ export const CaseRowSchema = z.strictObject({
   terset: Count,
 });
 
+/**
+ * A bench-results.json row. It adds TSV with a header row, counted on o200k_base only: the saved
+ * Claude counts have no TSV form. TSV uses the same cells as the CSV, so csvExact covers it too.
+ */
+export const BenchCaseRowSchema = CaseRowSchema.extend({
+  /** TSV with a header row, or null when the data is not one list of records. */
+  tsv: Count.nullable(),
+});
+
 export const BenchPendingSchema = z.strictObject({
   status: z.literal('pending'),
   /** Why there are no numbers yet, in one plain sentence. */
@@ -36,7 +45,7 @@ export const BenchReadySchema = z.strictObject({
   rulesTokens: Count,
   /** The exact yaml package version the YAML counts were made with. */
   yamlVersion: z.string().regex(/^\d+\.\d+\.\d+$/u),
-  cases: z.array(CaseRowSchema).min(1),
+  cases: z.array(BenchCaseRowSchema).min(1),
   samples: z.strictObject({ orders: TrioSchema, servers: TrioSchema, config: TrioSchema }),
 });
 
@@ -51,4 +60,5 @@ export function parseBench(raw: unknown): BenchFile {
   return BenchFileSchema.parse(raw);
 }
 export type CaseRow = z.infer<typeof CaseRowSchema>;
+export type BenchCaseRow = z.infer<typeof BenchCaseRowSchema>;
 export type Trio = z.infer<typeof TrioSchema>;

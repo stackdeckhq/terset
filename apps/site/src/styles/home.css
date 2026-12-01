@@ -99,6 +99,7 @@
 .k-data { background: var(--blue-1); }
 .k-rules { background: repeating-linear-gradient(135deg, var(--blue-1) 0 3px, color-mix(in srgb, var(--blue-1) 35%, transparent) 3px 6px); }
 .k-saved { border: 1.5px dashed var(--muted-fg); }
+.hero-notes { display: grid; gap: var(--s-2); min-width: 0; }
 .hero-proof { margin: 0; max-width: 80ch; font-size: var(--t-small); color: var(--fg-2); line-height: 1.55; }
 .hero-proof a:not(.lead-num) { font-weight: 600; }
 

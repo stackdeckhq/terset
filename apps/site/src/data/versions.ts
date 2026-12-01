@@ -17,6 +17,9 @@ export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'] as con
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
 export const FROZEN_FORMAT: FormatVersion = '1.0';
 
+/** When the first package release went out: v0.2.0 was tagged on 2026-11-13. */
+export const FIRST_PUBLISHED = 'November 2026';
+
 /** The versions as a list for prose. */
 export const VERSIONS_TEXT = new Intl.ListFormat('en').format(FORMAT_VERSIONS);
 
@@ -138,7 +141,7 @@ export const CHILD_MARGIN_LINE = `Lists of records inside rows stay JSON unless 
 export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject child tables. For them, pass format "${PREVIOUS_FORMAT}" to encode.`;
 
 const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
-  '1.0': 'Frozen.',
+  '1.0': 'The first version. Later versions do not change what its text means.',
   '1.1': 'Adds named cells for fields only some rows have.',
   '1.2': 'Adds slash-separated keys when they save at least 256 UTF-8 bytes.',
   '1.3': 'Keeps sparse fields in columns when that saves space.',

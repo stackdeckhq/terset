@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ClaudeCountsSchema, ClaudeReadySchema } from '../src/data/claude-counts-schema.ts';
 import {
   adjustedCount, countClaude, csvText, ENDPOINT, formatTexts, main, METHOD,
-  parseArgs, publicInputs, requestPlan, settingsFromEnv,
+  parseArgs, publicInputs, requestPlan, settingsFromEnv, tsvText,
 } from './count-claude.ts';
 import { NeutralInputsSchema, parseNeutralInputs } from './claude-inputs.ts';
 import { encode as o200kTokens } from 'gpt-tokenizer/encoding/o200k_base';
@@ -53,6 +53,13 @@ describe('public count inputs and formats', () => {
       .toBe('a,b,c\n"""hi""",,\n"x,y\nz",,"{""x"":1}"');
     expect(csvText([{ id: 1 }, { id: 2 }])).toBe('id\n1\n2');
     for (const value of [{ a: [], b: [] }, [], [1, 2], [{}, {}]]) expect(csvText(value)).toBeNull();
+  });
+
+  it('writes TSV from the same cells, quoting only tabs, quotes and line breaks', () => {
+    expect(tsvText({ rows: [{ a: '"hi"', b: null }, { a: 'x,y\tz', c: { x: 1 } }] }))
+      .toBe('a\tb\tc\n"""hi"""\t\t\n"x,y\tz"\t\t"{""x"":1}"');
+    expect(tsvText([{ a: 'x,y', b: 1 }])).toBe('a\tb\nx,y\t1');
+    for (const value of [{ a: [], b: [] }, [], [1, 2], [{}, {}]]) expect(tsvText(value)).toBeNull();
   });
 
   it('dry-runs without a key, a request or a file write', async () => {
@@ -302,7 +309,7 @@ describe('private benchmark inputs', () => {
     expect(texts).toEqual({
       json: JSON.stringify(data), jsonPretty: JSON.stringify(data, null, 2),
       yaml: yamlStringify(data), toonDefault: toonEncode(data), toonTab: toonEncode(data, { delimiter: '\t' }),
-      csv: 'long_field,active\n1,true\n2,false', csvExact: true,
+      csv: 'long_field,active\n1,true\n2,false', csvExact: true, tsv: 'long_field\tactive\n1\ttrue\n2\tfalse',
       terset: `${rulesFor(encode(data))}\n${encode(data)}`,
     });
     const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(() => Promise.resolve(response(10)));

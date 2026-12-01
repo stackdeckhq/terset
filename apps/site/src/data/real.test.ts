@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
-import { REAL, REAL_TABLE_HEAD, realChange, realLines, realMethod, realTableRows } from './real.ts';
+import { REAL, REAL_TABLE_HEAD, realChange, realLines, realMethod, realTableRows, toonGapLine } from './real.ts';
 import type { RealData } from './real-data-schema.ts';
 import { TUNING_DETAIL } from './tuning.ts';
 
@@ -10,6 +10,22 @@ const ONE = (terset: number, json: number, toon: number): RealData => ({
   tokenizer: 'o200k_base',
   toonVersion: '4.4.0',
   files: [{ name: 'One file', path: 'bench/data/real/one.json', source: 'https://example.com/one.json', fetched: '2026-11-17', sha256: '0'.repeat(64), bytes: 10, json, jsonPretty: json + 10, toon, toonDefault: toon, terset, tersetByFormat: { '1.1': terset, '1.2': terset } }],
+});
+
+describe('the home line on the gap to TOON', () => {
+  const cases = BENCH_FILE.status === 'ready' ? BENCH_FILE.cases : [];
+
+  it('names the uneven, line-item and real cases from the committed counts', () => {
+    expect(toonGapLine(cases, REAL)).toBe('The gap is widest where records are uneven or nested. Terset used 36.2% fewer tokens than TOON on UI text with uneven rows, 39.9% fewer on orders with line items and 40.6% fewer on the real USGS earthquake file.');
+  });
+
+  it('throws when a named case is no longer among the widest gaps, or the real file no longer beats the total', () => {
+    const shrunk = cases.map((row) => (row.name === 'Orders with line items' ? { ...row, terset: row.toon - 1 } : row));
+    expect(() => toonGapLine(shrunk, REAL)).toThrow(/three widest gaps/u);
+    const file = REAL.files.find((item) => item.name === 'USGS earthquakes, one day');
+    if (file === undefined) throw new Error('the committed real data should hold the USGS file');
+    expect(() => toonGapLine(cases, { ...REAL, files: [{ ...file, terset: file.toon }] })).toThrow(/wider gap/u);
+  });
 });
 
 describe('real data section', () => {

@@ -9,11 +9,12 @@
 // Raw data is encoded, round-tripped and counted locally. Private values
 // never enter the output file. Pre-counted inputs are also accepted:
 //   { "rulesTokens", "yamlVersion",
-//     "cases": [{ "name", "json", "jsonPretty", "yaml", "toon", "csv", "csvExact", "terset" }] },
+//     "cases": [{ "name", "json", "jsonPretty", "yaml", "toon", "csv", "csvExact", "tsv", "terset" }] },
 // counted with o200k_base, Terset counts including rulesFor(text). json is
 // compact JSON, jsonPretty is JSON.stringify(value, null, 2), and yaml is the
-// yaml package's stringify with default options. csv and csvExact are null
-// when the data is not one list of records.
+// yaml package's stringify with default options. csv, csvExact and tsv are
+// null when the data is not one list of records. tsv uses the same cells as
+// csv, split by tabs.
 // The run stops if the RULES count differs from what the cases were counted
 // with, if the yaml version differs from the one installed here, or if pretty
 // JSON is ever smaller than compact JSON.
@@ -26,7 +27,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { encode as toonEncode } from '@toon-format/toon';
 import { encode as tokens } from 'gpt-tokenizer/encoding/o200k_base';
 import { z } from 'zod';
-import { BenchFileSchema, CaseRowSchema } from '../src/data/bench-schema.ts';
+import { BenchCaseRowSchema, BenchFileSchema } from '../src/data/bench-schema.ts';
 import type { BenchFile, Trio } from '../src/data/bench-schema.ts';
 import { SAMPLE_IDS, SAMPLES } from '../src/data/samples.ts';
 import { RULES, decode, encode, rulesFor } from '../src/lib/format.ts';
@@ -40,7 +41,7 @@ const TOKENIZER = 'o200k_base';
 const PENDING_REASON = 'The encoder is still a draft, so its token counts are not published yet.';
 
 const Version = z.string().regex(/^\d+\.\d+\.\d+$/u);
-const CasesFile = z.strictObject({ rulesTokens: z.number().int().positive(), yamlVersion: Version, cases: z.array(CaseRowSchema).min(1) });
+const CasesFile = z.strictObject({ rulesTokens: z.number().int().positive(), yamlVersion: Version, cases: z.array(BenchCaseRowSchema).min(1) });
 const PackageFile = z.object({ version: Version });
 
 const count = (text: string): number => tokens(text).length;
@@ -69,6 +70,7 @@ export function buildNumbers(casesText: string | undefined): BenchFile {
         name, json: count(text.json), jsonPretty: count(text.jsonPretty), yaml: count(text.yaml),
         toon: Math.min(count(text.toonDefault), count(text.toonTab)),
         csv: text.csv === null ? null : count(text.csv), csvExact: text.csvExact,
+        tsv: text.tsv === null ? null : count(text.tsv),
         terset: count(encoded) + count(rulesFor(encoded)),
       };
     }),

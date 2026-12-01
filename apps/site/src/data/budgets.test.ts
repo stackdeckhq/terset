@@ -9,10 +9,10 @@ import { budgetsHomeLine, budgetsLinks, budgetsMarkdown, budgetsResultLines, bud
 import { BENCH_FILE, CLAUDE_FILE, compareTokens, formatCount } from './numbers.ts';
 
 describe('budgets benchmark', () => {
-  it('gives the home page one short line from the budgets data', () => {
+  it('gives the home page the scores first, then the tokens, from the budgets data', () => {
     const counts = BUDGETS_ACCURACY.offlineTokenTotals;
     expect(budgetsHomeLine(BUDGETS_ACCURACY)).toContain(compareTokens(counts['terset-rules'], counts.toon, 'TOON').replace('F', 'f'));
-    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. Score gaps could be chance.');
+    expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON.');
   });
 
   it('publishes the budgets scores and both sets of answers in the Markdown route', () => {

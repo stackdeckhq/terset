@@ -2,6 +2,7 @@
 // real-data.json, and its model answers on the weather file, from the Terset 1.5 weather run.
 // A claim the data no longer supports throws instead of printing.
 import { formatCount } from './bench.ts';
+import { REAL_400_ACCURACY } from './real-400-accuracy.ts';
 import type { RealData } from './real-data-schema.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
 import { WEATHER_15_ACCURACY } from './weather-accuracy.ts';
@@ -25,8 +26,11 @@ function weatherScoreLine(weather: WeatherAccuracyFile): string {
   return `With Terset ${DEFAULT_FORMAT}, ${listPhrase(parts)}.`;
 }
 
-/** The /benchmark and benchmark.md line before the link to /workload. */
-export const REAL_RUNS_LINE = `${weatherScoreLine(WEATHER_15_ACCURACY)} Earlier runs with Terset ${WORKLOAD_TERSET_FORMAT} covered both files.`;
+/**
+ * The /benchmark and benchmark.md line before the link to /workload. Only Terset was rerun on the
+ * weather file, so it says where the compact JSON and TOON results come from.
+ */
+export const REAL_RUNS_LINE = `${weatherScoreLine(WEATHER_15_ACCURACY)} Only Terset was rerun. The compact JSON and TOON weather results come from the earlier ${formatCount(REAL_400_ACCURACY.questions)}-question runs. Those earlier runs, with Terset ${WORKLOAD_TERSET_FORMAT}, covered both files.`;
 
 /**
  * The earthquake file got no rerun, because its Terset text is the same in every version.

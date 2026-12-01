@@ -25,11 +25,19 @@ describe('local token measurements', () => {
     expect(JSON.stringify(file)).not.toContain('Paris');
   });
 
+  it('counts TSV with a header row from the same cells as CSV, and none when there is no record list', () => {
+    const data = [{ id: 1, city: 'Paris, France' }, { id: 2, city: 'Rome' }];
+    const file = buildNumbers(JSON.stringify({ cases: [{ name: 'Flat', data }, { name: 'Scalar', data: { x: 1 } }] }));
+    if (file.status !== 'ready') throw new Error('expected ready');
+    expect(file.cases[0]).toMatchObject({ tsv: tokens('id\tcity\n1\tParis, France\n2\tRome').length, csvExact: true });
+    expect(file.cases[1]).toMatchObject({ tsv: null, csv: null });
+  });
+
   it('still accepts measured rows and refuses stale primer or YAML metadata', () => {
     const measured = {
       rulesTokens: tokens(RULES).length,
       yamlVersion: '2.9.1',
-      cases: [{ name: 'Measured', json: 100, jsonPretty: 120, yaml: 110, toon: 90, csv: null, csvExact: null, terset: 95 }],
+      cases: [{ name: 'Measured', json: 100, jsonPretty: 120, yaml: 110, toon: 90, csv: null, csvExact: null, tsv: null, terset: 95 }],
     };
     expect(buildNumbers(JSON.stringify(measured))).toMatchObject({ status: 'ready', ...measured });
     expect(() => buildNumbers(JSON.stringify({ ...measured, rulesTokens: 40 }))).toThrow(`this RULES line is ${String(tokens(RULES).length)} tokens`);

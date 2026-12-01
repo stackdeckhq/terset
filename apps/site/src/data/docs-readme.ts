@@ -10,7 +10,7 @@ import claudeRaw from './claude-counts.json' with { type: 'json' };
 import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyOverlapLine } from './accuracy.ts';
 import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
 import { BUDGETS_ANCHOR, budgetsHomeLine } from './budgets.ts';
-import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotals, benchTotalsRow, formatCount, totalsNote, underJson, underToon } from './bench.ts';
+import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotals, benchTotalsRow, formatCount, totalsNote, tsvSizeNote, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import { benchmarkKeepElse, benchmarkMethod } from './benchmark-doc.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
@@ -23,6 +23,7 @@ import {
   FAQ_NAME,
   FAQ_RULES,
   FAQ_STABLE,
+  FAQ_STRUCTURED,
   INSTALL,
   LANG_FENCE,
   LANG_LABELS,
@@ -34,13 +35,14 @@ import {
   PITCH_INTRO,
   QUICK_START,
   README_REFERENCE,
+  TSV_ADDS,
   WHEN_NOT,
   implementationsMarkdown,
   quickStartCommand,
   quickStartSteps,
 } from './docs.ts';
 import { WRITE_HEADING, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
-import { writeProfileReadmeLine } from './write-profile.ts';
+import { WRITE_PROFILE_ANCHOR, writeProfileFewerLine, writeProfileReadmeLine } from './write-profile.ts';
 import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
 import type { DocLang } from './docs.ts';
 import { PRICES } from './prices.ts';
@@ -266,12 +268,13 @@ function compare(): string {
   const { o200k, claude } = readmeCounters();
   const open = benchTotals(o200k);
   const toonWins = (counter: Counter): number => counter.cases.filter((row) => row.toon < row.terset).length;
-  const csvWins = (counter: Counter): number => counter.cases.filter((row) => row.csv !== null && row.csv < row.terset).length;
+  // Only CSV that reads back to the same data counts, as in the benchmark's CSV lines.
+  const csvWins = (counter: Counter): number => counter.cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
   if (csvWins(o200k) === 0 && csvWins(claude) === 0) throw new Error('The CSV line says CSV is smaller in some cases, but it is smaller in none');
   return [
     `- **Compact JSON** is the baseline here. Terset is smaller ${inCases(underJson, o200k, claude)}.`,
     `- **TOON** is another table format for prompts. Terset is smaller ${inCases(underToon, o200k, claude)}. TOON's best form is smaller in ${String(toonWins(o200k))} on ${o200k.name} and ${String(toonWins(claude))} on Claude, all listed in the benchmark below. ${COMPARE_TOON_SHAPE}`,
-    `- **CSV** needs no rules line, so it is smaller than Terset ${inCases(csvWins, o200k, claude)}. ${COMPARE_CSV}`,
+    `- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset ${inCases(csvWins, o200k, claude)}. ${COMPARE_CSV}`,
     `- **YAML and pretty JSON** are easy for people to read and cost the most in total here. Over all ${String(o200k.cases.length)} cases on ${o200k.name}, Terset is ${fewer(open.terset, open.yaml)} smaller than YAML and ${fewer(open.terset, open.jsonPretty)} smaller than pretty JSON.`,
   ].join('\n');
 }
@@ -338,9 +341,11 @@ function benchDetails(): string {
 
 /** Short answers to the questions a new reader asks first. */
 function faq(): string {
-  // The default format's result first; the larger earlier run follows, named as earlier.
+  // The default format's scores first, then its tokens; the larger earlier run follows, named as earlier.
   const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In earlier runs with Terset ${ACCURACY_TERSET_FORMAT}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [Answer accuracy](#answer-accuracy).`;
-  return [FAQ_STABLE, accuracy, FAQ_RULES, FAQ_NAME].join('\n\n');
+  const tsv = `**What does it add over TSV?** ${tsvSizeNote(benchRaw as BenchFile, true)} ${TSV_ADDS}`;
+  const structured = `${FAQ_STRUCTURED} ${writeProfileFewerLine(WRITE_PROFILE_RUN)} See [Writing records](${SITE_URL}/benchmark#${WRITE_PROFILE_ANCHOR}).`;
+  return [FAQ_STABLE, accuracy, tsv, structured, FAQ_RULES, FAQ_NAME].join('\n\n');
 }
 
 function whenNot(): string {

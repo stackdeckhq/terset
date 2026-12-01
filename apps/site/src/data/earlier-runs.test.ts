@@ -127,7 +127,7 @@ describe('earlier results open with the tag', () => {
     expect(about).toBe(`Terset ${DEFAULT_FORMAT} input tokens on two real public files, its model answers on the weather file, and earlier runs.`);
     expect(about).toContain('earlier runs');
     expect(REAL_RUNS_LINE.indexOf(`With Terset ${DEFAULT_FORMAT}, `)).toBe(0);
-    expect(REAL_RUNS_LINE).toContain(`Earlier runs with Terset ${WORKLOAD_TERSET_FORMAT} covered both files.`);
+    expect(REAL_RUNS_LINE).toContain(`Those earlier runs, with Terset ${WORKLOAD_TERSET_FORMAT}, covered both files.`);
     expect(BENCHMARK_ROUTE).toContain('REAL_RUNS_LINE');
     const description = PAGE_SEO['/workload'].description;
     // Descriptions type no number, so the current format is "current Terset" here.

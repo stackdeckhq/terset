@@ -126,7 +126,7 @@ export const AGENT_PROMPT_FOR = 'For a coding agent that writes prompts. Paste i
 
 export const AGENT_PROMPT = [
   `Read ${SITE_URL}/agents.md before you write any prompt.`,
-  `Use ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Avoid look-alike package names.`,
+  `Use ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Packages with similar names are not Terset.`,
   'When a prompt carries a list of JSON records, encode it with Terset and send its rules line right before the data.',
   'Keep JSON for config and tiny data.',
   'When the model must write records, use writePrompt and readRows (write_prompt and read_rows in Python). They cover flat records and one level of nested objects. Ask for JSON for other answers.',

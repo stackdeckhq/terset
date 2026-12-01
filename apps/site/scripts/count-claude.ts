@@ -44,15 +44,25 @@ function recordList(value: JsonRoot): JsonObject[] | null {
   return list;
 }
 
-/** Plain CSV carries no type information. Only a single record list applies. */
-export function csvText(value: JsonRoot): string | null {
+/** A header row, then one row per record, cells split by `delimiter`. Quotes a cell that holds the delimiter, a quote or a line break. */
+function delimitedText(value: JsonRoot, delimiter: ',' | '\t'): string | null {
   const list = recordList(value);
   if (list === null) return null;
   const keys = [...new Set(list.flatMap((row) => Object.keys(row)))];
   if (keys.length === 0) return null;
-  const cell = (text: string): string => /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  const cell = (text: string): string => text.includes(delimiter) || /["\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   const text = (item: JsonValue | undefined): string => item === undefined || item === null ? '' : typeof item === 'string' ? item : JSON.stringify(item);
-  return [keys.map(cell).join(','), ...list.map((row) => keys.map((key) => cell(text(row[key]))).join(','))].join('\n');
+  return [keys.map(cell).join(delimiter), ...list.map((row) => keys.map((key) => cell(text(row[key]))).join(delimiter))].join('\n');
+}
+
+/** Plain CSV carries no type information. Only a single record list applies. */
+export function csvText(value: JsonRoot): string | null {
+  return delimitedText(value, ',');
+}
+
+/** TSV with a header row: the same cells as the CSV, split by tabs. It reads back exactly when the CSV does. */
+export function tsvText(value: JsonRoot): string | null {
+  return delimitedText(value, '\t');
 }
 
 /** Infer scalar types as a CSV reader would; nesting and missing cells lose data. */
@@ -85,6 +95,7 @@ export function formatTexts(value: JsonRoot, format?: FormatVersion) {
     toonTab: toonEncode(value, { delimiter: '\t' }),
     csv: csvText(value),
     csvExact: csvExact(value),
+    tsv: tsvText(value),
     terset: rules === '' ? terset : `${rules}\n${terset}`,
   };
 }

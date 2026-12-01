@@ -5,7 +5,7 @@
 // Inline text may use `code`, **bold** and [links](https://terset.dev).
 import type { JsonRoot } from '../lib/format.ts';
 import { INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
-import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
+import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
 
 export const DOC_LANGS = ['js', 'py'] as const;
 export type DocLang = (typeof DOC_LANGS)[number];
@@ -422,6 +422,7 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
   { title: 'Mixed arrays.', text: 'A list with any item that is not an object stays JSON.' },
   { title: 'Lists inside rows.', text: 'Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.' },
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
+  { title: 'Channels that rewrite whitespace.', text: 'Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.' },
   { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.' },
 ];
 
@@ -445,9 +446,15 @@ export const COMPARE_TOON_SHAPE = 'When records skip a field or hold a list, TOO
 export const COMPARE_CSV = 'It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.';
 
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
-export const FAQ_STABLE = `**Is it stable?** Format ${FROZEN_FORMAT} is frozen. Formats 1.0 through ${DEFAULT_FORMAT} decode. The encoder writes format ${DEFAULT_FORMAT}. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
+export const FAQ_STABLE = `**Is it stable?** It is a young format, first published in ${FIRST_PUBLISHED}. Text written in format ${FROZEN_FORMAT} still decodes, and so does text in every later format up to ${DEFAULT_FORMAT}. Each newer format needs a decoder at least as new. When some readers run an older package, pin \`format\` when you encode. The encoder writes format ${DEFAULT_FORMAT} by default. The rules text sent to the model may still change. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
 export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
+
+/** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
+export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
+
+/** Structured outputs, in fair terms. docs-readme.ts adds the measured write result after it. */
+export const FAQ_STRUCTURED = '**Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs.';
 
 export const FAQ_NAME = '**Where does the name come from?** TERse SETs: a set of records, written tersely.';
 

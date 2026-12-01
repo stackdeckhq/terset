@@ -3,6 +3,7 @@
 import { NAMES, sectionTitle } from './docs.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
 import { PACKAGE_NAME } from './site.ts';
+import { WRITE_PROFILE_SINCE } from './write-profile.ts';
 
 /** The heading of the write profile section on /docs and in each README's usage block. */
 export const WRITE_HEADING = sectionTitle('write');
@@ -51,7 +52,7 @@ print(read_rows(answer, columns))`,
 /** What the write profile is and how to call it, before the example. */
 export function writeIntro(lang: DocLang): string {
   const name = NAMES[lang];
-  return `Terset is for a model to read. When a model must write records, use the write profile. \`${name.writePrompt}(columns)\` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an \`END_ROWS\` line. \`${name.readRows}(answer, columns)\` checks the answer and gives back typed records. Added in 0.8.0.`;
+  return `Terset is for a model to read. When a model must write records, use the write profile. \`${name.writePrompt}(columns)\` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an \`END_ROWS\` line. \`${name.readRows}(answer, columns)\` checks the answer and gives back typed records. Added in ${WRITE_PROFILE_SINCE}.`;
 }
 
 /**
@@ -64,7 +65,7 @@ export function writeNotes(lang: DocLang): readonly string[] {
   const name = NAMES[lang];
   return [
     '**What it covers.** Flat records and one level of nested objects, such as `address.city`. Each column holds text, a number, or true or false. A record can leave any field out.',
-    '**What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly.',
+    '**What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so a damaged table fails instead of decoding to the wrong data. The write profile is the part built for model output.',
     `**Errors.** \`${name.readRows}\` ${lang === 'js' ? 'throws' : 'raises'} \`${name.answerError}\` on any answer that breaks the rules, such as a missing \`END_ROWS\` line or a cell that does not fit its type.`,
   ];
 }

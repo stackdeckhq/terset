@@ -244,7 +244,7 @@ Output:
 ```
 
 - **What it covers.** Flat records and one level of nested objects, such as `address.city`. Each column holds text, a number, or true or false. A record can leave any field out.
-- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly.
+- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so a damaged table fails instead of decoding to the wrong data. The write profile is the part built for model output.
 - **Errors.** `readRows` throws `SyntaxError` on any answer that breaks the rules, such as a missing `END_ROWS` line or a cell that does not fit its type.
 - **Measured.** On 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol each wrote 60 sets of invented records as JSON, TOON and the write profile. Every format got all 60 exactly right on both models. The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer than TOON on Claude Opus 5.5, and 46.5% and 37.5% fewer on GPT 6.2 Sol. This is one run on synthetic records, with six record shapes and 5 to 100 records per set.
 <!-- /docs:use -->
@@ -352,7 +352,7 @@ Output:
 ```
 
 - **What it covers.** Flat records and one level of nested objects, such as `address.city`. Each column holds text, a number, or true or false. A record can leave any field out.
-- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly.
+- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so a damaged table fails instead of decoding to the wrong data. The write profile is the part built for model output.
 - **Errors.** `read_rows` raises `ValueError` on any answer that breaks the rules, such as a missing `END_ROWS` line or a cell that does not fit its type.
 - **Measured.** On 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol each wrote 60 sets of invented records as JSON, TOON and the write profile. Every format got all 60 exactly right on both models. The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer than TOON on Claude Opus 5.5, and 46.5% and 37.5% fewer on GPT 6.2 Sol. This is one run on synthetic records, with six record shapes and 5 to 100 records per set.
 <!-- /docs:use-py -->
@@ -367,7 +367,7 @@ also accepts `"1.3"`, `"1.2"`, `"1.1"` and `"1.0"`.
 <!-- docs:compare -->
 - **Compact JSON** is the baseline here. Terset is smaller in 10 of 11 cases on both counters.
 - **TOON** is another table format for prompts. Terset is smaller in 9 of 11 cases on o200k_base and 10 on Claude. TOON's best form is smaller in 2 on o200k_base and 1 on Claude, all listed in the benchmark below. When records skip a field or hold a list, TOON drops its table and writes one line per field. Terset keeps the table.
-- **CSV** needs no rules line, so it is smaller than Terset in 3 of 11 cases on o200k_base and 4 on Claude. It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.
+- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset in 2 of 11 cases on o200k_base and 4 on Claude. It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.
 - **YAML and pretty JSON** are easy for people to read and cost the most in total here. Over all 11 cases on o200k_base, Terset is 40.5% smaller than YAML and 51.6% smaller than pretty JSON.
 <!-- /docs:compare -->
 
@@ -523,6 +523,7 @@ Where Terset does not win:
 - Claude: TOON's best is smaller than Terset in 1 of 11 cases: Deep nested config (394 vs 402).
 - o200k_base: Plain CSV is 9 to 88 tokens smaller on 2 flat, uniform lists, because it needs no rules line. On orders with line items it is larger: 4,769 vs 2,992.
 - Claude: Plain CSV is 23 to 38 tokens smaller on 4 flat, uniform lists, because it needs no rules line. On orders with line items it is larger: 6,490 vs 4,137.
+- On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form.
 - On every counter, plain CSV has no types, merges null, absent and empty text, and cannot hold nesting.
 
 Across 1,000 seeds of the same 11 case shapes, counted with o200k_base, Terset wins, ties or loses against compact JSON and TOON the same way on every seed.
@@ -590,15 +591,20 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 - **Mixed arrays.** A list with any item that is not an object stays JSON.
 - **Lists inside rows.** Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.
 - **Hard limits.** The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.
+- **Channels that rewrite whitespace.** Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.
 - **Model answers in other shapes.** The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.
 <!-- /docs:when-not -->
 
 ## FAQ
 
 <!-- docs:faq -->
-**Is it stable?** Format 1.0 is frozen. Formats 1.0 through 1.5 decode. The encoder writes format 1.5. The packages are at 0.x, so their API can still change.
+**Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.5. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.5 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. Score gaps could be chance. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
+**Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
+
+**What does it add over TSV?** On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form. Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
+
+**Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
 **Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
 
@@ -647,6 +653,8 @@ To teach a coding agent Terset, paste the prompt at [terset.dev/agents](https://
 - [`packages/terset`](./packages/terset): the JavaScript and TypeScript package. Zero dependencies.
 - [`packages/terset-py`](./packages/terset-py): the Python package. Zero dependencies.
 - [`apps/site`](./apps/site): the site at terset.dev, with the docs, the benchmark and the agent files.
+
+Built by Luis Serrano at StackDeck.
 
 ## Develop
 

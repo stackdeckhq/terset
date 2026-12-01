@@ -19,6 +19,15 @@ const LABELS = {
   'terset-1.5': 'Terset 1.5',
 } satisfies Record<Format, string>;
 
+/** The same names for running text. */
+const TEXT_LABELS = {
+  'json-compact': 'compact JSON',
+  toon: 'TOON',
+  'terset-1.2': 'Terset 1.2',
+  'terset-1.3': 'Terset 1.3',
+  'terset-1.5': 'Terset 1.5',
+} satisfies Record<Format, string>;
+
 /** Table order: the current Terset first, then the older versions, newest first. */
 const ROW_ORDER = ['json-compact', 'toon', 'terset-1.5', 'terset-1.3', 'terset-1.2'] as const satisfies readonly Format[];
 
@@ -85,22 +94,32 @@ export function mixedRowsResultLines(file: MixedRowsAccuracyFile): readonly stri
   if (file.models.some(({ paired, paired15 }) => [...paired, ...paired15].some(({ pValue }) => pValue < SIGNIFICANT))) {
     throw new Error('A paired test found a significant difference, so the accuracy gaps are not just chance');
   }
+  const scores = file.models.map((model) => {
+    const parts = ROW_ORDER.map((format, index) => {
+      const count = formatCount(model.scores[format].correct);
+      return index === 0 ? `${TEXT_LABELS[format]} got ${count} of ${formatCount(file.questions)} right` : `${TEXT_LABELS[format]} ${count}`;
+    });
+    return `On ${name(model)}, ${listPhrase(parts)}.`;
+  });
+  const below = file.models.map((model) => {
+    const current = model.scores['terset-1.5'].correct;
+    const higher = ROW_ORDER.filter((format) => model.scores[format].correct > current).map((format) => TEXT_LABELS[format]);
+    return higher.length === 0 ? `On ${name(model)}, no format scored above Terset 1.5.` : `On ${name(model)}, Terset 1.5 scored below ${listPhrase(higher)}.`;
+  });
   const savings = file.models.map((model, index) => {
     const words = changeWords(costChange(model, 'terset-1.5'));
     return index === 0 ? `${words} than compact JSON on ${name(model)}` : `${words} on ${name(model)}`;
   });
-  const correct = file.models.flatMap((model) => MIXED_ROWS_FORMATS.map((format) => model.scores[format].correct));
-  const low = Math.min(...correct);
-  const high = Math.max(...correct);
-  const range = low === high ? formatCount(low) : `between ${formatCount(low)} and ${formatCount(high)}`;
   const toon = file.models.map((model, index) => {
     const words = changeWords(costChange(model, 'toon'));
     return index === 0 ? `${words} per correct answer than compact JSON on ${name(model)}` : `${words} on ${name(model)}`;
   });
   const models = file.models.length === 2 ? 'both models' : 'every model';
   return [
+    ...scores,
+    ...below,
+    'The paired tests found no significant difference, so these gaps could be chance.',
     `Terset 1.5 cost the least per correct answer on ${models}. It cost ${listPhrase(savings)}.`,
-    `Every format got ${range} of ${formatCount(file.questions)} right. The accuracy gaps could be chance.`,
     `TOON cost ${listPhrase(toon)}.`,
   ];
 }

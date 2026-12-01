@@ -19,7 +19,7 @@ export function verdictLine(bench: CaseSource, budgets: BudgetsAccuracyFile): st
     if (!under(totals.terset, totals.toon, totals.json)) throw new Error('The sample totals no longer back "fewer tokens in total"');
   }
   budgetsScoreRange(budgets);
-  return 'Use Terset when a prompt holds lists of JSON records. In total it sends fewer tokens than TOON or compact JSON. Score gaps could be chance.';
+  return 'Use Terset when a prompt holds lists of JSON records. In total it sends fewer tokens than TOON or compact JSON.';
 }
 
 /** The numbers behind the verdict, one line each. */

@@ -43,6 +43,7 @@ import {
   pct,
   selectBench,
   totalsNote,
+  tsvSizeNote,
   underJson,
   underToon,
 } from './numbers.ts';
@@ -131,8 +132,8 @@ describe('bench numbers', () => {
       rulesTokens: 40,
       yamlVersion: '2.9.1',
       cases: [
-        { name: 'Win', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: null, csvExact: null, terset: 700 },
-        { name: 'Tie', json: 63, jsonPretty: 90, yaml: 89, toon: 99, csv: null, csvExact: null, terset: 63 },
+        { name: 'Win', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: null, csvExact: null, tsv: null, terset: 700 },
+        { name: 'Tie', json: 63, jsonPretty: 90, yaml: 89, toon: 99, csv: null, csvExact: null, tsv: null, terset: 63 },
       ],
       samples: SAMPLES,
     };
@@ -147,9 +148,9 @@ describe('bench numbers', () => {
       rulesTokens: 40,
       yamlVersion: '2.9.1',
       cases: [
-        { name: 'Win', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: null, csvExact: null, terset: 700 },
-        { name: 'Tie', json: 63, jsonPretty: 90, yaml: 89, toon: 63, csv: null, csvExact: null, terset: 63 },
-        { name: 'Loss, wide', json: 90, jsonPretty: 120, yaml: 110, toon: 95, csv: null, csvExact: null, terset: 100 },
+        { name: 'Win', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: null, csvExact: null, tsv: null, terset: 700 },
+        { name: 'Tie', json: 63, jsonPretty: 90, yaml: 89, toon: 63, csv: null, csvExact: null, tsv: null, terset: 63 },
+        { name: 'Loss, wide', json: 90, jsonPretty: 120, yaml: 110, toon: 95, csv: null, csvExact: null, tsv: null, terset: 100 },
       ],
       samples: SAMPLES,
     };
@@ -196,13 +197,26 @@ describe('bench numbers', () => {
       rulesTokens: 40,
       yamlVersion: '2.9.1',
       cases: [
-        { name: 'Flat', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: 700, csvExact: true, terset: 730 },
-        { name: 'Small gap', json: 500, jsonPretty: 800, yaml: 600, toon: 500, csv: 460, csvExact: false, terset: 450 },
-        { name: 'Big gap', json: 900, jsonPretty: 1500, yaml: 1100, toon: 900, csv: 990, csvExact: false, terset: 800 },
+        { name: 'Flat', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: 700, csvExact: true, tsv: 690, terset: 730 },
+        { name: 'Small gap', json: 500, jsonPretty: 800, yaml: 600, toon: 500, csv: 460, csvExact: false, tsv: 455, terset: 450 },
+        { name: 'Big gap', json: 900, jsonPretty: 1500, yaml: 1100, toon: 900, csv: 990, csvExact: false, tsv: 1000, terset: 800 },
       ],
       samples: SAMPLES,
     };
     expect(csvNote(bench)).toContain('On big gap it is larger: 990 vs 800.');
+  });
+
+  // TSV is counted on o200k_base only, and only TSV that reads back exactly counts as smaller, as for CSV.
+  it('states the TSV sizes from the committed counts, names the counter, and skips lossy TSV', () => {
+    expect(tsvSizeNote(BENCH_FILE, true)).toBe(
+      'On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form.',
+    );
+    expect(tsvSizeNote(BENCH_FILE, false)).not.toContain('Claude');
+    if (BENCH_FILE.status !== 'ready') throw new Error('the committed bench should be ready');
+    const lossy = { ...BENCH_FILE, cases: BENCH_FILE.cases.map((row) => ({ ...row, csvExact: row.csvExact === null ? null : false })) };
+    expect(tsvSizeNote(lossy, true)).toBe('');
+    expect(tsvSizeNote({ status: 'pending', reason: 'x' }, true)).toBe('');
+    expect(benchmarkKeepElse(BENCH_FILE, COUNTERS)).toContain(tsvSizeNote(BENCH_FILE, true));
   });
 
   it('marks CSV that is missing or lost data', () => {
@@ -233,7 +247,7 @@ describe('bench numbers', () => {
 
   it('rejects a case row without the pretty JSON or YAML count', () => {
     const ready = { status: 'ready', tokenizer: 'o200k_base', rulesTokens: 40, yamlVersion: '2.9.1', samples: SAMPLES };
-    const row = { name: 'a', json: 1, jsonPretty: 2, yaml: 1, toon: 1, csv: null, csvExact: null, terset: 1 };
+    const row = { name: 'a', json: 1, jsonPretty: 2, yaml: 1, toon: 1, csv: null, csvExact: null, tsv: null, terset: 1 };
     const without = (value: object, key: string): object => Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
     expect(() => parseBench({ ...ready, cases: [row] })).not.toThrow();
     expect(() => parseBench({ ...ready, cases: [without(row, 'jsonPretty')] })).toThrow();
@@ -248,8 +262,8 @@ describe('bench numbers', () => {
       rulesTokens: 40,
       yamlVersion: '2.9.1',
       cases: [
-        { name: 'One', json: 600, jsonPretty: 1000, yaml: 700, toon: 500, csv: 400, csvExact: true, terset: 450 },
-        { name: 'Two', json: 400, jsonPretty: 1000, yaml: 300, toon: 500, csv: null, csvExact: null, terset: 450 },
+        { name: 'One', json: 600, jsonPretty: 1000, yaml: 700, toon: 500, csv: 400, csvExact: true, tsv: 390, terset: 450 },
+        { name: 'Two', json: 400, jsonPretty: 1000, yaml: 300, toon: 500, csv: null, csvExact: null, tsv: null, terset: 450 },
       ],
       samples: SAMPLES,
     };
@@ -349,7 +363,7 @@ describe('bench numbers', () => {
       rulesTokens: 40,
       yamlVersion: '2.9.1',
       // Named like a bench file list, since the benchmark.md summary states the file-list share.
-      cases: [{ name: 'File list', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: 700, csvExact: true, terset: 730 }],
+      cases: [{ name: 'File list', json: 900, jsonPretty: 1500, yaml: 1100, toon: 800, csv: 700, csvExact: true, tsv: 690, terset: 730 }],
       samples: SAMPLES,
     };
     const text = benchmarkMarkdown(bench);
