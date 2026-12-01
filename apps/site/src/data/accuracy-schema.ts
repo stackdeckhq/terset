@@ -12,6 +12,8 @@ const Usd = z.number().nonnegative();
 
 export const AccuracyFormatSchema = z.enum(ACCURACY_FORMATS);
 
+const TersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5']);
+
 /** One format on one model, from that model's run. */
 export const AccuracyRowSchema = z.strictObject({
   format: AccuracyFormatSchema,
@@ -68,6 +70,17 @@ export const AccuracyFileSchema = z.strictObject({
     /** Failed attempts, each retried in the same run. One request can fail more than once. The file keeps each one. */
     failedRequests: Count,
   })).min(1),
+  /** Earlier runs of the same questions with an earlier format. The site links them and shows no table for them. */
+  earlierRuns: z.array(z.strictObject({
+    runId: z.string().min(1),
+    runOn: z.iso.date(),
+    publishedPath: z.string().regex(/^bench\/published\/[\w./-]+$/u),
+    /** The model as the vendor names it. */
+    modelName: z.string().min(1),
+    tersetFormat: TersetFormatSchema,
+  })),
+  /** The Terset format every published run encoded with. */
+  tersetFormat: TersetFormatSchema,
   upstreamSha: z.string().regex(/^[0-9a-f]{40}$/u),
   questions: Count.min(1),
   datasets: Count.min(1),

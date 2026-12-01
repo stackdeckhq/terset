@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { KIND_DATASETS, OUTPUT, PUBLISHED_RUNS, accuracyText, buildAccuracy, wilson95 } from './update-accuracy.ts';
-import type { PublishedSource } from './update-accuracy.ts';
+import { EARLIER_RUNS, KIND_DATASETS, OUTPUT, PUBLISHED_RUNS, accuracyText, buildAccuracy, wilson95 } from './update-accuracy.ts';
+import type { EarlierSource, PublishedSource } from './update-accuracy.ts';
 import { REAL_PUBLISHED_RUNS } from './accuracy-real.ts';
 import { REAL_400_PILOT_RUNS, REAL_400_PUBLISHED_RUNS } from './accuracy-real-400.ts';
 import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS } from './accuracy-stress.ts';
@@ -13,6 +13,7 @@ import { MIXED_ROWS_PUBLISHED_RUNS } from './accuracy-mixed-rows.ts';
 import { BUDGETS_PUBLISHED_RUNS } from './accuracy-budgets.ts';
 import { WRITE_PROFILE_PUBLISHED_RUN } from './write-profile.ts';
 import type { RunFile } from './accuracy-runs.ts';
+import type { TersetFormat } from '../../../bench/src/schema.ts';
 import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
 import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile } from '../src/data/accuracy-schema.ts';
@@ -25,9 +26,13 @@ import { WRITE_PROFILE_RUN } from '../src/data/write-profile-run.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const OPUS = 'claude-opus-5-5';
-const SOL = 'gpt-6.1-sol';
+const SOL = 'gpt-6.2-sol';
+const OLD_SOL = 'gpt-6.1-sol';
 const PRICES: Readonly<Record<string, readonly [number, number]>> = { [OPUS]: [4, 20], [SOL]: [2, 10] };
 const DATASETS = Object.values(KIND_DATASETS).flat();
+
+/** A run file as the harness writes it for this suite, with its Terset format. */
+type FixtureRun = RunFile & { tersetFormat: TersetFormat };
 
 /** The overall summary row of each format, as the harness writes it. */
 function summaryOf(run: Pick<RunFile, 'rows' | 'models'>): RunFile['summary'] {
@@ -46,7 +51,7 @@ function summaryOf(run: Pick<RunFile, 'rows' | 'models'>): RunFile['summary'] {
  * One question per dataset, so 13 questions in each of the four formats. Format f misses the
  * question of dataset f, and input tokens grow with the format and the dataset.
  */
-function fixtureRun(source: PublishedSource): RunFile {
+function fixtureRun(source: PublishedSource | EarlierSource, tersetFormat: TersetFormat = '1.5'): FixtureRun {
   const [inputPerMillion, outputPerMillion] = PRICES[source.model] ?? [1, 1];
   const rows = ACCURACY_FORMATS.flatMap((format, f) => DATASETS.map((dataset, d) => ({
     model: source.model, format, dataset, questionId: `q${String(d)}`, correct: d !== f,
@@ -57,7 +62,7 @@ function fixtureRun(source: PublishedSource): RunFile {
     runId: basename(source.path, '.json'), fingerprint: 'fixture-plan', mode: 'http', status: 'complete',
     plannedCalls: rows.length, rows, failures: [], inputReservation: { margin: 1.25, allowance: 64 }, models,
     upstreamSha: 'a'.repeat(40), dataHashes: { 'datasets.json': 'd', 'questions.json': 'q' }, tokenizer: 'o200k_base',
-    budgets: { perCallMaxOutputTokens: 2048 }, summary: summaryOf({ rows, models }),
+    budgets: { perCallMaxOutputTokens: 2048 }, summary: summaryOf({ rows, models }), tersetFormat,
   };
 }
 
@@ -66,13 +71,15 @@ const SOURCES: readonly PublishedSource[] = [
   { path: 'bench/published/2099-01-01/fixture-sol.json', model: SOL },
 ];
 
-function freshRuns(): [RunFile, RunFile] {
+const EARLIER_SOL: EarlierSource = { path: 'bench/published/2098-01-01/fixture-old-sol.json', model: OLD_SOL };
+
+function freshRuns(): [FixtureRun, FixtureRun] {
   const [opus, sol] = SOURCES;
   if (opus === undefined || sol === undefined) throw new Error('no sources');
   return [fixtureRun(opus), fixtureRun(sol)];
 }
 
-function build(runs: readonly RunFile[]): AccuracyFile {
+function build(runs: readonly FixtureRun[]): AccuracyFile {
   return buildAccuracy(runs, SOURCES);
 }
 
@@ -92,12 +99,16 @@ describe('every published run', () => {
 
   it('lists one main run and one stress run per model', () => {
     expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, SOL]);
-    expect(STRESS_PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, SOL, 'claude-haiku-5-5']);
+    expect(STRESS_PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL, 'claude-haiku-5-5']);
+  });
+
+  it('keeps the earlier main runs as history, one per model', () => {
+    expect(EARLIER_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL]);
   });
 
   it('lists every run file in bench/published in the script, so none is left out', () => {
     const sources = [
-      ...PUBLISHED_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
+      ...PUBLISHED_RUNS, ...EARLIER_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
       ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
       ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS), WRITE_PROFILE_PUBLISHED_RUN,
     ];
@@ -111,7 +122,7 @@ describe('every published run', () => {
     if (sharedMixedRun === undefined) throw new Error('No Terset 1.5 deploy log run');
     for (const run of otherMixedRuns) expect(run).toEqual(sharedMixedRun);
     const runs = [
-      ...site.publishedRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
+      ...site.publishedRuns, ...site.earlierRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
       ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
@@ -185,7 +196,27 @@ describe('accuracy results', () => {
   it('refuses a run that holds another model too', () => {
     const runs = freshRuns();
     runs[1].models.push(...structuredClone(runs[0].models));
-    expect(() => build(runs)).toThrow(/the run must hold only gpt-6.1-sol/u);
+    expect(() => build(runs)).toThrow(/the run must hold only gpt-6.2-sol/u);
+  });
+
+  it('keeps the format of the runs, and a link to each earlier run of the same questions', () => {
+    const file = buildAccuracy(freshRuns(), SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.1') }]);
+    expect(file.tersetFormat).toBe('1.5');
+    expect(file.earlierRuns).toEqual([
+      { runId: 'fixture-old-sol', runOn: '2098-01-01', publishedPath: 'bench/published/2098-01-01', modelName: 'GPT 6.1 Sol', tersetFormat: '1.1' },
+    ]);
+    expect(build(freshRuns()).earlierRuns).toEqual([]);
+  });
+
+  it('refuses an earlier run with the same or a later format, or other questions', () => {
+    const [opus, sol] = freshRuns();
+    opus.tersetFormat = '1.4';
+    sol.tersetFormat = '1.4';
+    expect(() => buildAccuracy([opus, sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.4') }])).toThrow(/must use an earlier format than 1.4/u);
+    expect(() => buildAccuracy([opus, sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.5') }])).toThrow(/must use an earlier format than 1.4/u);
+    const other = fixtureRun(EARLIER_SOL, '1.1');
+    other.dataHashes['questions.json'] = 'different';
+    expect(() => buildAccuracy(freshRuns(), SOURCES, [{ source: EARLIER_SOL, raw: other }])).toThrow(/Published runs differ in data hashes/u);
   });
 
   it('refuses models out of order, a missing run and a file that holds another run', () => {
@@ -210,6 +241,7 @@ describe('accuracy results', () => {
     ['tokenizer', (run: RunFile) => { run.tokenizer = 'different'; }],
     ['output cap', (run: RunFile) => { run.budgets.perCallMaxOutputTokens += 1; }],
     ['input reservation', (run: RunFile) => { run.inputReservation.allowance += 1; }],
+    ['Terset format', (run: FixtureRun) => { run.tersetFormat = '1.4'; }],
     ['question id', (run: RunFile) => { firstRow(run).questionId = 'different'; }],
     ['question dataset', (run: RunFile) => { firstRow(run).dataset = 'different'; }],
   ])('refuses differing %s', (_field, change) => {
