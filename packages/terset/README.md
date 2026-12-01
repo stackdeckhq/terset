@@ -401,6 +401,7 @@ Where Terset does not win:
 - Claude: TOON's best is smaller than Terset in 1 of 11 cases: Deep nested config (394 vs 402).
 - o200k_base: Plain CSV is 9 to 88 tokens smaller on 2 flat, uniform lists, because it needs no rules line. On orders with line items it is larger: 4,769 vs 2,992.
 - Claude: Plain CSV is 23 to 38 tokens smaller on 4 flat, uniform lists, because it needs no rules line. On orders with line items it is larger: 6,490 vs 4,137.
+- On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form.
 - On every counter, plain CSV has no types, merges null, absent and empty text, and cannot hold nesting.
 
 Across 1,000 seeds of the same 11 case shapes, counted with o200k_base, Terset wins, ties or loses against compact JSON and TOON the same way on every seed.
@@ -477,6 +478,10 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 **Is it stable?** Format 1.0 is frozen. Formats 1.0 through 1.5 decode. The encoder writes format 1.5. The packages are at 0.x, so their API can still change.
 
 **Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In earlier runs with Terset 1.1, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
+
+**What does it add over TSV?** On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form. Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
+
+**Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
 **Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
 

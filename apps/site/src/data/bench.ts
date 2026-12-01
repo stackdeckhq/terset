@@ -3,7 +3,7 @@
 // Most helpers take any set of cases, so the o200k_base file and the Claude
 // counts share them. A pending bench file has no cases and gives empty text.
 // Types only from the schema, so the browser code does not load zod.
-import type { BenchFile, BenchPending, BenchReady, CaseRow } from './bench-schema.ts';
+import type { BenchCaseRow, BenchFile, BenchPending, BenchReady, CaseRow } from './bench-schema.ts';
 
 export type { BenchFile, BenchReady, CaseRow };
 
@@ -195,6 +195,27 @@ function csvSizes(bench: CaseSource): { readonly smaller: string; readonly large
   const range = `${String(Math.min(...gaps))} to ${String(Math.max(...gaps))}`;
   const larger = widest === undefined ? '' : ` On ${widest.name.toLowerCase()} it is larger: ${formatCount(widest.csv ?? 0)} vs ${formatCount(widest.terset)}.`;
   return { smaller: `Plain CSV is ${range} tokens smaller on ${String(smaller.length)} flat, uniform lists, because it needs no rules line.`, larger };
+}
+
+/**
+ * Where TSV with a header row is smaller than Terset, counted on o200k_base, and where it is
+ * larger. Only TSV that reads back to the same data counts as smaller, as for CSV. Empty when
+ * the bench is pending or TSV is never smaller. `claudeShown` adds that the Claude counts have no TSV.
+ */
+export function tsvSizeNote(bench: BenchFile, claudeShown: boolean): string {
+  if (bench.status !== 'ready') return '';
+  const smaller = bench.cases.filter((row) => row.tsv !== null && row.csvExact === true && row.tsv < row.terset);
+  if (smaller.length === 0) return '';
+  const gaps = smaller.map((row) => row.terset - (row.tsv ?? row.terset));
+  const low = Math.min(...gaps);
+  const high = Math.max(...gaps);
+  const range = low === high ? String(low) : `${String(low)} to ${String(high)}`;
+  const widest = bench.cases.reduce<BenchCaseRow | undefined>((best, row) => {
+    if (row.tsv === null || row.tsv <= row.terset) return best;
+    return best === undefined || row.tsv - row.terset > (best.tsv ?? 0) - best.terset ? row : best;
+  }, undefined);
+  const larger = widest === undefined ? '' : ` On ${widest.name.toLowerCase()} it is larger: ${formatCount(widest.tsv ?? 0)} vs ${formatCount(widest.terset)}.`;
+  return `On ${bench.tokenizer}, TSV with a header row is ${range} tokens smaller than Terset on ${String(smaller.length)} flat, uniform lists. It has the same limits as CSV.${larger}${claudeShown ? ' The saved Claude counts have no TSV form.' : ''}`;
 }
 
 /** The cases where compact JSON ties Terset and where it is smaller, each said as what it is. Empty when Terset is under compact JSON everywhere. */

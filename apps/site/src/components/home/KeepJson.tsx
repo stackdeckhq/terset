@@ -2,7 +2,7 @@
 // Every figure comes from the bench data and reads "pending" until it is published.
 import type { Trio } from '../../data/bench-schema.ts';
 import type { DocsSectionId } from '../../data/docs.ts';
-import { BENCH, PENDING_LABEL, csvNote, formatCount, pct } from '../../data/numbers.ts';
+import { BENCH, CLAUDE, PENDING_LABEL, csvNote, formatCount, pct, tsvSizeNote } from '../../data/numbers.ts';
 import { SIZE_LINE } from '../../data/size.ts';
 import { CHILD_MARGIN_LINE, OLD_READER_LINE } from '../../data/versions.ts';
 
@@ -16,6 +16,9 @@ interface KeepItem {
 
 const CONFIG = BENCH.status === 'ready' ? BENCH.samples.config : null;
 const CSV_NOTE = csvNote(BENCH);
+const TSV_NOTE = tsvSizeNote(BENCH, CLAUDE.status === 'ready');
+/** The short form of TSV_ADDS in docs.ts, for the home list. */
+const TSV_HOME_ADDS = 'Terset adds types, tells absent, null and empty text apart, holds nesting, states row counts and decodes to the same JSON.';
 
 /** Why the config sample gains little. It has no table, so rulesFor gives no rules; the counts say the rest. */
 export function configWhy(config: Trio | null): string {
@@ -33,6 +36,7 @@ const ITEMS: readonly KeepItem[] = [
     figure: CONFIG === null ? `Tokens: ${PENDING_LABEL.toLowerCase()}` : `Config sample: ${formatCount(CONFIG.terset)} vs ${formatCount(CONFIG.json)} tokens, ${pct(CONFIG.terset, CONFIG.json)}`,
   },
   ...(CSV_NOTE === '' ? [] : [{ title: 'Flat lists you control', why: CSV_NOTE }]),
+  ...(TSV_NOTE === '' ? [] : [{ title: 'Flat lists as TSV', why: `${TSV_NOTE} ${TSV_HOME_ADDS}` }]),
   {
     title: 'The model writes lists or deep nesting',
     why: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask for answers in JSON.',

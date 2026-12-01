@@ -127,6 +127,15 @@ export function writeProfileMarkdown(file: WriteProfileFile): readonly string[] 
   ];
 }
 
+/** "In one run on invented records, the write profile used fewer output tokens than JSON on both models." Throws when it did not. */
+export function writeProfileFewerLine(file: WriteProfileFile): string {
+  allExact(file);
+  if (!file.models.every(({ scores }) => scores.profile.outputTokens < scores.json.outputTokens)) {
+    throw new Error('The write profile did not use fewer output tokens than JSON on every model');
+  }
+  return `In one run on invented records, the write profile used fewer output tokens than JSON on ${file.models.length === 2 ? 'both models' : 'every model'}.`;
+}
+
 /** The measured result in one paragraph, for the READMEs. The served docs name no model vendor, so they leave it out. */
 export function writeProfileReadmeLine(file: WriteProfileFile): string {
   allExact(file);

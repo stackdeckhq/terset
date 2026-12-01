@@ -449,6 +449,12 @@ export const FAQ_STABLE = `**Is it stable?** Format ${FROZEN_FORMAT} is frozen. 
 
 export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
 
+/** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
+export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
+
+/** Structured outputs, in fair terms. docs-readme.ts adds the measured write result after it. */
+export const FAQ_STRUCTURED = '**Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs.';
+
 export const FAQ_NAME = '**Where does the name come from?** TERse SETs: a set of records, written tersely.';
 
 // 8. Links

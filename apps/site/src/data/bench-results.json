@@ -12,7 +12,8 @@
       "toon": 814,
       "csv": 513,
       "csvExact": false,
-      "terset": 519
+      "terset": 519,
+      "tsv": 502
     },
     {
       "name": "UI text, uniform rows",
@@ -22,7 +23,8 @@
       "toon": 518,
       "csv": 471,
       "csvExact": true,
-      "terset": 480
+      "terset": 480,
+      "tsv": 468
     },
     {
       "name": "Translation batch",
@@ -32,7 +34,8 @@
       "toon": 1110,
       "csv": null,
       "csvExact": null,
-      "terset": 1139
+      "terset": 1139,
+      "tsv": null
     },
     {
       "name": "File list, short",
@@ -42,7 +45,8 @@
       "toon": 10315,
       "csv": null,
       "csvExact": null,
-      "terset": 9608
+      "terset": 9608,
+      "tsv": null
     },
     {
       "name": "File list, long",
@@ -52,7 +56,8 @@
       "toon": 15502,
       "csv": null,
       "csvExact": null,
-      "terset": 15042
+      "terset": 15042,
+      "tsv": null
     },
     {
       "name": "200 users",
@@ -62,7 +67,8 @@
       "toon": 5589,
       "csv": 5482,
       "csvExact": true,
-      "terset": 5404
+      "terset": 5404,
+      "tsv": 5383
     },
     {
       "name": "Metrics, numbers and booleans",
@@ -72,7 +78,8 @@
       "toon": 3181,
       "csv": 3004,
       "csvExact": true,
-      "terset": 2940
+      "terset": 2940,
+      "tsv": 2928
     },
     {
       "name": "Deep nested config",
@@ -82,7 +89,8 @@
       "toon": 296,
       "csv": null,
       "csvExact": null,
-      "terset": 250
+      "terset": 250,
+      "tsv": null
     },
     {
       "name": "Mixed-type array",
@@ -92,7 +100,8 @@
       "toon": 99,
       "csv": null,
       "csvExact": null,
-      "terset": 63
+      "terset": 63,
+      "tsv": null
     },
     {
       "name": "Reviews, long text",
@@ -102,7 +111,8 @@
       "toon": 3662,
       "csv": 3612,
       "csvExact": true,
-      "terset": 3700
+      "terset": 3700,
+      "tsv": 3679
     },
     {
       "name": "Orders with line items",
@@ -112,7 +122,8 @@
       "toon": 4982,
       "csv": 4769,
       "csvExact": false,
-      "terset": 2992
+      "terset": 2992,
+      "tsv": 4850
     }
   ],
   "samples": {

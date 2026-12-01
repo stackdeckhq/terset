@@ -4,7 +4,7 @@
 // A pending Claude file gives the o200k_base document alone.
 import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, ACCURACY_TERSET_FORMAT, PUBLISHED_RUNS_NOTE, accuracyIntro, accuracyLines, accuracyOverlapLine, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, publishedRunsMarkdownTable } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
-import { BENCH_TABLE_HEAD, BENCH_TABLE_NOTE, CASE_SOURCE_NOTE, CSV_LIMITS_LINE, PENDING_NOTE, TOKENS_NOTE, TOON_BEST_NOTE, TOON_VERSION, PENDING_TITLE, QUALITY_NOTE, benchSummary, benchTableRows, benchTotals, benchTotalsRow, csvSizeNote, formatCount, jsonKeepNote, lossesLine, toonKeepNote, totalsNote } from './bench.ts';
+import { BENCH_TABLE_HEAD, BENCH_TABLE_NOTE, CASE_SOURCE_NOTE, CSV_LIMITS_LINE, PENDING_NOTE, TOKENS_NOTE, TOON_BEST_NOTE, TOON_VERSION, PENDING_TITLE, QUALITY_NOTE, benchSummary, benchTableRows, benchTotals, benchTotalsRow, csvSizeNote, formatCount, jsonKeepNote, lossesLine, toonKeepNote, totalsNote, tsvSizeNote } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
 import { COST_TABLE_HEAD, buildCounters, claudeMethod, costCaption, costMethod, costTableRows, costTotalsRow, counterList, counterLosses, counterSummary, counterTotals } from './counters.ts';
@@ -132,7 +132,8 @@ export function benchmarkCostMethod(counters: Counters | null): readonly string[
 export function benchmarkKeepElse(bench: BenchFile, counters: Counters | null = benchCounters(bench)): readonly string[] {
   if (counters === null) return [];
   const csv = perCounter(counters, csvSizeNote);
-  return [...perCounter(counters, jsonKeepNote), ...perCounter(counters, toonKeepNote), ...csv, ...(csv.length > 0 ? [CSV_LIMITS_LINE] : [])];
+  const tsv = tsvSizeNote(bench, counters.claude !== null);
+  return [...perCounter(counters, jsonKeepNote), ...perCounter(counters, toonKeepNote), ...csv, ...(tsv === '' ? [] : [tsv]), ...(csv.length > 0 ? [CSV_LIMITS_LINE] : [])];
 }
 
 /** The full "When to keep something else" list for /benchmark and benchmark.md: the sample cases, then the real files and the stress test. */
