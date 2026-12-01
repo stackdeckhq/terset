@@ -17,7 +17,7 @@ Terset writes a set of JSON records as one terse table, so a prompt carries the 
 
 ## Encode
 
-The package exports `encode`, `decode`, `RULES` and `rulesFor` (`rules_for` in Python).
+The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python they are `rules_for`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
 
 ```js
@@ -50,7 +50,9 @@ A root array starts with `[N]`. Here the quoted `"id"` header keeps the numbers 
 
 ## Answers
 
-Ask the model to answer in JSON, not Terset.
+When a model must write records, use the write profile. Pass the columns your code expects, each a path and a type (`string`, `number` or `boolean`). Send `writePrompt(columns)` as the system message. The model writes one tab-separated row per record, then `END_ROWS`. `readRows(answer, columns)` checks the answer and gives back typed records. It throws on any answer that breaks the rules. Python raises `ValueError`.
+
+The profile covers flat records and one level of nested objects, such as `address.city`. For lists inside records, keyed maps, deeper nesting or mixed shapes, ask the model for JSON. Do not ask a model to write full Terset tables.
 
 ## Short handles
 

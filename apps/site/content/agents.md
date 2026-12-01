@@ -14,7 +14,7 @@ Terset writes a list of JSON records as one table, so a prompt carries the same 
 {{PYUSAGE}}
 ```
 
-Send the rules right before the data. Ask for answers in JSON. A shared system prompt takes `RULES`, which skips child tables:
+Send the rules right before the data. Answers: writePrompt, readRows. A shared system prompt takes `RULES`, which skips child tables:
 
 ```text
 {{RULES}}

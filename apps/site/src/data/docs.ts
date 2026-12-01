@@ -25,9 +25,18 @@ export interface CodeSample {
 }
 
 /** The public names that differ between the two packages. */
-export const NAMES: PerLang<{ readonly rulesFor: string; readonly encode: string; readonly decode: string; readonly rules: string }> = {
-  js: { rulesFor: 'rulesFor', encode: 'encode', decode: 'decode', rules: 'RULES' },
-  py: { rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES' },
+export const NAMES: PerLang<{
+  readonly rulesFor: string;
+  readonly encode: string;
+  readonly decode: string;
+  readonly rules: string;
+  readonly writePrompt: string;
+  readonly readRows: string;
+  /** The error a rejected write-profile answer raises. */
+  readonly answerError: string;
+}> = {
+  js: { rulesFor: 'rulesFor', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'writePrompt', readRows: 'readRows', answerError: 'SyntaxError' },
+  py: { rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'ValueError' },
 };
 
 // Head of the page and the READMEs
@@ -50,6 +59,7 @@ export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript and Pytho
 export const DOCS_SECTIONS = [
   { id: 'install', title: 'Install' },
   { id: 'quick-start', title: 'Quick start' },
+  { id: 'write', title: 'Let a model write records' },
   { id: 'cheat-sheet', title: 'Cheat sheet' },
   { id: 'api', title: 'API reference' },
   { id: 'rules', title: 'Rules text' },
@@ -68,8 +78,8 @@ export const QUICK_START_INTRO = 'Encode the data and send its rules line right 
 export const CHEAT_INTRO = 'Common shapes, as JSON and as the text `encode` writes for them. The Terset side is made by the encoder when the site builds. The gaps are tabs.';
 export const API_INTRO = 'Every public name in both packages. Pick a language to see its signatures, errors and examples.';
 export const EXPORTS_LINE: PerLang<string> = {
-  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`RULES\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\` and \`EncodeOptions\`.`,
-  py: '`terset` exports `encode`, `decode`, `rules_for`, `RULES` and the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot` and `FormatVersion`.',
+  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`RULES\`, \`writePrompt\`, \`readRows\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeOptions\` and \`WriteColumn\`.`,
+  py: '`terset` exports `encode`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot` and `FormatVersion`, and the `WriteColumn` typed dict.',
 };
 
 /** The first line of each package README. */
@@ -229,7 +239,7 @@ export function quickStartSteps(lang: DocLang): readonly string[] {
   return [
     `\`${name.encode}(value)\` turns a JSON object or array into Terset text.`,
     `Send \`${name.rulesFor}(text)\` right before the data. A shared or cached system prompt for many texts takes \`${name.rules}\` instead. \`${name.rules}\` does not cover child tables, so a text with child tables still needs \`${name.rulesFor}(text)\`.`,
-    `\`${name.decode}(text)\` gives back the same value. Ask the model to answer in JSON, since Terset is for reading.`,
+    `\`${name.decode}(text)\` gives back the same value. For records a model writes, use \`${name.writePrompt}\` and \`${name.readRows}\`.`,
   ];
 }
 
@@ -388,6 +398,7 @@ export const ERROR_KINDS: readonly { readonly call: string; readonly js: string;
   { call: 'encode with data that is not JSON', js: '`TypeError`', py: '`TypeError`' },
   { call: 'decode or the rules call with rejected text', js: '`SyntaxError`', py: '`ValueError`' },
   { call: 'decode or the rules call with a value that is not a string', js: '`TypeError`', py: '`TypeError`' },
+  { call: 'the write profile calls with bad columns, or a rejected or non-string answer', js: '`SyntaxError`', py: '`ValueError`' },
 ];
 
 export const ERROR_MESSAGES: readonly { readonly message: string; readonly cause: string }[] = [
@@ -411,7 +422,7 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
   { title: 'Mixed arrays.', text: 'A list with any item that is not an object stays JSON.' },
   { title: 'Lists inside rows.', text: 'Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.' },
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
-  { title: 'Writing back.', text: 'Terset is for the model to read. Ask for answers in JSON.' },
+  { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting or mixed shapes, ask the model for JSON. Do not ask a model to write full Terset tables.' },
 ];
 
 // README pitch, comparison and FAQ. docs-readme.ts adds the numbers from the data files.

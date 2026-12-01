@@ -18,7 +18,7 @@ Python:
 {{PYUSAGE}}
 ```
 
-Never write Terset by hand. Send the rules right before the data, and ask the model to answer in JSON.
+Never write Terset by hand. Send the rules right before the data. When a model must write records, use `writePrompt` and `readRows` (`write_prompt` and `read_rows` in Python). Ask for JSON for other shapes.
 
 This is what a model sees:
 

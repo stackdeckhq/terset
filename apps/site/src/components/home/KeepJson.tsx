@@ -30,7 +30,7 @@ const ITEMS: readonly KeepItem[] = [
     figure: CONFIG === null ? `Tokens: ${PENDING_LABEL.toLowerCase()}` : `Config sample: ${formatCount(CONFIG.terset)} vs ${formatCount(CONFIG.json)} tokens, ${pct(CONFIG.terset, CONFIG.json)}`,
   },
   ...(CSV_NOTE === '' ? [] : [{ title: 'Flat lists you control', why: CSV_NOTE }]),
-  { title: 'The model writes it back', why: 'Terset is for reading. Ask for answers in JSON.' },
+  { title: 'The model writes nested answers', why: 'For flat records or one level of nested objects, use the write profile. For lists inside records, keyed maps or deeper nesting, ask for answers in JSON.' },
   { title: 'Other parsers read it', why: 'Only the JavaScript and Python packages read it.' },
   { title: 'Older Terset readers', why: OLD_READER_LINE },
 ];
