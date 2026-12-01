@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Both Terset packages ship `SKILL.md` for offline use.
+
 ## 0.8.0
 
 - JavaScript and Python add the write profile for records a model writes. `writePrompt(columns)` builds the instructions and the header. `readRows(answer, columns)` checks the answer and returns typed records. In Python they are `write_prompt` and `read_rows`. Both packages export a `WriteColumn` type for the columns.

@@ -27,7 +27,7 @@ function read(path: string): string {
 }
 
 /** The sections only the language notes may change. Every other section is the same text in both package READMEs. */
-const PER_LANGUAGE = new Set(['Install', 'Use it']);
+const PER_LANGUAGE = new Set(['Install', 'Use it', 'For agents']);
 
 /** Built from parts so this file does not contain the phrase it bans. */
 const STALE_PYPI = ['Coming', 'soon', 'on', 'PyPI'].join(' ');

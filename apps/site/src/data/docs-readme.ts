@@ -352,9 +352,15 @@ function whenNot(): string {
   return WHEN_NOT.map((item) => `- **${item.title}** ${item.text}`).join('\n');
 }
 
-function agents(): string {
+function agents(id: ReadmeId): string {
+  const installed = {
+    root: [],
+    js: ['The package ships the skill at `node_modules/@stackdeck/terset/SKILL.md`.', ''],
+    py: ['The `terset` package ships `SKILL.md`. Find it with `importlib.resources.files("terset") / "SKILL.md"`.', ''],
+  };
   const lines = RAW_FILES.map((file) => `- [terset.dev${file.path}](${rawUrl(file.path)}): ${file.about}`);
   return [
+    ...installed[id],
     'Plain text files an agent can fetch without running a page. Every page on terset.dev links all of them in its footer, and llms.txt and llms-full.txt in its head.',
     '',
     ...lines,
@@ -377,7 +383,7 @@ export function expectedBlocks(id: ReadmeId, text: string): Partial<Record<Block
     faq: faq(),
     reference: README_REFERENCE,
     implementations: implementationsMarkdown(),
-    agents: agents(),
+    agents: agents(id),
   };
   if (id === 'root') return { ...shared, install: install('js'), use: use('js'), 'install-py': install('py'), 'use-py': use('py') };
   return { ...shared, header: header(id), install: install(id), use: use(id) };
