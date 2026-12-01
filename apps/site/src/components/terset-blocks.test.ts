@@ -45,7 +45,12 @@ describe('Terset code blocks', () => {
   });
 
   it('lines up an API output that holds a table and leaves other outputs plain', () => {
-    const outputs = API.flatMap((entry) => DOC_LANGS.map((lang) => entry.example[lang].output));
+    // writePrompt prints a prompt whose last line is a tab-separated header, not Terset text.
+    const PROMPT_OUTPUTS = new Set(['write-prompt']);
+    const prompts = API.filter((entry) => PROMPT_OUTPUTS.has(entry.id)).flatMap((entry) => DOC_LANGS.map((lang) => entry.example[lang].output));
+    expect(prompts.length).toBeGreaterThan(0);
+    for (const output of prompts) expect(outputHtml(output)).toBe(esc(output));
+    const outputs = API.filter((entry) => !PROMPT_OUTPUTS.has(entry.id)).flatMap((entry) => DOC_LANGS.map((lang) => entry.example[lang].output));
     const withTables = outputs.filter((output) => output.includes('\t'));
     expect(withTables.length).toBeGreaterThan(0);
     for (const output of withTables) expectAligned(outputHtml(output), output);

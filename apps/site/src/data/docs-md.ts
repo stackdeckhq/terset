@@ -31,6 +31,7 @@ import {
   quickStartSteps,
   sectionTitle,
 } from './docs.ts';
+import { WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
 import type { DocLang, DocsSectionId } from './docs.ts';
 import type { CheatRow } from './generated-schema.ts';
 import { SITE_URL } from './site.ts';
@@ -71,6 +72,11 @@ function quickStart(lang: DocLang): string {
     `#### ${LANG_LABELS[lang]} details`,
     bullets(LANG_NOTES[lang]),
   ].join('\n\n');
+}
+
+function write(lang: DocLang): string {
+  const sample = WRITE_SAMPLE[lang];
+  return [`### ${LANG_LABELS[lang]}`, writeIntro(lang), fence(LANG_FENCE[lang], sample.code), 'Output:', fence('text', sample.output), bullets(writeNotes(lang))].join('\n\n');
 }
 
 function cheatSheet(rows: readonly CheatRow[]): string {
@@ -130,6 +136,7 @@ export function docsMarkdown(rulesText: string, cheat: readonly CheatRow[]): str
     `> ${DOCS_DESCRIPTION}`,
     install(),
     [h2('quick-start'), QUICK_START_INTRO, ...DOC_LANGS.map(quickStart), NEVER_BY_HAND].join('\n\n'),
+    [h2('write'), ...DOC_LANGS.map(write)].join('\n\n'),
     cheatSheet(cheat),
     api(),
     rules(rulesText),

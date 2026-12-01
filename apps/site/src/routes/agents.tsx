@@ -8,6 +8,8 @@ import { Markdown } from '../components/Markdown.tsx';
 import { PromptCard } from '../components/PromptCard.tsx';
 import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
 import { BUDGETS_ANCHOR } from '../data/budgets.ts';
+import { sectionTitle } from '../data/docs.ts';
+import type { DocsSectionId } from '../data/docs.ts';
 import { BENCH, formatCount } from '../data/numbers.ts';
 import { RAW_FILES, rawUrl } from '../data/site.ts';
 import type { RawFile, RawPath } from '../data/site.ts';
@@ -26,6 +28,7 @@ export const Route = createFileRoute('/agents')({
 const VERDICT = verdictLine(BENCH, BUDGETS_ACCURACY);
 const NUMBERS = verdictNumbers(BENCH, BUDGETS_ACCURACY);
 const NOT = verdictNotLines(BENCH);
+const WRITE_SECTION: DocsSectionId = 'write';
 
 const SKILL_PATH: RawPath = '/skill/SKILL.md';
 const SKILL_FILE: RawFile | undefined = RAW_FILES.find((file) => file.path === SKILL_PATH);
@@ -123,6 +126,12 @@ function AgentsPage() {
         <ul className="steps-list">
           {NOT.map((line) => <li key={line}>{line}</li>)}
         </ul>
+        <p>
+          When a model must write records, use the write profile.{' '}
+          <Link to="/docs" hash={WRITE_SECTION}>
+            {sectionTitle(WRITE_SECTION)}
+          </Link>
+        </p>
         <h3>The numbers</h3>
         <ul className="steps-list">
           {NUMBERS.map((line) => <li key={line}>{line}</li>)}

@@ -211,6 +211,48 @@ and question counts.
 pnpm bench --suite budgets --formats json-compact,toon,terset --dry-run
 ```
 
+## Model output test
+
+Round three asks models to write 60 sets of invented records as JSON, TOON
+and the package's write profile. Each arm gets the same sentences.
+The [round-three freeze record](data/output-3/README.md) lists the prompts,
+reader settings and win rule.
+
+Run `output3-2026-12-01` used `claude-opus-5-5` and `gpt-6.2-sol`. Every arm
+got all 60 tasks exactly right on both models. Output tokens:
+
+| Model | JSON | TOON | Write profile |
+| --- | ---: | ---: | ---: |
+| `claude-opus-5-5` | 82,559 | 69,982 | 43,579 |
+| `gpt-6.2-sol` | 57,547 | 49,281 | 30,784 |
+
+The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer
+than TOON on `claude-opus-5-5`. On `gpt-6.2-sol` it used 46.5% and 37.5%
+fewer. This is one run on synthetic records. Its run files are not in
+`bench/published/`.
+
+```sh
+pnpm --dir bench output:freeze:3
+pnpm --dir bench output --dry-run
+pnpm --dir bench output --fake --run-id output-fake
+```
+
+The dry run uses sample prices and reserves 8192 output tokens per call.
+The sample prices use the `gpt-6.1-sol` rate for `gpt-6.2-sol`. Supply
+`--config FILE` to use other prices. The fake run checks the readers and
+scorer with known answers and writes JSON and Markdown to `bench/results/`.
+
+Use `--round 1` for the [original comparison](data/output/README.md), with
+three arms and strict Terset decoding. Use `--round 2` for the
+[four-arm comparison](data/output-2/README.md). Their tasks still regenerate
+with `output:freeze` and `output:freeze:2`, respectively. Both generator
+snapshots are archived for hash checks.
+
+HTTP mode requires `--http`, `--config` and the four budget flags described
+below. Set `--per-call-max-output-tokens 8192` and reuse the same
+`--run-id` to resume. The report compares exact matches and reported output
+tokens. It counts output-limit stops as failed answers.
+
 ## HTTP client
 
 Supported APIs: Anthropic Messages and OpenAI Chat Completions. A JSON config

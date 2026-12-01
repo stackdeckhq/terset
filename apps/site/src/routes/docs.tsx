@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { DocPage, docHead } from '../components/DocPage.tsx';
 import { DocsToc } from '../components/docs/DocsToc.tsx';
-import { ApiSection, CheatSheetSection, ErrorsSection, InstallSection, LinksSection, QuickStartSection, RulesSection, WhenNotSection } from '../components/docs/DocsSections.tsx';
+import { ApiSection, CheatSheetSection, ErrorsSection, InstallSection, LinksSection, QuickStartSection, RulesSection, WhenNotSection, WriteSection } from '../components/docs/DocsSections.tsx';
 import { DOCS_LEAD, DOCS_TITLE } from '../data/docs.ts';
 import { PACKAGE_VERSION } from '../data/site.ts';
 
@@ -25,6 +25,7 @@ function DocsPage() {
     >
       <InstallSection />
       <QuickStartSection />
+      <WriteSection />
       <CheatSheetSection />
       <ApiSection />
       <RulesSection />

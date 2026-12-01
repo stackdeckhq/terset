@@ -31,6 +31,7 @@ import {
   quickStartSteps,
   sectionTitle,
 } from '../../data/docs.ts';
+import { WRITE_SAMPLE, writeIntro, writeNotes } from '../../data/docs-write.ts';
 import type { DocsSectionId } from '../../data/docs.ts';
 import { GENERATED } from '../../data/generated.ts';
 import { RULES, highlight } from '../../lib/format.ts';
@@ -98,6 +99,24 @@ export function QuickStartSection() {
       <h3>{LANG_LABELS[lang]} details</h3>
       <ul className="steps-list">
         {LANG_NOTES[lang].map((note) => (
+          <Inline key={note} as="li" text={note} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+export function WriteSection() {
+  const [lang] = useDocLang();
+  const sample = WRITE_SAMPLE[lang];
+  return (
+    <Section id="write">
+      <LangSwitch />
+      <Inline as="p" text={writeIntro(lang)} />
+      <CodeBlock label={LANG_LABELS[lang]} text={sample.code} />
+      <CodeBlock label="Output" text={sample.output} className="code-out" />
+      <ul className="steps-list">
+        {writeNotes(lang).map((note) => (
           <Inline key={note} as="li" text={note} />
         ))}
       </ul>

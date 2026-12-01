@@ -18,7 +18,7 @@ Python:
 {{PYUSAGE}}
 ```
 
-Never write Terset by hand. Send the rules right before the data, and ask the model to answer in JSON.
+Never write Terset by hand. Send the rules right before the data. When a model must write records, use `writePrompt` and `readRows` (`write_prompt` and `read_rows` in Python). They cover flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask for JSON.
 
 This is what a model sees:
 
@@ -56,5 +56,5 @@ When to keep something else:
 
 ## Optional
 
-- [Skill](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load to read and write Terset.
+- [Skill](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.
 - [Full text](https://terset.dev/llms-full.txt): The agent guide, the docs, the specification and the benchmark in one file.

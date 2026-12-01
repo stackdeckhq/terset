@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- JavaScript and Python add the write profile for records a model writes. `writePrompt(columns)` builds the instructions and the header. `readRows(answer, columns)` checks the answer and returns typed records. In Python they are `write_prompt` and `read_rows`. Both packages export a `WriteColumn` type for the columns.
+- The write profile covers flat records and one level of nested objects, with text, number and boolean columns. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON.
+- `encode`, `decode`, `rulesFor` and `RULES` are unchanged. Both packages still write format 1.5 by default and read formats 1.0 through 1.5. Encoded text matches 0.7.1 byte for byte.
+- In one run on synthetic records on 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol got all 60 tasks exactly right in JSON, TOON and the write profile, and the write profile used 46.5% to 47.2% fewer output tokens than JSON and 37.5% to 37.7% fewer than TOON.
+- The write profile is not in the measured bundles. The gzipped Terset encode bundle measures 5,428 bytes, up from 5,427 in 0.7.1. The encode and decode bundle stays at 7,990 bytes.
+
 ## 0.7.1
 
 - The JavaScript encoder accepts plain objects created in another JavaScript context, such as a `vm` sandbox or another window. Before, it rejected them.

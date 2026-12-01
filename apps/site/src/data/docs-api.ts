@@ -1,8 +1,14 @@
-// The API reference: every public export of both packages, in one list.
-// The /docs page and /docs.md render it. docs.test.ts runs every example
-// and checks the export lists against both packages.
-import { PACKAGE_NAME } from './site.ts';
+// The /docs page and /docs.md render the canonical API reference.
+// The write profile is in SPEC.md. docs.test.ts checks the examples and
+// the full export inventory against both packages.
+import { PACKAGE_NAME, SITE_URL } from './site.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
+
+/** The write profile section of the spec on /format. A test checks the anchor exists. */
+export const WRITE_PROFILE_URL = `${SITE_URL}/format#write-profile`;
+const WRITE_RULES_LINK = `[write profile rules](${WRITE_PROFILE_URL})`;
+/** Which column paths the write profile accepts, as both packages check them. */
+const PATH_RULE = 'A path has one or two parts joined by a dot. Each part starts with a letter from A to Z in either case, `_` or `$`, and continues with those, digits or `-`.';
 
 export interface ApiParam {
   readonly name: string;
@@ -208,6 +214,100 @@ print(rules_for("name: Ada") == "")  # True, no table means no rules`,
     },
   },
   {
+    id: 'write-prompt',
+    name: { js: 'writePrompt', py: 'write_prompt' },
+    summary: 'Builds the instructions for a model that must write records, for the write profile. It lists each column with its type, asks for one tab-separated row per record and an `END_ROWS` line, and ends with the header. Send it as the system message. The profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON.',
+    signature: { js: 'writePrompt(columns: readonly WriteColumn[]): string', py: 'write_prompt(columns: Sequence[WriteColumn]) -> str' },
+    params: {
+      js: [{ name: 'columns', type: 'readonly WriteColumn[]', about: `At least one column, in the order the rows use. ${PATH_RULE}` }],
+      py: [{ name: 'columns', type: 'Sequence[WriteColumn]', about: `At least one column, in the order the rows use. ${PATH_RULE}` }],
+    },
+    returns: { js: '`string`: the instructions, then the header line with the paths joined by tabs.', py: '`str`: the instructions, then the header line with the paths joined by tabs.' },
+    errors: {
+      js: [{ type: 'SyntaxError', when: 'The list is empty, or a column has a bad path or type, repeats a path, or uses one name as both a field and an object.' }],
+      py: [{ type: 'ValueError', when: 'The list is empty, or a column has a bad path or type, repeats a path, or uses one name as both a field and an object.' }],
+    },
+    jsFence: 'js',
+    example: {
+      js: {
+        code: `${IMPORT('writePrompt')}
+
+console.log(writePrompt([
+  { path: "id", type: "string" },
+  { path: "qty", type: "number" },
+]));`,
+        output: 'Write the records in the order given. The fields in order are id (text), qty (number). A dotted name is a field inside an object.\n\nWrite one tab-separated row per record using the columns below, without repeating the header, then write END_ROWS on its own line. Leave absent cells blank, keep trailing tabs, and write "" for empty text. Write text that contains a tab, a line break or a double quote as a JSON string. Return only the answer.\nid\tqty',
+      },
+      py: {
+        code: `from terset import write_prompt
+
+print(write_prompt([
+    {"path": "id", "type": "string"},
+    {"path": "qty", "type": "number"},
+]))`,
+        output: 'Write the records in the order given. The fields in order are id (text), qty (number). A dotted name is a field inside an object.\n\nWrite one tab-separated row per record using the columns below, without repeating the header, then write END_ROWS on its own line. Leave absent cells blank, keep trailing tabs, and write "" for empty text. Write text that contains a tab, a line break or a double quote as a JSON string. Return only the answer.\nid\tqty',
+      },
+    },
+    differs: {
+      js: 'Bad columns throw `SyntaxError`.',
+      py: 'Bad columns raise `ValueError`. The prompt is the same string as in JavaScript.',
+    },
+  },
+  {
+    id: 'read-rows',
+    name: { js: 'readRows', py: 'read_rows' },
+    summary: 'Reads a model answer written for the write profile into records, with the column types applied. An empty cell means the field is absent. It accepts one code fence around the answer. It rejects an answer without the `END_ROWS` line, a row with the wrong number of cells, and a cell that does not fit its type.',
+    signature: { js: 'readRows(text: string, columns: readonly WriteColumn[]): JsonObject[]', py: 'read_rows(text: str, columns: Sequence[WriteColumn]) -> list[JsonObject]' },
+    params: {
+      js: [
+        { name: 'text', type: 'string', about: 'The model answer.' },
+        { name: 'columns', type: 'readonly WriteColumn[]', about: 'The same columns passed to `writePrompt`.' },
+      ],
+      py: [
+        { name: 'text', type: 'str', about: 'The model answer.' },
+        { name: 'columns', type: 'Sequence[WriteColumn]', about: 'The same columns passed to `write_prompt`.' },
+      ],
+    },
+    returns: { js: '`JsonObject[]`: one record per row, in order.', py: '`list[JsonObject]`: one record per row, in order.' },
+    errors: {
+      js: [
+        { type: 'SyntaxError', when: 'The columns are bad, as for `writePrompt`.' },
+        { type: 'SyntaxError', when: `The answer is not a string or breaks the ${WRITE_RULES_LINK}.` },
+      ],
+      py: [
+        { type: 'ValueError', when: 'The columns are bad, as for `write_prompt`.' },
+        { type: 'ValueError', when: `The answer is not a string or breaks the ${WRITE_RULES_LINK}.` },
+      ],
+    },
+    jsFence: 'js',
+    example: {
+      js: {
+        code: `${IMPORT('readRows')}
+
+const columns = [
+  { path: "id", type: "string" },
+  { path: "qty", type: "number" },
+];
+console.log(JSON.stringify(readRows("a1\\t2\\nb2\\t\\nEND_ROWS", columns)));`,
+        output: '[{"id":"a1","qty":2},{"id":"b2"}]',
+      },
+      py: {
+        code: `from terset import read_rows
+
+columns = [
+    {"path": "id", "type": "string"},
+    {"path": "qty", "type": "number"},
+]
+print(read_rows("a1\\t2\\nb2\\t\\nEND_ROWS", columns))`,
+        output: "[{'id': 'a1', 'qty': 2}, {'id': 'b2'}]",
+      },
+    },
+    differs: {
+      js: 'A rejected answer throws `SyntaxError`, even when it is not a string.',
+      py: 'A rejected answer raises `ValueError`, even when it is not a string. Whole numbers within `[-2**53, 2**53]` come back as `int`, whatever their spelling. Other numbers come back as `float`.',
+    },
+  },
+  {
     id: 'types',
     name: { js: 'Types', py: 'Types' },
     summary: 'Type names for JSON data, for code that builds or reads values.',
@@ -216,16 +316,20 @@ print(rules_for("name: Ada") == "")  # True, no table means no rules`,
 type JsonObject = { [key: string]: JsonValue };
 type JsonRoot = JsonObject | JsonValue[];
 type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5";
-type EncodeOptions = { format?: FormatVersion };`,
+type EncodeOptions = { format?: FormatVersion };
+type WriteColumn = { readonly path: string; readonly type: "string" | "number" | "boolean" };`,
       py: `JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
 JsonObject = dict[str, JsonValue]
 JsonRoot = JsonObject | list[JsonValue]
 JsonInputValue = None | bool | int | float | str | Sequence[JsonInputValue] | Mapping[str, JsonInputValue]
 JsonInputRoot = Mapping[str, JsonInputValue] | Sequence[JsonInputValue]
-FormatVersion = Literal["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"]`,
+FormatVersion = Literal["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"]
+class WriteColumn(TypedDict):
+    path: str
+    type: Literal["string", "number", "boolean"]`,
     },
     params: { js: [], py: [] },
-    returns: { js: 'Types only. Nothing exists at run time.', py: 'Type aliases, importable at run time.' },
+    returns: { js: 'Types only. Nothing exists at run time.', py: 'Type aliases and the `WriteColumn` typed dict, importable at run time.' },
     errors: { js: [], py: [] },
     jsFence: 'ts',
     example: {
@@ -246,16 +350,16 @@ print(encode(data))`,
       },
     },
     differs: {
-      js: 'Five types, imported with `import type`.',
+      js: 'Six types, imported with `import type`.',
       py: 'Two more aliases, `JsonInputValue` and `JsonInputRoot`, use read-only `Mapping` and `Sequence` so type checkers accept narrower `dict` and `list` types. At run time, `encode` accepts only built-in `dict` and `list`. A tuple, another mapping or a subclass raises `TypeError`.',
     },
   },
 ];
 
-/** Every name each package exports, in the order the reference lists them. */
+/** Every name each package exports. */
 export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
-  js: ['encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'FormatVersion', 'EncodeOptions'],
-  py: ['encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'JsonInputValue', 'JsonInputRoot', 'FormatVersion'],
+  js: ['encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'FormatVersion', 'EncodeOptions', 'writePrompt', 'readRows', 'WriteColumn'],
+  py: ['encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'write_prompt', 'read_rows', 'WriteColumn'],
 };
 
 /** The fence tag for one entry's example in one language. */

@@ -1,6 +1,7 @@
 // Where Terset does not help, and the limits the encoder enforces.
 // Every figure comes from the bench data and reads "pending" until it is published.
 import type { Trio } from '../../data/bench-schema.ts';
+import type { DocsSectionId } from '../../data/docs.ts';
 import { BENCH, PENDING_LABEL, csvNote, formatCount, pct } from '../../data/numbers.ts';
 import { SIZE_LINE } from '../../data/size.ts';
 import { CHILD_MARGIN_LINE, OLD_READER_LINE } from '../../data/versions.ts';
@@ -9,6 +10,8 @@ interface KeepItem {
   readonly title: string;
   readonly why: string;
   readonly figure?: string;
+  /** A section of /docs that says more. */
+  readonly docs?: { readonly section: DocsSectionId; readonly label: string };
 }
 
 const CONFIG = BENCH.status === 'ready' ? BENCH.samples.config : null;
@@ -30,7 +33,11 @@ const ITEMS: readonly KeepItem[] = [
     figure: CONFIG === null ? `Tokens: ${PENDING_LABEL.toLowerCase()}` : `Config sample: ${formatCount(CONFIG.terset)} vs ${formatCount(CONFIG.json)} tokens, ${pct(CONFIG.terset, CONFIG.json)}`,
   },
   ...(CSV_NOTE === '' ? [] : [{ title: 'Flat lists you control', why: CSV_NOTE }]),
-  { title: 'The model writes it back', why: 'Terset is for reading. Ask for answers in JSON.' },
+  {
+    title: 'The model writes lists or deep nesting',
+    why: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask for answers in JSON.',
+    docs: { section: 'write', label: 'How a model writes records' },
+  },
   { title: 'Other parsers read it', why: 'Only the JavaScript and Python packages read it.' },
   { title: 'Older Terset readers', why: OLD_READER_LINE },
 ];
@@ -52,6 +59,11 @@ export function KeepJson() {
               <b>{item.title}</b>
               <span>{item.why}</span>
               {item.figure === undefined ? null : <code>{item.figure}</code>}
+              {item.docs === undefined ? null : (
+                <a href={`/docs#${item.docs.section}`} className="klink">
+                  {item.docs.label}
+                </a>
+              )}
             </div>
           </li>
         ))}

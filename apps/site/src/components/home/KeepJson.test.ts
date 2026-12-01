@@ -28,6 +28,14 @@ describe('when to keep JSON', () => {
     expect(html).not.toContain('pure cost');
   });
 
+  it('names what the write profile leaves to JSON and links its docs', () => {
+    const html = renderToStaticMarkup(createElement(KeepJson));
+    expect(html).toContain('<b>The model writes lists or deep nesting</b>');
+    expect(html).toContain('For lists inside records, keyed maps, deeper nesting and columns that change type, ask for answers in JSON.');
+    expect(html).toContain('href="/docs#write"');
+    expect(html).not.toContain('nested answers');
+  });
+
   it('says when lists stay JSON and what older readers need, not that lists always stay JSON', () => {
     const html = renderToStaticMarkup(createElement(KeepJson));
     expect(html).toContain(CHILD_MARGIN_LINE);

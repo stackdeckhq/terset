@@ -8,10 +8,12 @@ import { stripTypeScriptTypes } from 'node:module';
 import { runInThisContext } from 'node:vm';
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import { describe, expect, it } from 'vitest';
-import { RULES, RULES_PLACEMENT, decode, encode, rulesFor } from '../lib/format.ts';
+import { RULES, RULES_PLACEMENT, decode, encode, readRows, rulesFor, writePrompt } from '../lib/format.ts';
 import type { JsonObject } from '../lib/format.ts';
-import { API, PUBLIC_EXPORTS, exampleFence } from './docs-api.ts';
+import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
+import { API, PUBLIC_EXPORTS, WRITE_PROFILE_URL, exampleFence } from './docs-api.ts';
 import { CHEAT_SHEET, DOCS_SECTIONS, ERROR_MESSAGES, INSTALL, OFFICIAL_LINE, PACKAGE_README_HEADINGS, RULES_INTRO, WHEN_NOT, quickStartSteps } from './docs.ts';
+import { WRITE_SAMPLE } from './docs-write.ts';
 import { COUNTERS, counterLosses } from './numbers.ts';
 import { SAMPLES } from './samples.ts';
 import type { CodeSample } from './docs.ts';
@@ -246,7 +248,7 @@ describe('package facts', () => {
 
   it('documents every export in the API reference', () => {
     const documented = API.flatMap((entry) => [entry.name.js, entry.name.py]);
-    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'RULES']) expect(documented).toContain(name);
+    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows']) expect(documented).toContain(name);
   });
 
   it('gives every heading on /docs its own anchor id', () => {
@@ -273,8 +275,8 @@ function runJs(code: string, typescript: boolean): string {
   const plain = typescript ? stripTypeScriptTypes(body) : body;
   const printed: string[] = [];
   const fakeConsole = { log: (...parts: unknown[]) => printed.push(parts.map(String).join(' ')) };
-  const run = runInThisContext(`(function (encode, decode, rulesFor, RULES, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
-  run(encode, decode, rulesFor, RULES, fakeConsole);
+  const run = runInThisContext(`(function (encode, decode, rulesFor, RULES, writePrompt, readRows, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
+  run(encode, decode, rulesFor, RULES, writePrompt, readRows, fakeConsole);
   return printed.join('\n');
 }
 
@@ -288,8 +290,10 @@ function runPy(code: string): string {
   return result.stdout.replace(/\n$/u, '');
 }
 
-const EXAMPLES: readonly (readonly [label: string, js: CodeSample, py: CodeSample, typescript: boolean])[] =
-  API.map((entry) => [entry.id, entry.example.js, entry.example.py, exampleFence(entry, 'js') === 'ts'] as const);
+const EXAMPLES: readonly (readonly [label: string, js: CodeSample, py: CodeSample, typescript: boolean])[] = [
+  ...API.map((entry) => [entry.id, entry.example.js, entry.example.py, exampleFence(entry, 'js') === 'ts'] as const),
+  ['write profile', WRITE_SAMPLE.js, WRITE_SAMPLE.py, false],
+];
 
 describe('examples', () => {
   for (const [label, js, py, typescript] of EXAMPLES) {
@@ -300,4 +304,18 @@ describe('examples', () => {
       expect(runPy(py.code)).toBe(py.output);
     });
   }
+});
+
+describe('write profile links', () => {
+  it('points the rules link at a heading the format page renders', () => {
+    const anchor = new URL(WRITE_PROFILE_URL).hash.slice(1);
+    const ids = parseMarkdown(withoutTitle(read('packages/terset/SPEC.md'))).headings.map((heading) => heading.id);
+    expect(ids).toContain(anchor);
+  });
+
+  it('states the path rule the package enforces', () => {
+    const columns = (path: string) => [{ path, type: 'string' as const }];
+    for (const path of ['a', '_a.$b', 'A9-x.b_c$']) expect(() => writePrompt(columns(path))).not.toThrow();
+    for (const path of ['9a', '-a', 'a.b.c', 'a b', 'é', 'a.', '.a']) expect(() => writePrompt(columns(path))).toThrow(SyntaxError);
+  });
 });

@@ -39,6 +39,7 @@ import {
   quickStartCommand,
   quickStartSteps,
 } from './docs.ts';
+import { WRITE_HEADING, WRITE_RESULT, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
 import type { DocLang } from './docs.ts';
 import { PRICES } from './prices.ts';
 import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, USAGE_LINES } from '../lib/format.ts';
@@ -140,7 +141,7 @@ function quick(id: ReadmeId): string {
   return [
     '**Quick start**',
     ...perLang,
-    `\`data\` is any JSON object or array. Send the rules right before the data, and ask the model to answer in JSON. Full example: ${full}.`,
+    `\`data\` is any JSON object or array. Send the rules right before the data. When the model must write records, see [${WRITE_HEADING}](#${githubAnchor(WRITE_HEADING)}). Full example: ${full}.`,
     `For agents: ${agentLinks.join(', ')}. [All agent files](#for-agents).`,
   ].join('\n\n');
 }
@@ -154,7 +155,7 @@ function use(lang: DocLang): string {
   const name = NAMES[lang];
   const sample = QUICK_START[lang];
   return [
-    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\` and \`${name.rulesFor}\`.\n\`${name.rulesFor}(text)\` gives only the rules sentences that text needs. \`${name.rules}\` covers every table except child tables.`,
+    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\`, \`${name.rulesFor}\`, \`${name.writePrompt}\` and \`${name.readRows}\`.\n\`${name.rulesFor}(text)\` gives only the rules sentences that text needs. \`${name.rules}\` covers every table except child tables.`,
     `Save this as \`${sample.filename}\`.`,
     fence(LANG_FENCE[lang], sample.code),
     fence('sh', quickStartCommand(lang)),
@@ -165,6 +166,12 @@ function use(lang: DocLang): string {
       .join('\n'),
     NEVER_BY_HAND,
     [`**${LANG_LABELS[lang]} details**`, '', ...LANG_NOTES[lang].map((note) => `- ${note}`)].join('\n'),
+    `### ${WRITE_HEADING}`,
+    writeIntro(lang),
+    fence(LANG_FENCE[lang], WRITE_SAMPLE[lang].code),
+    'Output:',
+    fence('text', WRITE_SAMPLE[lang].output),
+    [...writeNotes(lang), `**Measured.** ${WRITE_RESULT}`].map((note) => `- ${note}`).join('\n'),
   ].join('\n\n');
 }
 
