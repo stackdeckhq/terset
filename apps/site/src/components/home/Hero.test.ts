@@ -58,6 +58,14 @@ describe('the hero in the server HTML', () => {
     );
   });
 
+  it('mentions the write profile with its scope and result, and links the run and the docs', () => {
+    expect(TEXT).toContain(
+      'New in 0.8.0: the write profile, for records a model writes back. It covers flat records and one level of nested objects. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See the run or read how it works.',
+    );
+    expect(HTML).toContain('href="/benchmark#writing"');
+    expect(HTML).toContain('href="/docs#write"');
+  });
+
   it('needs no script to show its content: no toggles, only copy buttons', () => {
     const buttons = [...HTML.matchAll(/<button\b[^>]*>/gu)].map((match) => match[0]);
     expect(buttons.length).toBe(2);

@@ -10,6 +10,8 @@ import { REAL, toonGapLine } from '../../data/real.ts';
 import { PYPI_NAME, INSTALL_COMMANDS } from '../../data/site.ts';
 import { SIZES } from '../../data/sizes.ts';
 import { WORKED_EXAMPLE } from '../../data/worked-example.ts';
+import { WRITE_PROFILE_ANCHOR, writeProfileHomeLine } from '../../data/write-profile.ts';
+import { WRITE_PROFILE_RUN } from '../../data/write-profile-run.ts';
 import { jsonTokens } from '../../lib/highlight.ts';
 import { highlight, tokenize } from '../../lib/format.ts';
 import { esc } from '../../lib/text.ts';
@@ -67,6 +69,9 @@ const HEADLINE = ((): { readonly cases: number; readonly vsJson: string; readonl
     toonWins: COUNTERS.o200k.cases.filter((row) => row.toon < row.terset).length,
   };
 })();
+
+/** The write profile, for records a model writes back: its scope and the measured result. */
+const WRITE_LINE = writeProfileHomeLine(WRITE_PROFILE_RUN);
 
 const share = (tokens: number): string => `${((tokens / JSON_TOKENS) * 100).toFixed(2)}%`;
 
@@ -164,16 +169,29 @@ export function Hero() {
       </div>
       <Ledger />
       <div className="hero-foot">
-        {HEADLINE !== null && (
+        <div className="hero-notes">
+          {HEADLINE !== null && (
+            <p className="hero-proof">
+              Across all {String(HEADLINE.cases)} benchmark cases, rules included, Terset used{' '}
+              <Link to="/benchmark" className="lead-num">
+                {HEADLINE.vsJson}
+              </Link>{' '}
+              and {HEADLINE.vsToon}, another table format for prompts. {HEADLINE.toonGap} TOON is smaller in {String(HEADLINE.toonWins)} of {String(HEADLINE.cases)} cases.{' '}
+              <Link to="/benchmark">See every case</Link>
+            </p>
+          )}
           <p className="hero-proof">
-            Across all {String(HEADLINE.cases)} benchmark cases, rules included, Terset used{' '}
-            <Link to="/benchmark" className="lead-num">
-              {HEADLINE.vsJson}
+            {WRITE_LINE}{' '}
+            <Link to="/benchmark" hash={WRITE_PROFILE_ANCHOR}>
+              See the run
             </Link>{' '}
-            and {HEADLINE.vsToon}, another table format for prompts. {HEADLINE.toonGap} TOON is smaller in {String(HEADLINE.toonWins)} of {String(HEADLINE.cases)} cases.{' '}
-            <Link to="/benchmark">See every case</Link>
+            or{' '}
+            <Link to="/docs" hash="write">
+              read how it works
+            </Link>
+            .
           </p>
-        )}
+        </div>
         <div className="actions">
           <Link to="/" hash="b2" className="btn btn-lg btn-primary">
             Try your JSON <ArrowIcon />
