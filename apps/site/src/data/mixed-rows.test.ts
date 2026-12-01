@@ -29,10 +29,14 @@ describe('mixed-rows benchmark text', () => {
     expect(intro).toContain('Rows marked older');
   });
 
-  it('states the cost result, then level accuracy, then TOON in both directions', () => {
+  it('states the scores first, names the formats that beat Terset 1.5, then the cost and TOON', () => {
     expect(mixedRowsResultLines(MIXED_ROWS_ACCURACY)).toEqual([
+      'On Claude Opus 5.5, compact JSON got 198 of 200 right, TOON 196, Terset 1.5 196, Terset 1.3 199 and Terset 1.2 200.',
+      'On GPT 6.2 Sol, compact JSON got 200 of 200 right, TOON 200, Terset 1.5 200, Terset 1.3 199 and Terset 1.2 200.',
+      'On Claude Opus 5.5, Terset 1.5 scored below compact JSON, Terset 1.3 and Terset 1.2.',
+      'On GPT 6.2 Sol, no format scored above Terset 1.5.',
+      'The paired tests found no significant difference, so these gaps could be chance.',
       'Terset 1.5 cost the least per correct answer on both models. It cost 38.9% less than compact JSON on Claude Opus 5.5 and 38.9% less on GPT 6.2 Sol.',
-      'Every format got between 196 and 200 of 200 right. The accuracy gaps could be chance.',
       'TOON cost 6.2% less per correct answer than compact JSON on Claude Opus 5.5 and 12.8% more on GPT 6.2 Sol.',
     ]);
   });

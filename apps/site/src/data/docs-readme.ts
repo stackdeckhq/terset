@@ -338,7 +338,7 @@ function benchDetails(): string {
 
 /** Short answers to the questions a new reader asks first. */
 function faq(): string {
-  // The default format's result first; the larger earlier run follows, named as earlier.
+  // The default format's scores first, then its tokens; the larger earlier run follows, named as earlier.
   const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In earlier runs with Terset ${ACCURACY_TERSET_FORMAT}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [Answer accuracy](#answer-accuracy).`;
   return [FAQ_STABLE, accuracy, FAQ_RULES, FAQ_NAME].join('\n\n');
 }

@@ -65,12 +65,17 @@ export function budgetsCountedLead(file: BudgetsAccuracyFile): string {
   return `Counted offline on ${formatCount(file.datasets.length)} invented budgets, Terset ${file.tersetFormat} with its rules had`;
 }
 
-/** The budgets result in one short line, for the home page. */
+/** "On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance." */
+export function budgetsScoreLine(file: BudgetsAccuracyFile): string {
+  const models = file.models.length === 2 ? 'both models' : 'every model';
+  return `On ${formatCount(file.datasets.length)} invented budgets, every format scored ${budgetsScoreRange(file)} on ${models}. The gaps could be chance.`;
+}
+
+/** The budgets result in short lines, for the home page and the README: the scores first, then the tokens. */
 export function budgetsHomeLine(file: BudgetsAccuracyFile): string {
-  budgetsScoreRange(file);
   const counts = file.offlineTokenTotals;
   const saving = lowerFirst(compareTokens(counts['terset-rules'], counts.toon, 'TOON'));
-  return `${budgetsCountedLead(file)} ${saving}. Score gaps could be chance.`;
+  return `${budgetsScoreLine(file)} Counted offline, Terset ${file.tersetFormat} with its rules had ${saving}.`;
 }
 
 /** What the models reported for Terset with rules against TOON: "26.8% fewer tokens than TOON on Opus 5.5 and ...". */
