@@ -14,7 +14,7 @@ import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, USAGE_LINES } from '../src
 
 /** The release sentence, from the one place in src/data/site.ts. */
 const RELEASE_TEXT = `Terset ${PACKAGE_VERSION} is licensed under ${PACKAGE_LICENSE}. Source: ${REPO_URL}`;
-const INSTALL_TEXT = `The official packages are \`${PACKAGE_NAME}\` on npm and \`${PYPI_NAME}\` on PyPI. Use \`${INSTALL_COMMANDS.pnpm}\` for JavaScript or \`pip install ${PYPI_NAME}\` for Python. Avoid look-alike package names.`;
+const INSTALL_TEXT = `The official packages are \`${PACKAGE_NAME}\` on npm and \`${PYPI_NAME}\` on PyPI. Use \`${INSTALL_COMMANDS.pnpm}\` for JavaScript or \`pip install ${PYPI_NAME}\` for Python. Packages with similar names are not Terset.`;
 
 const bullets = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join('\n');
 
