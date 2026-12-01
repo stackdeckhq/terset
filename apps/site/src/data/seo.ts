@@ -22,11 +22,11 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   },
   '/docs': {
     title: 'Terset docs: encode JSON records as token-saving tables',
-    description: 'Install Terset for JavaScript or Python, encode JSON records for an LLM prompt, and look up every function, error and limit.',
+    description: 'Install Terset for JavaScript or Python, encode JSON records for an LLM prompt, read records a model writes, and look up every function, error and limit.',
   },
   '/format': {
     title: 'Terset format spec: a compact table format for JSON data',
-    description: 'Every rule of the Terset format: the root object or array, counted and keyed tables, dotted columns, cells, quoting, nested values and decoding.',
+    description: 'Every Terset format rule: the root object or array, counted and keyed tables, dotted columns, cells, quoting, nested values, decoding and the write profile.',
   },
   '/benchmark': {
     title: 'Terset benchmark: LLM prompt tokens and accuracy vs JSON',

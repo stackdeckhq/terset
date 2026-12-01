@@ -202,7 +202,7 @@ Never write Terset by hand. Always use `encode`.
 
 ### Let a model write records
 
-Terset is for a model to read. When a model must write records, use the write profile. `writePrompt(columns)` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an `END_ROWS` line. `readRows(answer, columns)` checks the answer and gives back typed records.
+Terset is for a model to read. When a model must write records, use the write profile. `writePrompt(columns)` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an `END_ROWS` line. `readRows(answer, columns)` checks the answer and gives back typed records. Added in 0.8.0.
 
 ```js
 import { readRows, writePrompt } from "@stackdeck/terset";
@@ -230,7 +230,7 @@ Output:
 ```
 
 - **What it covers.** Flat records and one level of nested objects, such as `address.city`. Each column holds text, a number, or true or false. A record can leave any field out.
-- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In earlier tests, models did not write them reliably.
+- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly.
 - **Errors.** `readRows` throws `SyntaxError` on any answer that breaks the rules, such as a missing `END_ROWS` line or a cell that does not fit its type.
 - **Measured.** On 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol each wrote 60 sets of invented records as JSON, TOON and the write profile. Every format got all 60 exactly right on both models. The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer than TOON on Claude Opus 5.5, and 46.5% and 37.5% fewer on GPT 6.2 Sol. This is one run on synthetic records, with six record shapes and 5 to 100 records per set.
 <!-- /docs:use -->
@@ -468,7 +468,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 - **Mixed arrays.** A list with any item that is not an object stays JSON.
 - **Lists inside rows.** Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.
 - **Hard limits.** The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.
-- **Model answers in other shapes.** The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting or mixed shapes, ask the model for JSON. Do not ask a model to write full Terset tables.
+- **Model answers in other shapes.** The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.
 <!-- /docs:when-not -->
 
 ## FAQ
@@ -512,7 +512,7 @@ Plain text files an agent can fetch without running a page. Every page on terset
 - [terset.dev/llms.txt](https://terset.dev/llms.txt): Start here. What Terset is, install, a short example, the rules and a link to every other file.
 - [terset.dev/llms-full.txt](https://terset.dev/llms-full.txt): The agent guide, the reference, the spec and the benchmark in one file.
 - [terset.dev/agents.md](https://terset.dev/agents.md): The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.
-- [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading and writing Terset.
+- [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.
 - [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript and Python. Install, the API, errors and limits.
 - [terset.dev/spec.md](https://terset.dev/spec.md): Every rule of the format, with examples.
 - [terset.dev/benchmark.md](https://terset.dev/benchmark.md): The method, the limits and every token count.

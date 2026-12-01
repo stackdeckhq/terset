@@ -42,7 +42,7 @@ export const NAMES: PerLang<{
 // Head of the page and the READMEs
 
 export const DOCS_TITLE = 'Terset docs';
-export const DOCS_DESCRIPTION = 'Install Terset for JavaScript or Python, encode your first table, and look up every function, error and limit.';
+export const DOCS_DESCRIPTION = 'Install Terset for JavaScript or Python, encode your first table, read records a model writes, and look up every function, error and limit.';
 export const DOCS_LEAD = 'Install, a quick start, a cheat sheet and the full API for JavaScript and Python.';
 
 /** "0.x". The lines that use it say the API can still change, which holds only before 1.0. */
@@ -422,7 +422,7 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
   { title: 'Mixed arrays.', text: 'A list with any item that is not an object stays JSON.' },
   { title: 'Lists inside rows.', text: 'Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.' },
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
-  { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting or mixed shapes, ask the model for JSON. Do not ask a model to write full Terset tables.' },
+  { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.' },
 ];
 
 // README pitch, comparison and FAQ. docs-readme.ts adds the numbers from the data files.

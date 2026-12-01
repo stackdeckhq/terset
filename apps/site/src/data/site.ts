@@ -86,7 +86,7 @@ export const RAW_FILES: readonly RawFile[] = [
   { path: '/llms.txt', label: 'llms.txt', about: 'Start here. What Terset is, install, a short example, the rules and a link to every other file.', contentType: PLAIN, search: { kind: 'none' } },
   { path: '/llms-full.txt', label: 'llms-full.txt', about: 'The agent guide, the reference, the spec and the benchmark in one file.', contentType: PLAIN, search: { kind: 'noindex' } },
   { path: '/agents.md', label: 'agents.md', about: 'The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/agents' } },
-  { path: '/skill/SKILL.md', label: 'SKILL.md', about: 'A skill file any agent harness can load. It teaches reading and writing Terset.', contentType: MARKDOWN, search: { kind: 'none' } },
+  { path: '/skill/SKILL.md', label: 'SKILL.md', about: 'A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.', contentType: MARKDOWN, search: { kind: 'none' } },
   { path: '/docs.md', label: 'docs.md', about: 'The reference for JavaScript and Python. Install, the API, errors and limits.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/docs' } },
   { path: '/spec.md', label: 'spec.md', about: 'Every rule of the format, with examples.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/format' } },
   { path: '/benchmark.md', label: 'benchmark.md', about: 'The method, the limits and every token count.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/benchmark' } },
@@ -129,5 +129,5 @@ export const AGENT_PROMPT = [
   `Use ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Avoid look-alike package names.`,
   'When a prompt carries a list of JSON records, encode it with Terset and send its rules line right before the data.',
   'Keep JSON for config and tiny data.',
-  'When the model must write flat records, use writePrompt and readRows from the same package. Ask for JSON for other answers.',
+  'When the model must write records, use writePrompt and readRows (write_prompt and read_rows in Python). They cover flat records and one level of nested objects. Ask for JSON for other answers.',
 ].join('\n');

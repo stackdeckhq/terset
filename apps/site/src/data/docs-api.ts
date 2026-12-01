@@ -1,8 +1,14 @@
 // The /docs page and /docs.md render the canonical API reference.
 // The write profile is in SPEC.md. docs.test.ts checks the examples and
 // the full export inventory against both packages.
-import { PACKAGE_NAME } from './site.ts';
+import { PACKAGE_NAME, SITE_URL } from './site.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
+
+/** The write profile section of the spec on /format. A test checks the anchor exists. */
+export const WRITE_PROFILE_URL = `${SITE_URL}/format#write-profile`;
+const WRITE_RULES_LINK = `[write profile rules](${WRITE_PROFILE_URL})`;
+/** Which column paths the write profile accepts, as both packages check them. */
+const PATH_RULE = 'A path has one or two parts joined by a dot. Each part starts with a letter from A to Z in either case, `_` or `$`, and continues with those, digits or `-`.';
 
 export interface ApiParam {
   readonly name: string;
@@ -210,11 +216,11 @@ print(rules_for("name: Ada") == "")  # True, no table means no rules`,
   {
     id: 'write-prompt',
     name: { js: 'writePrompt', py: 'write_prompt' },
-    summary: 'Builds the instructions for a model that must write records, for the write profile. It lists each column with its type, asks for one tab-separated row per record and an `END_ROWS` line, and ends with the header. Send it as the system message. The profile covers flat records and one level of nested objects. For other shapes, ask the model for JSON.',
+    summary: 'Builds the instructions for a model that must write records, for the write profile. It lists each column with its type, asks for one tab-separated row per record and an `END_ROWS` line, and ends with the header. Send it as the system message. The profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON.',
     signature: { js: 'writePrompt(columns: readonly WriteColumn[]): string', py: 'write_prompt(columns: Sequence[WriteColumn]) -> str' },
     params: {
-      js: [{ name: 'columns', type: 'readonly WriteColumn[]', about: 'At least one column, in the order the rows use. A path has one or two parts joined by a dot.' }],
-      py: [{ name: 'columns', type: 'Sequence[WriteColumn]', about: 'At least one column, in the order the rows use. A path has one or two parts joined by a dot.' }],
+      js: [{ name: 'columns', type: 'readonly WriteColumn[]', about: `At least one column, in the order the rows use. ${PATH_RULE}` }],
+      py: [{ name: 'columns', type: 'Sequence[WriteColumn]', about: `At least one column, in the order the rows use. ${PATH_RULE}` }],
     },
     returns: { js: '`string`: the instructions, then the header line with the paths joined by tabs.', py: '`str`: the instructions, then the header line with the paths joined by tabs.' },
     errors: {
@@ -266,11 +272,11 @@ print(write_prompt([
     errors: {
       js: [
         { type: 'SyntaxError', when: 'The columns are bad, as for `writePrompt`.' },
-        { type: 'SyntaxError', when: 'The answer is not a string or breaks the write profile rules in SPEC.md.' },
+        { type: 'SyntaxError', when: `The answer is not a string or breaks the ${WRITE_RULES_LINK}.` },
       ],
       py: [
         { type: 'ValueError', when: 'The columns are bad, as for `write_prompt`.' },
-        { type: 'ValueError', when: 'The answer is not a string or breaks the write profile rules in SPEC.md.' },
+        { type: 'ValueError', when: `The answer is not a string or breaks the ${WRITE_RULES_LINK}.` },
       ],
     },
     jsFence: 'js',
@@ -298,7 +304,7 @@ print(read_rows("a1\\t2\\nb2\\t\\nEND_ROWS", columns))`,
     },
     differs: {
       js: 'A rejected answer throws `SyntaxError`, even when it is not a string.',
-      py: 'A rejected answer raises `ValueError`, even when it is not a string. Whole numbers within `[-2**53, 2**53]` come back as `int`.',
+      py: 'A rejected answer raises `ValueError`, even when it is not a string. Whole numbers within `[-2**53, 2**53]` come back as `int`, whatever their spelling. Other numbers come back as `float`.',
     },
   },
   {
@@ -311,7 +317,7 @@ type JsonObject = { [key: string]: JsonValue };
 type JsonRoot = JsonObject | JsonValue[];
 type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5";
 type EncodeOptions = { format?: FormatVersion };
-type WriteColumn = { path: string; type: "string" | "number" | "boolean" };`,
+type WriteColumn = { readonly path: string; readonly type: "string" | "number" | "boolean" };`,
       py: `JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
 JsonObject = dict[str, JsonValue]
 JsonRoot = JsonObject | list[JsonValue]

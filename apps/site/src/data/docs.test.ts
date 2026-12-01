@@ -10,7 +10,8 @@ import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import { describe, expect, it } from 'vitest';
 import { RULES, RULES_PLACEMENT, decode, encode, readRows, rulesFor, writePrompt } from '../lib/format.ts';
 import type { JsonObject } from '../lib/format.ts';
-import { API, PUBLIC_EXPORTS, exampleFence } from './docs-api.ts';
+import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
+import { API, PUBLIC_EXPORTS, WRITE_PROFILE_URL, exampleFence } from './docs-api.ts';
 import { CHEAT_SHEET, DOCS_SECTIONS, ERROR_MESSAGES, INSTALL, OFFICIAL_LINE, PACKAGE_README_HEADINGS, RULES_INTRO, WHEN_NOT, quickStartSteps } from './docs.ts';
 import { WRITE_SAMPLE } from './docs-write.ts';
 import { COUNTERS, counterLosses } from './numbers.ts';
@@ -303,4 +304,18 @@ describe('examples', () => {
       expect(runPy(py.code)).toBe(py.output);
     });
   }
+});
+
+describe('write profile links', () => {
+  it('points the rules link at a heading the format page renders', () => {
+    const anchor = new URL(WRITE_PROFILE_URL).hash.slice(1);
+    const ids = parseMarkdown(withoutTitle(read('packages/terset/SPEC.md'))).headings.map((heading) => heading.id);
+    expect(ids).toContain(anchor);
+  });
+
+  it('states the path rule the package enforces', () => {
+    const columns = (path: string) => [{ path, type: 'string' as const }];
+    for (const path of ['a', '_a.$b', 'A9-x.b_c$']) expect(() => writePrompt(columns(path))).not.toThrow();
+    for (const path of ['9a', '-a', 'a.b.c', 'a b', 'é', 'a.', '.a']) expect(() => writePrompt(columns(path))).toThrow(SyntaxError);
+  });
 });

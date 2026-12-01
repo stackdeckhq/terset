@@ -562,7 +562,7 @@ When all cells for an object are absent, omit the object. A present child
 places its parent in field order, and later children follow column order.
 Create fields as own data, including `__proto__` and `constructor`.
 The profile supports flat records and one level of nested objects. Lists
-inside records, keyed maps, deeper paths and columns that change type
+inside records, keyed maps, deeper nesting and columns that change type
 are outside its scope.
 
 ### Answer grammar

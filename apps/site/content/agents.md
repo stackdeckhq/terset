@@ -14,11 +14,13 @@ Terset writes a list of JSON records as one table, so a prompt carries the same 
 {{PYUSAGE}}
 ```
 
-Send the rules right before the data. Answers: writePrompt, readRows. A shared system prompt takes `RULES`, which skips child tables:
+Send the rules right before the data. A shared system prompt takes `RULES`, which skips child tables:
 
 ```text
 {{RULES}}
 ```
+
+Model-written records: `writePrompt`, `readRows`. Other answers: JSON.
 
 ## How to read it
 
@@ -37,9 +39,8 @@ Tables start with `key[N]:` or `key{N}:`, or `[N]` for a root array. `N` counts 
 
 ## Limits
 
-- The root must be an object or an array.
-- A numeric `-0` and nesting deeper than 500 levels are explicit errors.
+- The root must be an object or an array. A numeric `-0` and nesting past 500 levels are errors.
 
 {{RELEASE}}.
 
-More: https://terset.dev/docs.md (API), https://terset.dev/spec.md (every rule), https://terset.dev/benchmark.md (method and counts).
+More: https://terset.dev/docs.md (API), https://terset.dev/spec.md, https://terset.dev/benchmark.md.
