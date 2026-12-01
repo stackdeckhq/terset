@@ -39,7 +39,9 @@ import {
   quickStartCommand,
   quickStartSteps,
 } from './docs.ts';
-import { WRITE_HEADING, WRITE_RESULT, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
+import { WRITE_HEADING, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
+import { writeProfileReadmeLine } from './write-profile.ts';
+import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
 import type { DocLang } from './docs.ts';
 import { PRICES } from './prices.ts';
 import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, USAGE_LINES } from '../lib/format.ts';
@@ -171,7 +173,7 @@ function use(lang: DocLang): string {
     fence(LANG_FENCE[lang], WRITE_SAMPLE[lang].code),
     'Output:',
     fence('text', WRITE_SAMPLE[lang].output),
-    [...writeNotes(lang), `**Measured.** ${WRITE_RESULT}`].map((note) => `- ${note}`).join('\n'),
+    [...writeNotes(lang), `**Measured.** ${writeProfileReadmeLine(WRITE_PROFILE_RUN)}`].map((note) => `- ${note}`).join('\n'),
   ].join('\n\n');
 }
 

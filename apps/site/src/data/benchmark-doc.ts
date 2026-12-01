@@ -26,6 +26,8 @@ import { TUNING_DETAIL, TUNING_NOTE } from './tuning.ts';
 import { earlierRunsTag } from './versions.ts';
 import { REAL_RUNS_LINE } from './workload-now.ts';
 import { workedExampleMarkdown } from './worked-example.ts';
+import { writeProfileMarkdown } from './write-profile.ts';
+import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
 
 export const BENCHMARK_TITLE = 'Terset benchmark';
 
@@ -223,6 +225,7 @@ export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CL
     ...stressMarkdown(stress),
     ...mixedRowsMarkdown(MIXED_ROWS_ACCURACY),
     ...budgetsMarkdown(BUDGETS_ACCURACY),
+    ...writeProfileMarkdown(WRITE_PROFILE_RUN),
     '## Method',
     bullets(benchmarkMethod(bench, claude)),
     ...(costLines.length > 0 ? ['## Cost method', bullets(costLines)] : []),

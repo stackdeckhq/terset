@@ -1,0 +1,59 @@
+{
+  "runId": "output3-2026-12-01",
+  "runOn": "2026-12-01",
+  "publishedPath": "bench/published/2026-12-01",
+  "tasksPath": "bench/data/output-3",
+  "tasks": 60,
+  "shapes": [
+    "even",
+    "missing",
+    "awkward",
+    "nested",
+    "optional",
+    "lookalike"
+  ],
+  "recordCounts": [
+    5,
+    25,
+    100
+  ],
+  "perCallMaxOutputTokens": 8192,
+  "calls": 360,
+  "failedCalls": 0,
+  "models": [
+    {
+      "id": "claude-opus-5-5",
+      "scores": {
+        "json": {
+          "exact": 60,
+          "outputTokens": 82559
+        },
+        "toon": {
+          "exact": 60,
+          "outputTokens": 69982
+        },
+        "profile": {
+          "exact": 60,
+          "outputTokens": 43579
+        }
+      }
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "scores": {
+        "json": {
+          "exact": 60,
+          "outputTokens": 57547
+        },
+        "toon": {
+          "exact": 60,
+          "outputTokens": 49281
+        },
+        "profile": {
+          "exact": 60,
+          "outputTokens": 30784
+        }
+      }
+    }
+  ]
+}

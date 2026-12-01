@@ -11,6 +11,7 @@ import { RealTable } from '../components/RealTable.tsx';
 import { SampleTables } from '../components/SampleTables.tsx';
 import { StressGroupTables, StressHeadline } from '../components/StressTables.tsx';
 import { SweepTable } from '../components/SweepTable.tsx';
+import { WriteProfileSection } from '../components/WriteProfile.tsx';
 import { BigNumbers, CostBars, DatasetChart } from '../components/Proof.tsx';
 import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyIntro, accuracyMethod, accuracyOverlapLine } from '../data/accuracy.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
@@ -25,6 +26,7 @@ import { SWEEP, sweepIntro, sweepLines, sweepTitle } from '../data/sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from '../data/tuning.ts';
 import { earlierRunsTag } from '../data/versions.ts';
 import { REAL_RUNS_LINE } from '../data/workload-now.ts';
+import { WRITE_PROFILE_RUN } from '../data/write-profile-run.ts';
 import { WORKED_EXAMPLE, WORKED_INTRO, WORKED_PROMPT_ABOUT, WORKED_PROMPT_TITLE, WORKED_TITLE, workedPlacement } from '../data/worked-example.ts';
 import { highlight } from '../lib/format.ts';
 import { inline } from '../lib/markdown.ts';
@@ -225,6 +227,7 @@ function BenchmarkPage() {
             </Fold>
           </div>
         </section>
+        <WriteProfileSection file={WRITE_PROFILE_RUN} />
         {keepElse.length > 0 && (
           <section className="doc-section bench-sec" aria-labelledby="else-h">
             <h2 id="else-h">When to keep something else</h2>
