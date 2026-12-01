@@ -11,7 +11,8 @@
 // Importing this file writes nothing; only running it does.
 // STRESS_PUBLISHED_RUNS feeds a separate file and README block, one run per model.
 // The two real suites, the weather comparison and the mixed-rows comparison each write
-// their own data file from the published runs.
+// their own data file from the published runs. So does the write profile run, where
+// models wrote records instead of answering questions.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,6 +27,7 @@ import { WEATHER_ACCURACY_OUTPUTS, weatherAccuracyText } from './accuracy-weathe
 import { MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsAccuracyText } from './accuracy-mixed-rows.ts';
 import { BUDGETS_ACCURACY_OUTPUT, budgetsAccuracyText } from './accuracy-budgets.ts';
 import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS, stressAccuracyText, updateStressReadme } from './accuracy-stress.ts';
+import { WRITE_PROFILE_OUTPUT, writeProfileText } from './write-profile.ts';
 
 export { wilson95 };
 
@@ -185,6 +187,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const weatherTexts = WEATHER_RERUN_FORMATS.map((format) => [format, weatherAccuracyText(format)] as const);
   const mixedRowsText = mixedRowsAccuracyText();
   const budgetsText = budgetsAccuracyText();
+  const writeProfile = await writeProfileText();
   writeFileSync(OUTPUT, accuracyText());
   const stressText = stressAccuracyText();
   writeFileSync(STRESS_OUTPUT, stressText);
@@ -193,6 +196,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   for (const [format, text] of weatherTexts) writeFileSync(WEATHER_ACCURACY_OUTPUTS[format], text);
   writeFileSync(MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsText);
   writeFileSync(BUDGETS_ACCURACY_OUTPUT, budgetsText);
+  writeFileSync(WRITE_PROFILE_OUTPUT, writeProfile);
   const stress = StressAccuracyFileSchema.parse(JSON.parse(stressText));
   const { ACCURACY, accuracyReadmeBlock } = await import('../src/data/accuracy.ts');
   for (const path of ['README.md', 'packages/terset/README.md', 'packages/terset-py/README.md']) {
@@ -205,4 +209,5 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   console.log('Updated real accuracy data for the 40-question and 400-question suites.');
   console.log(`Updated the weather accuracy comparisons for Terset ${WEATHER_RERUN_FORMATS.join(' and ')}.`);
   console.log('Updated the mixed-rows and budgets accuracy comparisons.');
+  console.log('Updated the write profile result.');
 }

@@ -25,3 +25,6 @@ export const ACCURACY_KINDS = [
 export const MIXED_ROWS_FORMATS = ['json-compact', 'toon', 'terset-1.2', 'terset-1.3', 'terset-1.5'] as const;
 
 export const BUDGETS_FORMATS = ['json-compact', 'toon', 'terset-rules', 'terset-no-rules'] as const;
+
+/** The answer forms of the write profile run, in the order the site shows them. */
+export const WRITE_PROFILE_FORMS = ['json', 'toon', 'profile'] as const;

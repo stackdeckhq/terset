@@ -35,6 +35,8 @@ import { SizesSchema } from './sizes-schema.ts';
 import { SWEEP } from './sweep.ts';
 import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from './weather-accuracy.ts';
 import { WeatherAccuracyFileSchema } from './weather-accuracy-schema.ts';
+import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
+import { WriteProfileFileSchema } from './write-profile-schema.ts';
 
 export interface DataCheck {
   /** Where the value comes from, relative to apps/site. */
@@ -64,6 +66,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/seed-sweep.json', SeedSweepSchema, SWEEP),
   check('src/data/weather-12-accuracy-results.json', WeatherAccuracyFileSchema, WEATHER_12_ACCURACY),
   check('src/data/weather-15-accuracy-results.json', WeatherAccuracyFileSchema, WEATHER_15_ACCURACY),
+  check('src/data/write-profile-results.json', WriteProfileFileSchema, WRITE_PROFILE_RUN),
   check('src/generated/samples.json', GeneratedSamplesSchema, GENERATED),
   check('src/generated/sizes.json', SizesSchema, SIZES),
 ];

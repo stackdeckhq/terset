@@ -55,38 +55,9 @@ export function writeIntro(lang: DocLang): string {
 }
 
 /**
- * Output tokens from run output3-2026-12-01, copied from its report. Every arm
- * got all 60 tasks exactly right on both models. The run files are not in bench/published/.
- */
-const WRITE_RUN = {
-  date: '2026-12-01',
-  tasks: 60,
-  models: [
-    { label: 'Claude Opus 5.5', json: 82_559, toon: 69_982, profile: 43_579 },
-    { label: 'GPT 6.2 Sol', json: 57_547, toon: 49_281, profile: 30_784 },
-  ],
-} as const;
-
-/** "47.2%": how much smaller `value` is than `base`. Throws when it is not smaller. */
-function fewerThan(value: number, base: number): string {
-  if (value >= base) throw new Error(`Expected ${String(value)} to be under ${String(base)}`);
-  return `${(Math.round(((base - value) / base) * 1000) / 10).toFixed(1)}%`;
-}
-
-/** The measured write profile result, in plain sentences. */
-export const WRITE_RESULT = ((): string => {
-  const [first, second] = WRITE_RUN.models;
-  return [
-    `On ${WRITE_RUN.date}, ${first.label} and ${second.label} each wrote ${String(WRITE_RUN.tasks)} sets of invented records as JSON, TOON and the write profile.`,
-    `Every format got all ${String(WRITE_RUN.tasks)} exactly right on both models.`,
-    `The write profile used ${fewerThan(first.profile, first.json)} fewer output tokens than JSON and ${fewerThan(first.profile, first.toon)} fewer than TOON on ${first.label}, and ${fewerThan(second.profile, second.json)} and ${fewerThan(second.profile, second.toon)} fewer on ${second.label}.`,
-    'This is one run on synthetic records, with six record shapes and 5 to 100 records per set.',
-  ].join(' ');
-})();
-
-/**
  * What the write profile covers, what it does not and its errors. The READMEs
- * add WRITE_RESULT. /docs and docs.md leave it out, because the served docs
+ * add the measured result from write-profile.ts, which reads the published run
+ * output3-2026-12-01. /docs and docs.md leave it out, because the served docs
  * name no model vendor.
  */
 export function writeNotes(lang: DocLang): readonly string[] {

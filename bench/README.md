@@ -57,6 +57,11 @@ the separate pilot for the 400-question run.
   Each answers the same 200 weather questions as the 1.2 weather runs using
   Terset 1.5 with its rules. Both used an 8,192-token output limit and
   completed without request failures.
+- [2026-12-01](published/2026-12-01), the write profile. The model output
+  run is `output3-2026-12-01`. Both models wrote the 60 round-three record
+  sets as JSON, TOON and the write profile. It used an 8,192-token output
+  limit and completed without request failures. See
+  [Model output test](#model-output-test).
 
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
@@ -228,8 +233,12 @@ got all 60 tasks exactly right on both models. Output tokens:
 
 The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer
 than TOON on `claude-opus-5-5`. On `gpt-6.2-sol` it used 46.5% and 37.5%
-fewer. This is one run on synthetic records. Its run files are not in
-`bench/published/`.
+fewer. This is one run on synthetic records. Its run files are in
+[`bench/published/2026-12-01/`](published/2026-12-01).
+`pnpm accuracy` builds `apps/site/src/data/write-profile-results.json` from
+them. The check scores every answer again against the frozen tasks and
+compares the published report with the run. The site and the READMEs take
+their figures from that file.
 
 ```sh
 pnpm --dir bench output:freeze:3

@@ -11,6 +11,7 @@ import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS } from './accuracy-stress.ts';
 import { WEATHER_PUBLISHED_RUNS } from './accuracy-weather.ts';
 import { MIXED_ROWS_PUBLISHED_RUNS } from './accuracy-mixed-rows.ts';
 import { BUDGETS_PUBLISHED_RUNS } from './accuracy-budgets.ts';
+import { WRITE_PROFILE_PUBLISHED_RUN } from './write-profile.ts';
 import type { RunFile } from './accuracy-runs.ts';
 import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
 import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
@@ -20,6 +21,7 @@ import { REAL_400_ACCURACY } from '../src/data/real-400-accuracy.ts';
 import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from '../src/data/weather-accuracy.ts';
 import { MIXED_ROWS_ACCURACY } from '../src/data/mixed-rows-accuracy.ts';
 import { BUDGETS_ACCURACY } from '../src/data/budgets-accuracy.ts';
+import { WRITE_PROFILE_RUN } from '../src/data/write-profile-run.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const OPUS = 'claude-opus-5-5';
@@ -97,7 +99,7 @@ describe('every published run', () => {
     const sources = [
       ...PUBLISHED_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
       ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
-      ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS),
+      ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS), WRITE_PROFILE_PUBLISHED_RUN,
     ];
     expect(sources.map((source) => source.path).sort()).toEqual(runFiles);
   });
@@ -113,7 +115,7 @@ describe('every published run', () => {
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
       ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
-      sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns),
+      sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns), WRITE_PROFILE_RUN,
     ];
     expect(runs.map((run) => `${run.publishedPath}/${run.runId}.json`).sort()).toEqual(runFiles);
   });
