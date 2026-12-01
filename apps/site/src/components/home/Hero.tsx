@@ -6,6 +6,7 @@
 import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import { COUNTERS, benchTotals, compareTokens, formatCount } from '../../data/numbers.ts';
+import { REAL, toonGapLine } from '../../data/real.ts';
 import { PYPI_NAME, INSTALL_COMMANDS } from '../../data/site.ts';
 import { SIZES } from '../../data/sizes.ts';
 import { WORKED_EXAMPLE } from '../../data/worked-example.ts';
@@ -54,7 +55,7 @@ const TERSET_HTML = highlight(WORKED_EXAMPLE.terset, { align: true })
   .join('\n');
 
 /** Every benchmark case summed, rules included. Shown only while Terset is smaller than both. */
-const HEADLINE = ((): { readonly cases: number; readonly vsJson: string; readonly vsToon: string; readonly toonWins: number } | null => {
+const HEADLINE = ((): { readonly cases: number; readonly vsJson: string; readonly vsToon: string; readonly toonGap: string; readonly toonWins: number } | null => {
   if (COUNTERS === null) return null;
   const totals = benchTotals(COUNTERS.o200k);
   if (totals.terset >= totals.json || totals.terset >= totals.toon) return null;
@@ -62,6 +63,7 @@ const HEADLINE = ((): { readonly cases: number; readonly vsJson: string; readonl
     cases: COUNTERS.o200k.cases.length,
     vsJson: compareTokens(totals.terset, totals.json, 'compact JSON'),
     vsToon: compareTokens(totals.terset, totals.toon, 'TOON'),
+    toonGap: toonGapLine(COUNTERS.o200k.cases, REAL),
     toonWins: COUNTERS.o200k.cases.filter((row) => row.toon < row.terset).length,
   };
 })();
@@ -168,7 +170,7 @@ export function Hero() {
             <Link to="/benchmark" className="lead-num">
               {HEADLINE.vsJson}
             </Link>{' '}
-            and {HEADLINE.vsToon}, another table format for prompts. TOON is smaller in {String(HEADLINE.toonWins)} of {String(HEADLINE.cases)} cases.{' '}
+            and {HEADLINE.vsToon}, another table format for prompts. {HEADLINE.toonGap} TOON is smaller in {String(HEADLINE.toonWins)} of {String(HEADLINE.cases)} cases.{' '}
             <Link to="/benchmark">See every case</Link>
           </p>
         )}

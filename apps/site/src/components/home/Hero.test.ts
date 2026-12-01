@@ -52,6 +52,12 @@ describe('the hero in the server HTML', () => {
     expect(TEXT).toContain(`${String(json - prompt)} fewer tokens than compact JSON`);
   });
 
+  it('says where the gap to TOON is widest, then where TOON is smaller', () => {
+    expect(TEXT).toContain(
+      'The gap is widest where records are uneven or nested. Terset used 36.2% fewer tokens than TOON on UI text with uneven rows, 39.9% fewer on orders with line items and 40.6% fewer on the real USGS earthquake file. TOON is smaller in 2 of 11 cases.',
+    );
+  });
+
   it('needs no script to show its content: no toggles, only copy buttons', () => {
     const buttons = [...HTML.matchAll(/<button\b[^>]*>/gu)].map((match) => match[0]);
     expect(buttons.length).toBe(2);
