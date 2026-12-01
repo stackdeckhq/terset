@@ -33,6 +33,8 @@ describe('agent verdict', () => {
     const flipped = { cases: ready.cases.map((row) => ({ ...row, toon: Math.floor(row.terset / 2) })) };
     expect(() => verdictLine(flipped, BUDGETS_ACCURACY)).toThrow('fewer tokens in total');
     expect(verdictLine(ready, BUDGETS_ACCURACY)).not.toMatch(/more accurate|smallest/u);
+    // The chance caveat belongs next to the scores it qualifies, in the budgets line, not after a token claim.
+    expect(verdictLine(ready, BUDGETS_ACCURACY)).toBe('Use Terset when a prompt holds lists of JSON records. In total it sends fewer tokens than TOON or compact JSON.');
   });
 
   it('leads agents.md, SKILL.md and llms.txt, and the agents page reads the same lines', () => {

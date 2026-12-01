@@ -10,6 +10,7 @@ import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { REPO_URL, SITE_URL } from './site.ts';
 import { earlierRunsTag } from './versions.ts';
+import { WORKLOAD_MODEL_NAMES } from './workload.ts';
 
 export type { AccuracyFile, AccuracyModel, AccuracyRow };
 
@@ -178,7 +179,12 @@ function modelsPhrase(file: AccuracyFile): string {
 
 /** The sentence that opens the accuracy section. */
 export function accuracyIntro(file: AccuracyFile): string {
-  return `Each model answered the same ${formatCount(file.questions)} questions about the same data, sent in each of four formats. These runs used Terset ${ACCURACY_TERSET_FORMAT}.`;
+  const intro = `Each model answered the same ${formatCount(file.questions)} questions about the same data, sent in each of four formats. These runs used Terset ${ACCURACY_TERSET_FORMAT}.`;
+  // The newer runs use a later GPT model, so name the one these runs and their costs used.
+  const current = WORKLOAD_MODEL_NAMES['gpt-6.2-sol'];
+  const older = file.models.filter((model) => model.id.startsWith('gpt-') && model.name !== current).map((model) => model.name);
+  if (older.length === 0) return intro;
+  return `${intro} The GPT runs and their costs used ${older.join(' and ')}, an earlier model than the ${current} in the newer runs.`;
 }
 
 /** The result in two lines under the tables. Each claim is checked against the data; the overlap line checks its own. */

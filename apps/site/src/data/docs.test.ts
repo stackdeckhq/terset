@@ -127,6 +127,14 @@ describe('README blocks', () => {
     }
   });
 
+  it('counts only CSV that reads back to the same data in the compare block, as the benchmark does', () => {
+    if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the committed counters should be ready');
+    const exactWins = (cases: NonNullable<typeof COUNTERS>['o200k']['cases']): number => cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
+    const line = `Where it reads back to the same data, it is smaller than Terset in ${String(exactWins(COUNTERS.o200k.cases))} of ${String(COUNTERS.o200k.cases.length)} cases on ${COUNTERS.o200k.name} and ${String(exactWins(COUNTERS.claude.cases))} on Claude.`;
+    expect(line).toContain('in 2 of 11 cases on o200k_base and 4 on Claude');
+    for (const id of README_IDS) expect(expectedBlocks(id, read(README_FILES[id])).compare, README_FILES[id]).toContain(line);
+  });
+
   it('gives both package READMEs the same headings, in the agreed order', () => {
     expect(h2Headings(read(README_FILES.js))).toEqual(PACKAGE_README_HEADINGS);
     expect(h2Headings(read(README_FILES.py))).toEqual(PACKAGE_README_HEADINGS);
@@ -184,6 +192,18 @@ describe('when not to use it', () => {
     if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the bench or the Claude counts are pending');
     expect(COUNTERS.o200k.samples.config).toMatchObject({ json: 99, terset: 99 });
     expect(COUNTERS.o200k.cases.find((row) => row.name === 'Deep nested config')).toMatchObject({ json: 251, terset: 250 });
+  });
+});
+
+describe('channels that rewrite whitespace', () => {
+  it('fails to decode once tabs become spaces or a trailing tab is trimmed', () => {
+    const item = WHEN_NOT.find((entry) => entry.title === 'Channels that rewrite whitespace.');
+    expect(item?.text).toContain('tabs into spaces or trims tabs at the end of a line');
+    // The second user has no note, so its row ends in a tab.
+    const text = encode({ users: [{ id: 1, note: 'a' }, { id: 2 }, { id: 3, note: 'b' }] });
+    expect(text).toMatch(/\t\n/u);
+    expect(() => decode(text.replaceAll('\t', '    '))).toThrow();
+    expect(() => decode(text.split('\n').map((line) => line.trimEnd()).join('\n'))).toThrow();
   });
 });
 

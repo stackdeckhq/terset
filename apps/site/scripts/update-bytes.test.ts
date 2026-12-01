@@ -30,7 +30,7 @@ describe('plain-text bytes', () => {
 
   it('writes the site line from the data file', () => {
     expect(bytesLine(BYTES)).toBe(
-      'In plain bytes, with no tokenizer, the 8 benchmark data sets take **56,409** as Terset, 75,238 as TOON and 104,007 as compact JSON. Gzipped: **25,557**, 26,488 and 28,142.',
+      'In plain bytes, with no tokenizer, the 8 data sets of the accuracy runs (flat tables, nested orders, analytics, GitHub repos, event logs, nested config, keyed objects and nested groups) take **56,409** as Terset, 75,238 as TOON and 104,007 as compact JSON. Gzipped: **25,557**, 26,488 and 28,142.',
     );
   });
 });

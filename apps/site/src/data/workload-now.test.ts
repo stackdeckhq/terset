@@ -50,7 +50,7 @@ describe('/workload opening', () => {
 
   it('gives /benchmark the default format scores and names the earlier runs', () => {
     expect(REAL_RUNS_LINE).toBe(
-      'With Terset 1.5, Claude Opus 5.5 answered 200 of 200 weather questions and GPT 6.2 Sol answered 199 of 200. Earlier runs with Terset 1.1 covered both files.',
+      'With Terset 1.5, Claude Opus 5.5 answered 200 of 200 weather questions and GPT 6.2 Sol answered 199 of 200. Only Terset was rerun. The compact JSON and TOON weather results come from the earlier 400-question runs. Those earlier runs, with Terset 1.1, covered both files.',
     );
   });
 

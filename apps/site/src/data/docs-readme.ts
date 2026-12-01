@@ -268,12 +268,13 @@ function compare(): string {
   const { o200k, claude } = readmeCounters();
   const open = benchTotals(o200k);
   const toonWins = (counter: Counter): number => counter.cases.filter((row) => row.toon < row.terset).length;
-  const csvWins = (counter: Counter): number => counter.cases.filter((row) => row.csv !== null && row.csv < row.terset).length;
+  // Only CSV that reads back to the same data counts, as in the benchmark's CSV lines.
+  const csvWins = (counter: Counter): number => counter.cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
   if (csvWins(o200k) === 0 && csvWins(claude) === 0) throw new Error('The CSV line says CSV is smaller in some cases, but it is smaller in none');
   return [
     `- **Compact JSON** is the baseline here. Terset is smaller ${inCases(underJson, o200k, claude)}.`,
     `- **TOON** is another table format for prompts. Terset is smaller ${inCases(underToon, o200k, claude)}. TOON's best form is smaller in ${String(toonWins(o200k))} on ${o200k.name} and ${String(toonWins(claude))} on Claude, all listed in the benchmark below. ${COMPARE_TOON_SHAPE}`,
-    `- **CSV** needs no rules line, so it is smaller than Terset ${inCases(csvWins, o200k, claude)}. ${COMPARE_CSV}`,
+    `- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset ${inCases(csvWins, o200k, claude)}. ${COMPARE_CSV}`,
     `- **YAML and pretty JSON** are easy for people to read and cost the most in total here. Over all ${String(o200k.cases.length)} cases on ${o200k.name}, Terset is ${fewer(open.terset, open.yaml)} smaller than YAML and ${fewer(open.terset, open.jsonPretty)} smaller than pretty JSON.`,
   ].join('\n');
 }
