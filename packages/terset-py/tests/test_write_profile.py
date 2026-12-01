@@ -57,6 +57,31 @@ class WriteProfileTests(unittest.TestCase):
     def test_prompt_quotes_reserved_lines(self):
         self.assertIn("Quote a one-column text value", terset.write_prompt([{"path": "label", "type": "string"}]))
 
+    def test_number_types(self):
+        # Whole numbers within [-2**53, 2**53] are ints whatever their spelling, so
+        # json.dumps writes them as JavaScript's JSON.stringify does. Others are floats.
+        cases = (
+            ("1e3", 1000, int),
+            ("2.0", 2, int),
+            ("-1.5E2", -150, int),
+            ("0.0", 0, int),
+            ("0e5", 0, int),
+            ("9007199254740992", 2**53, int),
+            ("-9007199254740992", -(2**53), int),
+            # The nearest binary64 value is 2**53, a whole number within the range.
+            ("9007199254740993", 2**53, int),
+            ("9007199254740994", 9007199254740994.0, float),
+            ("1e16", 1e16, float),
+            ("1e21", 1e21, float),
+            ("1.50", 1.5, float),
+            ("1e-3", 0.001, float),
+        )
+        for cell, value, kind in cases:
+            with self.subTest(cell=cell):
+                [record] = terset.read_rows(f"{cell}\nEND_ROWS", [{"path": "x", "type": "number"}])
+                self.assertEqual(record["x"], value)
+                self.assertIs(type(record["x"]), kind)
+
     def test_invalid_cell_location(self):
         with self.assertRaisesRegex(ValueError, r"Row 2.*address\.zone.*number"):
             terset.read_rows("pear\t2\nplum\tbad\nEND_ROWS", [

@@ -6,7 +6,7 @@ import math
 import re
 from typing import Literal, NamedTuple, TypedDict
 
-from ._terset import JsonObject, _KEY, _parse_integer, _unicode
+from ._terset import JsonObject, _KEY, _unicode
 
 _END_LINE = "END_ROWS"
 _FENCE = re.compile(r"```[A-Za-z0-9_-]*")
@@ -93,9 +93,11 @@ def _read_cell(cell: str, column: _Column, row: int) -> str | int | float | bool
             return cell == "true"
         raise ValueError(f"{location} must be true or false.")
     if _NUMBER.fullmatch(cell):
-        number = _parse_integer(cell) if not any(mark in cell for mark in ".eE") else float(cell)
+        number = float(cell)
         if math.isfinite(number) and (number != 0 or _ZERO.fullmatch(cell)):
-            return number
+            # A whole value within [-2**53, 2**53] is an int whatever its spelling,
+            # so json.dumps writes it as JavaScript's JSON.stringify does.
+            return int(number) if number.is_integer() and abs(number) <= 2**53 else number
     raise ValueError(f"{location} must be a finite JSON number.")
 
 
@@ -105,7 +107,11 @@ def _trim_empty_lines(lines: list[str]) -> None:
 
 
 def read_rows(text: str, columns: Sequence[WriteColumn]) -> list[JsonObject]:
-    """Read the rows of a write-profile answer with the supplied columns."""
+    """Read the rows of a write-profile answer with the supplied columns.
+
+    A whole number within [-2**53, 2**53] becomes an int whatever its spelling.
+    Other numbers are floats. A broken answer raises ValueError.
+    """
     schema = _read_columns(columns)
     if not isinstance(text, str):
         raise ValueError("Expected write-profile answer text.")
