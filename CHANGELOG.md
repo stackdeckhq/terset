@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
-- Both Terset packages ship `SKILL.md` for offline use.
+- Both Terset packages ship `SKILL.md` for offline use. In JavaScript it is at `node_modules/@stackdeck/terset/SKILL.md`. In Python, find it with `importlib.resources.files("terset") / "SKILL.md"`.
+- The agent prompt on terset.dev tells an agent to install the package and read the bundled `SKILL.md`. Before, it pointed at a hosted file.
+- The format did not change. Encoded text is the same as in 0.8.0.
 
 ## 0.8.0
 
