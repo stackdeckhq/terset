@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- Both Terset packages ship `SKILL.md` for offline use. In JavaScript it is at `node_modules/@stackdeck/terset/SKILL.md`. In Python, find it with `importlib.resources.files("terset") / "SKILL.md"`.
+- The agent prompt on terset.dev tells an agent to install the package and read the bundled `SKILL.md`. Before, it pointed at a hosted file.
+- The format did not change. Encoded text is the same as in 0.8.0.
+
 ## 0.8.0
 
 - JavaScript and Python add the write profile for records a model writes. `writePrompt(columns)` builds the instructions and the header. `readRows(answer, columns)` checks the answer and returns typed records. In Python they are `write_prompt` and `read_rows`. Both packages export a `WriteColumn` type for the columns.

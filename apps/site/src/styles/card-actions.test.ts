@@ -7,6 +7,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PromptCard } from '../components/PromptCard.tsx';
+import { AGENT_PROMPT, PACKAGED_SKILL } from '../data/site.ts';
 
 const SRC = new URL('../', import.meta.url);
 const STYLES = new URL('./', import.meta.url);
@@ -104,5 +105,11 @@ describe('agent prompt card', () => {
   it('holds only the copy button, with no note beside it', () => {
     expect(row).not.toContain('card-note');
     expect(row.match(/<button/gu)?.length).toBe(1);
+  });
+
+  it('points at the skill inside the installed package, not at a URL to fetch', () => {
+    expect(AGENT_PROMPT).not.toContain('https://');
+    expect(html).toContain(`<code>${PACKAGED_SKILL.js}</code>`);
+    expect(html).toContain(`<code>${PACKAGED_SKILL.py.replaceAll('"', '&quot;')}</code>`);
   });
 });

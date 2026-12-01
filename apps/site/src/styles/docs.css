@@ -83,6 +83,8 @@ a.mini-btn { text-decoration: none; }
 .skill-t p:first-child { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .skill-t code { font-size: 15px; font-weight: 700; color: var(--fg); }
 .skill-t p + p { margin-top: 4px; font-size: 14px; color: var(--fg-2); }
+/* The packaged paths under the description: smaller than the file name, and they wrap on a phone. */
+.skill-t p + p code { font-size: .92em; font-weight: 600; overflow-wrap: anywhere; }
 /* Markdown inside a section: code on the same 1000 px column as the cards, text at a reading measure. */
 .doc-section .prose { max-width: 1000px; }
 .doc-section .prose > p, .doc-section .prose > .prose-part > p { max-width: 72ch; }

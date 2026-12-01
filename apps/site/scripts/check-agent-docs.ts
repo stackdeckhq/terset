@@ -7,8 +7,9 @@
 //    ready, agents.md carries the summary computed from the bench file.
 // 5. agents.md stays under 900 tokens.
 // 6. No doc has an em dash, an en dash or a model vendor name.
+// 7. Both packaged copies of SKILL.md match the rendered template byte for byte.
 // It reads only. `pnpm test` runs it after the build wrote src/generated/.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encode as tokens } from 'gpt-tokenizer/encoding/o200k_base';
@@ -41,8 +42,17 @@ function fencesOf(markdown: string): Fence[] {
 const generated = GeneratedSamplesSchema.parse(buildSamples());
 const bench = parseBench(JSON.parse(read(join(SITE, 'src/data/bench-results.json'))));
 const agents = renderContent(read(join(CONTENT, 'agents.md')), generated, bench);
-const skill = renderContent(read(join(CONTENT, 'skill/SKILL.md')), generated, bench);
+const skillTemplate = read(join(CONTENT, 'skill/SKILL.md')).replace(/\r\n/g, '\n').trim();
+const skill = renderContent(skillTemplate, generated, bench);
 const llms = renderContent(read(join(CONTENT, 'llms.txt')), generated, bench);
+
+const skillBytes = Buffer.from(`${skill}\n`);
+for (const file of ['packages/terset/SKILL.md', 'packages/terset-py/src/terset/SKILL.md']) {
+  const path = join(SITE, '../..', file);
+  if (!existsSync(path) || !readFileSync(path).equals(skillBytes)) {
+    failures.push(`${file} is missing or differs from the rendered skill. Run pnpm docs:skill.`);
+  }
+}
 
 const bugForm = join(SITE, '../../.github/ISSUE_TEMPLATE/bug_report.yml');
 for (const [name, text] of [

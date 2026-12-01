@@ -4,7 +4,8 @@
 // text built from the committed bench-results.json.
 // llms-full.txt is the agent guide, the docs, the spec and the benchmark in one file.
 // Usage: node scripts/build-llms.ts (the dev and build scripts run it).
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Run pnpm docs:skill from the repository root to refresh the packaged skill too.
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseBench } from '../src/data/bench-schema.ts';
 import { benchmarkMarkdown } from '../src/data/benchmark-doc.ts';
@@ -99,3 +100,8 @@ const sizes: Sizes = {
 };
 writeFileSync(`${OUT}sizes.json`, `${JSON.stringify(SizesSchema.parse(sizes), null, 2)}\n`);
 console.log(`Wrote ${String(Object.keys(files).length)} raw files to src/generated (llms-full.txt: ${String(full.length)} characters); ${BANNED_NOTE}; ${AGENT_FILE_NAMES.note}.`);
+
+if (process.argv.includes('--package-skill')) {
+  copyFileSync(`${OUT}skill.md`, new URL('../../../packages/terset/SKILL.md', import.meta.url));
+  copyFileSync(`${OUT}skill.md`, new URL('../../../packages/terset-py/src/terset/SKILL.md', import.meta.url));
+}

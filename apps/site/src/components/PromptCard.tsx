@@ -1,17 +1,19 @@
 // The agent prompt card, shared by home step 8 and /agents: a title, who it is
-// for, the prompt as wrapping prose with its URLs and command marked, its size
-// in tokens and one strong copy button.
+// for, the prompt as wrapping prose with its URLs, command and paths marked, its size
+// in tokens and one strong copy button. The prompt points at the SKILL.md inside the installed
+// package, not at a hosted URL.
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { formatCount } from '../data/numbers.ts';
-import { AGENT_PROMPT, AGENT_PROMPT_FOR, AGENT_PROMPT_TITLE, INSTALL_COMMANDS } from '../data/site.ts';
+import { AGENT_PROMPT, AGENT_PROMPT_FOR, AGENT_PROMPT_TITLE, INSTALL_COMMANDS, PACKAGED_SKILL } from '../data/site.ts';
 import { SIZES } from '../data/sizes.ts';
 import { CopyButton } from './CopyButton.tsx';
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^$()|[\]\\{}/]/gu, '\\$&');
 const URL_PATTERN = String.raw`https://\S+?(?=[.,]?(?:\s|$))`;
-/** A URL, minus a closing period, or the install command. The capture group keeps them in split(). */
-const MARKS = new RegExp(`(${URL_PATTERN}|${escapeRegExp(INSTALL_COMMANDS.pnpm)})`, 'u');
+/** A URL, minus a closing period, the install command or a packaged skill path. The capture group keeps them in split(). */
+const CODE = [INSTALL_COMMANDS.pnpm, PACKAGED_SKILL.js, PACKAGED_SKILL.py].map(escapeRegExp).join('|');
+const MARKS = new RegExp(`(${URL_PATTERN}|${CODE})`, 'u');
 
 function marked(line: string): ReactNode[] {
   return line.split(MARKS).map((part, i) => {

@@ -513,6 +513,8 @@ Both packages run the shared test suites at [conformance/](https://github.com/st
 ## For agents
 
 <!-- docs:agents -->
+The package ships the skill at `node_modules/@stackdeck/terset/SKILL.md`.
+
 Plain text files an agent can fetch without running a page. Every page on terset.dev links all of them in its footer, and llms.txt and llms-full.txt in its head.
 
 - [terset.dev/llms.txt](https://terset.dev/llms.txt): Start here. What Terset is, install, a short example, the rules and a link to every other file.

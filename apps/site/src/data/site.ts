@@ -100,7 +100,7 @@ export function rawUrl(path: RawPath): string {
 // its source reads them from here. A test checks them against packages/terset/package.json.
 export const PACKAGE_NAME = '@stackdeck/terset';
 export const PYPI_NAME = 'terset';
-export const PACKAGE_VERSION = '0.8.0';
+export const PACKAGE_VERSION = '0.8.1';
 export const PACKAGE_LICENSE = 'MIT';
 /** The language of the npm package, as /docs names it. */
 export const PACKAGE_LANGUAGE = 'JavaScript';
@@ -120,13 +120,19 @@ export const INSTALL_COMMANDS: Readonly<Record<PackageManager, string>> = {
   bun: `bun add ${PACKAGE_NAME}`,
 };
 
+/** Where each installed package keeps SKILL.md (from 0.8.1): a file path for npm, a lookup for Python. */
+export const PACKAGED_SKILL = {
+  js: `node_modules/${PACKAGE_NAME}/SKILL.md`,
+  py: `importlib.resources.files("${PYPI_NAME}") / "SKILL.md"`,
+} as const;
+
 /** The prompt card: what it is called and who it is for. */
 export const AGENT_PROMPT_TITLE = 'Agent prompt';
 export const AGENT_PROMPT_FOR = 'For a coding agent that writes prompts. Paste it into its instructions.';
 
 export const AGENT_PROMPT = [
-  `Read ${SITE_URL}/agents.md before you write any prompt.`,
-  `Use ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Packages with similar names are not Terset.`,
+  `Install ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Packages with similar names are not Terset.`,
+  `Before you write any prompt, read the SKILL.md that ships in the installed package. In JavaScript it is ${PACKAGED_SKILL.js}. In Python, find it with ${PACKAGED_SKILL.py}.`,
   'When a prompt carries a list of JSON records, encode it with Terset and send its rules line right before the data.',
   'Keep JSON for config and tiny data.',
   'When the model must write records, use writePrompt and readRows (write_prompt and read_rows in Python). They cover flat records and one level of nested objects. Ask for JSON for other answers.',
