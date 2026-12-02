@@ -121,6 +121,10 @@ a.mini-btn { text-decoration: none; }
 .doc-section.verdict > .steps-list + p { margin-top: var(--s-3); }
 .doc-section.verdict > h3 { margin: var(--s-6) 0 var(--s-3); font-size: var(--t-h3); font-weight: var(--w-head); letter-spacing: -.015em; }
 .doc-section + .pcard { margin-top: clamp(48px, 6vw, 80px); }
+/* /recipes: the docs line under the steps, the install line then the code, and the docs links under the code. */
+.doc-section.recipe > .steps-list + p { margin-top: var(--s-3); }
+.doc-section.recipe > .code + .code { margin-top: var(--s-3); }
+.doc-section.recipe > .code + p { margin-top: var(--s-4); }
 
 /* 404 */
 .lost { padding: clamp(64px, 10vw, 140px) var(--side); text-align: left; }

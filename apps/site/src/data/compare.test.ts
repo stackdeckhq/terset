@@ -1,0 +1,85 @@
+// The /compare copy: every count comes from the data, a claim the data stops backing throws,
+// and the page names no model vendor and no product beyond the three formats.
+import { describe, expect, it } from 'vitest';
+import { ACCURACY, accuracyIntro, accuracyOverlapLine } from './accuracy.ts';
+import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
+import { budgetsScoreLine } from './budgets.ts';
+import {
+  COMPARE_FORMATS,
+  COMPARE_LEAD,
+  COMPARE_SHAPE_LINE,
+  COMPARE_TITLE,
+  compareInputLine,
+  compareKeepLines,
+  compareLabels,
+  compareSampleLines,
+  compareScoresLine,
+  compareTotalsLine,
+  compareUnevenLine,
+} from './compare.ts';
+import type { Counter } from './counters.ts';
+import { COMPARE } from './generated.ts';
+import { COUNTERS, formatCount } from './numbers.ts';
+
+function o200k(): Counter {
+  if (COUNTERS === null) throw new Error('The bench is pending');
+  return COUNTERS.o200k;
+}
+
+function pageCopy(): readonly string[] {
+  const counter = o200k();
+  return [
+    COMPARE_TITLE,
+    COMPARE_LEAD,
+    COMPARE_SHAPE_LINE,
+    ...COMPARE_FORMATS.flatMap((format) => [format.name, format.about]),
+    ...Object.values(compareLabels(COMPARE)),
+    ...compareSampleLines(COMPARE),
+    compareUnevenLine(counter),
+    compareTotalsLine(counter),
+    accuracyIntro(ACCURACY),
+    compareScoresLine(ACCURACY),
+    accuracyOverlapLine(ACCURACY),
+    compareInputLine(ACCURACY),
+    budgetsScoreLine(BUDGETS_ACCURACY),
+    ...compareKeepLines(counter),
+  ];
+}
+
+describe('compare copy', () => {
+  it('reads every count of the side-by-side example from the generated file', () => {
+    const labels = compareLabels(COMPARE);
+    expect(labels.json).toContain(formatCount(COMPARE.tokens.json));
+    expect(labels.toon).toContain(formatCount(COMPARE.tokens.toon));
+    expect(labels.toon).toContain(COMPARE.toonForm);
+    expect(labels.terset).toContain(formatCount(COMPARE.tokens.terset));
+    expect(compareSampleLines(COMPARE)[0]).toContain(`${formatCount(COMPARE.tokens.rules)}-token rules line`);
+  });
+
+  it('shows a flat list TOON writes as a table, so TOON is not shown at its worst', () => {
+    expect(COMPARE.toon).toMatch(/^products\[\d+\t?\]\{/u);
+  });
+
+  it('throws when the rules line is no longer inside the Terset count', () => {
+    expect(() => compareSampleLines({ ...COMPARE, tokens: { ...COMPARE.tokens, rules: COMPARE.tokens.terset } })).toThrow(/rules line/u);
+  });
+
+  it('throws when Terset stops being under TOON on the uneven sample or in total', () => {
+    const counter = o200k();
+    const servers = { ...counter.samples.servers, terset: counter.samples.servers.toon };
+    expect(() => compareUnevenLine({ ...counter, samples: { ...counter.samples, servers } })).toThrow(/servers sample/u);
+    const cases = counter.cases.map((row) => ({ ...row, terset: row.toon + 1 }));
+    expect(() => compareTotalsLine({ ...counter, cases })).toThrow(/totals/u);
+  });
+
+  it('names no model, no vendor and no dash the copy rules ban', () => {
+    for (const line of pageCopy()) {
+      expect(line, line).not.toMatch(/claude|anthropic|openai|gemini|gpt|opus|sol\b/iu);
+      expect(line, line).not.toMatch(/[–—!]/u);
+    }
+  });
+
+  it('gives right answers per format without naming a model', () => {
+    expect(compareScoresLine(ACCURACY)).toMatch(/^Right answers out of [\d,]+ on (?:the model|both models|all \d+ models): Terset .+, TOON .+, compact JSON .+\.$/u);
+  });
+});

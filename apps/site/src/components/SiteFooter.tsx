@@ -2,7 +2,7 @@
 // The "For agents" column puts every plain text route in the HTML of every page, so an
 // agent that reads any page without script can find the text versions.
 import { Link } from '@tanstack/react-router';
-import { NAV, NPM_URL, PACKAGE_LICENSE, PYPI_URL, RAW_FILES, REPO_URL, TAGLINE } from '../data/site.ts';
+import { MORE_NAV, NAV, NPM_URL, PACKAGE_LICENSE, PYPI_URL, RAW_FILES, REPO_URL, TAGLINE } from '../data/site.ts';
 import type { RawFile } from '../data/site.ts';
 import { BrandLockup } from './BrandMark.tsx';
 
@@ -33,7 +33,7 @@ export function SiteFooter() {
         <div>
           <h2>Pages</h2>
           <ul>
-            {NAV.map((item) => (
+            {[...NAV, ...MORE_NAV].map((item) => (
               <li key={item.label}>
                 <Link to={item.to} {...(item.hash === undefined ? {} : { hash: item.hash })}>
                   {item.label}

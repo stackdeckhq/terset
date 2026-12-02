@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { AccuracyTables, KindTable, PublishedRunsTable } from '../components/AccuracyTables.tsx';
 import { BenchChart } from '../components/BenchChart.tsx';
@@ -152,7 +152,9 @@ function BenchmarkPage() {
         <section className="doc-section bench-sec" aria-labelledby="sum-h">
           <h2 id="sum-h">Sample cases</h2>
           <Text>
-            <p>Made-up data in common shapes, all drawn from one fixed seed.</p>
+            <p>
+              Made-up data in common shapes, all drawn from one fixed seed. One small list in all three formats, side by side: <Link to="/compare">Terset, TOON and JSON</Link>.
+            </p>
           </Text>
           <BenchChart bench={BENCH} counters={COUNTERS} headingId="bench-h" flat table={false} />
           {sampleLine === '' && losses.length === 0 && toon === null ? null : (
