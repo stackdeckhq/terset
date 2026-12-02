@@ -24,7 +24,7 @@ export function SiteFooter() {
             <BrandLockup size={26} />
           </Link>
           <p>{TAGLINE}</p>
-          <a href="https://stackdeck.dev" className="pwr group mt-5 inline-flex items-center gap-2 text-faint" aria-label="Powered by StackDeck">
+          <a href="https://stackdeck.dev/builders" className="pwr group mt-5 inline-flex items-center gap-2 text-faint" aria-label="Powered by StackDeck">
             <span className="text-[10px] font-medium uppercase tracking-[0.12em]">Powered by</span>
             <img src="/stackdeck-mark.png" alt="" width="15" height="15" loading="lazy" decoding="async" className="size-[15px] opacity-85 group-hover:opacity-100" />
             <span className="text-[12.5px] font-medium text-muted group-hover:text-fg">StackDeck</span>

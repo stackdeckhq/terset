@@ -32,6 +32,14 @@ describe('the footer mark', () => {
   });
 });
 
+describe('the Powered by StackDeck link', () => {
+  it('goes to the StackDeck builders page, since Terset readers are developers', () => {
+    const link = /<a [^>]*aria-label="Powered by StackDeck"[^>]*>/u.exec(renderToStaticMarkup(createElement(SiteFooter)))?.[0];
+    expect(link).toBeDefined();
+    expect(link).toContain('href="https://stackdeck.dev/builders"');
+  });
+});
+
 describe('the agent file links', () => {
   it('links every plain text route from every page, so an agent without script finds them', () => {
     const html = renderToStaticMarkup(createElement(SiteFooter));
