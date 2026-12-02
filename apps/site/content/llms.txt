@@ -58,3 +58,4 @@ When to keep something else:
 
 - [Skill](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.
 - [Full text](https://terset.dev/llms-full.txt): The agent guide, the docs, the specification and the benchmark in one file.
+- [Compare](https://terset.dev/compare): Terset, TOON and compact JSON on the same records, with token totals and answer accuracy.

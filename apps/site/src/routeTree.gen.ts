@@ -14,6 +14,7 @@ import { Route as AgentsRouteImport } from './routes/agents'
 import { Route as AgentsDotmdRouteImport } from './routes/agents[.]md'
 import { Route as BenchmarkRouteImport } from './routes/benchmark'
 import { Route as BenchmarkDotmdRouteImport } from './routes/benchmark[.]md'
+import { Route as CompareRouteImport } from './routes/compare'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DocsDotmdRouteImport } from './routes/docs[.]md'
 import { Route as FormatRouteImport } from './routes/format'
@@ -46,6 +47,11 @@ const BenchmarkRoute = BenchmarkRouteImport.update({
 const BenchmarkDotmdRoute = BenchmarkDotmdRouteImport.update({
   id: '/benchmark.md',
   path: '/benchmark.md',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/agents.md': typeof AgentsDotmdRoute
   '/benchmark': typeof BenchmarkRoute
   '/benchmark.md': typeof BenchmarkDotmdRoute
+  '/compare': typeof CompareRoute
   '/docs': typeof DocsRoute
   '/docs.md': typeof DocsDotmdRoute
   '/format': typeof FormatRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/agents.md': typeof AgentsDotmdRoute
   '/benchmark': typeof BenchmarkRoute
   '/benchmark.md': typeof BenchmarkDotmdRoute
+  '/compare': typeof CompareRoute
   '/docs': typeof DocsRoute
   '/docs.md': typeof DocsDotmdRoute
   '/format': typeof FormatRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/agents.md': typeof AgentsDotmdRoute
   '/benchmark': typeof BenchmarkRoute
   '/benchmark.md': typeof BenchmarkDotmdRoute
+  '/compare': typeof CompareRoute
   '/docs': typeof DocsRoute
   '/docs.md': typeof DocsDotmdRoute
   '/format': typeof FormatRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/agents.md'
     | '/benchmark'
     | '/benchmark.md'
+    | '/compare'
     | '/docs'
     | '/docs.md'
     | '/format'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/agents.md'
     | '/benchmark'
     | '/benchmark.md'
+    | '/compare'
     | '/docs'
     | '/docs.md'
     | '/format'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/agents.md'
     | '/benchmark'
     | '/benchmark.md'
+    | '/compare'
     | '/docs'
     | '/docs.md'
     | '/format'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   AgentsDotmdRoute: typeof AgentsDotmdRoute
   BenchmarkRoute: typeof BenchmarkRoute
   BenchmarkDotmdRoute: typeof BenchmarkDotmdRoute
+  CompareRoute: typeof CompareRoute
   DocsRoute: typeof DocsRoute
   DocsDotmdRoute: typeof DocsDotmdRoute
   FormatRoute: typeof FormatRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/benchmark.md'
       fullPath: '/benchmark.md'
       preLoaderRoute: typeof BenchmarkDotmdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -301,6 +321,7 @@ const rootRouteChildren: RootRouteChildren = {
   AgentsDotmdRoute: AgentsDotmdRoute,
   BenchmarkRoute: BenchmarkRoute,
   BenchmarkDotmdRoute: BenchmarkDotmdRoute,
+  CompareRoute: CompareRoute,
   DocsRoute: DocsRoute,
   DocsDotmdRoute: DocsDotmdRoute,
   FormatRoute: FormatRoute,

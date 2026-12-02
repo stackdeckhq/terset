@@ -76,6 +76,23 @@ export const DOC_EXAMPLES = {
 
 export type DocExampleId = keyof typeof DOC_EXAMPLES;
 
+/**
+ * A flat list where every record has the same fields: the shape TOON writes as a table.
+ * /compare shows it in compact JSON, TOON and Terset side by side, so no format starts behind.
+ */
+export const COMPARE_EXAMPLE = {
+  products: [
+    { sku: 'A-100', name: 'Desk lamp', price: 19.5, stock: 42, active: true },
+    { sku: 'B-220', name: 'Office chair', price: 89, stock: 7, active: true },
+    { sku: 'C-310', name: 'Bookshelf', price: 64.25, stock: 0, active: false },
+    { sku: 'D-400', name: 'Cable tray', price: 12, stock: 120, active: true },
+    { sku: 'E-555', name: 'Monitor arm', price: 45.9, stock: 15, active: true },
+    { sku: 'F-610', name: 'Footrest', price: 24, stock: 33, active: true },
+    { sku: 'G-720', name: 'Whiteboard', price: 38.75, stock: 4, active: false },
+    { sku: 'H-830', name: 'Desk mat', price: 15.5, stock: 61, active: true },
+  ],
+} satisfies JsonObject;
+
 /** Orders that each hold a list of line items. /format encodes it to show child tables. */
 export const CHILD_EXAMPLE = {
   orders: [
