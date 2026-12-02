@@ -59,6 +59,30 @@ describe('show tokens toggle', () => {
     expect(renderToStaticMarkup(createElement(LiveCountNote, { live: liveTokens(config.value, config.text) }))).toMatch(/: Terset <b>[\d,]+<\/b>, compact JSON/u);
   });
 
+  // On a tiny input the rules line can cost more than Terset saves, so the note says why instead of
+  // leaving a reader to see Terset lose. It blames the rules line only when the text has one.
+  it('explains a count where Terset is not smaller, and adds nothing when it is', () => {
+    const pair = convert('[{"id":1,"name":"Ada"},{"id":2,"name":"Bo"}]');
+    if (!pair.ok) throw new Error('the two records should convert');
+    const small = liveTokens(pair.value, pair.text);
+    expect(small.terset.rules.length).toBeGreaterThan(0);
+    expect(small.terset.count).toBeGreaterThanOrEqual(small.json.count);
+    expect(renderToStaticMarkup(createElement(LiveCountNote, { live: small }))).toMatch(
+      /compact JSON <b>[\d,]+<\/b>\. On an input this small, the rules line uses up what Terset saves\. Terset pays off on longer lists of records\.$/u,
+    );
+    const config = convert(GENERATED.samples.config.pretty);
+    if (!config.ok) throw new Error('the config sample should convert');
+    const bare = liveTokens(config.value, config.text);
+    expect(bare.terset.rules).toHaveLength(0);
+    expect(bare.terset.count).toBeGreaterThanOrEqual(bare.json.count);
+    expect(renderToStaticMarkup(createElement(LiveCountNote, { live: bare }))).toMatch(
+      /compact JSON <b>[\d,]+<\/b>\. This input has no table, so Terset has nothing to save\. Terset pays off on longer lists of records\.$/u,
+    );
+    const live = liveTokens(orders().value, orders().text);
+    expect(live.terset.count).toBeLessThan(live.json.count);
+    expect(renderToStaticMarkup(createElement(LiveCountNote, { live }))).toMatch(/compact JSON <b>[\d,]+<\/b>\.$/u);
+  });
+
   it('loads the table through a dynamic import only, never a static one', () => {
     // A type-only import is erased at build time, so it never pulls the table in.
     expect(SOURCE).not.toMatch(/^import (?!type )[^;]*from '(?:gpt-tokenizer[^']*|\.\.\/\.\.\/lib\/tokens\.ts)';/mu);

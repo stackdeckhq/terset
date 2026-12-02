@@ -121,12 +121,18 @@ export function tokenNote(state: TokenState, live: LiveTokens | null, ok: boolea
   return <LiveCountNote live={live} />;
 }
 
-/** The live counts in one sentence. It names the rules line only when the text has one, like the pane title. */
+/**
+ * The live counts in one sentence. It names the rules line only when the text has one, like the pane title.
+ * When Terset is not smaller, as on a tiny input, it adds why. A table always brings a rules line, so text without one has no table.
+ */
 export function LiveCountNote({ live }: { readonly live: LiveTokens }) {
+  const hasRules = live.terset.rules.length > 0;
+  const why = hasRules ? ' On an input this small, the rules line uses up what Terset saves.' : ' This input has no table, so Terset has nothing to save.';
   return (
     <>
       Live count, {LIVE_TOKENIZER} only: Terset <b>{formatCount(live.terset.count)}</b>
-      {live.terset.rules.length > 0 ? ' with its rules line' : ''}, compact JSON <b>{formatCount(live.json.count)}</b>.
+      {hasRules ? ' with its rules line' : ''}, compact JSON <b>{formatCount(live.json.count)}</b>.
+      {live.terset.count >= live.json.count ? `${why} Terset pays off on longer lists of records.` : ''}
     </>
   );
 }
