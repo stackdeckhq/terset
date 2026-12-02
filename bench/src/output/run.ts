@@ -17,27 +17,31 @@ import { budgetStop } from '../runner.ts';
 import { budgetsSchema, configSchema, inputReservationSchema, modelSchema, responseSchema, runIdSchema, usageSchema } from '../schema.ts';
 import type { Budgets, InputReservation, Model, Usage } from '../schema.ts';
 import { makeOutputPrompt, outputDataUrl } from './freeze.ts';
+import { makeReadPrompt, READ_DATA_URL, READ_RULE, readReportLines, scoreReadAnswer } from './read-back.ts';
 import type { writeRows } from './rows.ts';
 import { scoreAnswer } from './score.ts';
 import {
-  ARMS, armSchema, MAX_EXTRA_MISSES, MIN_TOKEN_SAVINGS_PERCENT, MODEL_IDS, OUTPUT_CAP, outputTaskSchema,
-  PASS_RULE, PROFILE_WIN_RULE, ROUND_ONE_ARMS, ROUND_THREE_ARMS, roundSchema, TASK_COUNT, WIN_RULE,
+  ARMS, armSchema, cellCountsSchema, isReadArm, MAX_EXTRA_MISSES, MIN_TOKEN_SAVINGS_PERCENT, MODEL_IDS, OUTPUT_CAP,
+  outputTaskSchema, PASS_RULE, PROFILE_WIN_RULE, READ_ARMS, READ_MODEL_IDS, READ_ROUND, readArmSchema, readTaskSchema,
+  ROUND_ONE_ARMS, ROUND_THREE_ARMS, runRoundSchema, TASK_COUNT, WIN_RULE,
 } from './schema.ts';
-import type { Arm, OutputTask, Round } from './schema.ts';
+import type { Arm, OutputTask, ReadArm, ReadTask, Round, RunRound } from './schema.ts';
 
 const responseWithLimit = responseSchema.extend({ limitReached: z.boolean().optional() });
 const count = z.number().int().nonnegative();
-const callIdentity = z.object({ model: z.string(), arm: armSchema, taskId: z.string() });
+const callIdentity = z.object({ model: z.string(), arm: z.union([armSchema, readArmSchema]), taskId: z.string() });
 const rowSchema = responseSchema.extend({
   ...callIdentity.shape, parsed: z.boolean(), exact: z.boolean(), recordsRight: count,
   recordCount: count, recordShare: z.number().min(0).max(1), cutOff: z.boolean(), error: z.string().nullable(),
+  // Round four only: what each source cell became in the answer.
+  cells: cellCountsSchema.optional(),
 });
 const attemptSchema = callIdentity.extend({
   status: z.enum(['reserved', 'failed']), inputTokens: count, outputTokens: count,
 });
 export const outputResultSchema = z.object({
   version: z.literal(1), runId: runIdSchema, fingerprint: z.string(),
-  round: roundSchema.optional(),
+  round: runRoundSchema.optional(),
   mode: z.enum(['fake', 'http']), status: z.enum(['partial', 'complete']), reason: z.string().nullable(),
   models: z.array(modelSchema).min(1), plannedCalls: count, budgets: budgetsSchema,
   inputReservation: inputReservationSchema, budgetUsed: usageSchema,
@@ -45,8 +49,13 @@ export const outputResultSchema = z.object({
 });
 type Result = z.infer<typeof outputResultSchema>;
 type Identity = z.infer<typeof callIdentity>;
-interface Call {
-  model: Model; arm: Arm; task: OutputTask; prompt: Prompt; estimatedInputTokens: number; reservedInputTokens: number;
+interface Sized { model: Model; prompt: Prompt; estimatedInputTokens: number; reservedInputTokens: number }
+interface WriteCall extends Sized { arm: Arm; task: OutputTask }
+interface ReadCall extends Sized { arm: ReadArm; task: ReadTask }
+type Call = WriteCall | ReadCall;
+
+function isReadCall(call: Call): call is ReadCall {
+  return isReadArm(call.arm);
 }
 
 function callIdentityFor(call: Call): Identity {
@@ -57,16 +66,20 @@ function callKey({ model, arm, taskId }: Identity): string {
   return JSON.stringify([model, arm, taskId]);
 }
 
-function armsFor(round: Round): readonly Arm[] {
+function writeArmsFor(round: Round): readonly Arm[] {
   return round === '1' ? ROUND_ONE_ARMS : round === '2' ? ARMS : ROUND_THREE_ARMS;
+}
+
+function armsFor(round: RunRound): readonly (Arm | ReadArm)[] {
+  return round === READ_ROUND ? READ_ARMS : writeArmsFor(round);
 }
 
 export function markdown(result: Result): string {
   const round = result.round ?? '1';
-  const lines = [`# Model output test (${result.mode})`, '',
+  const lines = [`# ${round === READ_ROUND ? 'Model read-back test' : 'Model output test'} (${result.mode})`, '',
     `Run ${result.runId} is ${result.status}. ${result.rows.length}/${result.plannedCalls} answers recorded.`, ''];
   if (result.reason) lines.push(`Run stopped: ${result.reason}.`, '');
-  lines.push(round === '1' ? PASS_RULE : round === '2' ? WIN_RULE : PROFILE_WIN_RULE, '');
+  lines.push(round === '1' ? PASS_RULE : round === '2' ? WIN_RULE : round === '3' ? PROFILE_WIN_RULE : READ_RULE, '');
   for (const model of result.models) {
     lines.push(`## ${model.id}`, '',
       '| Arm | Parsed | Exact | Records right | Output tokens | Cut-off answers |',
@@ -84,6 +97,10 @@ export function markdown(result: Result): string {
       lines.push(`| ${arm} | ${count.parsed}/${count.calls} | ${count.exact}/${count.calls} | ${count.right}/${count.records} | ${count.tokens} | ${count.cutOff} |`);
     }
     lines.push('');
+    if (round === READ_ROUND) {
+      lines.push(...readReportLines(result.rows.filter(row => row.model === model.id)));
+      continue;
+    }
     const json = counts.get('json');
     const full = [...counts.values()].every(count => count.calls === TASK_COUNT);
     if (round !== '1') {
@@ -111,12 +128,23 @@ export function markdown(result: Result): string {
   return lines.join('\n');
 }
 
-function plannedCalls(tasks: OutputTask[], models: Model[], input: InputReservation, round: Round): Call[][] {
-  return tasks.map(task => armsFor(round).flatMap(arm => {
-    const prompt = makeOutputPrompt(task, arm);
-    const estimatedInputTokens = estimateInputTokens(prompt);
-    const reservedInputTokens = reserveInput(estimatedInputTokens, input);
-    return models.map(model => ({ model, arm, task, prompt, estimatedInputTokens, reservedInputTokens }));
+/** One call per model for a prompt, with its input estimate and reservation. */
+function sized(prompt: Prompt, models: Model[], input: InputReservation): Sized[] {
+  const estimatedInputTokens = estimateInputTokens(prompt);
+  const reservedInputTokens = reserveInput(estimatedInputTokens, input);
+  return models.map(model => ({ model, prompt, estimatedInputTokens, reservedInputTokens }));
+}
+
+function plannedCalls(tasks: OutputTask[], models: Model[], input: InputReservation, round: Round): WriteCall[][] {
+  return tasks.map(task => writeArmsFor(round).flatMap(arm => {
+    // Keep this key order: saved runs hash these calls into their fingerprint.
+    return sized(makeOutputPrompt(task, arm), models, input).map(({ model, ...rest }) => ({ model, arm, task, ...rest }));
+  }));
+}
+
+function plannedReadCalls(tasks: ReadTask[], models: Model[], input: InputReservation): ReadCall[][] {
+  return tasks.map(task => READ_ARMS.flatMap(arm => {
+    return sized(makeReadPrompt(task, arm), models, input).map(({ model, ...rest }) => ({ model, arm, task, ...rest }));
   }));
 }
 
@@ -195,7 +223,7 @@ async function claimRun(directory: string, runId: string): Promise<string> {
 }
 
 async function run(options: {
-  directory: string; runId: string; groups: Call[][]; budgets: Budgets; mode: Result['mode']; round: Round;
+  directory: string; runId: string; groups: Call[][]; budgets: Budgets; mode: Result['mode']; round: RunRound;
   inputReservation: InputReservation; models: Model[]; client: Client;
 }): Promise<Result> {
   const { directory, runId, groups, budgets, client, mode, inputReservation, models, round } = options;
@@ -269,7 +297,10 @@ async function run(options: {
         }
         const { limitReached, ...response } = answer;
         const cutOff = limitReached ?? (mode === 'http' && response.outputTokens >= client.maxOutputTokens);
-        const scores = await scoreAnswer(call.task, call.arm, response, cutOff, round);
+        let scores;
+        if (isReadCall(call)) scores = scoreReadAnswer(call.task, response, cutOff);
+        else if (round === READ_ROUND) throw new Error('Round four holds read-back calls only');
+        else scores = await scoreAnswer(call.task, call.arm, response, cutOff, round);
         result.attempts.pop();
         result.rows.push({ ...callIdentityFor(call), ...response, ...scores });
         used.inputTokens += response.inputTokens - attempt.inputTokens;
@@ -286,7 +317,11 @@ async function run(options: {
 
 function renderAnswer({ task, arm }: Call, encodeRows: typeof writeRows): string {
   switch (arm) {
-    case 'json': return JSON.stringify(task.records);
+    case 'json':
+    case 'read-json':
+    case 'read-toon':
+    case 'read-terset':
+    case 'read-terset-omit': return JSON.stringify(task.records);
     case 'toon': return encodeToon(task.records);
     case 'terset': return encode(task.records, { format: '1.5' });
     case 'rows':
@@ -307,9 +342,10 @@ export async function main(args: string[], log: (text: string) => void = console
     'max-output-tokens': { type: 'string' }, 'per-call-max-output-tokens': { type: 'string' },
   } });
   if (values.help) {
-    log('pnpm --dir bench output [--round 1|2|3] [--dry-run] [--fake | --http] [--config FILE] [--run-id ID]\n'
+    log('pnpm --dir bench output [--round 1|2|3|4] [--dry-run] [--fake | --http] [--config FILE] [--run-id ID]\n'
       + '  --max-calls N --max-input-tokens N --max-output-tokens N --per-call-max-output-tokens 8192\n'
-      + 'Round three and fake mode are the defaults. HTTP mode requires explicit config and all four budget flags.');
+      + 'Round three and fake mode are the defaults. HTTP mode requires explicit config and all four budget flags.\n'
+      + 'Round four is the read-back test. It accepts gpt-6.2-sol only.');
     return;
   }
   if (values.fake && values.http) throw new Error('Choose either fake or HTTP mode');
@@ -319,16 +355,25 @@ export async function main(args: string[], log: (text: string) => void = console
   if ((flagNumber.parse(values['per-call-max-output-tokens']) ?? OUTPUT_CAP) !== OUTPUT_CAP) {
     throw new Error(`The frozen per-call output cap is ${OUTPUT_CAP}`);
   }
+  const round = runRoundSchema.parse(values.round ?? '3');
+  const allowed: readonly string[] = round === READ_ROUND ? READ_MODEL_IDS : MODEL_IDS;
   const config = configSchema.parse(values.config ? JSON.parse(await readFile(values.config, 'utf8')) as unknown : {
-    ...sampleConfig, models: sampleConfig.models.map(model => model.id === 'gpt-6.1-sol' ? { ...model, id: MODEL_IDS[1] } : model),
+    ...sampleConfig,
+    models: sampleConfig.models.map(model => model.id === 'gpt-6.1-sol' ? { ...model, id: MODEL_IDS[1] } : model)
+      .filter(model => allowed.includes(model.id)),
   });
-  const modelIds = z.array(z.enum(MODEL_IDS)).parse(config.models.map(model => model.id));
+  const modelIds = config.models.map(model => model.id);
+  if (!modelIds.every(id => allowed.includes(id))) throw new Error('Model is not allowed for this round');
   if (new Set(modelIds).size !== modelIds.length) throw new Error('Model ids must be unique');
-  const round = roundSchema.parse(values.round ?? '3');
-  const source = await readFile(new URL('tasks.json', outputDataUrl(round)), 'utf8');
-  const tasks = z.array(outputTaskSchema).length(TASK_COUNT).parse(JSON.parse(source) as unknown);
-  if (new Set(tasks.map(task => task.id)).size !== tasks.length) throw new Error('Task ids must be unique');
-  const groups = plannedCalls(tasks, config.models, config.inputReservation, round);
+  async function loadTasks<Task extends { id: string }>(data: URL, schema: z.ZodType<Task>): Promise<Task[]> {
+    const source = await readFile(new URL('tasks.json', data), 'utf8');
+    const tasks = z.array(schema).length(TASK_COUNT).parse(JSON.parse(source) as unknown);
+    if (new Set(tasks.map(task => task.id)).size !== tasks.length) throw new Error('Task ids must be unique');
+    return tasks;
+  }
+  const groups: Call[][] = round === READ_ROUND
+    ? plannedReadCalls(await loadTasks(READ_DATA_URL, readTaskSchema), config.models, config.inputReservation)
+    : plannedCalls(await loadTasks(outputDataUrl(round), outputTaskSchema), config.models, config.inputReservation, round);
   const calls = groups.flat();
   log(describePlan(calls, config.inputReservation));
   if (values['dry-run']) { log('Dry run: no calls made and no results written.'); return; }

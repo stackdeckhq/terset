@@ -12,6 +12,7 @@ import { WEATHER_PUBLISHED_RUNS } from './accuracy-weather.ts';
 import { MIXED_ROWS_PUBLISHED_RUNS } from './accuracy-mixed-rows.ts';
 import { BUDGETS_PUBLISHED_RUNS } from './accuracy-budgets.ts';
 import { WRITE_PROFILE_PUBLISHED_RUN } from './write-profile.ts';
+import { READ_BACK_PUBLISHED_RUN } from './read-back.ts';
 import type { RunFile } from './accuracy-runs.ts';
 import type { TersetFormat } from '../../../bench/src/schema.ts';
 import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
@@ -23,6 +24,7 @@ import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from '../src/data/weather-ac
 import { MIXED_ROWS_ACCURACY } from '../src/data/mixed-rows-accuracy.ts';
 import { BUDGETS_ACCURACY } from '../src/data/budgets-accuracy.ts';
 import { WRITE_PROFILE_RUN } from '../src/data/write-profile-run.ts';
+import { READ_BACK_RUN } from '../src/data/read-back-run.ts';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const OPUS = 'claude-opus-5-5';
@@ -111,6 +113,7 @@ describe('every published run', () => {
       ...PUBLISHED_RUNS, ...EARLIER_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
       ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
       ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS), WRITE_PROFILE_PUBLISHED_RUN,
+      READ_BACK_PUBLISHED_RUN,
     ];
     expect(sources.map((source) => source.path).sort()).toEqual(runFiles);
   });
@@ -126,7 +129,7 @@ describe('every published run', () => {
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
       ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
-      sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns), WRITE_PROFILE_RUN,
+      sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns), WRITE_PROFILE_RUN, READ_BACK_RUN,
     ];
     expect(runs.map((run) => `${run.publishedPath}/${run.runId}.json`).sort()).toEqual(runFiles);
   });

@@ -12,6 +12,7 @@
     "output:freeze": "node src/output/freeze.ts",
     "output:freeze:2": "node src/output/freeze.ts --round 2",
     "output:freeze:3": "node src/output/freeze.ts --round 3",
+    "output:freeze:4": "node src/output/read-back.ts",
     "output": "node src/output/run.ts",
     "test": "vitest run --root .. bench --maxWorkers=2"
   },

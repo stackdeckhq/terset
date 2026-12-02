@@ -30,6 +30,8 @@ import { SIZES } from './sizes.ts';
 import { StressAccuracyFileSchema } from './accuracy-stress-schema.ts';
 import { MIXED_ROWS_ACCURACY } from './mixed-rows-accuracy.ts';
 import { MixedRowsAccuracyFileSchema } from './mixed-rows-accuracy-schema.ts';
+import { READ_BACK_RUN } from './read-back-run.ts';
+import { ReadBackFileSchema } from './read-back-schema.ts';
 import { STRESS } from './stress.ts';
 import { SizesSchema } from './sizes-schema.ts';
 import { SWEEP } from './sweep.ts';
@@ -60,6 +62,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/claude-counts.json', ClaudeCountsSchema, CLAUDE_FILE),
   check('src/data/mixed-rows-accuracy-results.json', MixedRowsAccuracyFileSchema, MIXED_ROWS_ACCURACY),
   check('src/data/prices.ts', PricesSchema, PRICES),
+  check('src/data/read-back-results.json', ReadBackFileSchema, READ_BACK_RUN),
   check('src/data/real-400-accuracy-results.json', Real400AccuracyFileSchema, REAL_400_ACCURACY),
   check('src/data/real-accuracy-results.json', RealAccuracyFileSchema, REAL_ACCURACY),
   check('src/data/real-data.json', RealDataSchema, REAL),

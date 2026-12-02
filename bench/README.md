@@ -66,6 +66,11 @@ the separate pilot for the 400-question run.
   sets as JSON, TOON and the write profile. It used an 8,192-token output
   limit and completed without request failures. See
   [Model output test](#model-output-test).
+- [2026-12-02](published/2026-12-02), format 1.5. The read-back run is
+  `readback-2026-12-02`, on `gpt-6.2-sol` only. The model read the 60
+  round-four record sets as compact JSON, TOON and Terset, and wrote them
+  back as JSON. It used an 8,192-token output limit and completed without
+  request failures. See [Read-back test](#read-back-test).
 
 `pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
 published runs, and updates the accuracy blocks in the READMEs. It takes one
@@ -267,6 +272,45 @@ HTTP mode requires `--http`, `--config` and the four budget flags described
 below. Set `--per-call-max-output-tokens 8192` and reuse the same
 `--run-id` to resume. The report compares exact matches and reported output
 tokens. It counts output-limit stops as failed answers.
+
+## Read-back test
+
+Round four of the output test asks one question: when a model reads
+records and writes them back as JSON, do a missing key, empty text (`""`)
+and `null` stay apart? The model reads 60 sets of invented records, 2,600
+records in all, as compact JSON, TOON or Terset 1.5. Every arm gets the same
+instruction, which names no format and says nothing about missing keys. A
+fourth arm reads Terset with one more line: "For an absent field, omit the
+key, do not emit an empty string." The
+[round-four freeze record](data/output-4/README.md) lists the tasks, prompts
+and scoring.
+
+Run `readback-2026-12-02` used `gpt-6.2-sol`. Every arm wrote all 2,600
+records back exactly. The tasks hold 1,952 missing keys, 1,211 empty texts
+and 1,345 nulls. Wrong cells, by what the source held:
+
+| Input | Records right | Missing key lost | `""` lost | `null` lost |
+| --- | ---: | ---: | ---: | ---: |
+| Compact JSON | 2,600 of 2,600 | 0 | 0 | 0 |
+| TOON | 2,600 of 2,600 | 0 | 0 | 0 |
+| Terset | 2,600 of 2,600 | 0 | 0 | 0 |
+| Terset with the extra line | 2,600 of 2,600 | 0 | 0 | 0 |
+
+No blank Terset cell came back as `""` or as `null`, with or without the
+extra line. This is one run, on one model, on synthetic flat records. It
+does not show what other models do, or what happens with nested records.
+Its run files are in [`bench/published/2026-12-02/`](published/2026-12-02).
+`pnpm accuracy` builds `apps/site/src/data/read-back-results.json` from
+them. The check scores every answer again against the frozen tasks and
+compares the published report with the run. No page shows this file yet.
+
+```sh
+pnpm --dir bench output:freeze:4
+pnpm --dir bench output --round 4 --dry-run
+pnpm --dir bench output --round 4 --fake --run-id read-back-fake
+```
+
+Round four accepts `gpt-6.2-sol` only.
 
 ## HTTP client
 
