@@ -20,6 +20,7 @@ import { Route as DocsDotmdRouteImport } from './routes/docs[.]md'
 import { Route as FormatRouteImport } from './routes/format'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as SpecDotmdRouteImport } from './routes/spec[.]md'
 import { Route as WorkloadRouteImport } from './routes/workload'
 import { Route as SkillSKILLDotmdRouteImport } from './routes/skill/SKILL[.]md'
@@ -79,6 +80,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesRoute = RecipesRouteImport.update({
+  id: '/recipes',
+  path: '/recipes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpecDotmdRoute = SpecDotmdRouteImport.update({
   id: '/spec.md',
   path: '/spec.md',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/format': typeof FormatRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/recipes': typeof RecipesRoute
   '/spec.md': typeof SpecDotmdRoute
   '/workload': typeof WorkloadRoute
   '/skill/SKILL.md': typeof SkillSKILLDotmdRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/format': typeof FormatRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/recipes': typeof RecipesRoute
   '/spec.md': typeof SpecDotmdRoute
   '/workload': typeof WorkloadRoute
   '/skill/SKILL.md': typeof SkillSKILLDotmdRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/format': typeof FormatRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/recipes': typeof RecipesRoute
   '/spec.md': typeof SpecDotmdRoute
   '/workload': typeof WorkloadRoute
   '/skill/SKILL.md': typeof SkillSKILLDotmdRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/format'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/recipes'
     | '/spec.md'
     | '/workload'
     | '/skill/SKILL.md'
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/format'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/recipes'
     | '/spec.md'
     | '/workload'
     | '/skill/SKILL.md'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/format'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/recipes'
     | '/spec.md'
     | '/workload'
     | '/skill/SKILL.md'
@@ -207,6 +219,7 @@ export interface RootRouteChildren {
   FormatRoute: typeof FormatRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  RecipesRoute: typeof RecipesRoute
   SpecDotmdRoute: typeof SpecDotmdRoute
   WorkloadRoute: typeof WorkloadRoute
   SkillSKILLDotmdRoute: typeof SkillSKILLDotmdRoute
@@ -291,6 +304,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recipes': {
+      id: '/recipes'
+      path: '/recipes'
+      fullPath: '/recipes'
+      preLoaderRoute: typeof RecipesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spec.md': {
       id: '/spec.md'
       path: '/spec.md'
@@ -327,6 +347,7 @@ const rootRouteChildren: RootRouteChildren = {
   FormatRoute: FormatRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  RecipesRoute: RecipesRoute,
   SpecDotmdRoute: SpecDotmdRoute,
   WorkloadRoute: WorkloadRoute,
   SkillSKILLDotmdRoute: SkillSKILLDotmdRoute,

@@ -1,0 +1,219 @@
+// Runs every /recipes snippet as written. The frameworks are stand-ins with the same call
+// shape, and the model answers from a script, so the test checks the Terset half: the prompt
+// holds the question, then the rules line, then data that decodes to the records, and the
+// write-profile answer reads back as the expected JSON. Each snippet is also type checked.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { decode, encode, rulesFor, writePrompt } from '@stackdeck/terset';
+import type { WriteColumn } from '@stackdeck/terset';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import npmPackage from '../../../packages/terset/package.json' with { type: 'json' };
+import { RECIPES } from '../src/data/recipes.ts';
+import type { Recipe, RecipeId } from '../src/data/recipes.ts';
+import { COMPARE_EXAMPLE } from '../src/data/samples.ts';
+import { buildTerset } from './measure-bundle-sizes.ts';
+
+const ROOT = mkdtempSync(join(tmpdir(), 'terset-recipes-'));
+const STUBS_PY = join(ROOT, 'py-stubs');
+const TSC = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+const PY_SRC = fileURLToPath(new URL('../../../packages/terset-py/src', import.meta.url));
+const mypy = spawnSync('mypy', ['--version']);
+const mypyMissing = mypy.error !== undefined && 'code' in mypy.error && mypy.error.code === 'ENOENT';
+
+const QUESTION = 'Which products are out of stock?';
+const DATA_FILE = join(ROOT, 'data.json');
+/** The columns every recipe's `extract` uses, and the scripted answer to them. */
+const COLUMNS: readonly WriteColumn[] = [
+  { path: 'sku', type: 'string' },
+  { path: 'qty', type: 'number' },
+];
+const SOURCE = 'Two A-100 lamps and five B-220 chairs.';
+const ROWS_ANSWER = 'A-100\t2\nB-220\t5\nEND_ROWS';
+const ROWS = [{ sku: 'A-100', qty: 2 }, { sku: 'B-220', qty: 5 }];
+
+/** What a runner prints: every message the stand-in model got, the `ask` answer and the rows. */
+interface RunOutput {
+  readonly calls: readonly { readonly system: string; readonly user: string }[];
+  readonly answer: string;
+  readonly rows: unknown;
+}
+
+function recipe(id: RecipeId): Recipe {
+  const found = RECIPES.find((item) => item.id === id);
+  if (found === undefined) throw new Error(`No recipe ${id}`);
+  return found;
+}
+
+function write(path: string, text: string): void {
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, text);
+}
+
+// The scripted model: rows for a write-profile prompt, a fixed answer for anything else.
+const ANSWER_JS = `const answerTo = (system) => system.startsWith("Write the records") ? ${JSON.stringify(ROWS_ANSWER)} : "C-310";`;
+
+const AI_STUB = `export const calls = [];
+${ANSWER_JS}
+export async function generateText(options) {
+  calls.push({ system: options.instructions, user: options.prompt });
+  return { text: answerTo(options.instructions) };
+}`;
+const AI_TYPES = `export type LanguageModel = string | { readonly modelId: string };
+export function generateText(options: { model: LanguageModel; instructions?: string; prompt: string }): Promise<{ readonly text: string }>;`;
+const LANGCHAIN_TYPES = `export declare abstract class BaseChatModel {
+  invoke(input: readonly { role: "system" | "user"; content: string }[]): Promise<{ readonly text: string }>;
+}`;
+
+function jsRunner(snippet: string, framework: 'ai' | 'langchain'): string {
+  const model = framework === 'ai'
+    ? 'const model = { modelId: "stand-in" };'
+    : `${ANSWER_JS}
+const calls = [];
+const model = {
+  async invoke(messages) {
+    const [system, user] = messages.map((message) => message.content);
+    calls.push({ system, user });
+    return { text: answerTo(system) };
+  },
+};`;
+  return `import { readFileSync } from "node:fs";
+${framework === 'ai' ? 'import { calls } from "ai";' : ''}
+import { ask, extract } from "./${snippet}";
+${model}
+const data = JSON.parse(readFileSync(${JSON.stringify(DATA_FILE)}, "utf8"));
+const answer = await ask(model, ${JSON.stringify(QUESTION)}, data);
+const rows = await extract(model, ${JSON.stringify(SOURCE)});
+console.log(JSON.stringify({ calls, answer, rows }));`;
+}
+
+const PY_STUB = `class Reply:
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+
+class BaseChatModel:
+    def invoke(self, input: list[dict[str, str]]) -> Reply:
+        raise NotImplementedError`;
+
+function pyRunner(module: string): string {
+  return `import json
+from langchain_core.language_models import BaseChatModel
+from langchain_core.language_models import Reply
+from ${module} import ask, extract
+
+calls: list[dict[str, str]] = []
+
+
+class StandIn(BaseChatModel):
+    def invoke(self, input: list[dict[str, str]]) -> Reply:
+        system, user = (message["content"] for message in input)
+        calls.append({"system": system, "user": user})
+        return Reply(${JSON.stringify(ROWS_ANSWER)} if system.startswith("Write the records") else "C-310")
+
+
+with open(${JSON.stringify(DATA_FILE)}, encoding="utf-8") as file:
+    data = json.load(file)
+model = StandIn()
+answer = ask(model, ${JSON.stringify(QUESTION)}, data)
+rows = extract(model, ${JSON.stringify(SOURCE)})
+print(json.dumps({"calls": calls, "answer": answer, "rows": rows}))`;
+}
+
+beforeAll(() => {
+  const pkg = join(ROOT, 'node_modules', npmPackage.name);
+  mkdirSync(pkg, { recursive: true });
+  write(join(ROOT, 'package.json'), JSON.stringify({ type: 'module' }));
+  write(join(pkg, 'package.json'), JSON.stringify({ type: npmPackage.type, exports: npmPackage.publishConfig.exports }));
+  buildTerset(join(pkg, 'dist'));
+  const ai = join(ROOT, 'node_modules', 'ai');
+  write(join(ai, 'package.json'), JSON.stringify({ type: 'module', exports: { '.': { types: './index.d.ts', default: './index.js' } } }));
+  write(join(ai, 'index.js'), AI_STUB);
+  write(join(ai, 'index.d.ts'), AI_TYPES);
+  const core = join(ROOT, 'node_modules', '@langchain', 'core');
+  write(join(core, 'package.json'), JSON.stringify({ type: 'module', exports: { './language_models/chat_models': { types: './chat_models.d.ts' } } }));
+  write(join(core, 'chat_models.d.ts'), LANGCHAIN_TYPES);
+  write(join(STUBS_PY, 'langchain_core', '__init__.py'), '');
+  write(join(STUBS_PY, 'langchain_core', 'language_models', '__init__.py'), PY_STUB);
+  write(DATA_FILE, JSON.stringify(COMPARE_EXAMPLE));
+  for (const item of RECIPES) write(join(ROOT, item.filename), item.code);
+  write(join(ROOT, 'run-ai-sdk.mjs'), jsRunner(recipe('ai-sdk').filename, 'ai'));
+  write(join(ROOT, 'run-langchain-js.mjs'), jsRunner(recipe('langchain-js').filename, 'langchain'));
+  write(join(ROOT, 'run_langchain_python.py'), pyRunner(recipe('langchain-python').filename.replace(/\.py$/u, '')));
+}, 20_000);
+
+afterAll(() => {
+  rmSync(ROOT, { recursive: true, force: true });
+});
+
+function parse(stdout: string): RunOutput {
+  return JSON.parse(stdout) as RunOutput;
+}
+
+/** The Terset round trip every recipe must keep, whatever the framework. */
+function expectRoundTrip(output: RunOutput): void {
+  const text = encode(COMPARE_EXAMPLE);
+  const [askCall, extractCall] = output.calls;
+  expect(output.calls).toHaveLength(2);
+  expect(askCall?.system).toBe('You read Terset data.');
+  const before = `${QUESTION}\n\n${rulesFor(text)}\n`;
+  expect(askCall?.user).toBe(`${before}${text}`);
+  expect(decode((askCall?.user ?? '').slice(before.length))).toEqual(COMPARE_EXAMPLE);
+  expect(output.answer).toBe('C-310');
+  expect(extractCall).toEqual({ system: writePrompt(COLUMNS), user: SOURCE });
+  expect(output.rows).toEqual(ROWS);
+}
+
+describe('recipes', () => {
+  it('lists each recipe once, with a file name in its language', () => {
+    expect(new Set(RECIPES.map((item) => item.id)).size).toBe(RECIPES.length);
+    for (const item of RECIPES) expect(item.filename).toMatch(item.lang === 'js' ? /\.mjs$/u : /^[a-z_]+\.py$/u);
+  });
+
+  it('runs the AI SDK recipe and keeps the round trip', () => {
+    const run = spawnSync(process.execPath, [join(ROOT, 'run-ai-sdk.mjs')], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    expectRoundTrip(parse(run.stdout));
+  });
+
+  it('runs the LangChain JS recipe and keeps the round trip', () => {
+    const run = spawnSync(process.execPath, [join(ROOT, 'run-langchain-js.mjs')], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    expectRoundTrip(parse(run.stdout));
+  });
+
+  it('type checks the JavaScript recipes with strict TypeScript', { timeout: 30_000 }, () => {
+    const files = RECIPES.filter((item) => item.lang === 'js').map((item) => join(ROOT, item.filename));
+    const check = spawnSync(process.execPath, [
+      TSC, '--strict', '--allowJs', '--checkJs', '--noEmit', '--module', 'NodeNext', '--target', 'ES2022', ...files,
+    ], { encoding: 'utf8' });
+    expect(check.status, check.stdout + check.stderr).toBe(0);
+  });
+
+  it('runs the LangChain Python recipe and keeps the round trip', () => {
+    const run = spawnSync('python3', ['-B', join(ROOT, 'run_langchain_python.py')], {
+      encoding: 'utf8',
+      cwd: ROOT,
+      env: { PATH: process.env.PATH ?? '', PYTHONPATH: [ROOT, PY_SRC, STUBS_PY].join(':') },
+    });
+    expect(run.status, run.stderr).toBe(0);
+    expectRoundTrip(parse(run.stdout));
+  });
+
+  it.skipIf(!process.env.CI && mypyMissing)(
+    'type checks the Python recipe with strict mypy',
+    { timeout: 30_000 },
+    () => {
+      const file = join(ROOT, recipe('langchain-python').filename);
+      const check = spawnSync('mypy', ['--strict', '--config-file=', '--cache-dir', join(ROOT, 'mypy-cache'), file], {
+        encoding: 'utf8',
+        env: { ...process.env, MYPYPATH: [PY_SRC, STUBS_PY].join(':') },
+      });
+      expect(check.error, 'mypy must be installed and available on PATH').toBeUndefined();
+      expect(check.status, check.stdout + check.stderr).toBe(0);
+    },
+  );
+});

@@ -46,6 +46,10 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
     title: 'Terset vs TOON vs JSON: tokens and accuracy in LLM prompts',
     description: 'The same records in Terset, TOON and compact JSON, side by side. Token totals, answer accuracy, and when JSON or TOON is the better pick.',
   },
+  '/recipes': {
+    title: 'JSON records in LLM prompts with AI SDK and LangChain',
+    description: 'Copy-paste code that sends JSON records to an LLM as Terset with the AI SDK, LangChain JS or LangChain Python, and reads written records back.',
+  },
 };
 
 /** The title and description of one page, with their og and twitter copies. */

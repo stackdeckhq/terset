@@ -1,0 +1,183 @@
+// The /recipes copy: Terset with the AI SDK, LangChain JS and LangChain Python. Each recipe
+// takes a chat model the reader already set up, so no recipe names a model or a provider.
+// scripts/recipes.test.ts runs every snippet against a stand-in framework and model and checks
+// the Terset round trip, and type checks each one with strict TypeScript or strict mypy.
+import type { DocLang } from './docs.ts';
+import { PACKAGE_NAME, PYPI_NAME } from './site.ts';
+
+export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python';
+
+export interface RecipeDoc {
+  readonly label: string;
+  readonly href: string;
+}
+
+export interface Recipe {
+  /** The section id, so a recipe has its own link. */
+  readonly id: RecipeId;
+  readonly title: string;
+  readonly lang: DocLang;
+  /** The file name above the code, and the file the test writes it to. */
+  readonly filename: string;
+  readonly install: string;
+  readonly about: string;
+  readonly code: string;
+  /** The framework docs the call shape follows. */
+  readonly docs: readonly RecipeDoc[];
+}
+
+export const RECIPES_TITLE = 'Recipes for LLM frameworks';
+export const RECIPES_KICKER = 'Recipes';
+export const RECIPES_LEAD = 'Copy-paste code that sends JSON records to a model as Terset with the AI SDK or LangChain, and reads records the model writes back into JSON.';
+
+/** The system message for a prompt that holds Terset data, as in the quick start. */
+const READER_SYSTEM = 'You read Terset data.';
+
+/** How every recipe is built, before the code. */
+export const RECIPES_STEPS: readonly string[] = [
+  'Each recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back.',
+  '`model` is the chat model you already set up with the framework, from any provider it supports.',
+  '`encode` turns the records into Terset text. Its rules line, from `rulesFor` (`rules_for` in Python), goes in the same message right before the data, after the question.',
+  'For records the model writes, `writePrompt` (`write_prompt`) is the system message and `readRows` (`read_rows`) turns the answer into JSON objects. It covers flat records and one level of nested objects. Ask for JSON for any other answer.',
+];
+
+/** What the test proves, in one line under the recipes. */
+export const RECIPES_TESTED = 'Our tests run each recipe with a stand-in framework and model, so the Terset calls and the round trip are checked on every build. The framework calls follow the docs linked under each recipe.';
+
+export const RECIPES: readonly Recipe[] = [
+  {
+    id: 'ai-sdk',
+    title: 'AI SDK',
+    lang: 'js',
+    filename: 'terset-ai-sdk.mjs',
+    install: `npm install ai ${PACKAGE_NAME}`,
+    about: '`generateText` with the system text in `instructions` and the question, rules line and data in `prompt`. Add the provider package for your model as usual.',
+    code: `import { generateText } from "ai";
+import { encode, readRows, rulesFor, writePrompt } from "${PACKAGE_NAME}";
+
+/**
+ * Ask a question about JSON records.
+ * @param {import("ai").LanguageModel} model
+ * @param {string} question
+ * @param {import("${PACKAGE_NAME}").JsonRoot} data
+ */
+export async function ask(model, question, data) {
+  const text = encode(data);
+  const result = await generateText({
+    model,
+    instructions: "${READER_SYSTEM}",
+    // The rules line goes right before the data.
+    prompt: \`\${question}\\n\\n\${rulesFor(text)}\\n\${text}\`,
+  });
+  return result.text;
+}
+
+/** @type {import("${PACKAGE_NAME}").WriteColumn[]} */
+const columns = [
+  { path: "sku", type: "string" },
+  { path: "qty", type: "number" },
+];
+
+/**
+ * Have the model write records, then read them back as JSON.
+ * @param {import("ai").LanguageModel} model
+ * @param {string} source
+ */
+export async function extract(model, source) {
+  const result = await generateText({
+    model,
+    instructions: writePrompt(columns),
+    prompt: source,
+  });
+  return readRows(result.text, columns);
+}`,
+    docs: [
+      { label: 'generateText reference', href: 'https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-text' },
+      { label: 'Prompts', href: 'https://ai-sdk.dev/docs/foundations/prompts' },
+    ],
+  },
+  {
+    id: 'langchain-js',
+    title: 'LangChain JS',
+    lang: 'js',
+    filename: 'terset-langchain.mjs',
+    install: `npm install langchain @langchain/core ${PACKAGE_NAME}`,
+    about: '`model.invoke` with a system message and a user message, then the reply\'s `text`. `initChatModel` from `langchain` gives such a model.',
+    code: `import { encode, readRows, rulesFor, writePrompt } from "${PACKAGE_NAME}";
+
+/** @typedef {import("@langchain/core/language_models/chat_models").BaseChatModel} ChatModel */
+
+/**
+ * Ask a question about JSON records.
+ * @param {ChatModel} model
+ * @param {string} question
+ * @param {import("${PACKAGE_NAME}").JsonRoot} data
+ */
+export async function ask(model, question, data) {
+  const text = encode(data);
+  const reply = await model.invoke([
+    { role: "system", content: "${READER_SYSTEM}" },
+    // The rules line goes right before the data.
+    { role: "user", content: \`\${question}\\n\\n\${rulesFor(text)}\\n\${text}\` },
+  ]);
+  return reply.text;
+}
+
+/** @type {import("${PACKAGE_NAME}").WriteColumn[]} */
+const columns = [
+  { path: "sku", type: "string" },
+  { path: "qty", type: "number" },
+];
+
+/**
+ * Have the model write records, then read them back as JSON.
+ * @param {ChatModel} model
+ * @param {string} source
+ */
+export async function extract(model, source) {
+  const reply = await model.invoke([
+    { role: "system", content: writePrompt(columns) },
+    { role: "user", content: source },
+  ]);
+  return readRows(reply.text, columns);
+}`,
+    docs: [{ label: 'Models', href: 'https://docs.langchain.com/oss/javascript/langchain/models' }],
+  },
+  {
+    id: 'langchain-python',
+    title: 'LangChain Python',
+    lang: 'py',
+    filename: 'terset_langchain.py',
+    install: `pip install langchain ${PYPI_NAME}`,
+    about: '`model.invoke` with a system message and a user message, then the reply\'s `text`. `init_chat_model` from `langchain.chat_models` gives such a model.',
+    code: `from langchain_core.language_models import BaseChatModel
+from ${PYPI_NAME} import JsonInputRoot, JsonObject, WriteColumn, encode, read_rows, rules_for, write_prompt
+
+
+def ask(model: BaseChatModel, question: str, data: JsonInputRoot) -> str:
+    """Ask a question about JSON records."""
+    text = encode(data)
+    reply = model.invoke([
+        {"role": "system", "content": "${READER_SYSTEM}"},
+        # The rules line goes right before the data.
+        {"role": "user", "content": f"{question}\\n\\n{rules_for(text)}\\n{text}"},
+    ])
+    return reply.text
+
+
+COLUMNS: list[WriteColumn] = [
+    {"path": "sku", "type": "string"},
+    {"path": "qty", "type": "number"},
+]
+
+
+def extract(model: BaseChatModel, source: str) -> list[JsonObject]:
+    """Have the model write records, then read them back as JSON."""
+    reply = model.invoke([
+        {"role": "system", "content": write_prompt(COLUMNS)},
+        {"role": "user", "content": source},
+    ])
+    return read_rows(reply.text, COLUMNS)`,
+    docs: [{ label: 'Models', href: 'https://docs.langchain.com/oss/python/langchain/models' }],
+  },
+];

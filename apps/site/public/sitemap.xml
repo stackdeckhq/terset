@@ -6,4 +6,6 @@
   <url><loc>https://terset.dev/benchmark</loc></url>
   <url><loc>https://terset.dev/workload</loc></url>
   <url><loc>https://terset.dev/agents</loc></url>
-  <url><loc>https://terset.dev/compare</loc></url></urlset>
+  <url><loc>https://terset.dev/compare</loc></url>
+  <url><loc>https://terset.dev/recipes</loc></url>
+</urlset>
