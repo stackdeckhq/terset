@@ -1,0 +1,52 @@
+[
+  {
+    "name": "hoists constant columns and preserves key order",
+    "input": {
+      "features": [
+        {"type": "Feature", "code": "one", "tags": [], "active": true},
+        {"type": "Feature", "code": "two", "tags": [], "active": true},
+        {"type": "Feature", "code": "six", "tags": [], "active": true},
+        {"type": "Feature", "code": "ten", "tags": [], "active": true}
+      ]
+    },
+    "encoded": "features[4]:\ntype==Feature\tcode\ttags==[]\tactive==true\none\ntwo\nsix\nten"
+  },
+  {
+    "name": "hoists integer, string, and ISO-8601 timestamp sequences",
+    "input": {
+      "events": [
+        {"seq": 100, "id": "ORD-30001", "ts": "2026-10-01T00:00:00.000Z", "val": 10},
+        {"seq": 105, "id": "ORD-30002", "ts": "2026-10-01T00:01:00.000Z", "val": 40},
+        {"seq": 110, "id": "ORD-30003", "ts": "2026-10-01T00:02:00.000Z", "val": 90},
+        {"seq": 115, "id": "ORD-30004", "ts": "2026-10-01T00:03:00.000Z", "val": 160}
+      ]
+    },
+    "encoded": "events[4]:\nseq+=100,5\tid+=ORD-30001\tts+=2026-10-01T00:00:00.000Z,1m\tval\n10\n40\n90\n160"
+  },
+  {
+    "name": "factors templates, template defaults, and column defaults",
+    "input": {
+      "files": [
+        {"email": "ada@example.com", "mode": "0644", "kind": "file"},
+        {"email": "ben@example.com", "mode": "0644", "kind": "file"},
+        {"email": "chen@example.com", "mode": "0600", "kind": "link"},
+        {"email": "dara@example.com", "mode": "0644", "kind": "file"},
+        {"email": "eli@example.com", "mode": "0755", "kind": "file"}
+      ]
+    },
+    "encoded": "files[5]:\nemail~*@example.com\tmode~0*=644\tkind=file\nada\nben\nchen\t600\tlink\ndara\neli\t755"
+  },
+  {
+    "name": "flattens nullable nested objects and trims trailing empty cells",
+    "input": {
+      "orders": [
+        {"id": "ORD-100", "ship": {"city": "Porto", "zip": "4050"}, "note": "rush"},
+        {"id": "ORD-101", "ship": null},
+        {"id": "ORD-102", "ship": {"city": "Lagos", "zip": "1012"}},
+        {"id": "ORD-103"},
+        {"id": "ORD-104", "ship": {"city": "Osaka", "zip": "5300"}}
+      ]
+    },
+    "encoded": "orders[5]:\nid+=ORD-100\tship?.city\tship.zip~*\tnote\nPorto\t4050\trush\nnull\nLagos\t1012\n\nOsaka\t5300"
+  }
+]
