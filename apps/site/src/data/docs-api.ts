@@ -358,8 +358,8 @@ print(encode(data))`,
 
 /** Every name each package exports. */
 export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
-  js: ['encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'FormatVersion', 'EncodeOptions', 'writePrompt', 'readRows', 'WriteColumn'],
-  py: ['encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'write_prompt', 'read_rows', 'WriteColumn'],
+  js: ['encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'FormatVersion', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream', 'WriteColumn', 'WriteOptions'],
+  py: ['encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'write_prompt', 'read_rows', 'iter_rows', 'WriteColumn'],
 };
 
 /** The fence tag for one entry's example in one language. */

@@ -2,10 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { encode } from '../lib/format.ts';
-import type { JsonRoot } from '../lib/format.ts';
+import type { FormatVersion, JsonRoot } from '../lib/format.ts';
 import { REAL } from './real.ts';
 import type { RealData } from './real-data-schema.ts';
-import { DEFAULT_FORMAT, FORMAT_VERSIONS } from './versions.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from './weather-accuracy.ts';
 import { REAL_RUNS_LINE, workloadLead, workloadNowIntro } from './workload-now.ts';
 
@@ -23,7 +23,8 @@ describe('/workload opening', () => {
     const quakes = REAL.files.find(({ path }) => path.includes('earthquake'));
     if (quakes === undefined) throw new Error('No earthquake file');
     const value = JSON.parse(readFileSync(new URL(`../../../../${quakes.path}`, import.meta.url), 'utf8')) as JsonRoot;
-    const texts = new Set(FORMAT_VERSIONS.map((format) => encode(value, { format })));
+    const countedFormats = Object.keys(quakes.tersetByFormat) as FormatVersion[];
+    const texts = new Set(countedFormats.map((format) => encode(value, { format })));
     expect(texts.size).toBe(1);
     expect(texts.has(encode(value))).toBe(true);
   });

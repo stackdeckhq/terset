@@ -278,7 +278,11 @@ describe('package facts', () => {
   });
 
   it('lists only error messages that both packages raise word for word', () => {
-    const js = [read('packages/terset/src/terset.ts'), read('packages/terset/src/entry-syntax.ts')];
+    const js = [
+      read('packages/terset/src/terset.ts'),
+      read('packages/terset/src/entry-syntax.ts'),
+      read('packages/terset/src/cell-syntax.ts'),
+    ];
     const py = read('packages/terset-py/src/terset/_terset.py');
     const missing = ERROR_MESSAGES.map((item) => item.message)
       .filter((message) => !js.some((source) => source.includes(message)) || !py.includes(message));
