@@ -1,0 +1,32 @@
+[package]
+name = "terset"
+version = "0.9.0"
+edition = "2021"
+rust-version = "1.80"
+description = "A compact text format for JSON records in LLM prompts. Same data, fewer input tokens."
+license = "MIT"
+authors = ["StackDeck"]
+homepage = "https://terset.dev"
+repository = "https://github.com/stackdeckhq/terset"
+readme = "README.md"
+keywords = ["json", "llm", "prompt", "tokens", "table"]
+categories = ["encoding", "parser-implementations", "text-processing"]
+include = [
+    "src/**/*",
+    "Cargo.toml",
+    "README.md",
+    "LICENSE",
+    "SKILL.md",
+]
+
+[features]
+default = []
+serde = ["dep:serde", "dep:serde_json"]
+
+[dependencies]
+serde = { version = "1", optional = true, features = ["derive"] }
+serde_json = { version = "1", optional = true }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }

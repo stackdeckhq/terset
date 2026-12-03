@@ -18,3 +18,6 @@ packages/terset-py/**/__pycache__/
 packages/terset-py/**/*.egg-info/
 packages/terset-py/build/
 packages/terset-py/dist/
+# Rust crate outputs.
+packages/terset-rs/target/
+packages/terset-rs/Cargo.lock
