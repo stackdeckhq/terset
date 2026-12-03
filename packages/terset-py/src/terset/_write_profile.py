@@ -1,6 +1,6 @@
 """Prompts and typed rows for the Terset write profile."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 import json
 import math
 import re
@@ -195,6 +195,35 @@ def _trim_empty_lines(lines: list[str]) -> None:
         lines.pop()
 
 
+def _parse_row_line(line: str, row: int, schema: list[_Column], trim_tabs: bool, short_bools: bool) -> JsonObject:
+    if _FENCE.fullmatch(line):
+        raise ValueError(f"Unexpected code fence on row {row}.")
+    cells = [] if line == "" and trim_tabs else line.split("\t")
+    if trim_tabs:
+        if len(cells) > len(schema):
+            raise ValueError(f"Row {row} has {len(cells)} cells, expected at most {len(schema)}.")
+    elif len(cells) != len(schema):
+        raise ValueError(f"Row {row} has {len(cells)} cells, expected {len(schema)}.")
+    record: JsonObject = {}
+    for idx, column in enumerate(schema):
+        cell = cells[idx] if idx < len(cells) else ""
+        if cell:
+            value = _read_cell(cell, column, row, short_bools)
+        elif column.has_default:
+            value = column.default
+        else:
+            continue
+        if column.child is None:
+            record[column.root] = value
+        else:
+            nested = record.get(column.root)
+            if not isinstance(nested, dict):
+                nested = {}
+                record[column.root] = nested
+            nested[column.child] = value
+    return record
+
+
 def read_rows(
     text: str,
     columns: Sequence[WriteColumn],
@@ -235,32 +264,74 @@ def read_rows(
         raise ValueError(f"Unexpected content after {resolved_end}.")
     lines.pop()
 
-    records: list[JsonObject] = []
-    for row, line in enumerate(lines, 1):
-        if _FENCE.fullmatch(line):
-            raise ValueError(f"Unexpected code fence on row {row}.")
-        cells = [] if line == "" and trim_tabs else line.split("\t")
-        if trim_tabs:
-            if len(cells) > len(schema):
-                raise ValueError(f"Row {row} has {len(cells)} cells, expected at most {len(schema)}.")
-        elif len(cells) != len(schema):
-            raise ValueError(f"Row {row} has {len(cells)} cells, expected {len(schema)}.")
-        record: JsonObject = {}
-        for idx, column in enumerate(schema):
-            cell = cells[idx] if idx < len(cells) else ""
-            if cell:
-                value = _read_cell(cell, column, row, short_bools)
-            elif column.has_default:
-                value = column.default
-            else:
-                continue
-            if column.child is None:
-                record[column.root] = value
-            else:
-                nested = record.get(column.root)
-                if not isinstance(nested, dict):
-                    nested = {}
-                    record[column.root] = nested
-                nested[column.child] = value
-        records.append(record)
-    return records
+    return [_parse_row_line(line, row, schema, trim_tabs, short_bools) for row, line in enumerate(lines, 1)]
+
+
+def iter_rows(
+    chunks: Iterable[str],
+    columns: Sequence[WriteColumn],
+    *,
+    compact: bool = False,
+    trim_trailing_tabs: bool | None = None,
+    short_booleans: bool | None = None,
+    end_line: str | None = None,
+) -> Iterator[JsonObject]:
+    """Incrementally yield typed write-profile rows from a streamed LLM response."""
+    schema = _read_columns(columns)
+    _, trim_tabs, short_bools, resolved_end = _resolve_options(compact, trim_trailing_tabs, short_booleans, end_line)
+    buffer = ""
+    first_line = True
+    fenced = False
+    saw_end = False
+    saw_close_fence = False
+    row_index = 0
+
+    def handle_line(raw_line: str) -> JsonObject | None:
+        nonlocal first_line, fenced, saw_end, saw_close_fence, row_index
+        line = raw_line[:-1] if raw_line.endswith("\r") else raw_line
+        if "\r" in line:
+            raise ValueError("Expected LF or CRLF line endings.")
+        if first_line:
+            first_line = False
+            if _FENCE.fullmatch(line):
+                fenced = True
+                return None
+        if saw_close_fence:
+            if line != "":
+                raise ValueError("Unexpected content after the closing code fence.")
+            return None
+        if saw_end:
+            if fenced and line == "```":
+                saw_close_fence = True
+                return None
+            if line != "":
+                raise ValueError(f"Unexpected content after {resolved_end}.")
+            return None
+        if line == resolved_end:
+            saw_end = True
+            return None
+        row_index += 1
+        return _parse_row_line(line, row_index, schema, trim_tabs, short_bools)
+
+    for chunk in chunks:
+        if not isinstance(chunk, str):
+            raise ValueError("Expected write-profile answer text.")
+        buffer += chunk
+        while True:
+            nl = buffer.find("\n")
+            if nl < 0:
+                break
+            record = handle_line(buffer[:nl])
+            buffer = buffer[nl + 1:]
+            if record is not None:
+                yield record
+    if buffer:
+        if "\r" in buffer:
+            raise ValueError("Expected LF or CRLF line endings.")
+        record = handle_line(buffer)
+        if record is not None:
+            yield record
+    if fenced and not saw_close_fence:
+        raise ValueError("Missing closing code fence.")
+    if not saw_end:
+        raise ValueError(f"Missing {resolved_end} end line.")

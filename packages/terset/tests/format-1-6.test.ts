@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { it } from "node:test";
-import { decode, encode, readRows, rulesFor, writePrompt, type JsonRoot, type WriteColumn } from "../src/index.ts";
+import { decode, encode, readRows, readRowsStream, rulesFor, writePrompt, type JsonRoot, type WriteColumn } from "../src/index.ts";
 
 const suiteDir = new URL("../../../conformance/1.6/", import.meta.url);
 const sharedCases = JSON.parse(readFileSync(new URL("cases.json", suiteDir), "utf8")) as { name: string; input: JsonRoot; encoded: string }[];
@@ -45,7 +45,7 @@ it("hoists constant columns (==) and preserves exact key order and mutable isola
   assert.ok(text.includes("tags==[]"));
   assert.ok(text.includes("active==true"));
   assert.ok(text.includes("meta.source==api"));
-  assert.ok(rulesFor(text).includes("Header col==v sets constant v for every row (no cell in rows)."));
+  assert.ok(rulesFor(text).includes("col==v is constant for all rows (omitted)."));
   // Decoded rows must not share mutable array references
   const decoded = decode(text) as { features: { tags: unknown[] }[] };
   decoded.features[0]!.tags.push("x");
@@ -67,7 +67,7 @@ it("hoists integer, zero-padded string, and ISO-8601 timestamp sequences (+=)", 
   assert.ok(text.includes("id+=ORD-30001"));
   assert.ok(text.includes("numId+=0001"));
   assert.ok(text.includes("ts+=2026-10-01T00:00:00.000Z,1m"));
-  assert.ok(rulesFor(text).includes("Header col+=s[,d] generates a sequence from s by d (default +1, no cell in rows)."));
+  assert.ok(rulesFor(text).includes("col+=s[,d] generates a sequence by d (default +1, omitted)."));
 });
 
 it("factors string templates (~pre*suf), string-typed columns (~*), and template+default (~pre*suf=def)", () => {
@@ -85,8 +85,8 @@ it("factors string templates (~pre*suf), string-typed columns (~*), and template
   assert.ok(text.includes("mode~0*=644"));
   assert.ok(text.includes("kind=file"));
   const rules = rulesFor(text);
-  assert.ok(rules.includes("Header col~p*s wraps each cell as p+cell+s text."));
-  assert.ok(rules.includes("Header col=v sets default v for empty cells."));
+  assert.ok(rules.includes("col~p*s (or col~p*m*s with left|right) wraps cells as text."));
+  assert.ok(rules.includes("col=v sets blank default v."));
 });
 
 it("flattens nullable nested objects (a?.b) alongside absent objects and trims trailing empty cells", () => {
@@ -101,7 +101,7 @@ it("flattens nullable nested objects (a?.b) alongside absent objects and trims t
   };
   const text = roundTrip16(input);
   assert.ok(text.includes("ship?.city\tship.zip"));
-  assert.ok(rulesFor(text).includes("Header a?.b means object a is null when a?.b is null."));
+  assert.ok(rulesFor(text).includes("a?.b=null sets a to null."));
   // Rows without `note` should have trailing tabs trimmed
   const lines = text.split("\n");
   assert.ok(!lines[3]!.endsWith("\t"));
@@ -208,4 +208,42 @@ it("supports Write Profile v2 compact mode, defaults, prefixes/suffixes, nullabl
     { id: "item-2", email: "ben@example.com", active: false, note: "late" },
     { id: "item-3", email: "chen@example.com", active: true, note: null },
   ]);
+});
+
+it("factors 2-slot interior constant templates (~pre*mid*suf) and sparse nested objects", () => {
+  const input: JsonRoot = {
+    forecast: [
+      { validTime: "2026-11-17T16:00:00+00:00/PT1H", loc: { city: "Porto", zip: "4050" } },
+      { validTime: "2026-11-17T17:00:00+00:00/PT1H", loc: { city: "Lagos", zip: "1012", apt: "4B" } },
+      { validTime: "2026-11-17T18:00:00+00:00/PT2H", loc: { city: "Osaka", zip: "5300" } },
+      { validTime: "2026-11-18T00:00:00+00:00/PT3H", loc: { city: "Tokyo", zip: "1000", apt: "9A" } },
+    ],
+  };
+  const text = roundTrip16(input);
+  assert.ok(text.includes("validTime~2026-11-1*:00:00+00:00/PT*H"));
+  assert.ok(text.includes("loc.city\tloc.zip~*\tloc.apt"));
+  assert.ok(text.includes("7T16|1"));
+});
+
+it("streams Write Profile v2 rows incrementally via readRowsStream", async () => {
+  const columns: WriteColumn[] = [
+    { path: "id", type: "string", prefix: "item-" },
+    { path: "qty", type: "number" },
+    { path: "active", type: "boolean", default: true },
+  ];
+  // Simulate arbitrary LLM token chunks splitting mid-line and mid-fence
+  const chunks = ["```tsv\n1\t", "10\n2\t", "25\t0\r\n3\t", "5\n--\n".replace("--", "---"), "```\n"];
+  const streamed = [];
+  for await (const row of readRowsStream(chunks, columns, { compact: true })) {
+    streamed.push(row);
+  }
+  assert.deepEqual(streamed, [
+    { id: "item-1", qty: 10, active: true },
+    { id: "item-2", qty: 25, active: false },
+    { id: "item-3", qty: 5, active: true },
+  ]);
+  await assert.rejects(async () => {
+    const seen = [];
+    for await (const row of readRowsStream(["1\t10\n"], columns, { compact: true })) seen.push(row);
+  }, SyntaxError);
 });

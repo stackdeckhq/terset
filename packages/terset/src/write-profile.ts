@@ -186,6 +186,28 @@ function trimEmptyLines(lines: string[]): void {
   while (lines.at(-1) === "") lines.pop();
 }
 
+function parseRowLine(line: string, row: number, schema: readonly Column[], opts: ResolvedOptions): JsonObject {
+  if (FENCE.test(line)) throw new SyntaxError(`Unexpected code fence on row ${row}.`);
+  const cells = line === "" && opts.trimTrailingTabs ? [] : line.split("\t");
+  if (opts.trimTrailingTabs) {
+    if (cells.length > schema.length) {
+      throw new SyntaxError(`Row ${row} has ${cells.length} cells, expected at most ${schema.length}.`);
+    }
+  } else if (cells.length !== schema.length) {
+    throw new SyntaxError(`Row ${row} has ${cells.length} cells, expected ${schema.length}.`);
+  }
+  const record: JsonObject = {};
+  for (const [columnIndex, column] of schema.entries()) {
+    const cell = cells[columnIndex] ?? "";
+    if (cell) {
+      setPath(record, column.segments, readCell(cell, column, row, opts));
+    } else if (column.default !== undefined) {
+      setPath(record, column.segments, column.default);
+    }
+  }
+  return record;
+}
+
 /** Read the rows of a write-profile answer with the supplied columns. */
 export function readRows(text: string, columns: readonly WriteColumn[], options?: WriteOptions): JsonObject[] {
   const schema = readColumns(columns);
@@ -206,26 +228,70 @@ export function readRows(text: string, columns: readonly WriteColumn[], options?
   if (end !== lines.length - 1) throw new SyntaxError(`Unexpected content after ${opts.endLine}.`);
   lines.pop();
 
-  return lines.map((line, index) => {
-    const row = index + 1;
-    if (FENCE.test(line)) throw new SyntaxError(`Unexpected code fence on row ${row}.`);
-    const cells = line === "" && opts.trimTrailingTabs ? [] : line.split("\t");
-    if (opts.trimTrailingTabs) {
-      if (cells.length > schema.length) {
-        throw new SyntaxError(`Row ${row} has ${cells.length} cells, expected at most ${schema.length}.`);
+  return lines.map((line, index) => parseRowLine(line, index + 1, schema, opts));
+}
+
+/**
+ * Incrementally parse write-profile rows from a streamed LLM response.
+ * Yields each typed record as soon as its line completes, validating fences
+ * and the end marker identically to `readRows`.
+ */
+export async function* readRowsStream(
+  chunks: AsyncIterable<string> | Iterable<string>,
+  columns: readonly WriteColumn[],
+  options?: WriteOptions,
+): AsyncGenerator<JsonObject, void, void> {
+  const schema = readColumns(columns);
+  const opts = resolveOptions(options);
+  let buffer = "";
+  const state = { firstLine: true, fenced: false, sawEnd: false, sawCloseFence: false, rowIndex: 0 };
+
+  function handleLine(rawLine: string): JsonObject | undefined {
+    const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+    if (line.includes("\r")) throw new SyntaxError("Expected LF or CRLF line endings.");
+    if (state.firstLine) {
+      state.firstLine = false;
+      if (FENCE.test(line)) {
+        state.fenced = true;
+        return undefined;
       }
-    } else if (cells.length !== schema.length) {
-      throw new SyntaxError(`Row ${row} has ${cells.length} cells, expected ${schema.length}.`);
     }
-    const record: JsonObject = {};
-    for (const [columnIndex, column] of schema.entries()) {
-      const cell = cells[columnIndex] ?? "";
-      if (cell) {
-        setPath(record, column.segments, readCell(cell, column, row, opts));
-      } else if (column.default !== undefined) {
-        setPath(record, column.segments, column.default);
+    if (state.sawCloseFence) {
+      if (line !== "") throw new SyntaxError("Unexpected content after the closing code fence.");
+      return undefined;
+    }
+    if (state.sawEnd) {
+      if (state.fenced && line === "```") {
+        state.sawCloseFence = true;
+        return undefined;
       }
+      if (line !== "") throw new SyntaxError(`Unexpected content after ${opts.endLine}.`);
+      return undefined;
     }
-    return record;
-  });
+    if (line === opts.endLine) {
+      state.sawEnd = true;
+      return undefined;
+    }
+    state.rowIndex++;
+    return parseRowLine(line, state.rowIndex, schema, opts);
+  }
+
+  for await (const chunk of chunks) {
+    if (typeof chunk !== "string") throw new SyntaxError("Expected write-profile answer text.");
+    buffer += chunk;
+    let nl = buffer.indexOf("\n");
+    while (nl >= 0) {
+      const record = handleLine(buffer.slice(0, nl));
+      buffer = buffer.slice(nl + 1);
+      if (record !== undefined) yield record;
+      nl = buffer.indexOf("\n");
+    }
+  }
+  if (buffer.length > 0) {
+    if (buffer.includes("\r")) throw new SyntaxError("Expected LF or CRLF line endings.");
+    const record = handleLine(buffer);
+    if (record !== undefined) yield record;
+  }
+  if (state.fenced && !state.sawCloseFence) throw new SyntaxError("Missing closing code fence.");
+  if (!state.sawEnd) throw new SyntaxError(`Missing ${opts.endLine} end line.`);
 }

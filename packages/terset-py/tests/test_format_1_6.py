@@ -9,7 +9,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 SUITE = PACKAGE.parents[1] / "conformance" / "1.6"
 sys.path.insert(0, str(PACKAGE / "src"))
 
-from terset import WriteColumn, decode, encode, read_rows, rules_for, write_prompt  # noqa: E402
+from terset import WriteColumn, decode, encode, iter_rows, read_rows, rules_for, write_prompt  # noqa: E402
 
 
 class FormatOneSixTests(unittest.TestCase):
@@ -60,11 +60,11 @@ class FormatOneSixTests(unittest.TestCase):
         self.assertIn("active=true", text)
         self.assertIn("ship?.city\tship.zip", text)
         rules = rules_for(text)
-        self.assertIn("Header col==v sets constant v for every row (no cell in rows).", rules)
-        self.assertIn("Header col+=s[,d] generates a sequence from s by d (default +1, no cell in rows).", rules)
-        self.assertIn("Header col~p*s wraps each cell as p+cell+s text.", rules)
-        self.assertIn("Header col=v sets default v for empty cells.", rules)
-        self.assertIn("Header a?.b means object a is null when a?.b is null.", rules)
+        self.assertIn("col==v is constant for all rows (omitted).", rules)
+        self.assertIn("col+=s[,d] generates a sequence by d (default +1, omitted).", rules)
+        self.assertIn("col~p*s (or col~p*m*s with left|right) wraps cells as text.", rules)
+        self.assertIn("col=v sets blank default v.", rules)
+        self.assertIn("a?.b=null sets a to null.", rules)
 
     def test_rejections(self):
         for bad in (
@@ -103,6 +103,38 @@ class FormatOneSixTests(unittest.TestCase):
                 {"id": "item-3", "email": "chen@example.com", "active": True, "note": None},
             ],
         )
+
+    def test_interior_template_and_sparse_nested(self):
+        data = {
+            "forecast": [
+                {"validTime": "2026-11-17T16:00:00+00:00/PT1H", "loc": {"city": "Porto", "zip": "4050"}},
+                {"validTime": "2026-11-17T17:00:00+00:00/PT1H", "loc": {"city": "Lagos", "zip": "1012", "apt": "4B"}},
+                {"validTime": "2026-11-17T18:00:00+00:00/PT2H", "loc": {"city": "Osaka", "zip": "5300"}},
+                {"validTime": "2026-11-18T00:00:00+00:00/PT3H", "loc": {"city": "Tokyo", "zip": "1000", "apt": "9A"}},
+            ]
+        }
+        text = self._round_trip(data)
+        self.assertIn("validTime~2026-11-1*:00:00+00:00/PT*H", text)
+        self.assertIn("loc.city\tloc.zip~*\tloc.apt", text)
+        self.assertIn("7T16|1", text)
+
+    def test_iter_rows_streaming(self):
+        columns: list[WriteColumn] = [
+            {"path": "id", "type": "string", "prefix": "item-"},
+            {"path": "qty", "type": "number"},
+            {"path": "active", "type": "boolean", "default": True},
+        ]
+        chunks = ["```tsv\n1\t", "10\n2\t", "25\t0\r\n3\t", "5\n---\n", "```\n"]
+        self.assertEqual(
+            list(iter_rows(chunks, columns, compact=True)),
+            [
+                {"id": "item-1", "qty": 10, "active": True},
+                {"id": "item-2", "qty": 25, "active": False},
+                {"id": "item-3", "qty": 5, "active": True},
+            ],
+        )
+        with self.assertRaises(ValueError):
+            list(iter_rows(["1\t10\n"], columns, compact=True))
 
 
 if __name__ == "__main__":
