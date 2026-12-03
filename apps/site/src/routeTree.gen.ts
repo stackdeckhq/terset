@@ -14,11 +14,13 @@ import { Route as AgentsRouteImport } from './routes/agents'
 import { Route as AgentsDotmdRouteImport } from './routes/agents[.]md'
 import { Route as BenchmarkRouteImport } from './routes/benchmark'
 import { Route as BenchmarkDotmdRouteImport } from './routes/benchmark[.]md'
+import { Route as CompareRouteImport } from './routes/compare'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DocsDotmdRouteImport } from './routes/docs[.]md'
 import { Route as FormatRouteImport } from './routes/format'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as SpecDotmdRouteImport } from './routes/spec[.]md'
 import { Route as WorkloadRouteImport } from './routes/workload'
 import { Route as SkillSKILLDotmdRouteImport } from './routes/skill/SKILL[.]md'
@@ -48,6 +50,11 @@ const BenchmarkDotmdRoute = BenchmarkDotmdRouteImport.update({
   path: '/benchmark.md',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsRoute = DocsRouteImport.update({
   id: '/docs',
   path: '/docs',
@@ -73,6 +80,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesRoute = RecipesRouteImport.update({
+  id: '/recipes',
+  path: '/recipes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpecDotmdRoute = SpecDotmdRouteImport.update({
   id: '/spec.md',
   path: '/spec.md',
@@ -95,11 +107,13 @@ export interface FileRoutesByFullPath {
   '/agents.md': typeof AgentsDotmdRoute
   '/benchmark': typeof BenchmarkRoute
   '/benchmark.md': typeof BenchmarkDotmdRoute
+  '/compare': typeof CompareRoute
   '/docs': typeof DocsRoute
   '/docs.md': typeof DocsDotmdRoute
   '/format': typeof FormatRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/recipes': typeof RecipesRoute
   '/spec.md': typeof SpecDotmdRoute
   '/workload': typeof WorkloadRoute
   '/skill/SKILL.md': typeof SkillSKILLDotmdRoute
@@ -110,11 +124,13 @@ export interface FileRoutesByTo {
   '/agents.md': typeof AgentsDotmdRoute
   '/benchmark': typeof BenchmarkRoute
   '/benchmark.md': typeof BenchmarkDotmdRoute
+  '/compare': typeof CompareRoute
   '/docs': typeof DocsRoute
   '/docs.md': typeof DocsDotmdRoute
   '/format': typeof FormatRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/recipes': typeof RecipesRoute
   '/spec.md': typeof SpecDotmdRoute
   '/workload': typeof WorkloadRoute
   '/skill/SKILL.md': typeof SkillSKILLDotmdRoute
@@ -126,11 +142,13 @@ export interface FileRoutesById {
   '/agents.md': typeof AgentsDotmdRoute
   '/benchmark': typeof BenchmarkRoute
   '/benchmark.md': typeof BenchmarkDotmdRoute
+  '/compare': typeof CompareRoute
   '/docs': typeof DocsRoute
   '/docs.md': typeof DocsDotmdRoute
   '/format': typeof FormatRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/recipes': typeof RecipesRoute
   '/spec.md': typeof SpecDotmdRoute
   '/workload': typeof WorkloadRoute
   '/skill/SKILL.md': typeof SkillSKILLDotmdRoute
@@ -143,11 +161,13 @@ export interface FileRouteTypes {
     | '/agents.md'
     | '/benchmark'
     | '/benchmark.md'
+    | '/compare'
     | '/docs'
     | '/docs.md'
     | '/format'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/recipes'
     | '/spec.md'
     | '/workload'
     | '/skill/SKILL.md'
@@ -158,11 +178,13 @@ export interface FileRouteTypes {
     | '/agents.md'
     | '/benchmark'
     | '/benchmark.md'
+    | '/compare'
     | '/docs'
     | '/docs.md'
     | '/format'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/recipes'
     | '/spec.md'
     | '/workload'
     | '/skill/SKILL.md'
@@ -173,11 +195,13 @@ export interface FileRouteTypes {
     | '/agents.md'
     | '/benchmark'
     | '/benchmark.md'
+    | '/compare'
     | '/docs'
     | '/docs.md'
     | '/format'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/recipes'
     | '/spec.md'
     | '/workload'
     | '/skill/SKILL.md'
@@ -189,11 +213,13 @@ export interface RootRouteChildren {
   AgentsDotmdRoute: typeof AgentsDotmdRoute
   BenchmarkRoute: typeof BenchmarkRoute
   BenchmarkDotmdRoute: typeof BenchmarkDotmdRoute
+  CompareRoute: typeof CompareRoute
   DocsRoute: typeof DocsRoute
   DocsDotmdRoute: typeof DocsDotmdRoute
   FormatRoute: typeof FormatRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  RecipesRoute: typeof RecipesRoute
   SpecDotmdRoute: typeof SpecDotmdRoute
   WorkloadRoute: typeof WorkloadRoute
   SkillSKILLDotmdRoute: typeof SkillSKILLDotmdRoute
@@ -236,6 +262,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BenchmarkDotmdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs': {
       id: '/docs'
       path: '/docs'
@@ -271,6 +304,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recipes': {
+      id: '/recipes'
+      path: '/recipes'
+      fullPath: '/recipes'
+      preLoaderRoute: typeof RecipesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spec.md': {
       id: '/spec.md'
       path: '/spec.md'
@@ -301,11 +341,13 @@ const rootRouteChildren: RootRouteChildren = {
   AgentsDotmdRoute: AgentsDotmdRoute,
   BenchmarkRoute: BenchmarkRoute,
   BenchmarkDotmdRoute: BenchmarkDotmdRoute,
+  CompareRoute: CompareRoute,
   DocsRoute: DocsRoute,
   DocsDotmdRoute: DocsDotmdRoute,
   FormatRoute: FormatRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  RecipesRoute: RecipesRoute,
   SpecDotmdRoute: SpecDotmdRoute,
   WorkloadRoute: WorkloadRoute,
   SkillSKILLDotmdRoute: SkillSKILLDotmdRoute,

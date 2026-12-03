@@ -20,6 +20,13 @@
 .bench-page .bench-sec > .sent-pair + .code { margin-top: var(--s-3); }
 @media (min-width: 760px) { .bench-page .sent-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
+/* /compare reuses this layout. Its format list: each name on its own line, its text below. */
+.bench-page .compare-formats { margin: 0; }
+.bench-page .compare-formats > div + div { margin-top: var(--s-4); }
+.bench-page .compare-formats dt { font-weight: var(--w-head); color: var(--fg); }
+.bench-page .compare-formats dd { margin: var(--s-1) 0 0; }
+.bench-page .bench-sec > .code + .sent-pair { margin-top: var(--s-3); }
+
 @media (min-width: 1000px) {
   .bench-page .bench-sec, .bench-page .fold-body, .bench-page .fold > summary {
     display: grid;

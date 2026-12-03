@@ -11,6 +11,7 @@ import { BUDGETS_ANCHOR } from '../data/budgets.ts';
 import { sectionTitle } from '../data/docs.ts';
 import type { DocsSectionId } from '../data/docs.ts';
 import { BENCH, formatCount } from '../data/numbers.ts';
+import { RECIPES, RECIPES_TITLE } from '../data/recipes.ts';
 import { PACKAGED_SKILL, RAW_FILES, rawUrl } from '../data/site.ts';
 import type { RawFile, RawPath } from '../data/site.ts';
 import { SIZES } from '../data/sizes.ts';
@@ -29,6 +30,9 @@ const VERDICT = verdictLine(BENCH, BUDGETS_ACCURACY);
 const NUMBERS = verdictNumbers(BENCH, BUDGETS_ACCURACY);
 const NOT = verdictNotLines(BENCH);
 const WRITE_SECTION: DocsSectionId = 'write';
+/** "AI SDK, LangChain JS and LangChain Python", from the recipes themselves. */
+const RECIPE_TITLES = RECIPES.map((recipe) => recipe.title);
+const RECIPE_NAMES = RECIPE_TITLES.length < 2 ? RECIPE_TITLES.join('') : `${RECIPE_TITLES.slice(0, -1).join(', ')} and ${RECIPE_TITLES.at(-1) ?? ''}`;
 
 const SKILL_PATH: RawPath = '/skill/SKILL.md';
 const SKILL_FILE: RawFile | undefined = RAW_FILES.find((file) => file.path === SKILL_PATH);
@@ -120,6 +124,12 @@ function AgentsPage() {
         </ul>
       </section>
       <SkillSection />
+      <section className="doc-section" aria-labelledby="recipes-h">
+        <h2 id="recipes-h">Framework recipes</h2>
+        <p>
+          Code to copy for {RECIPE_NAMES}, each with the rules line right before the data: <Link to="/recipes">{RECIPES_TITLE}</Link>.
+        </p>
+      </section>
       <section className="doc-section" aria-labelledby="read-h">
         <h2 id="read-h">How to read a Terset table</h2>
         <Markdown blocks={READING.blocks} />

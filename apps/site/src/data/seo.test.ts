@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { docHead } from '../components/DocPage.tsx';
 import { DOCS_TITLE } from './docs.ts';
 import { DESCRIPTION_MAX, homeJsonLd, homeMeta, jsonLdScript, PAGE_SEO, seoMeta, TITLE_MAX } from './seo.ts';
-import { GOOGLE_SITE_VERIFICATION, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, PAGE_PATHS, RAW_FILES, rawUrl, REPO_URL, SITE_NAME, SITE_URL, TAGLINE, textTwinLinks } from './site.ts';
+import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, PAGE_PATHS, RAW_FILES, rawUrl, REPO_URL, SITE_NAME, SITE_URL, TAGLINE, textTwinLinks } from './site.ts';
+import type { PagePath } from './site.ts';
 
 // Other formats a title must not name. Titles use the words people search for the problem.
 const OTHER_FORMATS = /\b(?:TOON|YAML|CSV|XML|TSV)\b/iu;
+// The one page the owner approved to name another format in its title: it compares them.
+const COMPARE_PAGE: PagePath = '/compare';
 
 describe('page titles and descriptions', () => {
   it('has a title and a description for every page, each within its limit', () => {
@@ -24,12 +27,18 @@ describe('page titles and descriptions', () => {
     expect(new Set(descriptions).size).toBe(PAGE_PATHS.length);
   });
 
-  it('uses search words and names no other format in a title', () => {
+  it('uses search words and names no other format in a title, except on the compare page', () => {
     for (const path of PAGE_PATHS) {
       const { title } = PAGE_SEO[path];
       expect(title).toMatch(/\b(?:JSON|LLM|tokens?|format|benchmark)\b/iu);
-      expect(title).not.toMatch(OTHER_FORMATS);
+      if (path !== COMPARE_PAGE) expect(title).not.toMatch(OTHER_FORMATS);
     }
+  });
+
+  it('names only TOON and JSON in the compare title', () => {
+    const { title } = PAGE_SEO[COMPARE_PAGE];
+    expect(title).toMatch(/\bTOON\b/u);
+    expect(title.replace(/\bTOON\b/gu, '')).not.toMatch(OTHER_FORMATS);
   });
 
   it('proves ownership to Google on the home page only', () => {
@@ -144,8 +153,8 @@ describe('structured data', () => {
     ]);
   });
 
-  it('names each doc page in its breadcrumb as the nav does', () => {
-    for (const { label, to } of NAV) {
+  it('names each doc page in its breadcrumb as the header or footer nav does', () => {
+    for (const { label, to } of [...NAV, ...MORE_NAV]) {
       if (to === '/') continue;
       const [block] = ldBlocks(docHead(to, label).scripts);
       expect(JSON.stringify(block)).toContain(JSON.stringify({ '@type': 'ListItem', position: 2, name: label, item: `${SITE_URL}${to}` }));

@@ -1,8 +1,10 @@
 // What search engines show for each page: its title, description and JSON-LD.
 // Titles say what the page is in the words people search for the problem.
-// They name no other format. No number is typed here; copy with a number reads it from a data module.
+// They name no other format, with one exception: the owner approved naming TOON in the /compare
+// title, since that page compares Terset, TOON and JSON. seo.test.ts allows it there and nowhere else.
+// No number is typed here; copy with a number reads it from a data module.
 // The JSON-LD holds only facts the page itself shows, read from site.ts.
-import { GOOGLE_SITE_VERIFICATION, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, pageUrl, REPO_URL, SITE_NAME, TAGLINE } from './site.ts';
+import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, pageUrl, REPO_URL, SITE_NAME, TAGLINE } from './site.ts';
 import type { DocPagePath, PagePath } from './site.ts';
 
 /** Longest title a results page shows in full. */
@@ -39,6 +41,14 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   '/agents': {
     title: 'Terset for coding agents: LLM prompt, skill and llms.txt',
     description: 'What a coding agent needs to send JSON data to an LLM with Terset: a prompt to paste, the agent guide, a skill file, the spec and llms.txt.',
+  },
+  '/compare': {
+    title: 'Terset vs TOON vs JSON: tokens and accuracy in LLM prompts',
+    description: 'The same records in Terset, TOON and compact JSON, side by side. Token totals, answer accuracy, and when JSON or TOON is the better pick.',
+  },
+  '/recipes': {
+    title: 'JSON records in LLM prompts with AI SDK and LangChain',
+    description: 'Copy-paste code that sends JSON records to an LLM as Terset with the AI SDK, LangChain JS or LangChain Python, and reads written records back.',
   },
 };
 
@@ -101,9 +111,9 @@ export function homeJsonLd(): JsonLdScript[] {
   ];
 }
 
-/** The nav label of a doc page, which its breadcrumb repeats. */
+/** The nav label of a doc page, in the header or the footer, which its breadcrumb repeats. */
 function navLabel(path: DocPagePath): string {
-  const link = NAV.find((item) => item.to === path && item.hash === undefined);
+  const link = [...NAV, ...MORE_NAV].find((item) => item.to === path && item.hash === undefined);
   if (link === undefined) throw new Error(`No nav link for ${path}`);
   return link.label;
 }
