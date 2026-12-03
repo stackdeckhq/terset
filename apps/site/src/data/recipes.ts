@@ -187,7 +187,9 @@ def extract(model: BaseChatModel, source: str) -> list[JsonObject]:
     filename: 'terset_fastmcp.py',
     install: `pip install fastmcp ${PYPI_NAME}`,
     about: 'An `@mcp.tool` that returns Terset text with the rules line first. Return plain text for token savings; returning a Pydantic model also emits JSON `structuredContent`, which clients may forward to the model.',
-    code: `from typing import Literal
+    code: `from __future__ import annotations
+
+from typing import Literal
 from fastmcp import FastMCP
 from ${PYPI_NAME} import JsonInputRoot, encode, rules_for
 
