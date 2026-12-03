@@ -933,7 +933,7 @@ def _encode_validated(root: JsonRoot, format: FormatVersion) -> str:
     return text16 if utf8_bytes(text15) - utf8_bytes(text16) >= _MIN_COMPACT_SAVINGS_BYTES else text15
 
 
-def encode(value: JsonInputRoot, *, format: FormatVersion = "1.5") -> str:
+def encode(value: JsonInputRoot, *, format: FormatVersion = "1.6") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
     The read-only sequence and mapping types let type checkers accept narrower

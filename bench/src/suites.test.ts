@@ -15,14 +15,14 @@ it.each([
     name: 'toon',
     datasetsHash: 'ee0ce056cb7c1cd01fa68d44c343ca72ae2dd1a443b54b82837472771a0c3b7e',
     questionsHash: 'af0121660a4c6a20e4f6b64a4e18b3dde9007799256af5f205fd959a20527b93',
-    fingerprintHash: '507047bdd37e01d3b3abf767b49e85a10a1040b614fabcfdcefc6855bbfec57c',
+    fingerprintHash: 'de566234500818d161ce9d3b0d62df461c6ee4d3406ec88df9283b5d01670489',
     planHash: '0341cc6972161122a37f4b626d90deb67cd4f9f6c879e49d8bd7cbabc41b2398',
   },
   {
     name: 'stress',
     datasetsHash: 'a827116f254dcb19483e6326f85ddec07d8721cf1849c4c8a504aa562eb63cab',
     questionsHash: '0a1e63fa6db21cc34bae61a4f6fb56aa7828bedb62854149bfbd041f41aa1c37',
-    fingerprintHash: '14790263b736f7cf035bbea11797745bfad077fdbec8d340dbba7db96f5a8090',
+    fingerprintHash: 'b251d223891a8c9bd05470a2a1ca4359d6cb14fd7b78164f32d276b6d1f80b1e',
     planHash: 'ac3b76fcebbfd218bc9db3c7f63e2d85ecf1abaa0f989748cec93618fc5179eb',
   },
 ] as const)('keeps the frozen $name inputs, format 1.1 plan and fingerprint', ({ name, datasetsHash, questionsHash, fingerprintHash, planHash }) => {

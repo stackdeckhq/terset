@@ -35,7 +35,7 @@ const MIN_COMPACT_SAVINGS_BYTES = 32;
 export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
 export type LegacyFormat = Exclude<FormatVersion, "1.5" | "1.6">;
 export interface EncodeOptions {
-  /** "1.5" (default) adds child tables. "1.6" adds column constants, sequences, templates, defaults and nullable flattening. "1.4" adds break rows and column labels. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.6" (default) adds column constants, sequences, templates, defaults, nullable and sparse nested flattening. "1.5" adds child tables. "1.4" adds break rows and column labels. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
 
@@ -130,7 +130,7 @@ function encodeValidated(value: JsonRoot, format: FormatVersion): string {
 export function encode(value: JsonRoot, options: EncodeOptions = {}): string {
   const given: unknown = options;
   if (typeof given !== "object" || given === null || Array.isArray(given)) throw new TypeError("Expected an options object.");
-  const { format = "1.5" } = given as { format?: unknown };
+  const { format = "1.6" } = given as { format?: unknown };
   if (format !== "1.0" && format !== "1.1" && format !== "1.2" && format !== "1.3" && format !== "1.4" && format !== "1.5" && format !== "1.6") {
     throw new TypeError('format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5" or "1.6".');
   }
