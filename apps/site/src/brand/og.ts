@@ -5,25 +5,18 @@
 import raw from '../data/bench-results.json' with { type: 'json' };
 import { benchTotals, pct, underToon } from '../data/bench.ts';
 import type { BenchFile } from '../data/bench.ts';
-import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
-import type { BudgetsAccuracyFile } from '../data/budgets-accuracy.ts';
 import { THEME_COLORS } from '../theme.ts';
 import { GRID, HEADER, bareSvg } from './mark.ts';
 
 function offlineStats(bench: BenchFile) {
   if (bench.status === 'pending') return [];
-  const { terset, json } = benchTotals(bench);
+  const { terset, json, toon } = benchTotals(bench);
   const under = underToon(bench);
   return [
     { value: pct(terset, json).replace(/^−/u, ''), label: 'fewer tokens than JSON', win: true },
+    { value: pct(terset, toon).replace(/^−/u, ''), label: 'fewer tokens than TOON', win: terset < toon },
     { value: `${String(under)} of ${String(bench.cases.length)}`, label: 'cases smaller than TOON', win: under === bench.cases.length },
   ];
-}
-
-/** The default format's budgets result: Terset with its rules against TOON. */
-function budgetsStat(file: BudgetsAccuracyFile) {
-  const counts = file.offlineTokenTotals;
-  return { value: pct(counts['terset-rules'], counts.toon).replace(/^−/u, ''), label: 'fewer than TOON on budgets', win: true };
 }
 
 /** Every word in the image. The test reads the data and checks each number here. */
@@ -31,11 +24,11 @@ export const OG_TEXT = {
   name: 'terset',
   headline: ['Same data.', 'Fewer tokens.'],
   sub: 'Open source. On npm and PyPI.',
-  stats: [...offlineStats(raw as BenchFile), budgetsStat(BUDGETS_ACCURACY)],
+  stats: offlineStats(raw as BenchFile),
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v13.png';
+export const OG_IMAGE_PATH = '/og-v14.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,

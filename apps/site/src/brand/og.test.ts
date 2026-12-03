@@ -2,8 +2,6 @@
 // Each number is one the site states, written the same way, so the two never disagree.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
-import { budgetsSaving } from '../data/budgets.ts';
 import { COUNTERS, benchTotals, totalsNote, underToon } from '../data/numbers.ts';
 import { DEFAULT_FORMAT, FORMAT_VERSIONS } from '../data/versions.ts';
 import { THEME_COLORS } from '../theme.ts';
@@ -34,22 +32,22 @@ describe('share image text follows the data', () => {
     expect(stat(0).win).toBe(true);
   });
 
+  it('shows the o200k_base total saving against TOON exactly as the README states it', () => {
+    if (COUNTERS === null) throw new Error('the committed bench file should be ready');
+    const totals = benchTotals(COUNTERS.o200k);
+    expect(totals.terset).toBeLessThan(totals.toon);
+    expect(totalsNote(COUNTERS.o200k)).toContain(`${stat(1).value} fewer than TOON's best`);
+    expect(stat(1).label).toBe('fewer tokens than TOON');
+    expect(stat(1).win).toBe(true);
+  });
+
   it('shows the o200k_base cases under TOON, and calls it a win only when that is every case', () => {
     if (COUNTERS === null) throw new Error('the committed bench file should be ready');
     const total = COUNTERS.o200k.cases.length;
     const under = underToon(COUNTERS.o200k);
-    expect(stat(1).value).toBe(`${String(under)} of ${String(total)}`);
-    expect(stat(1).label).toBe('cases smaller than TOON');
-    expect(stat(1).win).toBe(under === total);
-  });
-
-  it('shows the default format result on the budgets: Terset with rules against TOON', () => {
-    const counts = BUDGETS_ACCURACY.offlineTokenTotals;
-    expect(['1.5', DEFAULT_FORMAT]).toContain(BUDGETS_ACCURACY.tersetFormat);
-    expect(budgetsSaving(BUDGETS_ACCURACY)).toContain(`${stat(2).value} fewer tokens than TOON`);
-    expect(counts['terset-rules']).toBeLessThan(counts.toon);
-    expect(stat(2).label).toBe('fewer than TOON on budgets');
-    expect(stat(2).win).toBe(true);
+    expect(stat(2).value).toBe(`${String(under)} of ${String(total)}`);
+    expect(stat(2).label).toBe('cases smaller than TOON');
+    expect(stat(2).win).toBe(under === total);
   });
 
   it('shows no result from an older format', () => {
@@ -66,7 +64,7 @@ describe('share image text follows the data', () => {
 
   it('says every word in the alt text, which uses the same constant', () => {
     for (const words of [...OG_TEXT.headline, ...OG_TEXT.stats.flatMap((item) => [item.value, item.label])]) expect(OG_IMAGE_ALT).toContain(words);
-    expect(OG_IMAGE_PATH).toBe('/og-v13.png');
+    expect(OG_IMAGE_PATH).toBe('/og-v14.png');
   });
 });
 
