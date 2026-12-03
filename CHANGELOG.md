@@ -6,7 +6,7 @@
 - The write profile (`writePrompt`/`readRows` and `write_prompt`/`read_rows`) adds optional `compact` mode (`trimTrailingTabs`, `shortBooleans`, `endLine`), per-column `default`, `prefix`, `suffix`, and `nullable` options, and incremental streaming readers (`readRowsStream` in JavaScript, `iter_rows` in Python) while keeping v1 defaults unchanged.
 - Both encoders and decoders replace per-cell UTF-8 allocations with zero-allocation byte counting, fast scalar paths, and single-pass canonical validation.
 - Offline `o200k_base` counts on format 1.6 cut total tokens across the 11 benchmark cases by 45.5% vs compact JSON and 30.4% vs TOON (winning all 11 cases), NWS Weather Gridpoint by 61.5% vs JSON (-54.4% vs 1.5), and USGS Earthquakes by 54.7% vs JSON (-34.9% vs 1.5). Saved live LLM accuracy runs remain labeled as format 1.5 until re-run on 1.6.
-- The gzipped Terset encode bundle measures 9,169 bytes and encode plus decode measures 13,405 bytes.
+- The gzipped Terset encode bundle measures 9,221 bytes and encode plus decode measures 13,443 bytes.
 
 ## 0.8.1
 

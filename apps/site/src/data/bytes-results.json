@@ -13,15 +13,15 @@
   "totals": {
     "terset": {
       "raw": 48261,
-      "gzip": 25040
+      "gzip": 24911
     },
     "toon": {
       "raw": 75238,
-      "gzip": 26733
+      "gzip": 26488
     },
     "json-compact": {
       "raw": 104007,
-      "gzip": 28402
+      "gzip": 28142
     }
   }
 }
