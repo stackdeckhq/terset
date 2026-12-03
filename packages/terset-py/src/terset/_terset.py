@@ -245,15 +245,16 @@ def _segment(key: str) -> bool:
     return bool(_KEY.fullmatch(key)) and "." not in key
 
 
-_Column: TypeAlias = "tuple[list[str], dict[int, JsonValue], int | None]"
+_Column: TypeAlias = "tuple[list[str], dict[int, JsonValue], int | None, bool]"
 
 
 def _flatten(path: list[str], values: dict[int, JsonValue], min_present: int,
-             allow_nullable: bool = False, nullable_parent_depth: int | None = None) -> list[_Column]:
+             allow_nullable: bool = False, nullable_parent_depth: int | None = None,
+             sparse_flatten: bool = False) -> list[_Column]:
     if len(values) < min_present:
-        return [(path, values, nullable_parent_depth)]
+        return [(path, values, nullable_parent_depth, sparse_flatten)]
     if len(path) >= _MAX_HEADER_SEGMENTS or not all(_segment(key) for key in path):
-        return [(path, values, nullable_parent_depth)]
+        return [(path, values, nullable_parent_depth, sparse_flatten)]
     first: JsonObject | None = None
     has_null = False
     for value in values.values():
@@ -263,12 +264,12 @@ def _flatten(path: list[str], values: dict[int, JsonValue], min_present: int,
         elif allow_nullable and value is None:
             has_null = True
         else:
-            return [(path, values, nullable_parent_depth)]
+            return [(path, values, nullable_parent_depth, sparse_flatten)]
     if first is None:
-        return [(path, values, nullable_parent_depth)]
+        return [(path, values, nullable_parent_depth, sparse_flatten)]
     keys = _keys(first)
     if not keys or not all(_segment(key) for key in keys):
-        return [(path, values, nullable_parent_depth)]
+        return [(path, values, nullable_parent_depth, sparse_flatten)]
     objects: dict[int, JsonObject] = {}
     null_rows: list[int] = []
     uniform = True
@@ -277,29 +278,32 @@ def _flatten(path: list[str], values: dict[int, JsonValue], min_present: int,
             null_rows.append(index)
             continue
         if not isinstance(value, dict):
-            return [(path, values, nullable_parent_depth)]
+            return [(path, values, nullable_parent_depth, sparse_flatten)]
         row_keys = _keys(value)
         if not row_keys:
-            return [(path, values, nullable_parent_depth)]
+            return [(path, values, nullable_parent_depth, sparse_flatten)]
         if uniform and row_keys != keys:
             if not allow_nullable:
-                return [(path, values, nullable_parent_depth)]
+                return [(path, values, nullable_parent_depth, sparse_flatten)]
             uniform = False
         objects[index] = value
     if len(objects) < min_present:
-        return [(path, values, nullable_parent_depth)]
+        return [(path, values, nullable_parent_depth, sparse_flatten)]
     if not uniform:
+        if len(objects) < 3:
+            return [(path, values, nullable_parent_depth, sparse_flatten)]
         merged = _header(list(objects.values()))
         if not merged or not all(_segment(key) for key in merged):
-            return [(path, values, nullable_parent_depth)]
+            return [(path, values, nullable_parent_depth, sparse_flatten)]
         keys = merged
     first_key = keys[0]
     if has_null:
         if nullable_parent_depth is not None:
-            return [(path, values, nullable_parent_depth)]
+            return [(path, values, nullable_parent_depth, sparse_flatten)]
         if any(obj.get(first_key) is None and first_key in obj for obj in objects.values()):
-            return [(path, values, nullable_parent_depth)]
+            return [(path, values, nullable_parent_depth, sparse_flatten)]
     nullable_depth = len(path) - 1 if has_null else nullable_parent_depth
+    child_sparse = sparse_flatten or not uniform
     columns: list[_Column] = []
     for key_index, key in enumerate(keys):
         children: dict[int, JsonValue] = {index: obj[key] for index, obj in objects.items() if key in obj}
@@ -307,7 +311,7 @@ def _flatten(path: list[str], values: dict[int, JsonValue], min_present: int,
             for index in null_rows:
                 children[index] = None
         sub_nullable = nullable_depth if key_index == 0 else None
-        columns.extend(_flatten(path + [key], children, min_present, allow_nullable and not has_null, sub_nullable))
+        columns.extend(_flatten(path + [key], children, min_present, allow_nullable and not has_null, sub_nullable, child_sparse))
     return columns
 
 
@@ -389,7 +393,7 @@ def _sparse_split(rows: list[JsonObject], groups: list[list[_Column]], values: l
         named.append(sum(name_bytes + utf8_bytes(write_cell(value)) for value in present.values()))
 
     def column_bytes(column: _Column, leading: bool, raw_id: bool, lone: bool) -> int:
-        path, present, nullable_depth = column
+        path, present, nullable_depth, _ = column
         heading = _column_heading(path, leading and not keyed and path[0] == "id" and not raw_id, nullable_depth)
         return 1 + utf8_bytes(heading) + len(rows) + sum(
             utf8_bytes(_positional_cell(value, raw_id, lone, write_cell)) for value in present.values()
@@ -505,7 +509,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
         for row_index, row in enumerate(rows):
             if row_index in columns[0][1] or not 0 < len(row) < len(columns):
                 continue
-            filled = sum(row_index in present for _, present, _ in columns)
+            filled = sum(row_index in present for _, present, _, _ in columns)
             if filled * 2 < len(columns):
                 break_rows.add(row_index)
                 widest_break = max(widest_break, len(row))
@@ -515,7 +519,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
             columns = live
 
     modifiers: list[ColumnModifier] = []
-    for index, (path, present, nullable_depth) in enumerate(columns):
+    for index, (path, present, nullable_depth, _) in enumerate(columns):
         if not compact16 or break_rows or nullable_depth is not None or (
             len(path) == 1 and skip_modifier_fields is not None and path[0] in skip_modifier_fields
         ):
@@ -529,7 +533,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
     active_count = sum(0 if is_hoisted(m) else 1 for m in modifiers)
     lone = not keyed and active_count == 1
     if compact16 and lone:
-        for i, (path, present, _) in enumerate(columns):
+        for i, (path, present, _, _) in enumerate(columns):
             if not is_hoisted(modifiers[i]) and modifiers[i].kind == "template":
                 modifiers[i] = choose_column_modifier(
                     present, len(rows), write_cell, _json, _safe_id, _quote, _unicode, _WHITESPACE,
@@ -543,7 +547,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
             index == 0 and not keyed and fields[0] == "id" and not raw_ids and modifiers[0].kind == "none",
             nullable_depth,
         )
-        for index, (path, _, nullable_depth) in enumerate(columns)
+        for index, (path, _, nullable_depth, _) in enumerate(columns)
     ]
     headings = [base + format_modifier(mod) for base, mod in zip(base_headings, modifiers)]
     labels = [
@@ -551,7 +555,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
             any(index in break_rows for index in present)
             or all(type(value) in (int, float) for value in present.values())
         )
-        for position, (_, present, _) in enumerate(columns)
+        for position, (_, present, _, _) in enumerate(columns)
     ] if break_rows else []
 
     active_positions: list[int] = []
@@ -569,8 +573,9 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
     # A name is one field, never a path, so dotted names need quotes.
     names = {field: _named_key(field) for field in fields[split:]}
     named = bool(break_rows) or split < len(fields)
-    has_mod = compact16 and (any(m.kind != "none" for m in modifiers) or any(nd is not None for _, _, nd in columns))
-    if has_mod and stats is not None:
+    has_sparse_flatten = compact16 and any(sf for _, _, _, sf in columns)
+    has_mod = compact16 and (any(m.kind != "none" for m in modifiers) or any(nd is not None for _, _, nd, _ in columns))
+    if (has_mod or has_sparse_flatten) and stats is not None:
         stats.used16 = True
         mod_count = sum(1 for m in modifiers if m.kind != "none")
         if mod_count:
@@ -585,7 +590,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
         cells: list[str] = []
         if entry_keys:
             cells.append(_unicode(entry_keys[row_index]))
-        for index, (_, present, _) in enumerate(columns):
+        for index, (_, present, _, _) in enumerate(columns):
             mod = modifiers[index]
             if is_hoisted(mod):
                 continue

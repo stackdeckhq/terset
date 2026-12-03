@@ -22,7 +22,7 @@ export function safeId(text: string): boolean {
 }
 
 type WriteCell = (value: JsonValue) => string;
-interface Column { path: string[]; values: Map<number, JsonValue>; nullableParentDepth?: number | undefined }
+interface Column { path: string[]; values: Map<number, JsonValue>; nullableParentDepth?: number | undefined; sparseFlatten?: boolean | undefined }
 interface TableText { bytes: number; parts: string }
 export interface TablePlan {
   headings: string[];
@@ -76,6 +76,7 @@ function flatten(column: Column, minPresent: number, allowNullable = false): Col
   }
   if (objects.size < minPresent) return [column];
   if (!uniform) {
+    if (objects.size < 3) return [column];
     const merged = headerOrder([...objects.values()]);
     if (!merged?.length || !merged.every(simpleSegment)) return [column];
     keys = merged;
@@ -103,6 +104,7 @@ function flatten(column: Column, minPresent: number, allowNullable = false): Col
       path: [...column.path, key],
       values: childValues,
       nullableParentDepth: keyIndex === 0 ? nullableDepth : undefined,
+      sparseFlatten: !uniform || column.sparseFlatten,
     };
     return flatten(subCol, minPresent, allowNullable && !hasNull);
   });
@@ -304,8 +306,9 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
   // A name is one field, never a path, so dotted names need quotes.
   const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
   const named = breakRows.size > 0 || split < fields.length;
+  const hasSparseFlatten = compact16 && columns.some(c => c.sparseFlatten);
   const hasMod = compact16 && (modifiers.some(m => m.kind !== "none") || columns.some(c => c.nullableParentDepth !== undefined));
-  if (hasMod && stats) {
+  if ((hasMod || hasSparseFlatten) && stats) {
     stats.used16 = true;
     const modCount = modifiers.reduce((n, m) => n + (m.kind !== "none" ? 1 : 0), 0);
     if (modCount > 0) {
