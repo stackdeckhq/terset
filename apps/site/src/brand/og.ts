@@ -35,7 +35,7 @@ export const OG_TEXT = {
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v12.png';
+export const OG_IMAGE_PATH = '/og-v13.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,
