@@ -50,11 +50,11 @@ export const fittedRules: typeof legacyRules = [
   ...legacyRules,
   ["child", "For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell."],
   ["childTag", "With several child columns, a tab and space mark the child field before its rows."],
-  ["constCol", "Header col==v sets constant v for every row (no cell in rows)."],
-  ["seqCol", "Header col+=s[,d] generates a sequence from s by d (default +1, no cell in rows)."],
-  ["templateCol", "Header col~p*s wraps each cell as p+cell+s text."],
-  ["defaultCol", "Header col=v sets default v for empty cells."],
-  ["nullableNested", "Header a?.b means object a is null when a?.b is null."],
+  ["constCol", "col==v is constant for all rows (omitted)."],
+  ["seqCol", "col+=s[,d] generates a sequence by d (default +1, omitted)."],
+  ["templateCol", "col~p*s (or col~p*m*s with left|right) wraps cells as text."],
+  ["defaultCol", "col=v sets blank default v."],
+  ["nullableNested", "a?.b=null sets a to null."],
 ];
 
 /** The full rules for the default format. Use rulesFor for child tables and 1.6 modifiers. */

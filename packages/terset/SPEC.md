@@ -696,11 +696,11 @@ keep this order and join with single spaces:
 | 11 | Any positional cell written with its column label | A cell written as name=value under its own column belongs to that column. |
 | 12 | Any child column | For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell. |
 | 13 | Any child group tag | With several child columns, a tab and space mark the child field before its rows. |
-| 14 | Any constant column (`col==v`) | Header col==v sets constant v for every row (no cell in rows). |
-| 15 | Any sequence column (`col+=s[,d]`) | Header col+=s[,d] generates a sequence from s by d (default +1, no cell in rows). |
-| 16 | Any string template column (`col~p*s`) | Header col~p*s wraps each cell as p+cell+s text. |
-| 17 | Any default value column (`col=v` or `col~p*s=v`) | Header col=v sets default v for empty cells. |
-| 18 | Any nullable nested column (`a?.b`) | Header a?.b means object a is null when a?.b is null. |
+| 14 | Any constant column (`col==v`) | col==v is constant for all rows (omitted). |
+| 15 | Any sequence column (`col+=s[,d]`) | col+=s[,d] generates a sequence by d (default +1, omitted). |
+| 16 | Any string template column (`col~p*s` or `col~p*m*s`) | col~p*s (or col~p*m*s with left\|right) wraps cells as text. |
+| 17 | Any default value column (`col=v` or `col~p*s=v`) | col=v sets blank default v. |
+| 18 | Any nullable nested column (`a?.b`) | a?.b=null sets a to null. |
 
 Cells in a leading bare `id` column are raw strings and do not trigger
 sentences 5 or 6. Entry keys in the `@key` column are bare text and do not

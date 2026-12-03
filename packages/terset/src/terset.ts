@@ -17,7 +17,7 @@ import {
   type RuleFeature,
   type Text,
 } from "./cell-syntax.ts";
-import { decodeTemplateInner, generateSequenceValue, isHoisted, parseHeaderCell } from "./compact-decode.ts";
+import { applyTemplate, decodeTemplateInner, generateSequenceValue, isHoisted, parseHeaderCell } from "./compact-decode.ts";
 import { safeId, table, type Compact16Stats } from "./table-encode.ts";
 import { childTableCandidate } from "./child-table-encode.ts";
 import { hasChildHeading, readChildTable } from "./child-table-decode.ts";
@@ -290,7 +290,7 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
           continue;
         }
         if (mod.kind === "template" && mod.defaultInner !== undefined) {
-          setPath(row, parsed.path, mod.prefix + mod.defaultInner + mod.suffix);
+          setPath(row, parsed.path, applyTemplate(mod, mod.defaultInner));
           continue;
         }
         if (column === 0 && ids) throw new SyntaxError("Missing string id.");
@@ -300,7 +300,7 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
       if (mod.kind === "template") {
         if (raw.startsWith('"')) features?.add("quoted");
         const inner = decodeTemplateInner(raw);
-        setPath(row, parsed.path, mod.prefix + inner + mod.suffix);
+        setPath(row, parsed.path, applyTemplate(mod, inner));
         continue;
       }
       if (mod.kind === "default") {

@@ -8,7 +8,7 @@ export type ColumnModifier =
   | { kind: "seqInt"; start: number; step: number }
   | { kind: "seqStr"; prefix: string; start: number; pad: number; suffix: string; step: number; startText: string }
   | { kind: "seqIso"; startMs: number; stepMs: number; startText: string; stepLabel: string }
-  | { kind: "template"; prefix: string; suffix: string; defaultInner: string | undefined; defaultRaw: string | undefined }
+  | { kind: "template"; prefix: string; mid: string | undefined; suffix: string; defaultInner: string | undefined; defaultRaw: string | undefined }
   | { kind: "default"; value: JsonValue; encoded: string };
 
 /** Index of the first forbidden template affix character, or -1. */
@@ -55,6 +55,13 @@ export function decodeTemplateInner(raw: string): string {
   }
   if (!safeId(raw)) throw new SyntaxError("Invalid bare text.");
   return raw;
+}
+
+export function applyTemplate(mod: Extract<ColumnModifier, { kind: "template" }>, inner: string): string {
+  if (mod.mid === undefined) return mod.prefix + inner + mod.suffix;
+  const bar = inner.indexOf("|");
+  if (bar < 0) throw new SyntaxError("Invalid two-slot template cell.");
+  return mod.prefix + inner.slice(0, bar) + mod.mid + inner.slice(bar + 1) + mod.suffix;
 }
 
 export function generateSequenceValue(mod: Extract<ColumnModifier, { kind: "seqInt" | "seqStr" | "seqIso" }>, index: number): JsonValue {
@@ -139,15 +146,28 @@ export function parseHeaderCell(raw: string, readCellValue: (text: string) => Js
     if (star < 0) throw new SyntaxError("Invalid template header.");
     const prefix = body.slice(0, star);
     const afterStar = body.slice(star + 1);
-    const eq = afterStar.indexOf("=");
-    const suffix = eq < 0 ? afterStar : afterStar.slice(0, eq);
-    const defaultRaw = eq < 0 ? undefined : afterStar.slice(eq + 1);
+    const star2 = afterStar.indexOf("*");
+    let mid: string | undefined;
+    let tail: string;
+    if (star2 >= 0) {
+      mid = afterStar.slice(0, star2);
+      tail = afterStar.slice(star2 + 1);
+      if (mid.length < 4 || mid.includes("|") || findTemplateForbidden(mid) >= 0) {
+        throw new SyntaxError("Invalid template header.");
+      }
+      if (tail.includes("*")) throw new SyntaxError("Invalid template header.");
+    } else {
+      tail = afterStar;
+    }
+    const eq = tail.indexOf("=");
+    const suffix = eq < 0 ? tail : tail.slice(0, eq);
+    const defaultRaw = eq < 0 ? undefined : tail.slice(eq + 1);
     if (findTemplateForbidden(prefix) >= 0 || findTemplateForbidden(suffix) >= 0) {
       throw new SyntaxError("Invalid template header.");
     }
     if (defaultRaw !== undefined && defaultRaw === "") throw new SyntaxError("Invalid template default.");
     const defaultInner = defaultRaw !== undefined ? decodeTemplateInner(defaultRaw) : undefined;
-    return { base, path, nullableParentDepth, modifier: { kind: "template", prefix, suffix, defaultInner, defaultRaw } };
+    return { base, path, nullableParentDepth, modifier: { kind: "template", prefix, mid, suffix, defaultInner, defaultRaw } };
   }
 
   if (rest.startsWith("=")) {

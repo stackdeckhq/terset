@@ -55,19 +55,31 @@ function flatten(column: Column, minPresent: number, allowNullable = false): Col
     }
   }
   if (first === undefined) return [column];
-  const keys = Object.keys(first);
+  let keys = Object.keys(first);
   if (!keys.length || !keys.every(simpleSegment)) return [column];
   const objects = new Map<number, JsonObject>();
   const nullRows: number[] = [];
+  let uniform = true;
   for (const [index, value] of column.values) {
     if (value === null) {
       nullRows.push(index);
       continue;
     }
-    if (!object(value) || !sameKeys(keys, Object.keys(value))) return [column];
+    if (!object(value)) return [column];
+    const rowKeys = Object.keys(value);
+    if (!rowKeys.length) return [column];
+    if (uniform && !sameKeys(keys, rowKeys)) {
+      if (!allowNullable) return [column];
+      uniform = false;
+    }
     objects.set(index, value);
   }
   if (objects.size < minPresent) return [column];
+  if (!uniform) {
+    const merged = headerOrder([...objects.values()]);
+    if (!merged?.length || !merged.every(simpleSegment)) return [column];
+    keys = merged;
+  }
   const firstKey = keys[0]!;
   if (hasNull) {
     // Only allow nullable flattening if no real object has null in its first subfield,
@@ -80,7 +92,9 @@ function flatten(column: Column, minPresent: number, allowNullable = false): Col
   const nullableDepth = hasNull ? column.path.length - 1 : column.nullableParentDepth;
   return keys.flatMap((key, keyIndex) => {
     const childValues = new Map<number, JsonValue>();
-    for (const [index, value] of objects) childValues.set(index, value[key]!);
+    for (const [index, value] of objects) {
+      if (Object.hasOwn(value, key)) childValues.set(index, value[key]!);
+    }
     if (hasNull && keyIndex === 0) {
       for (const index of nullRows) childValues.set(index, null);
     }

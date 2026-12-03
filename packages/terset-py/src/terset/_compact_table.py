@@ -39,6 +39,7 @@ class ColumnModifier:
     start: int = 0
     step: int = 0
     prefix: str = ""
+    mid: str | None = None
     suffix: str = ""
     pad: int = 0
     start_text: str = ""
@@ -105,6 +106,52 @@ def decode_template_inner(raw: str, safe_id: Callable[[str], bool], unicode_fn: 
     if not safe_id(raw):
         raise ValueError("Invalid bare text.")
     return unicode_fn(raw)
+
+
+def apply_template(mod: ColumnModifier, inner: str) -> str:
+    if mod.mid is None:
+        return mod.prefix + inner + mod.suffix
+    bar = inner.find("|")
+    if bar < 0:
+        raise ValueError("Invalid two-slot template cell.")
+    return mod.prefix + inner[:bar] + mod.mid + inner[bar + 1:] + mod.suffix
+
+
+def _find_interior_constant(inners: list[str]) -> str | None:
+    if len(inners) < 3:
+        return None
+    base = min(inners, key=len)
+    if len(base) < 5 or len(base) > 128:
+        return None
+    second = inners[1] if inners[0] == base else inners[0]
+    best_mid = ""
+    for start in range(len(base) - 3):
+        seed = base[start:start + 4]
+        if "|" in seed or _TEMPLATE_FORBIDDEN.search(seed):
+            continue
+        if seed not in second:
+            continue
+        if not all(seed in s for s in inners):
+            continue
+        end = start + 4
+        while end < len(base):
+            cand = base[start:end + 1]
+            if "|" in cand or _TEMPLATE_FORBIDDEN.search(cand):
+                break
+            if not all(cand in s for s in inners):
+                break
+            end += 1
+        mid = base[start:end]
+        if len(mid) > len(best_mid):
+            valid_split = True
+            for s in inners:
+                idx = s.find(mid)
+                if idx < 0 or "|" in s[:idx]:
+                    valid_split = False
+                    break
+            if valid_split:
+                best_mid = mid
+    return best_mid if len(best_mid) >= 4 else None
 
 
 def _safe_affix(text: str, trim_leading: bool, trim_trailing: bool, ws: str) -> str:
@@ -364,19 +411,15 @@ def choose_column_modifier(
                 best_delta = delta
                 best = ColumnModifier("default", value=top_value, encoded=def_encoded)
 
-    # 4. String template (~pre*suf and optionally ~pre*suf=def)
+    # 4. String template (~pre*suf, ~pre*suf=def, and 2-slot ~pre*mid*suf)
     if all_strings and len(present_strings) >= 2:
         prefix, suffix = _lcp_lcs(present_strings, ws)
         end_offset = len(suffix)
-        inners = [
-            _encode_template_inner(
-                s[len(prefix): len(s) - end_offset if end_offset else len(s)],
-                safe_id,
-                quote,
-                lone_check,
-            )
+        raw_inners = [
+            s[len(prefix): len(s) - end_offset if end_offset else len(s)]
             for s in present_strings
         ]
+        inners = [_encode_template_inner(s, safe_id, quote, lone_check) for s in raw_inners]
         tmpl_cell_bytes = sum(utf8_bytes(c) for c in inners)
         tmpl_header_add = 2 + utf8_bytes(prefix) + utf8_bytes(suffix)
         tmpl_delta = base_cell_bytes - (tmpl_cell_bytes + tmpl_header_add)
@@ -409,6 +452,18 @@ def choose_column_modifier(
                         default_raw=top_raw,
                     )
 
+        mid = _find_interior_constant(raw_inners)
+        if mid is not None:
+            two_cells = []
+            for s in raw_inners:
+                idx = s.find(mid)
+                two_cells.append(_encode_template_inner(f"{s[:idx]}|{s[idx + len(mid):]}", safe_id, quote, lone_check))
+            two_cell_bytes = sum(utf8_bytes(c) for c in two_cells)
+            two_header_add = tmpl_header_add + 1 + utf8_bytes(mid)
+            two_delta = base_cell_bytes - (two_cell_bytes + two_header_add)
+            if two_delta > best_delta:
+                best = ColumnModifier("template", prefix=prefix, mid=mid, suffix=suffix)
+
     return best
 
 
@@ -424,9 +479,8 @@ def format_modifier(mod: ColumnModifier) -> str:
     if mod.kind == "seqIso":
         return f"+={mod.start_text},{mod.step_label}"
     if mod.kind == "template":
-        if mod.default_raw is not None:
-            return f"~{mod.prefix}*{mod.suffix}={mod.default_raw}"
-        return f"~{mod.prefix}*{mod.suffix}"
+        body = f"~{mod.prefix}*{mod.mid}*{mod.suffix}" if mod.mid is not None else f"~{mod.prefix}*{mod.suffix}"
+        return f"{body}={mod.default_raw}" if mod.default_raw is not None else body
     if mod.kind == "default":
         return f"={mod.encoded}"
     return ""
@@ -450,7 +504,12 @@ def encode_modified_cell(
         u = unicode_fn(value)
         end = len(u) - len(mod.suffix) if mod.suffix else len(u)
         inner = u[len(mod.prefix):end]
-        encoded = _encode_template_inner(inner, safe_id, quote, lone_check)
+        if mod.mid is not None:
+            idx = inner.find(mod.mid)
+            slot = f"{inner[:idx]}|{inner[idx + len(mod.mid):]}"
+        else:
+            slot = inner
+        encoded = _encode_template_inner(slot, safe_id, quote, lone_check)
         return "" if mod.default_raw is not None and encoded == mod.default_raw else encoded
     return write_cell(value)
 
@@ -539,9 +598,20 @@ def parse_header_cell(
             raise ValueError("Invalid template header.")
         prefix = body[:star]
         after_star = body[star + 1:]
-        eq = after_star.find("=")
-        suffix = after_star if eq < 0 else after_star[:eq]
-        default_raw = None if eq < 0 else after_star[eq + 1:]
+        star2 = after_star.find("*")
+        mid: str | None = None
+        if star2 >= 0:
+            mid = after_star[:star2]
+            tail = after_star[star2 + 1:]
+            if len(mid) < 4 or "|" in mid or _TEMPLATE_FORBIDDEN.search(mid):
+                raise ValueError("Invalid template header.")
+            if "*" in tail:
+                raise ValueError("Invalid template header.")
+        else:
+            tail = after_star
+        eq = tail.find("=")
+        suffix = tail if eq < 0 else tail[:eq]
+        default_raw = None if eq < 0 else tail[eq + 1:]
         if _TEMPLATE_FORBIDDEN.search(prefix) or _TEMPLATE_FORBIDDEN.search(suffix):
             raise ValueError("Invalid template header.")
         if default_raw is not None and default_raw == "":
@@ -551,7 +621,7 @@ def parse_header_cell(
             base,
             path,
             nullable_parent_depth,
-            ColumnModifier("template", prefix=prefix, suffix=suffix, default_inner=default_inner, default_raw=default_raw),
+            ColumnModifier("template", prefix=prefix, mid=mid, suffix=suffix, default_inner=default_inner, default_raw=default_raw),
         )
 
     if rest.startswith("="):

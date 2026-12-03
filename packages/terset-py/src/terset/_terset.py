@@ -13,6 +13,7 @@ from typing import Literal, TypeAlias, TypeGuard, cast
 from ._compact_table import (
     NONE_MOD,
     ColumnModifier,
+    apply_template,
     choose_column_modifier,
     decode_template_inner,
     encode_modified_cell,
@@ -66,11 +67,11 @@ _FITTED_RULES = [
     *_RULES_1_4,
     ("child", "For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell."),
     ("childTag", "With several child columns, a tab and space mark the child field before its rows."),
-    ("constCol", "Header col==v sets constant v for every row (no cell in rows)."),
-    ("seqCol", "Header col+=s[,d] generates a sequence from s by d (default +1, no cell in rows)."),
-    ("templateCol", "Header col~p*s wraps each cell as p+cell+s text."),
-    ("defaultCol", "Header col=v sets default v for empty cells."),
-    ("nullableNested", "Header a?.b means object a is null when a?.b is null."),
+    ("constCol", "col==v is constant for all rows (omitted)."),
+    ("seqCol", "col+=s[,d] generates a sequence by d (default +1, omitted)."),
+    ("templateCol", "col~p*s (or col~p*m*s with left|right) wraps cells as text."),
+    ("defaultCol", "col=v sets blank default v."),
+    ("nullableNested", "a?.b=null sets a to null."),
 ]
 
 RULES = " ".join(sentence for _, sentence in _RULES_1_4)
@@ -270,25 +271,38 @@ def _flatten(path: list[str], values: dict[int, JsonValue], min_present: int,
         return [(path, values, nullable_parent_depth)]
     objects: dict[int, JsonObject] = {}
     null_rows: list[int] = []
+    uniform = True
     for index, value in values.items():
         if value is None:
             null_rows.append(index)
             continue
-        if not isinstance(value, dict) or _keys(value) != keys:
+        if not isinstance(value, dict):
             return [(path, values, nullable_parent_depth)]
+        row_keys = _keys(value)
+        if not row_keys:
+            return [(path, values, nullable_parent_depth)]
+        if uniform and row_keys != keys:
+            if not allow_nullable:
+                return [(path, values, nullable_parent_depth)]
+            uniform = False
         objects[index] = value
     if len(objects) < min_present:
         return [(path, values, nullable_parent_depth)]
+    if not uniform:
+        merged = _header(list(objects.values()))
+        if not merged or not all(_segment(key) for key in merged):
+            return [(path, values, nullable_parent_depth)]
+        keys = merged
     first_key = keys[0]
     if has_null:
         if nullable_parent_depth is not None:
             return [(path, values, nullable_parent_depth)]
-        if any(obj[first_key] is None for obj in objects.values()):
+        if any(obj.get(first_key) is None and first_key in obj for obj in objects.values()):
             return [(path, values, nullable_parent_depth)]
     nullable_depth = len(path) - 1 if has_null else nullable_parent_depth
     columns: list[_Column] = []
     for key_index, key in enumerate(keys):
-        children: dict[int, JsonValue] = {index: obj[key] for index, obj in objects.items()}
+        children: dict[int, JsonValue] = {index: obj[key] for index, obj in objects.items() if key in obj}
         if has_null and key_index == 0:
             for index in null_rows:
                 children[index] = None
@@ -1289,7 +1303,7 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
                     _set_path(row, parsed.path, _clone_json(mod.value))
                     continue
                 if mod.kind == "template" and mod.default_inner is not None:
-                    _set_path(row, parsed.path, mod.prefix + mod.default_inner + mod.suffix)
+                    _set_path(row, parsed.path, apply_template(mod, mod.default_inner))
                     continue
                 if column == 0 and ids:
                     raise ValueError("Missing string id.")
@@ -1299,7 +1313,7 @@ def _read_table(lines: list[str], start: int, count: int, keyed: bool, row_depth
                 if features is not None and raw.startswith('"'):
                     features.add("quoted")
                 inner = decode_template_inner(raw, _safe_id, _unicode)
-                _set_path(row, parsed.path, mod.prefix + inner + mod.suffix)
+                _set_path(row, parsed.path, apply_template(mod, inner))
                 continue
             if mod.kind == "default":
                 _note_cell(raw, features)

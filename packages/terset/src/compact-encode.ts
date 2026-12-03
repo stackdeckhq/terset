@@ -24,6 +24,52 @@ function safeAffix(text: string, trimLeading: boolean, trimTrailing: boolean): s
   return out;
 }
 
+function findInteriorConstant(inners: string[]): string | undefined {
+  if (inners.length < 3) return undefined;
+  let base = inners[0] ?? "";
+  for (let i = 1; i < inners.length; i++) {
+    const s = inners[i] ?? "";
+    if (s.length < base.length) base = s;
+  }
+  if (base.length < 5 || base.length > 128) return undefined;
+  const second = inners[0] === base ? (inners[1] ?? "") : (inners[0] ?? "");
+  let bestMid = "";
+  for (let start = 0; start <= base.length - 4; start++) {
+    const seed = base.slice(start, start + 4);
+    if (seed.includes("|") || findTemplateForbidden(seed) >= 0) continue;
+    if (!second.includes(seed)) continue;
+    let end = start + 4;
+    // Verify all inners contain `seed`
+    let allHave = true;
+    for (let k = 0; k < inners.length; k++) {
+      if (!(inners[k] ?? "").includes(seed)) { allHave = false; break; }
+    }
+    if (!allHave) continue;
+    while (end < base.length) {
+      const cand = base.slice(start, end + 1);
+      if (cand.includes("|") || findTemplateForbidden(cand) >= 0) break;
+      let ok = true;
+      for (let k = 0; k < inners.length; k++) {
+        if (!(inners[k] ?? "").includes(cand)) { ok = false; break; }
+      }
+      if (!ok) break;
+      end++;
+    }
+    const mid = base.slice(start, end);
+    if (mid.length > bestMid.length) {
+      // Ensure left part before first occurrence of `mid` never contains `|`
+      let validSplit = true;
+      for (let k = 0; k < inners.length; k++) {
+        const s = inners[k] ?? "";
+        const idx = s.indexOf(mid);
+        if (idx < 0 || s.slice(0, idx).includes("|")) { validSplit = false; break; }
+      }
+      if (validSplit) bestMid = mid;
+    }
+  }
+  return bestMid.length >= 4 ? bestMid : undefined;
+}
+
 function lcpLcs(strings: string[]): [prefix: string, suffix: string] {
   const firstStr = strings[0];
   if (strings.length < 2 || firstStr === undefined) return ["", ""];
@@ -256,14 +302,15 @@ export function chooseColumnModifier(
 
   if (allStrings && presentStrings.length >= 2) {
     const [prefix, suffix] = lcpLcs(presentStrings);
-    const inners = presentStrings.map(s => encodeTemplateInner(s.slice(prefix.length, s.length - suffix.length), loneCheck));
+    const rawInners = presentStrings.map(s => s.slice(prefix.length, s.length - suffix.length));
+    const inners = rawInners.map(s => encodeTemplateInner(s, loneCheck));
     let tmplCellBytes = 0;
     for (const cell of inners) tmplCellBytes += utf8Bytes(cell);
     const tmplHeaderAdd = 2 + utf8Bytes(prefix) + utf8Bytes(suffix);
     const tmplDelta = baseCellBytes - (tmplCellBytes + tmplHeaderAdd);
     if (tmplDelta > bestDelta) {
       bestDelta = tmplDelta;
-      best = { kind: "template", prefix, suffix, defaultInner: undefined, defaultRaw: undefined };
+      best = { kind: "template", prefix, mid: undefined, suffix, defaultInner: undefined, defaultRaw: undefined };
     }
 
     if (allPresent) {
@@ -280,14 +327,32 @@ export function chooseColumnModifier(
         const comboCellBytes = tmplCellBytes - topCount * topBytes;
         const comboDelta = baseCellBytes - (comboCellBytes + comboHeaderAdd);
         if (comboDelta > bestDelta) {
+          bestDelta = comboDelta;
           best = {
             kind: "template",
             prefix,
+            mid: undefined,
             suffix,
             defaultInner: decodeTemplateInner(topRaw),
             defaultRaw: topRaw,
           };
         }
+      }
+    }
+
+    // Try 2-slot interior constant template (~pre*mid*suf)
+    const mid = findInteriorConstant(rawInners);
+    if (mid !== undefined) {
+      const twoCells = rawInners.map(s => {
+        const idx = s.indexOf(mid);
+        return encodeTemplateInner(`${s.slice(0, idx)}|${s.slice(idx + mid.length)}`, loneCheck);
+      });
+      let twoCellBytes = 0;
+      for (const cell of twoCells) twoCellBytes += utf8Bytes(cell);
+      const twoHeaderAdd = tmplHeaderAdd + 1 + utf8Bytes(mid);
+      const twoDelta = baseCellBytes - (twoCellBytes + twoHeaderAdd);
+      if (twoDelta > bestDelta) {
+        best = { kind: "template", prefix, mid, suffix, defaultInner: undefined, defaultRaw: undefined };
       }
     }
   }
@@ -302,9 +367,10 @@ export function formatModifier(mod: ColumnModifier): string {
     case "seqInt": return mod.step === 1 ? `+=${mod.start}` : `+=${mod.start},${mod.step}`;
     case "seqStr": return mod.step === 1 ? `+=${mod.startText}` : `+=${mod.startText},${mod.step}`;
     case "seqIso": return `+=${mod.startText},${mod.stepLabel}`;
-    case "template": return mod.defaultRaw !== undefined
-      ? `~${mod.prefix}*${mod.suffix}=${mod.defaultRaw}`
-      : `~${mod.prefix}*${mod.suffix}`;
+    case "template": {
+      const body = mod.mid !== undefined ? `~${mod.prefix}*${mod.mid}*${mod.suffix}` : `~${mod.prefix}*${mod.suffix}`;
+      return mod.defaultRaw !== undefined ? `${body}=${mod.defaultRaw}` : body;
+    }
     case "default": return `=${mod.encoded}`;
   }
 }
@@ -317,7 +383,13 @@ export function encodeModifiedCell(value: JsonValue, mod: ColumnModifier, writeC
   if (mod.kind === "template") {
     if (typeof value !== "string") return writeCell(value);
     const inner = value.slice(mod.prefix.length, value.length - mod.suffix.length);
-    const encoded = encodeTemplateInner(inner, loneCheck);
+    const slot = mod.mid !== undefined
+      ? (() => {
+        const idx = inner.indexOf(mod.mid);
+        return `${inner.slice(0, idx)}|${inner.slice(idx + mod.mid.length)}`;
+      })()
+      : inner;
+    const encoded = encodeTemplateInner(slot, loneCheck);
     return mod.defaultRaw !== undefined && encoded === mod.defaultRaw ? "" : encoded;
   }
   return writeCell(value);
