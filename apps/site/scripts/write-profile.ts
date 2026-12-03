@@ -50,10 +50,11 @@ export async function buildWriteProfile(raw: unknown = JSON.parse(repoFile(WRITE
   for (const row of run.rows) {
     const key = `${row.model} ${row.arm} ${row.taskId}`;
     const task = byId.get(row.taskId);
-    if (task === undefined || !(ROUND_THREE_ARMS as readonly string[]).includes(row.arm)) throw new Error(`${run.runId} ${key}: not a frozen task and form`);
+    const arm = ROUND_THREE_ARMS.find((form) => form === row.arm);
+    if (task === undefined || arm === undefined) throw new Error(`${run.runId} ${key}: not a frozen task and form`);
     if (seen.has(key)) throw new Error(`${run.runId} ${key}: task was answered twice`);
     seen.add(key);
-    const scored = await scoreAnswer(task, row.arm, row, row.cutOff, '3');
+    const scored = await scoreAnswer(task, arm, row, row.cutOff, '3');
     const fields = ['parsed', 'exact', 'recordsRight', 'recordCount', 'recordShare', 'error'] as const;
     if (fields.some((field) => row[field] !== scored[field])) throw new Error(`${run.runId} ${key}: score differs from the run`);
   }

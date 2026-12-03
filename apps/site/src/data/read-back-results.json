@@ -1,0 +1,171 @@
+{
+  "runId": "readback-2026-12-02",
+  "runOn": "2026-12-02",
+  "publishedPath": "bench/published/2026-12-02",
+  "tasksPath": "bench/data/output-4",
+  "tasks": 60,
+  "records": 2600,
+  "shapes": [
+    "sparse",
+    "absent",
+    "empty",
+    "null",
+    "mixed",
+    "adjacent"
+  ],
+  "recordCounts": [
+    5,
+    25,
+    100
+  ],
+  "perCallMaxOutputTokens": 8192,
+  "calls": 240,
+  "failedCalls": 0,
+  "model": "gpt-6.2-sol",
+  "arms": {
+    "read-json": {
+      "parsed": 60,
+      "exactSets": 60,
+      "recordsRight": 2600,
+      "inputTokens": 51981,
+      "outputTokens": 48561,
+      "cutOff": 0,
+      "from": {
+        "absent": {
+          "absent": 1952,
+          "empty": 0,
+          "null": 0,
+          "value": 0
+        },
+        "empty": {
+          "absent": 0,
+          "empty": 1211,
+          "null": 0,
+          "value": 0
+        },
+        "null": {
+          "absent": 0,
+          "empty": 0,
+          "null": 1345,
+          "value": 0
+        },
+        "value": {
+          "absent": 0,
+          "empty": 0,
+          "null": 0,
+          "value": 7512
+        }
+      },
+      "valueChanged": 0,
+      "extraKeys": 0
+    },
+    "read-toon": {
+      "parsed": 60,
+      "exactSets": 60,
+      "recordsRight": 2600,
+      "inputTokens": 58392,
+      "outputTokens": 54257,
+      "cutOff": 0,
+      "from": {
+        "absent": {
+          "absent": 1952,
+          "empty": 0,
+          "null": 0,
+          "value": 0
+        },
+        "empty": {
+          "absent": 0,
+          "empty": 1211,
+          "null": 0,
+          "value": 0
+        },
+        "null": {
+          "absent": 0,
+          "empty": 0,
+          "null": 1345,
+          "value": 0
+        },
+        "value": {
+          "absent": 0,
+          "empty": 0,
+          "null": 0,
+          "value": 7512
+        }
+      },
+      "valueChanged": 0,
+      "extraKeys": 0
+    },
+    "read-terset": {
+      "parsed": 60,
+      "exactSets": 60,
+      "recordsRight": 2600,
+      "inputTokens": 31944,
+      "outputTokens": 53879,
+      "cutOff": 0,
+      "from": {
+        "absent": {
+          "absent": 1952,
+          "empty": 0,
+          "null": 0,
+          "value": 0
+        },
+        "empty": {
+          "absent": 0,
+          "empty": 1211,
+          "null": 0,
+          "value": 0
+        },
+        "null": {
+          "absent": 0,
+          "empty": 0,
+          "null": 1345,
+          "value": 0
+        },
+        "value": {
+          "absent": 0,
+          "empty": 0,
+          "null": 0,
+          "value": 7512
+        }
+      },
+      "valueChanged": 0,
+      "extraKeys": 0
+    },
+    "read-terset-omit": {
+      "parsed": 60,
+      "exactSets": 60,
+      "recordsRight": 2600,
+      "inputTokens": 32904,
+      "outputTokens": 53901,
+      "cutOff": 0,
+      "from": {
+        "absent": {
+          "absent": 1952,
+          "empty": 0,
+          "null": 0,
+          "value": 0
+        },
+        "empty": {
+          "absent": 0,
+          "empty": 1211,
+          "null": 0,
+          "value": 0
+        },
+        "null": {
+          "absent": 0,
+          "empty": 0,
+          "null": 1345,
+          "value": 0
+        },
+        "value": {
+          "absent": 0,
+          "empty": 0,
+          "null": 0,
+          "value": 7512
+        }
+      },
+      "valueChanged": 0,
+      "extraKeys": 0
+    }
+  }
+}

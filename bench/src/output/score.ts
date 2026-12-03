@@ -22,7 +22,7 @@ function orderedEqual(expected: Value, actual: Value): boolean {
 
 // The rows reader drops one enclosing code fence. The other answers get
 // the same allowance, so no arm fails on a fence that another arm survives.
-function stripFence(text: string): string {
+export function stripFence(text: string): string {
   const lines = text.trim().split(/\r?\n/);
   if (lines.length < 2 || !/^```[\w-]*$/.test(lines[0]?.trim() ?? '') || lines.at(-1)?.trim() !== '```') return text;
   return lines.slice(1, -1).join('\n');

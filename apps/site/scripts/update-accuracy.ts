@@ -30,6 +30,7 @@ import { MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsAccuracyText } from './accuracy-mi
 import { BUDGETS_ACCURACY_OUTPUT, budgetsAccuracyText } from './accuracy-budgets.ts';
 import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS, stressAccuracyText, updateStressReadme } from './accuracy-stress.ts';
 import { WRITE_PROFILE_OUTPUT, writeProfileText } from './write-profile.ts';
+import { READ_BACK_OUTPUT, readBackText } from './read-back.ts';
 
 export { wilson95 };
 
@@ -234,6 +235,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const mixedRowsText = mixedRowsAccuracyText();
   const budgetsText = budgetsAccuracyText();
   const writeProfile = await writeProfileText();
+  const readBack = readBackText();
   writeFileSync(OUTPUT, accuracyText());
   const stressText = stressAccuracyText();
   writeFileSync(STRESS_OUTPUT, stressText);
@@ -243,6 +245,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   writeFileSync(MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsText);
   writeFileSync(BUDGETS_ACCURACY_OUTPUT, budgetsText);
   writeFileSync(WRITE_PROFILE_OUTPUT, writeProfile);
+  writeFileSync(READ_BACK_OUTPUT, readBack);
   const stress = StressAccuracyFileSchema.parse(JSON.parse(stressText));
   const { ACCURACY, accuracyReadmeBlock } = await import('../src/data/accuracy.ts');
   for (const path of ['README.md', 'packages/terset/README.md', 'packages/terset-py/README.md']) {
