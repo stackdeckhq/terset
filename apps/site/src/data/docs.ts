@@ -464,7 +464,7 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
   { label: 'Format spec', href: '/format', about: 'Every rule of the format, with examples.' },
   { label: 'Benchmark', href: '/benchmark', about: 'Token counts, answer accuracy, the method and the limits.' },
   { label: 'Compare', href: '/compare', about: 'Terset, TOON and compact JSON on the same records, side by side.' },
-  { label: 'Recipes', href: '/recipes', about: 'Copy-paste code for the AI SDK, LangChain JS and LangChain Python.' },
+  { label: 'Recipes', href: '/recipes', about: 'Copy-paste code for the AI SDK, LangChain JS, LangChain Python and FastMCP Python.' },
   { label: 'Real files', href: '/workload', about: `Terset ${DEFAULT_FORMAT} input tokens on two real public files, its model answers on the weather file, and earlier runs.` },
   { label: 'Agents', href: '/agents', about: 'Plain files an agent can read, and a prompt to paste.' },
   { label: 'npm', href: NPM_URL, about: `The ${PACKAGE_NAME} package.` },

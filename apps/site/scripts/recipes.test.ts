@@ -123,6 +123,34 @@ rows = extract(model, ${JSON.stringify(SOURCE)})
 print(json.dumps({"calls": calls, "answer": answer, "rows": rows}))`;
 }
 
+const FASTMCP_STUB = `from collections.abc import Callable
+from typing import TypeVar
+
+F = TypeVar("F", bound=Callable[..., object])
+
+
+class FastMCP:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.tools: list[str] = []
+
+    def tool(self) -> Callable[[F], F]:
+        def decorator(fn: F) -> F:
+            self.tools.append(getattr(fn, "__name__", ""))
+            return fn
+        return decorator`;
+
+function pyFastMcpRunner(module: string): string {
+  return `import json
+from ${module} import get_records, mcp
+
+with open(${JSON.stringify(DATA_FILE)}, encoding="utf-8") as file:
+    data = json.load(file)
+terset_text = get_records(data)
+raw_json = get_records(data, "json")
+print(json.dumps({"tools": mcp.tools, "terset": terset_text, "json": raw_json}))`;
+}
+
 beforeAll(() => {
   const pkg = join(ROOT, 'node_modules', npmPackage.name);
   mkdirSync(pkg, { recursive: true });
@@ -138,11 +166,13 @@ beforeAll(() => {
   write(join(core, 'chat_models.d.ts'), LANGCHAIN_TYPES);
   write(join(STUBS_PY, 'langchain_core', '__init__.py'), '');
   write(join(STUBS_PY, 'langchain_core', 'language_models', '__init__.py'), PY_STUB);
+  write(join(STUBS_PY, 'fastmcp', '__init__.py'), FASTMCP_STUB);
   write(DATA_FILE, JSON.stringify(COMPARE_EXAMPLE));
   for (const item of RECIPES) write(join(ROOT, item.filename), item.code);
   write(join(ROOT, 'run-ai-sdk.mjs'), jsRunner(recipe('ai-sdk').filename, 'ai'));
   write(join(ROOT, 'run-langchain-js.mjs'), jsRunner(recipe('langchain-js').filename, 'langchain'));
   write(join(ROOT, 'run_langchain_python.py'), pyRunner(recipe('langchain-python').filename.replace(/\.py$/u, '')));
+  write(join(ROOT, 'run_fastmcp_python.py'), pyFastMcpRunner(recipe('fastmcp-python').filename.replace(/\.py$/u, '')));
 }, 20_000);
 
 afterAll(() => {
@@ -203,12 +233,28 @@ describe('recipes', () => {
     expectRoundTrip(parse(run.stdout));
   });
 
+  it('runs the FastMCP Python recipe and keeps the round trip', () => {
+    const run = spawnSync('python3', ['-B', join(ROOT, 'run_fastmcp_python.py')], {
+      encoding: 'utf8',
+      cwd: ROOT,
+      env: { PATH: process.env.PATH ?? '', PYTHONPATH: [ROOT, PY_SRC, STUBS_PY].join(':') },
+    });
+    expect(run.status, run.stderr).toBe(0);
+    const output = JSON.parse(run.stdout) as { readonly tools: readonly string[]; readonly terset: string; readonly json: unknown };
+    const text = encode(COMPARE_EXAMPLE);
+    const before = `${rulesFor(text)}\n`;
+    expect(output.tools).toEqual(['get_records']);
+    expect(output.terset).toBe(`${before}${text}`);
+    expect(decode(output.terset.slice(before.length))).toEqual(COMPARE_EXAMPLE);
+    expect(output.json).toEqual(COMPARE_EXAMPLE);
+  });
+
   it.skipIf(!process.env.CI && mypyMissing)(
-    'type checks the Python recipe with strict mypy',
+    'type checks the Python recipes with strict mypy',
     { timeout: 30_000 },
     () => {
-      const file = join(ROOT, recipe('langchain-python').filename);
-      const check = spawnSync('mypy', ['--strict', '--config-file=', '--cache-dir', join(ROOT, 'mypy-cache'), file], {
+      const files = RECIPES.filter((item) => item.lang === 'py').map((item) => join(ROOT, item.filename));
+      const check = spawnSync('mypy', ['--strict', '--config-file=', '--cache-dir', join(ROOT, 'mypy-cache'), ...files], {
         encoding: 'utf8',
         env: { ...process.env, MYPYPATH: [PY_SRC, STUBS_PY].join(':') },
       });

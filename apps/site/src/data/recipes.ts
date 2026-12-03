@@ -1,11 +1,11 @@
-// The /recipes copy: Terset with the AI SDK, LangChain JS and LangChain Python. Each recipe
-// takes a chat model the reader already set up, so no recipe names a model or a provider.
-// scripts/recipes.test.ts runs every snippet against a stand-in framework and model and checks
+// The /recipes copy: Terset with the AI SDK, LangChain JS, LangChain Python and FastMCP Python.
+// Each chat recipe takes a chat model the reader already set up, so no recipe names a model or a
+// provider. scripts/recipes.test.ts runs every snippet against a stand-in framework and checks
 // the Terset round trip, and type checks each one with strict TypeScript or strict mypy.
 import type { DocLang } from './docs.ts';
 import { PACKAGE_NAME, PYPI_NAME } from './site.ts';
 
-export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python';
+export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'fastmcp-python';
 
 export interface RecipeDoc {
   readonly label: string;
@@ -28,14 +28,14 @@ export interface Recipe {
 
 export const RECIPES_TITLE = 'Recipes for LLM frameworks';
 export const RECIPES_KICKER = 'Recipes';
-export const RECIPES_LEAD = 'Copy-paste code that sends JSON records to a model as Terset with the AI SDK or LangChain, and reads records the model writes back into JSON.';
+export const RECIPES_LEAD = 'Copy-paste code that sends JSON records to a model as Terset with the AI SDK, LangChain or FastMCP, and reads records the model writes back into JSON.';
 
 /** The system message for a prompt that holds Terset data, as in the quick start. */
 const READER_SYSTEM = 'You read Terset data.';
 
 /** How every recipe is built, before the code. */
 export const RECIPES_STEPS: readonly string[] = [
-  'Each recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back.',
+  'Each chat recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back. The FastMCP recipe returns Terset text from an MCP tool.',
   '`model` is the chat model you already set up with the framework, from any provider it supports.',
   '`encode` turns the records into Terset text. Its rules line, from `rulesFor` (`rules_for` in Python), goes in the same message right before the data, after the question.',
   'For records the model writes, `writePrompt` (`write_prompt`) is the system message and `readRows` (`read_rows`) turns the answer into JSON objects. It covers flat records and one level of nested objects. Ask for JSON for any other answer.',
@@ -179,5 +179,39 @@ def extract(model: BaseChatModel, source: str) -> list[JsonObject]:
     ])
     return read_rows(reply.text, COLUMNS)`,
     docs: [{ label: 'Models', href: 'https://docs.langchain.com/oss/python/langchain/models' }],
+  },
+  {
+    id: 'fastmcp-python',
+    title: 'FastMCP Python',
+    lang: 'py',
+    filename: 'terset_fastmcp.py',
+    install: `pip install fastmcp ${PYPI_NAME}`,
+    about: 'An `@mcp.tool` that returns Terset text with the rules line first. Return plain text for token savings; returning a Pydantic model also emits JSON `structuredContent`, which clients may forward to the model.',
+    code: `from typing import Literal
+from fastmcp import FastMCP
+from ${PYPI_NAME} import JsonInputRoot, encode, rules_for
+
+mcp = FastMCP("records")
+
+
+def format_tool_output(
+    data: JsonInputRoot,
+    fmt: Literal["json", "terset"] = "terset",
+) -> JsonInputRoot | str:
+    """Return JSON for structured callers, or Terset text for LLM context."""
+    if fmt == "json":
+        return data
+    text = encode(data)
+    return f"{rules_for(text)}\\n{text}"
+
+
+@mcp.tool()
+def get_records(
+    records: JsonInputRoot,
+    fmt: Literal["json", "terset"] = "terset",
+) -> JsonInputRoot | str:
+    """Return records as Terset text by default, or raw JSON when requested."""
+    return format_tool_output(records, fmt)`,
+    docs: [{ label: 'FastMCP tools', href: 'https://gofastmcp.com/servers/tools' }],
   },
 ];
