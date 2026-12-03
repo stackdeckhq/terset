@@ -25,7 +25,12 @@ const alignedLines = (html: string): string[][] =>
 function expectAligned(html: string, text: string, rows: number): void {
   const lines = alignedLines(html);
   expect(lines).toHaveLength(rows + 1);
-  for (const line of lines) expect(line).toEqual(lines[0]);
+  const header = lines[0];
+  if (header === undefined) throw new Error('Expected a header line');
+  for (const line of lines.slice(1)) {
+    expect(line.length).toBeGreaterThan(0);
+    expect(header.slice(0, line.length)).toEqual(line);
+  }
   expect(textOf(html)).toBe(text);
   expect(text).toContain('\t');
 }

@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WorkloadPage } from '../components/Workload.tsx';
-import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyEarlierRunsLine, accuracyHomeLine, accuracyIntro, accuracyMethod, accuracyTag } from './accuracy.ts';
+import { ACCURACY, ACCURACY_TERSET_FORMAT, accuracyEarlierRunsLine, accuracyMethod, accuracyTag } from './accuracy.ts';
 import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
 import { REAL_400_ACCURACY } from './real-400-accuracy.ts';
@@ -57,9 +57,9 @@ describe('earlier runs tag', () => {
     for (const format of [STRESS_TERSET_FORMAT, WORKLOAD_TERSET_FORMAT, WEATHER_12_ACCURACY.tersetFormat]) expect(format).not.toBe(DEFAULT_FORMAT);
   });
 
-  it('shows the 244-question accuracy runs as current, untagged, with the earlier runs linked', () => {
-    expect(ACCURACY_TERSET_FORMAT).toBe(DEFAULT_FORMAT);
-    expect(accuracyTag(ACCURACY)).toBeNull();
+  it('shows the 244-question accuracy runs as earlier when a newer format is default, with the 1.1 runs linked', () => {
+    expect(ACCURACY_TERSET_FORMAT).toBe('1.5');
+    expect(accuracyTag(ACCURACY)).toBe(earlierRunsTag('1.5'));
     expect(BENCHMARK_ROUTE).toContain('accuracyTag(ACCURACY)');
     expect(ACCURACY.earlierRuns.map((run) => run.tersetFormat)).toEqual(['1.1', '1.1']);
     expect(accuracyMethod(ACCURACY).at(-1)).toBe(accuracyEarlierRunsLine(ACCURACY));
@@ -77,9 +77,9 @@ describe('earlier results open with the tag', () => {
     expect(firstParagraph(README, '### Stress accuracy')).toBe(`${earlierRunsTag(STRESS_TERSET_FORMAT)}.`);
   });
 
-  it('opens the default format accuracy section with its intro, not a tag', () => {
-    expect(firstParagraph(text, '## Answer accuracy')).toBe(accuracyIntro(ACCURACY));
-    expect(firstParagraph(README, '### Answer accuracy')).toBe(accuracyHomeLine(ACCURACY));
+  it('opens the accuracy section with the earlier-runs tag when saved runs used 1.5', () => {
+    expect(firstParagraph(text, '## Answer accuracy')).toBe(`${earlierRunsTag(ACCURACY_TERSET_FORMAT)}.`);
+    expect(firstParagraph(README, '### Answer accuracy')).toBe(`${earlierRunsTag(ACCURACY_TERSET_FORMAT)}.`);
   });
 
   it('tags every earlier /workload run heading', () => {
@@ -93,11 +93,10 @@ describe('earlier results open with the tag', () => {
     expect(weatherTitle(WEATHER_12_ACCURACY)).not.toMatch(/Terset 1\.\d/u);
   });
 
-  it('shows the default format weather run as the current result, untagged as earlier', () => {
+  it('shows the 1.5 weather run tagged with its format', () => {
     const html = workloadHtml();
-    expect(WEATHER_15_ACCURACY.tersetFormat).toBe(DEFAULT_FORMAT);
-    expect(heading(html, 'weather15-h')).toContain(`Terset ${DEFAULT_FORMAT} on the weather file`);
-    expect(heading(html, 'weather15-h')).not.toContain('Earlier runs');
+    expect(WEATHER_15_ACCURACY.tersetFormat).toBe('1.5');
+    expect(heading(html, 'weather15-h')).toContain(earlierRunsTag('1.5'));
   });
 
   it('points from the 1.1 weather results to the default format run', () => {
@@ -133,7 +132,7 @@ describe('earlier results open with the tag', () => {
     const about = DOC_LINKS.find((link) => link.href === '/workload')?.about ?? '';
     expect(about).toBe(`Terset ${DEFAULT_FORMAT} input tokens on two real public files, its model answers on the weather file, and earlier runs.`);
     expect(about).toContain('earlier runs');
-    expect(REAL_RUNS_LINE.indexOf(`With Terset ${DEFAULT_FORMAT}, `)).toBe(0);
+    expect(REAL_RUNS_LINE.indexOf(`With Terset ${WEATHER_15_ACCURACY.tersetFormat}, `)).toBe(0);
     expect(REAL_RUNS_LINE).toContain(`Those earlier runs, with Terset ${WORKLOAD_TERSET_FORMAT}, covered both files.`);
     expect(BENCHMARK_ROUTE).toContain('REAL_RUNS_LINE');
     const description = PAGE_SEO['/workload'].description;
@@ -150,10 +149,9 @@ describe('earlier results open with the tag', () => {
     }
   });
 
-  it('answers the README accuracy question with the default format', () => {
+  it('answers the README accuracy question with the saved accuracy format', () => {
     const answer = README.split('\n').find((line) => line.startsWith('**Does it change answer accuracy?**')) ?? '';
-    expect(answer).toContain(`Terset ${DEFAULT_FORMAT}`);
-    expect(answer).toContain(`In a second test with Terset ${DEFAULT_FORMAT},`);
-    expect(answer).not.toContain('earlier runs');
+    expect(answer).toContain(`Terset ${ACCURACY_TERSET_FORMAT}`);
+    expect(answer).toContain(`In a second test with Terset ${WEATHER_15_ACCURACY.tersetFormat},`);
   });
 });

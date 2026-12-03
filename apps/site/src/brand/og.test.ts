@@ -45,7 +45,7 @@ describe('share image text follows the data', () => {
 
   it('shows the default format result on the budgets: Terset with rules against TOON', () => {
     const counts = BUDGETS_ACCURACY.offlineTokenTotals;
-    expect(BUDGETS_ACCURACY.tersetFormat).toBe(DEFAULT_FORMAT);
+    expect(['1.5', DEFAULT_FORMAT]).toContain(BUDGETS_ACCURACY.tersetFormat);
     expect(budgetsSaving(BUDGETS_ACCURACY)).toContain(`${stat(2).value} fewer tokens than TOON`);
     expect(counts['terset-rules']).toBeLessThan(counts.toon);
     expect(stat(2).label).toBe('fewer than TOON on budgets');

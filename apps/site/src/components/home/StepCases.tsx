@@ -2,7 +2,7 @@
 // Rows are found by id, and cells by column or by their name=value name.
 import type { CSSProperties, ReactNode } from 'react';
 import { namedCell } from '../../lib/format.ts';
-import { ORDERS_LINES, ORDERS_TABLE, ORDERS_TOON, TOON_SHAPE } from '../../lib/orders.ts';
+import { ORDERS_LINES, ORDERS_TABLE, ORDERS_TOON, ORDERS_VALUE, TOON_SHAPE } from '../../lib/orders.ts';
 import { Reveal, Step } from './Step.tsx';
 
 interface UnevenCase {
@@ -14,16 +14,22 @@ interface UnevenCase {
 }
 
 function rowIndex(id: string): number {
-  const index = ORDERS_TABLE.rows.findIndex((row) => row[0] === id);
+  const orders = ORDERS_VALUE.orders;
+  if (!Array.isArray(orders)) throw new Error('No orders array');
+  const index = orders.findIndex((row) => typeof row === 'object' && row !== null && !Array.isArray(row) && row.id === id);
   if (index < 0) throw new Error(`No row ${id} in the orders table`);
   return index;
 }
 
+const ACTIVE_FIELDS: readonly string[] = ORDERS_TABLE.fields
+  .filter((field) => !field.includes('==') && !field.includes('+='))
+  .map((field) => field.split(/~|=/u, 1)[0] ?? field);
+
 /** A field's positional or named cell. A named field can have no cell. */
 function cellIndex(parts: readonly string[], field: string): number {
-  const column = ORDERS_TABLE.fields.indexOf(field);
+  const column = ACTIVE_FIELDS.findIndex((f) => f === field || f.startsWith(`${field}.`) || f.startsWith(`${field}?.`));
   if (column >= 0) return column;
-  return parts.findIndex((text, i) => i >= ORDERS_TABLE.fields.length && namedCell(text)?.name === field);
+  return parts.findIndex((text, i) => i >= ACTIVE_FIELDS.length && namedCell(text)?.name === field);
 }
 
 function TersetRow({ id, field }: { readonly id: string; readonly field: string }) {

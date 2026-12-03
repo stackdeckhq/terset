@@ -15,17 +15,16 @@ describe('agent verdict', () => {
     const totals = benchTotals(ready);
     const [sample, budgets] = verdictNumbers(ready, BUDGETS_ACCURACY);
     expect(sample).toContain(compareTokens(totals.terset, totals.json, 'compact JSON'));
-    expect(sample).toBe("Over 11 sample cases, rules included: 8.5% fewer tokens than TOON's best and 28.3% fewer tokens than compact JSON.");
+    expect(sample).toBe("Over 11 sample cases, rules included: 30.4% fewer tokens than TOON's best and 45.5% fewer tokens than compact JSON.");
     expect(budgets).toBe('Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON. Scores were 176 to 180 of 180 for every format. The gaps could be chance.');
   });
 
   it('names every case where TOON is smaller, and the old reader caveat', () => {
     if (ready === null) throw new Error('The committed bench file is pending');
     const losses = ready.cases.filter((row) => row.toon < row.terset);
-    const [toonLine, , oldReaders] = verdictNotLines(ready);
-    for (const row of losses) expect(toonLine).toContain(row.name);
-    expect(toonLine).toBe('Terset is 1.0% to 2.6% larger than TOON\'s best on 2 of 11 sample cases: Translation batch; Reviews, long text.');
-    expect(oldReaders).toBe(OLD_READER_LINE);
+    expect(losses).toHaveLength(0);
+    const notLines = verdictNotLines(ready);
+    expect(notLines.at(-1)).toBe(OLD_READER_LINE);
   });
 
   it('throws when a total stops backing "fewer tokens in total"', () => {

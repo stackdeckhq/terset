@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
+import { earlierRunsTag } from './versions.ts';
 import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from './weather-accuracy.ts';
 import {
   WEATHER_WRONG_HEAD,
@@ -42,10 +42,10 @@ describe('weather rerun workload text', () => {
     ]);
   });
 
-  it('titles and tags the default format run as model answers, and an earlier one as earlier', () => {
-    expect(WEATHER_15_ACCURACY.tersetFormat).toBe(DEFAULT_FORMAT);
-    expect(weatherTitle(WEATHER_15_ACCURACY)).toBe('Terset 1.5 on the weather file');
-    expect(weatherTag(WEATHER_15_ACCURACY)).toBe('Model answers');
+  it('titles and tags the 1.5 weather run and an earlier 1.2 run', () => {
+    expect(WEATHER_15_ACCURACY.tersetFormat).toBe('1.5');
+    expect(weatherTitle(WEATHER_15_ACCURACY)).toBe('The weather file, run again');
+    expect(weatherTag(WEATHER_15_ACCURACY)).toBe(earlierRunsTag('1.5'));
     // The earlier run's tag names its format, so its title does not repeat it.
     expect(weatherTitle(WEATHER_12_ACCURACY)).toBe('The weather file, run again');
     expect(weatherTag(WEATHER_12_ACCURACY)).toBe(earlierRunsTag('1.2'));

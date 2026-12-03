@@ -145,9 +145,9 @@ describe('data sets', () => {
 
 describe('smaller than TOON', () => {
   it('counts the 11 sample cases and every Sol data set apart, each with its format, on the OpenAI tokenizer', () => {
-    // 9 of the 11 committed sample cases, and 3 of the 3 fixture data sets. They are counted apart and never summed.
+    // 11 of the 11 committed sample cases, and 3 of the 3 fixture data sets. They are counted apart and never summed.
     expect(smallerThanToon(FIXTURE, COUNTERS)).toEqual({
-      text: `Smaller than TOON on 9 of 11 sample cases and on 3 of 3 benchmark data sets, both with Terset ${DEFAULT_FORMAT}`,
+      text: `Smaller than TOON on 11 of 11 sample cases with Terset ${DEFAULT_FORMAT}, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.5`,
       tokenizer: 'OpenAI tokenizer',
       note: 'The sample cases use o200k_base. The benchmark data sets are as GPT 6.2 Sol reported them.',
     });
@@ -155,7 +155,7 @@ describe('smaller than TOON', () => {
 
   it('names the earlier format when the benchmark data sets come from earlier runs', () => {
     expect(smallerThanToon({ ...FIXTURE, tersetFormat: '1.1' }, COUNTERS)?.text).toBe(
-      `Smaller than TOON on 9 of 11 sample cases with Terset ${DEFAULT_FORMAT}, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.1`,
+      `Smaller than TOON on 11 of 11 sample cases with Terset ${DEFAULT_FORMAT}, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.1`,
     );
   });
 
@@ -179,9 +179,9 @@ describe('home headline', () => {
   it('leads with TOON on the OpenAI tokenizer, then compact JSON on a plain line', () => {
     const counters = ready();
     const total = counters.o200k.cases.length;
-    expect(underToon(counters.o200k)).toBe(9);
+    expect(underToon(counters.o200k)).toBe(11);
     expect(homeHeadline(BENCH, counters)).toEqual({
-      title: 'Fewer tokens than TOON in 9 of 11 cases.',
+      title: 'Fewer tokens than TOON in 11 of 11 cases.',
       tag: 'OpenAI tokenizer',
       line: `Fewer than compact JSON in ${String(underJson(counters.o200k))} of ${String(total)}.`,
     });
@@ -205,7 +205,7 @@ describe('home headline', () => {
     expect(underToon(claude)).toBe(10);
     expect(homeHeadline(BENCH, counters, 'claude')).toEqual({
       title: `Fewer tokens than TOON in ${String(underToon(claude))} of ${String(claude.cases.length)} cases.`,
-      tag: `${claude.label}, Terset ${DEFAULT_FORMAT}`,
+      tag: `${claude.label}, Terset ${claude.format ?? DEFAULT_FORMAT}`,
       line: `Fewer than compact JSON in ${String(underJson(claude))} of ${String(claude.cases.length)}.`,
     });
     expect(homeHeadline(BENCH, counters, 'claude')).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.5', line: 'Fewer than compact JSON in 10 of 11.' });
@@ -231,7 +231,7 @@ describe('home headline', () => {
   });
 
   it('states one more TOON loss as measured instead of hiding it', () => {
-    expect(homeHeadline(BENCH, withCase('200 users', (row) => ({ ...row, toon: row.terset }))).title).toBe('Fewer tokens than TOON in 8 of 11 cases.');
+    expect(homeHeadline(BENCH, withCase('200 users', (row) => ({ ...row, toon: row.terset }))).title).toBe('Fewer tokens than TOON in 10 of 11 cases.');
   });
 
   it('throws when compact JSON wins half the cases or more', () => {
@@ -251,7 +251,7 @@ describe('benchmark.md lines', () => {
     expect(proofLines(FIXTURE, COUNTERS)).toEqual([
       'Fewer input tokens than compact JSON: 33.3% on Opus and 27.3% on Sol. Each model counts with its own tokenizer.',
       'Lower cost than compact JSON: 29.4% on Opus and 25.0% on Sol.',
-      'Smaller than TOON on 9 of 11 sample cases and on 3 of 3 benchmark data sets, both with Terset 1.5 (OpenAI tokenizer). The sample cases use o200k_base. The benchmark data sets are as GPT 6.2 Sol reported them.',
+      'Smaller than TOON on 11 of 11 sample cases with Terset 1.6, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.5 (OpenAI tokenizer). The sample cases use o200k_base. The benchmark data sets are as GPT 6.2 Sol reported them.',
       'Claude Opus 5.5 (Claude tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
       'GPT 6.2 Sol (OpenAI tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
     ]);

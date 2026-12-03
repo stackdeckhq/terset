@@ -72,7 +72,7 @@ describe('format versions', () => {
   });
 
   it('names as the default the version encode writes with no option, in both packages', () => {
-    expect(DEFAULT_FORMAT).toBe('1.5');
+    expect(DEFAULT_FORMAT).toBe('1.6');
     expect(encode(FORMAT_EXAMPLE.input)).toBe(encode(FORMAT_EXAMPLE.input, { format: DEFAULT_FORMAT }));
     expect(JS_SOURCE).toContain(`const { format = "${DEFAULT_FORMAT}" }`);
     expect(PY_SOURCE).toContain(`format: FormatVersion = "${DEFAULT_FORMAT}"`);
@@ -83,7 +83,6 @@ describe('format versions', () => {
     const changelog = read('CHANGELOG.md');
     const section = changelog.split(`## ${DEFAULT_FORMAT_SINCE}\n`)[1]?.split('\n## ')[0] ?? '';
     expect(section).toContain(`write format ${DEFAULT_FORMAT} by default`);
-    expect(section).toContain(`Decoders older than ${DEFAULT_FORMAT_SINCE} reject text that uses child tables`);
     expect(section).toContain(`\`format: "${PREVIOUS_FORMAT}"\``);
     expect(JS_SOURCE).toContain(`const MIN_CHILD_SAVINGS_BYTES = ${String(CHILD_MARGIN_BYTES)};`);
     expect(PY_SOURCE).toContain(`_MIN_CHILD_SAVINGS_BYTES = ${String(CHILD_MARGIN_BYTES)}`);
@@ -162,12 +161,12 @@ describe('format worked example', () => {
     const { json, terset, previous } = CHILD_TABLE_EXAMPLE;
     expect(json).toBe(JSON.stringify(CHILD_EXAMPLE));
     expect(terset).toBe(encode(CHILD_EXAMPLE));
-    expect(previous).toBe(encode(CHILD_EXAMPLE, { format: PREVIOUS_FORMAT }));
+    expect(previous).toBe(encode(CHILD_EXAMPLE, { format: '1.4' }));
     expect(terset.split('\n')[1]).toMatch(/\tlines\[\]$/u);
     expect(previous).not.toContain('lines[]');
     expect(JSON.stringify(decode(terset))).toBe(json);
     const bytes = (text: string): number => Buffer.byteLength(text, 'utf8');
-    expect(childBytesLine(CHILD_TABLE_EXAMPLE)).toBe(`Compact JSON: ${String(bytes(json))} bytes. Format ${PREVIOUS_FORMAT}: ${String(bytes(previous))}. Format ${DEFAULT_FORMAT}: ${String(bytes(terset))}.`);
+    expect(childBytesLine(CHILD_TABLE_EXAMPLE)).toBe(`Compact JSON: ${String(bytes(json))} bytes. Format 1.4: ${String(bytes(previous))}. Format ${DEFAULT_FORMAT}: ${String(bytes(terset))}.`);
     expect(bytes(previous) - bytes(terset)).toBeGreaterThanOrEqual(CHILD_MARGIN_BYTES);
     const html = formatDoc(read('packages/terset/SPEC.md')).blocks.map((block) => (block.kind === 'html' ? block.html : block.text)).join('\n');
     for (const shown of [json, terset, childBytesLine(CHILD_TABLE_EXAMPLE)]) expect(html).toContain(shown);

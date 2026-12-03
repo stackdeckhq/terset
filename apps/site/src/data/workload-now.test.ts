@@ -14,7 +14,7 @@ describe('/workload opening', () => {
     expect(workloadLead(REAL, WEATHER_15_ACCURACY)).toEqual([
       `Terset ${DEFAULT_FORMAT} is smaller than compact JSON and TOON on both real files.`,
       'With Terset 1.5, Claude Opus 5.5 answered 200 of 200 weather questions and GPT 6.2 Sol answered 199 of 200.',
-      'The earthquake file has the same Terset text in every version, so its earlier model answers used the same text.',
+      `Terset ${DEFAULT_FORMAT} cuts the earthquake file further; its saved model answers used the earlier 1.1–1.5 text.`,
     ]);
     expect(workloadNowIntro(REAL)).toBe('Each whole file, counted with o200k_base, with no question and no instructions:');
   });
@@ -26,7 +26,7 @@ describe('/workload opening', () => {
     const countedFormats = Object.keys(quakes.tersetByFormat) as FormatVersion[];
     const texts = new Set(countedFormats.map((format) => encode(value, { format })));
     expect(texts.size).toBe(1);
-    expect(texts.has(encode(value))).toBe(true);
+    expect(texts.has(encode(value, { format: '1.5' }))).toBe(true);
   });
 
   it('refuses the earthquake line when the counts show a different text', () => {

@@ -11,7 +11,7 @@ Use Terset when a prompt holds lists of JSON records. In total it sends fewer to
 
 ## Install
 
-Terset 0.8.1 is licensed under MIT. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later.
+Terset 0.9.0 is licensed under MIT. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later.
 
 The official packages are `@stackdeck/terset` on npm and `terset` on PyPI. Use `pnpm add @stackdeck/terset` for JavaScript or `pip install terset` for Python. Packages with similar names are not Terset.
 
@@ -38,7 +38,7 @@ Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(te
 Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 ```
 
-The encoder writes format version 1.5 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use `encode(value, { format: "1.4" })` in JavaScript or `encode(value, format="1.4")` in Python.
+The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use `encode(value, { format: "1.4" })` in JavaScript or `encode(value, format="1.4")` in Python.
 
 ## How to read it
 
@@ -89,13 +89,12 @@ When ids are long, your code can swap them for 1, 2, 3 before the prompt and map
 
 ## When to keep something else
 
-- Terset is 1.0% to 2.6% larger than TOON's best on 2 of 11 sample cases: Translation batch; Reviews, long text.
 - Compact JSON can be smaller for config with no lists and for tiny data.
-- Decoders older than 0.7.0 reject child tables. For them, pass format "1.4" to encode.
+- Decoders older than 0.9.0 reject format 1.6 syntax. For them, pass format "1.5" to encode.
 
 ## The numbers
 
-- Over 11 sample cases, rules included: 8.5% fewer tokens than TOON's best and 28.3% fewer tokens than compact JSON.
+- Over 11 sample cases, rules included: 30.4% fewer tokens than TOON's best and 45.5% fewer tokens than compact JSON.
 - Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON. Scores were 176 to 180 of 180 for every format. The gaps could be chance.
 
 ## Limits

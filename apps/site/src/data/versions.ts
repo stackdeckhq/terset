@@ -124,7 +124,7 @@ export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
 })();
 
 /** The first package version that reads the default format. versions.test.ts checks it against CHANGELOG.md. */
-export const DEFAULT_FORMAT_SINCE = '0.7.0';
+export const DEFAULT_FORMAT_SINCE = '0.9.0';
 
 /** The tag on a result from an earlier format. Throws for the default format, which is not earlier. */
 export function earlierRunsTag(version: FormatVersion): string {
@@ -139,7 +139,7 @@ export const CHILD_MARGIN_BYTES = 256;
 export const CHILD_MARGIN_LINE = `Lists of records inside rows stay JSON unless child tables save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`;
 
 /** The caveat for readers on an older package, with the option that keeps them working. */
-export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject child tables. For them, pass format "${PREVIOUS_FORMAT}" to encode.`;
+export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject format ${DEFAULT_FORMAT} syntax. For them, pass format "${PREVIOUS_FORMAT}" to encode.`;
 
 const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
   '1.0': 'The first version. Later versions do not change what its text means.',
@@ -147,8 +147,8 @@ const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>>
   '1.2': 'Adds slash-separated keys when they save at least 256 UTF-8 bytes.',
   '1.3': 'Keeps sparse fields in columns when that saves space.',
   '1.4': 'Writes short break rows as name=value cells in wide tables, and labels some columns.',
-  '1.5': `The default. Adds child tables for lists inside rows when they save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`,
-  '1.6': 'Opt-in via format "1.6". Adds column constants, sequences, string templates, defaults, nullable flattening and trailing-tab trimming.',
+  '1.5': `Adds child tables for lists inside rows when they save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`,
+  '1.6': 'The default. Adds column constants, sequences, string templates, defaults, nullable and sparse nested flattening, and trailing-tab trimming.',
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {
@@ -201,7 +201,7 @@ const utf8Bytes = (text: string): number => new TextEncoder().encode(text).lengt
 function buildChildExample(input: JsonObject): ChildExample {
   const json = JSON.stringify(input);
   const terset = encode(input);
-  const previous = encode(input, { format: PREVIOUS_FORMAT });
+  const previous = encode(input, { format: '1.4' });
   if (!/\[\]$/mu.test(terset)) throw new Error('The child table example no longer writes a child header');
   for (const text of [terset, previous]) if (JSON.stringify(decode(text)) !== json) throw new Error('The child table example no longer decodes back to its input');
   return { json, terset, previous };
@@ -211,7 +211,7 @@ export const CHILD_TABLE_EXAMPLE: ChildExample = buildChildExample(CHILD_EXAMPLE
 
 /** One line of byte counts for the child table example. */
 export function childBytesLine(example: ChildExample): string {
-  return `Compact JSON: ${String(utf8Bytes(example.json))} bytes. Format ${PREVIOUS_FORMAT}: ${String(utf8Bytes(example.previous))}. Format ${DEFAULT_FORMAT}: ${String(utf8Bytes(example.terset))}.`;
+  return `Compact JSON: ${String(utf8Bytes(example.json))} bytes. Format 1.4: ${String(utf8Bytes(example.previous))}. Format ${DEFAULT_FORMAT}: ${String(utf8Bytes(example.terset))}.`;
 }
 
 function childMarkdown(example: ChildExample): string {

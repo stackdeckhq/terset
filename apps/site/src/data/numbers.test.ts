@@ -165,11 +165,9 @@ describe('bench numbers', () => {
     const list = benchmarkKeepElse(BENCH_FILE, COUNTERS);
     expect(list.filter((line) => line.includes('no types'))).toEqual([CSV_LIMITS_LINE]);
     expect(list.at(-1)).toBe(CSV_LIMITS_LINE);
-    expect(list.filter((line) => line.includes('Plain CSV is'))).toHaveLength(2);
+    expect(list.filter((line) => line.includes('Plain CSV is'))).toHaveLength(1);
     expect(list.join(' ')).not.toContain('smaller than or equal to');
-    expect(csvNote(BENCH)).toBe(
-      'Plain CSV is 9 to 88 tokens smaller on 2 flat, uniform lists, because it needs no rules line. It has no types, it merges null, absent and empty text, and it cannot hold nesting. On orders with line items it is larger: 4,769 vs 2,992.',
-    );
+    expect(csvNote(BENCH)).toBe('');
   });
 
   // The page and benchmark.md add the real files where another format wins, and the stable stress misses.
@@ -208,15 +206,12 @@ describe('bench numbers', () => {
 
   // TSV is counted on o200k_base only, and only TSV that reads back exactly counts as smaller, as for CSV.
   it('states the TSV sizes from the committed counts, names the counter, and skips lossy TSV', () => {
-    expect(tsvSizeNote(BENCH_FILE, true)).toBe(
-      'On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form.',
-    );
+    expect(tsvSizeNote(BENCH_FILE, true)).toBe('');
     expect(tsvSizeNote(BENCH_FILE, false)).not.toContain('Claude');
     if (BENCH_FILE.status !== 'ready') throw new Error('the committed bench should be ready');
     const lossy = { ...BENCH_FILE, cases: BENCH_FILE.cases.map((row) => ({ ...row, csvExact: row.csvExact === null ? null : false })) };
     expect(tsvSizeNote(lossy, true)).toBe('');
     expect(tsvSizeNote({ status: 'pending', reason: 'x' }, true)).toBe('');
-    expect(benchmarkKeepElse(BENCH_FILE, COUNTERS)).toContain(tsvSizeNote(BENCH_FILE, true));
   });
 
   it('marks CSV that is missing or lost data', () => {

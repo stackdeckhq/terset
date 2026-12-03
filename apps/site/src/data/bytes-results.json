@@ -12,16 +12,16 @@
   "gzipLevel": 9,
   "totals": {
     "terset": {
-      "raw": 56409,
-      "gzip": 25557
+      "raw": 48261,
+      "gzip": 25040
     },
     "toon": {
       "raw": 75238,
-      "gzip": 26488
+      "gzip": 26733
     },
     "json-compact": {
       "raw": 104007,
-      "gzip": 28142
+      "gzip": 28402
     }
   }
 }

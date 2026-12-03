@@ -26,7 +26,7 @@ describe('tokenize', () => {
 
   it('reads path entries with quoted segments and nested tables', () => {
     const rows = Array.from({ length: 32 }, () => ({ x: 1, y: 2 }));
-    const text = encode({ 'a/b': { n: 1, rows } });
+    const text = encode({ 'a/b': { n: 1, rows } }, { format: '1.5' });
     expect(text).toBe('"a/b"/n: 1\n"a/b"/rows[32]:\nx\ty' + '\n1\t2'.repeat(rows.length));
     expect(tokenize(text).map(line => line.kind)).toEqual(['entry', 'list', 'header', ...rows.map(() => 'row')]);
     expect(tables(text)[0]?.key).toBe('"a/b"/rows');
