@@ -40,7 +40,7 @@ it("covers a child table in the leading id column", () => {
 for (const { name, input, encoded, encoded14, childCandidate, childSavings } of cases) {
   it("encodes and decodes format 1.5: " + name, () => {
     const previous = encode(input, { format: "1.4" });
-    assert.equal(encode(input), encoded);
+    assert.equal(encode(input, { format: "1.5" }), encoded);
     if (childSavings !== undefined) assert.equal(Buffer.byteLength(previous) - Buffer.byteLength(childCandidate ?? encoded), childSavings);
     else if (encoded14 !== undefined) assert.equal(previous, encoded14);
     else assert.ok(Buffer.byteLength(previous) - Buffer.byteLength(encoded) >= 256);

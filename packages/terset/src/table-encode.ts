@@ -1,49 +1,106 @@
-import { MAX_HEADER_SEGMENTS, NAMED_MARKER, keyText, matchEntry, object, simpleSegment } from "./entry-syntax.ts";
+import { MAX_HEADER_SEGMENTS, NAMED_MARKER, keyText, matchEntry, object, simpleSegment, utf8Bytes } from "./entry-syntax.ts";
+import { isHoisted, type ColumnModifier } from "./compact-decode.ts";
+import { chooseColumnModifier, encodeModifiedCell, formatModifier } from "./compact-encode.ts";
 import { headerOrder } from "./header-order.ts";
 import type { JsonObject, JsonValue, LegacyFormat } from "./terset.ts";
 
 const MIN_MIXED_SAVINGS_BYTES = 256;
-const utf8 = new TextEncoder();
 
 // Under /u, this surrogate range matches only unpaired code units. Paired
 // astral text stays bare; lone surrogates need JSON escapes for UTF-8 safety.
 const TROUBLE = /[\u0000-\u001f\u007f\u0085\u2028\u2029\ud800-\udfff]/u;
 
 export function safeId(text: string): boolean {
-  return text.length > 0 && text.trim() === text && !TROUBLE.test(text);
+  const len = text.length;
+  if (len === 0) return false;
+  const first = text.charCodeAt(0);
+  const last = text.charCodeAt(len - 1);
+  if (first <= 0x20 || last <= 0x20 || first >= 0x7f || last >= 0x7f) {
+    if (text.trim() !== text) return false;
+  }
+  return !TROUBLE.test(text);
 }
 
 type WriteCell = (value: JsonValue) => string;
-interface Column { path: string[]; values: Map<number, JsonValue> }
+interface Column { path: string[]; values: Map<number, JsonValue>; nullableParentDepth?: number | undefined }
 interface TableText { bytes: number; parts: string }
-interface TablePlan {
+export interface TablePlan {
   headings: string[];
   named: boolean;
   rows: string[];
   breakRows: Set<number>;
   splitBytes: number | undefined;
+  /** Maps each index in `headings` to its active cell position in row lines, or -1 if hoisted. */
+  activePositions: number[];
 }
 
-function flatten(column: Column, minPresent: number): Column[] {
+function sameKeys(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function flatten(column: Column, minPresent: number, allowNullable = false): Column[] {
   if (column.values.size < minPresent) return [column];
-  const first = column.values.values().next().value;
-  if (column.path.length >= MAX_HEADER_SEGMENTS || !column.path.every(simpleSegment) || !object(first)) return [column];
+  if (column.path.length >= MAX_HEADER_SEGMENTS || !column.path.every(simpleSegment)) return [column];
+  let first: JsonObject | undefined;
+  let hasNull = false;
+  for (const value of column.values.values()) {
+    if (object(value)) {
+      if (first === undefined) first = value;
+    } else if (allowNullable && value === null) {
+      hasNull = true;
+    } else {
+      return [column];
+    }
+  }
+  if (first === undefined) return [column];
   const keys = Object.keys(first);
   if (!keys.length || !keys.every(simpleSegment)) return [column];
-  const signature = JSON.stringify(keys);
   const objects = new Map<number, JsonObject>();
+  const nullRows: number[] = [];
   for (const [index, value] of column.values) {
-    if (!object(value) || JSON.stringify(Object.keys(value)) !== signature) return [column];
+    if (value === null) {
+      nullRows.push(index);
+      continue;
+    }
+    if (!object(value) || !sameKeys(keys, Object.keys(value))) return [column];
     objects.set(index, value);
   }
-  return keys.flatMap(key => flatten({
-    path: [...column.path, key],
-    values: new Map(Array.from(objects, ([index, value]) => [index, value[key]!])),
-  }, minPresent));
+  if (objects.size < minPresent) return [column];
+  const firstKey = keys[0]!;
+  if (hasNull) {
+    // Only allow nullable flattening if no real object has null in its first subfield,
+    // and no deeper ancestor is already nullable.
+    if (column.nullableParentDepth !== undefined) return [column];
+    for (const obj of objects.values()) {
+      if (obj[firstKey] === null) return [column];
+    }
+  }
+  const nullableDepth = hasNull ? column.path.length - 1 : column.nullableParentDepth;
+  return keys.flatMap((key, keyIndex) => {
+    const childValues = new Map<number, JsonValue>();
+    for (const [index, value] of objects) childValues.set(index, value[key]!);
+    if (hasNull && keyIndex === 0) {
+      for (const index of nullRows) childValues.set(index, null);
+    }
+    // If parent was nullable, only the very first leaf carries the `?` marker and never flattens further with null
+    const subCol: Column = {
+      path: [...column.path, key],
+      values: childValues,
+      nullableParentDepth: keyIndex === 0 ? nullableDepth : undefined,
+    };
+    return flatten(subCol, minPresent, allowNullable && !hasNull);
+  });
 }
 
 function columnHeading(column: Column, typedId: boolean): string {
-  if (column.path.length > 1) return column.path.join(".");
+  if (column.path.length > 1) {
+    if (column.nullableParentDepth !== undefined) {
+      return column.path.map((seg, i) => i === column.nullableParentDepth ? `${seg}?` : seg).join(".");
+    }
+    return column.path.join(".");
+  }
   const field = column.path[0]!;
   return typedId || field.includes(".") ? JSON.stringify(field) : keyText(field);
 }
@@ -65,18 +122,18 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
   const keyed = entryKeys.length > 0;
   // Count a tab with each cell. Removing the leading tab on each nonempty
   // line cancels the row LFs and leaves one extra tab on the header.
-  const base = keyed ? "@key".length + entryKeys.reduce((bytes, key) => bytes + 1 + utf8.encode(key).length, 0) : -1;
+  const base = keyed ? "@key".length + entryKeys.reduce((bytes, key) => bytes + 1 + utf8Bytes(key), 0) : -1;
   const markerBytes = 1 + NAMED_MARKER.length;
   const emptyRows = !keyed && firstSparse === 0 ? rows.filter(row => !Object.keys(row).length).length : 0;
   const named = fields.slice(firstSparse).map((field, index) => {
-    const nameBytes = utf8.encode(namedKey(field)).length + 2; // Tab and equals sign.
+    const nameBytes = utf8Bytes(namedKey(field)) + 2; // Tab and equals sign.
     let bytes = 0;
-    for (const value of values[firstSparse + index]!.values()) bytes += nameBytes + utf8.encode(writeCell(value)).length;
+    for (const value of values[firstSparse + index]!.values()) bytes += nameBytes + utf8Bytes(writeCell(value));
     return bytes;
   });
   const columnBytes = (column: Column, leading: boolean, rawId: boolean, lone: boolean): number => {
-    let bytes = 1 + utf8.encode(columnHeading(column, leading && !keyed && column.path[0] === "id" && !rawId)).length + rows.length;
-    for (const value of column.values.values()) bytes += utf8.encode(positionalCell(value, rawId, lone, writeCell)).length;
+    let bytes = 1 + utf8Bytes(columnHeading(column, leading && !keyed && column.path[0] === "id" && !rawId)) + rows.length;
+    for (const value of column.values.values()) bytes += utf8Bytes(positionalCell(value, rawId, lone, writeCell));
     return bytes;
   };
   const first = groups[0]!;
@@ -104,12 +161,22 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
   return best;
 }
 
-export function table(rows: JsonObject[], format: LegacyFormat, entryKeys: string[], maxBytes: number, writeCell: WriteCell): TableText | null {
-  const plan = planTable(rows, format, entryKeys, maxBytes, writeCell);
+export interface Compact16Stats {
+  used16: boolean;
+  savedBytes: number;
+}
+
+export function table(rows: JsonObject[], format: LegacyFormat, entryKeys: string[], maxBytes: number, writeCell: WriteCell,
+  compact16 = false, stats?: Compact16Stats): TableText | null {
+  const plan = planTable(rows, format, entryKeys, maxBytes, writeCell, false, compact16, undefined, stats);
   if (!plan) return null;
   const parts = [tableHeader(plan.headings, plan.named), ...plan.rows].join("\n");
-  // Keep table and path selection on the 1.3 byte counts.
-  return { bytes: plan.splitBytes ?? utf8.encode(parts).length, parts };
+  const actualBytes = utf8Bytes(parts);
+  if (compact16 && plan.breakRows.size > 0 && plan.splitBytes !== undefined && actualBytes !== plan.splitBytes && stats) {
+    stats.used16 = true;
+  }
+  // Keep table and path selection on the 1.3 byte counts for legacy formats; 1.6 uses actual compact bytes.
+  return { bytes: compact16 ? actualBytes : (plan.splitBytes ?? actualBytes), parts };
 }
 
 export function tableHeader(headings: string[], named: boolean): string {
@@ -117,7 +184,7 @@ export function tableHeader(headings: string[], named: boolean): string {
 }
 
 export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: string[], maxBytes: number,
-  writeCell: WriteCell, allowSingleton = false): TablePlan | null {
+  writeCell: WriteCell, allowSingleton = false, compact16 = false, skipModifierFields?: ReadonlySet<string>, stats?: Compact16Stats): TablePlan | null {
   const fields = allowSingleton && rows.length === 1 ? Object.keys(rows[0]!) : headerOrder(rows);
   if (!fields?.length) return null;
   const keyed = entryKeys.length > 0;
@@ -134,7 +201,7 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
   if (!sparse && split === fields.length && rows.length * (fields.length - 1) >= maxBytes) return null;
   const groups = fields.slice(0, sparse ? fields.length : split).map((field, index) => {
     const column = { path: [field], values: values[index]! };
-    return flatten(column, sparse ? 2 : rows.length);
+    return flatten(column, sparse ? 2 : rows.length, compact16);
   });
   const first = groups[0]?.[0];
   const ids = !keyed && first?.path.length === 1 && fields[0] === "id"
@@ -143,7 +210,7 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
   let splitBytes: number | undefined;
   if (sparse && firstSparse >= 0) {
     const best = sparseSplit(rows, groups, values, fields, firstSparse, entryKeys, ids, loneIds, writeCell);
-    if (best.bytes >= maxBytes) return null;
+    if (!compact16 && best.bytes >= maxBytes) return null;
     split = best.split;
     splitBytes = best.bytes;
   }
@@ -169,12 +236,38 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     });
     if (live.length > widestBreak) columns = live;
   }
-  const lone = !keyed && columns.length === 1;
-  const rawIds = lone ? loneIds : ids;
-  const headings = columns.map((column, index) => columnHeading(column, index === 0 && !keyed && fields[0] === "id" && !rawIds));
+
+  // Format 1.6 column modifiers (skipped on break-row tables and proposed child columns).
+  const modifiers: ColumnModifier[] = columns.map((column, index) => {
+    if (!compact16 || breakRows.size > 0) return { kind: "none" };
+    if (column.path.length === 1 && skipModifierFields?.has(column.path[0]!)) return { kind: "none" };
+    if (column.nullableParentDepth !== undefined) return { kind: "none" };
+    const isRawId = index === 0 && ids;
+    return chooseColumnModifier(column.values, rows.length, writeCell, isRawId, true);
+  });
+
+  // Count active (non-hoisted) columns for lone-column lookalike check.
+  const activeCount = modifiers.reduce((n, m) => n + (isHoisted(m) ? 0 : 1), 0);
+  const lone = !keyed && activeCount === 1;
+  // Re-evaluate template modifier if lone changed and a lone template needs matchEntry quoting
+  if (compact16 && lone) {
+    for (let i = 0; i < columns.length; i++) {
+      if (!isHoisted(modifiers[i]!) && modifiers[i]!.kind === "template") {
+        const isRawId = i === 0 && ids;
+        modifiers[i] = chooseColumnModifier(columns[i]!.values, rows.length, writeCell, isRawId, true, text => matchEntry(text) !== null);
+      }
+    }
+  }
+
+  const rawIds = (lone ? loneIds : ids) && modifiers[0]?.kind === "none";
+  const baseHeadings = columns.map((column, index) => {
+    const isTypedId = index === 0 && !keyed && fields[0] === "id" && !rawIds && modifiers[0]?.kind === "none";
+    return columnHeading(column, isTypedId);
+  });
+  const headings = baseHeadings.map((heading, index) => heading + formatModifier(modifiers[index]!));
   const labels = breakRows.size ? columns.map((column, index) => {
     if (index === 0) return undefined;
-    const prefix = headings[index]! + "=";
+    const prefix = baseHeadings[index]! + "=";
     let numeric = true;
     for (const [row, value] of column.values) {
       if (breakRows.has(row)) return prefix;
@@ -182,9 +275,31 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     }
     return numeric ? prefix : undefined;
   }) : [];
-  if (keyed) headings.unshift("@key");
+
+  const activePositions: number[] = [];
+  let nextActive = keyed ? 1 : 0;
+  if (keyed) {
+    headings.unshift("@key");
+    activePositions.push(0);
+  }
+  for (let i = 0; i < columns.length; i++) {
+    if (isHoisted(modifiers[i]!)) activePositions.push(-1);
+    else activePositions.push(nextActive++);
+  }
+
   // A name is one field, never a path, so dotted names need quotes.
   const names = new Map(fields.slice(split).map(field => [field, namedKey(field)]));
+  const named = breakRows.size > 0 || split < fields.length;
+  const hasMod = compact16 && (modifiers.some(m => m.kind !== "none") || columns.some(c => c.nullableParentDepth !== undefined));
+  if (hasMod && stats) {
+    stats.used16 = true;
+    const modCount = modifiers.reduce((n, m) => n + (m.kind !== "none" ? 1 : 0), 0);
+    if (modCount > 0) {
+      stats.savedBytes += modCount * rows.length;
+    }
+  }
+  const trimTrailing = hasMod && !named;
+  const loneCheck = lone ? (text: string) => matchEntry(text) !== null : undefined;
   const lines: string[] = [];
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index]!;
@@ -192,26 +307,44 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
       lines.push(Object.entries(row).map(([key, value]) => namedKey(key) + "=" + writeCell(value)).join("\t"));
       continue;
     }
-    const cells = columns.map((column, position) => {
+    const cells: string[] = [];
+    if (keyed) cells.push(entryKeys[index]!);
+    for (let position = 0; position < columns.length; position++) {
+      const mod = modifiers[position]!;
+      if (isHoisted(mod)) continue;
+      const column = columns[position]!;
       const value = column.values.get(index);
-      if (value === undefined) return "";
+      if (value === undefined) {
+        cells.push("");
+        continue;
+      }
+      if (mod.kind !== "none") {
+        cells.push(encodeModifiedCell(value, mod, writeCell, loneCheck));
+        continue;
+      }
       const raw = positionalCell(value, position === 0 && rawIds, lone, writeCell);
       const label = labels[position];
-      if (label !== undefined) return label + raw;
-      if (breakRows.size && typeof value === "string" && raw.startsWith(headings[position]! + "=")) {
-        return JSON.stringify(value);
+      if (label !== undefined) {
+        cells.push(label + raw);
+        continue;
       }
-      return raw;
-    });
+      if (breakRows.size && typeof value === "string" && raw.startsWith(baseHeadings[position]! + "=")) {
+        cells.push(JSON.stringify(value));
+        continue;
+      }
+      cells.push(raw);
+    }
     if (names.size) {
       for (const [key, value] of Object.entries(row)) {
         const name = names.get(key);
         if (name !== undefined) cells.push(`${name}=${writeCell(value)}`);
       }
     }
-    if (keyed) cells.unshift(entryKeys[index]!);
+    if (trimTrailing) {
+      while (cells.length > 0 && cells[cells.length - 1] === "") cells.pop();
+    }
     lines.push(cells.join("\t"));
   }
-  return { headings, named: breakRows.size > 0 || split < fields.length, rows: lines, breakRows,
-    splitBytes: breakRows.size ? splitBytes : undefined };
+  return { headings, named, rows: lines, breakRows,
+    splitBytes: breakRows.size ? splitBytes : undefined, activePositions };
 }
