@@ -1,6 +1,6 @@
 ---
 name: terset
-description: Read Terset, a compact format for JSON records in LLM prompts, encode it with the package, and read model-written records with the write profile. Use when a prompt holds lists of records and tokens matter, when Terset text has table rows or slash-separated keys, or when someone mentions Terset or terset.dev.
+description: Read Terset, a compact format for JSON records in LLM prompts and MCP tool responses, encode it with the package, and read model-written records with the write profile. Use when a prompt or multi-turn agent tool result holds lists of records and tokens matter, when Terset text has table rows or slash-separated keys, or when someone mentions Terset or terset.dev.
 ---
 
 # Terset
