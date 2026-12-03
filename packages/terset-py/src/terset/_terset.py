@@ -233,7 +233,9 @@ def _cell(value: JsonValue) -> str:
         return "true" if value else "false"
     if value is None:
         return "null"
-    return _unicode(value) if t is str and _bare(value) else _json(value)
+    if isinstance(value, str):
+        return _unicode(value) if _bare(value) else _json(value)
+    return _json(value)
 
 
 def _safe_id(text: str) -> bool:

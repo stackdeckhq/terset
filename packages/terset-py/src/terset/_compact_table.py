@@ -278,9 +278,9 @@ def _detect_sequence(
                         if cur < 0 or cur > _MAX_SAFE_INT:
                             ok = False
                             break
-                        expected = prefix + str(cur).zfill(pad) + suffix
+                        expected_str = prefix + str(cur).zfill(pad) + suffix
                         vi = values[i]
-                        if not isinstance(vi, str) or unicode_fn(vi) != expected:
+                        if not isinstance(vi, str) or unicode_fn(vi) != expected_str:
                             ok = False
                             break
                     if ok:
