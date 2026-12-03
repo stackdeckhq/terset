@@ -1,0 +1,9 @@
+[
+  "[3]\na==\n\n\n",
+  "[3]\na+=\n\n\n",
+  "[3]\na+=abc\n\n\n",
+  "[3]\na+=1,0\n\n\n",
+  "[3]\na~noprefix\n1\n2\n3",
+  "[3]\na=\n1\n2\n3",
+  "[3]\na?.b\ta.c\nnull\t1\nx\t2\ny\t3"
+]

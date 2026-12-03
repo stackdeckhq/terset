@@ -30,7 +30,7 @@ class HeaderPerformanceTests(unittest.TestCase):
     def test_5000_dotted_columns(self):
         fields = {f"f{index}": index for index in range(5000)}
         rows = [{"a": fields}, {"a": fields}, {"a": fields}]
-        text = encode(rows)
+        text = encode(rows, format="1.5")
         self.assertTrue(text.startswith("[3]\na.f0\ta.f1\t"))
         start = time.perf_counter()
         for _ in range(2):

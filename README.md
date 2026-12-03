@@ -18,7 +18,7 @@
 <!-- docs:pitch -->
 Terset is a compact text format for sending lists of JSON records to a language model. JSON repeats every key in every record, and the model reads each repeat as input tokens. Terset writes the list as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.
 
-- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.5 used 28.3% fewer tokens than compact JSON and 8.5% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. The saved Claude Opus 5.5 counts show 33.7% and 7.0% fewer tokens. [See the benchmark](#benchmark).
+- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.6 used 45.5% fewer tokens than compact JSON and 30.4% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. The saved Claude Opus 5.5 counts show 33.7% and 7.0% fewer tokens. [See the benchmark](#benchmark).
 - **Lossless.** `decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.
 - **Uneven records keep their table.** A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.
 - **Same text from JavaScript and Python.** Both packages pass the same format tests.
@@ -119,12 +119,12 @@ Counts use the `o200k_base` tokenizer. The rules line and the data are counted t
 
 With the rules included, four records use 21 fewer tokens in Terset.
 
-Repeat the same record shapes to make 10 users, each with a unique ID. With the rules included, Terset uses 95 fewer tokens.
+Repeat the same record shapes to make 10 users, each with a unique ID. With the rules included, Terset uses 77 fewer tokens.
 
 | Format | Bytes | Tokens |
 | --- | --- | --- |
-| Terset data alone | 271 | 116 |
-| Terset data plus rules | 382 | 138 |
+| Terset data alone | 193 | 84 |
+| Terset data plus rules | 477 | 156 |
 | Compact JSON | 683 | 233 |
 <!-- /docs:see-it -->
 
@@ -366,9 +366,9 @@ also accepts `"1.3"`, `"1.2"`, `"1.1"` and `"1.0"`.
 
 <!-- docs:compare -->
 - **Compact JSON** is the baseline here. Terset is smaller in 10 of 11 cases on both counters.
-- **TOON** is another table format for prompts. Terset is smaller in 9 of 11 cases on o200k_base and 10 on Claude. TOON's best form is smaller in 2 on o200k_base and 1 on Claude, all listed in the benchmark below. When records skip a field or hold a list, TOON drops its table and writes one line per field. Terset keeps the table.
-- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset in 2 of 11 cases on o200k_base and 4 on Claude. It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.
-- **YAML and pretty JSON** are easy for people to read and cost the most in total here. Over all 11 cases on o200k_base, Terset is 40.5% smaller than YAML and 51.6% smaller than pretty JSON.
+- **TOON** is another table format for prompts. Terset is smaller in 11 of 11 cases on o200k_base and 10 on Claude. TOON's best form is smaller in 0 on o200k_base and 1 on Claude, all listed in the benchmark below. When records skip a field or hold a list, TOON drops its table and writes one line per field. Terset keeps the table.
+- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset in 0 of 11 cases on o200k_base and 4 on Claude. It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.
+- **YAML and pretty JSON** are easy for people to read and cost the most in total here. Over all 11 cases on o200k_base, Terset is 54.7% smaller than YAML and 63.1% smaller than pretty JSON.
 <!-- /docs:compare -->
 
 ## How it works
@@ -394,16 +394,16 @@ Total tokens over all 11 cases. Lower is better. Terset counts include its rules
 
 | Format | o200k_base | Claude Opus 5.5 |
 | --- | --- | --- |
-| Terset | 42,137 | 57,057 |
+| Terset | 32,075 | 57,057 |
 | TOON best | 46,068 | 61,360 |
 | Compact JSON | 58,808 | 86,102 |
 | YAML | 70,846 | 88,145 |
 | Pretty JSON | 87,020 | 113,574 |
 
-- o200k_base: TOON's best is smaller than Terset on 2 cases: Translation batch; Reviews, long text. The 2 file-list cases hold 58% of Terset's total. Per case, the median saving is 25.0% against compact JSON and 7.3% against TOON's best.
+- o200k_base: TOON's best is smaller than Terset on none of the 11 cases. The 2 file-list cases hold 58% of Terset's total. Per case, the median saving is 42.9% against compact JSON and 27.9% against TOON's best.
 - Claude: TOON's best is smaller than Terset on 1 case: Deep nested config. The 2 file-list cases hold 58% of Terset's total. Per case, the median saving is 30.1% against compact JSON and 3.7% against TOON's best.
 
-Both counts use Terset 1.5. Open the section below for every case, the input cost and the method.
+o200k_base counts use Terset 1.6; saved Claude counts use Terset 1.5. Open the section below for every case, the input cost and the method.
 <!-- /docs:bench-summary -->
 
 <!-- docs:bench-details -->
@@ -414,22 +414,22 @@ Both counts use Terset 1.5. Open the section below for every case, the input cos
 
 | Case | Terset | Compact JSON | YAML | TOON best | Terset vs compact JSON |
 |---|---|---|---|---|---|
-| UI text, uneven rows | 519 | 697 | 812 | 814 | -25.5% |
-| UI text, uniform rows | 480 | 737 | 910 | 518 | -34.9% |
-| Translation batch | 1,139 | 1,448 | 1,674 | 1,110 | -21.3% |
-| File list, short | 9,608 | 12,808 | 15,304 | 10,315 | -25.0% |
-| File list, long | 15,042 | 19,969 | 23,966 | 15,502 | -24.7% |
-| 200 users | 5,404 | 9,051 | 10,924 | 5,589 | -40.3% |
-| Metrics, numbers and booleans | 2,940 | 4,798 | 5,999 | 3,181 | -38.7% |
+| UI text, uneven rows | 493 | 697 | 812 | 814 | -29.3% |
+| UI text, uniform rows | 456 | 737 | 910 | 518 | -38.1% |
+| Translation batch | 800 | 1,448 | 1,674 | 1,110 | -44.8% |
+| File list, short | 7,189 | 12,808 | 15,304 | 10,315 | -43.9% |
+| File list, long | 11,398 | 19,969 | 23,966 | 15,502 | -42.9% |
+| 200 users | 4,105 | 9,051 | 10,924 | 5,589 | -54.6% |
+| Metrics, numbers and booleans | 1,512 | 4,798 | 5,999 | 3,181 | -68.5% |
 | Deep nested config | 250 | 251 | 316 | 296 | -0.4% |
 | Mixed-type array | 63 | 63 | 89 | 99 | 0.0% |
-| Reviews, long text | 3,700 | 4,308 | 5,006 | 3,662 | -14.1% |
-| Orders with line items | 2,992 | 4,678 | 5,846 | 4,982 | -36.0% |
-| Total | 42,137 | 58,808 | 70,846 | 46,068 | -28.3% |
+| Reviews, long text | 3,454 | 4,308 | 5,006 | 3,662 | -19.8% |
+| Orders with line items | 2,355 | 4,678 | 5,846 | 4,982 | -49.7% |
+| Total | 32,075 | 58,808 | 70,846 | 46,068 | -45.5% |
 
-Terset, rules line included, is under TOON's best in 9 of 11 cases and under compact JSON in 10 of 11.
+Terset, rules line included, is under TOON's best in 11 of 11 cases and under compact JSON in 10 of 11.
 
-Over all 11 cases, Terset totals 42,137 tokens: 28.3% fewer than compact JSON (58,808), 51.6% fewer than pretty JSON (87,020), 40.5% fewer than YAML (70,846), and 8.5% fewer than TOON's best (46,068).
+Over all 11 cases, Terset totals 32,075 tokens: 45.5% fewer than compact JSON (58,808), 63.1% fewer than pretty JSON (87,020), 54.7% fewer than YAML (70,846), and 30.4% fewer than TOON's best (46,068).
 
 ### Claude Opus 5.5
 
@@ -477,22 +477,22 @@ GPT 6.2 Sol at $2 per million input tokens, context up to 272K, on the `o200k_ba
 
 | Case | Terset | Compact JSON | Terset vs compact JSON |
 |---|---|---|---|
-| UI text, uneven rows | $1.04 | $1.39 | $0.35 less |
-| UI text, uniform rows | $0.96 | $1.47 | $0.51 less |
-| Translation batch | $2.28 | $2.90 | $0.62 less |
-| File list, short | $19.22 | $25.62 | $6.40 less |
-| File list, long | $30.08 | $39.94 | $9.86 less |
-| 200 users | $10.81 | $18.10 | $7.29 less |
-| Metrics, numbers and booleans | $5.88 | $9.60 | $3.72 less |
+| UI text, uneven rows | $0.99 | $1.39 | $0.40 less |
+| UI text, uniform rows | $0.91 | $1.47 | $0.56 less |
+| Translation batch | $1.60 | $2.90 | $1.30 less |
+| File list, short | $14.38 | $25.62 | $11.24 less |
+| File list, long | $22.80 | $39.94 | $17.14 less |
+| 200 users | $8.21 | $18.10 | $9.89 less |
+| Metrics, numbers and booleans | $3.02 | $9.60 | $6.58 less |
 | Deep nested config | $0.50 | $0.50 | the same |
 | Mixed-type array | $0.13 | $0.13 | the same |
-| Reviews, long text | $7.40 | $8.62 | $1.22 less |
-| Orders with line items | $5.98 | $9.36 | $3.38 less |
-| Total | $84.27 | $117.62 | $33.35 less |
+| Reviews, long text | $6.91 | $8.62 | $1.71 less |
+| Orders with line items | $4.71 | $9.36 | $4.65 less |
+| Total | $64.15 | $117.62 | $53.47 less |
 
 How it was measured:
 
-- The `o200k_base` counts use Terset 1.5 and run locally.
+- The `o200k_base` counts use Terset 1.6 and run locally.
 - The Claude counts come from Anthropic's token count endpoint for `claude-opus-5-5`, run on 2026-11-29 UTC with Terset 1.5.
 - Each text is sent as one user message. The same run also counts the one-letter text "a", which comes back as 9 tokens. Its 8 tokens of fixed message framing are taken off every count, assuming "a" itself is 1 token.
 - Terset is sent as rulesFor(text), a newline and the data, in one message, so its Claude counts include the rules line. When rulesFor(text) is empty, the text is sent as the data alone.
@@ -519,11 +519,8 @@ Where Terset does not win:
 
 - o200k_base: Compact JSON ties Terset on mixed-type array (63 vs 63).
 - Claude: Compact JSON ties Terset on mixed-type array (89 vs 89).
-- o200k_base: TOON's best is smaller than Terset in 2 of 11 cases: Translation batch (1,110 vs 1,139); Reviews, long text (3,662 vs 3,700).
 - Claude: TOON's best is smaller than Terset in 1 of 11 cases: Deep nested config (394 vs 402).
-- o200k_base: Plain CSV is 9 to 88 tokens smaller on 2 flat, uniform lists, because it needs no rules line. On orders with line items it is larger: 4,769 vs 2,992.
 - Claude: Plain CSV is 23 to 38 tokens smaller on 4 flat, uniform lists, because it needs no rules line. On orders with line items it is larger: 6,490 vs 4,137.
-- On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form.
 - On every counter, plain CSV has no types, merges null, absent and empty text, and cannot hold nesting.
 
 Across 1,000 seeds of the same 11 case shapes, counted with o200k_base, Terset wins, ties or loses against compact JSON and TOON the same way on every seed.
@@ -534,6 +531,8 @@ Token counts say nothing about answer quality. Terset is about fewer tokens. Oth
 <!-- /docs:bench-details -->
 
 ### Answer accuracy
+
+Earlier runs, Terset 1.5.
 
 On 244 questions and two models, Terset 1.5 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on both models.
 
@@ -596,11 +595,11 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 ## FAQ
 
 <!-- docs:faq -->
-**Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.5. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.5 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
+**Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.6. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.6 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
 **Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In a second test with Terset 1.5, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 
-**What does it add over TSV?** On o200k_base, TSV with a header row is 12 to 21 tokens smaller than Terset on 4 flat, uniform lists. It has the same limits as CSV. On orders with line items it is larger: 4,850 vs 2,992. The saved Claude counts have no TSV form. Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
+**What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
@@ -614,7 +613,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 <!-- docs:reference -->
 Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](https://terset.dev/docs).
 
-The encoder writes format version 1.5 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use `encode(value, { format: "1.4" })` in JavaScript or `encode(value, format="1.4")` in Python.
+The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use `encode(value, { format: "1.4" })` in JavaScript or `encode(value, format="1.4")` in Python.
 
 In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.
 
@@ -624,10 +623,10 @@ Wide list tables can write short break rows entirely as `name=value`. A column u
 <!-- docs:implementations -->
 | Language | Package | Install | Conformance |
 | --- | --- | --- | --- |
-| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, and 1.5 suites |
-| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, and 1.5 suites |
+| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
+| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
 
-Both packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, and [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5.
+Both packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5, and [conformance/1.6/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.6) for 1.6.
 <!-- /docs:implementations -->
 
 ## For agents

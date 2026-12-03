@@ -76,14 +76,14 @@ describe('Terset package integration', () => {
     expect(encode('terset', data, '1.4')).not.toContain('lines[]');
   });
 
-  it('defaults to 1.5 from the CLI and accepts a 1.4 override', async () => {
+  it('defaults to 1.6 from the CLI and accepts a 1.5 override', async () => {
     const args = ['--dry-run', '--formats', 'terset', '--suite', 'budgets', '--datasets', 'budget-uniform-80', '--limit', '1'];
     const defaultOutput: string[] = [];
     const currentOutput: string[] = [];
     const previousOutput: string[] = [];
     await main(args, text => defaultOutput.push(text));
-    await main([...args, '--terset-format', '1.5'], text => currentOutput.push(text));
-    await main([...args, '--terset-format', '1.4'], text => previousOutput.push(text));
+    await main([...args, '--terset-format', '1.6'], text => currentOutput.push(text));
+    await main([...args, '--terset-format', '1.5'], text => previousOutput.push(text));
     expect(defaultOutput).toEqual(currentOutput);
     expect(defaultOutput).not.toEqual(previousOutput);
   });

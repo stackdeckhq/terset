@@ -131,7 +131,7 @@ describe('README blocks', () => {
     if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the committed counters should be ready');
     const exactWins = (cases: NonNullable<typeof COUNTERS>['o200k']['cases']): number => cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
     const line = `Where it reads back to the same data, it is smaller than Terset in ${String(exactWins(COUNTERS.o200k.cases))} of ${String(COUNTERS.o200k.cases.length)} cases on ${COUNTERS.o200k.name} and ${String(exactWins(COUNTERS.claude.cases))} on Claude.`;
-    expect(line).toContain('in 2 of 11 cases on o200k_base and 4 on Claude');
+    expect(line).toContain('in 0 of 11 cases on o200k_base and 4 on Claude');
     for (const id of README_IDS) expect(expectedBlocks(id, read(README_FILES[id])).compare, README_FILES[id]).toContain(line);
   });
 
@@ -243,7 +243,7 @@ describe('package facts', () => {
     expect(summary).toContain('A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON.');
     const rows = Array.from({ length: 44 }, () => ({ v: 1 }));
     const shorterName = { m: value.longRootName, t: { rows } };
-    const paths = `m/a/${field}: {"x":1,"y":2,"z":3}\nm/b/${field}: {"x":4,"y":5,"z":6}\nt/rows[44]:\nv` + '\n1'.repeat(rows.length);
+    const paths = `m/a/${field}: {"x":1,"y":2,"z":3}\nm/b/${field}: {"x":4,"y":5,"z":6}\nt/rows[44]:\nv==1` + '\n'.repeat(rows.length);
     expect(encode(shorterName)).toBe(paths);
     expect(runPy(`from terset import encode\nprint(encode(${JSON.stringify(shorterName)}))`)).toBe(paths);
   });
@@ -278,7 +278,11 @@ describe('package facts', () => {
   });
 
   it('lists only error messages that both packages raise word for word', () => {
-    const js = [read('packages/terset/src/terset.ts'), read('packages/terset/src/entry-syntax.ts')];
+    const js = [
+      read('packages/terset/src/terset.ts'),
+      read('packages/terset/src/entry-syntax.ts'),
+      read('packages/terset/src/cell-syntax.ts'),
+    ];
     const py = read('packages/terset-py/src/terset/_terset.py');
     const missing = ERROR_MESSAGES.map((item) => item.message)
       .filter((message) => !js.some((source) => source.includes(message)) || !py.includes(message));

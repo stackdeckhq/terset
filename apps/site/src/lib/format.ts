@@ -93,9 +93,38 @@ function namedTokens(cell: string): Token[] {
   return nameValueTokens(written, value);
 }
 
+function isHoistedHeader(cell: string): boolean {
+  if (cell.startsWith('"')) {
+    let i = 1;
+    while (i < cell.length) {
+      if (cell[i] === '\\') i += 2;
+      else if (cell[i] === '"') { i++; break; }
+      else i++;
+    }
+    const rest = cell.slice(i);
+    return rest.startsWith('==') || rest.startsWith('+=');
+  }
+  const idx = cell.search(/==|\+=|~|=/u);
+  if (idx < 0) return false;
+  return cell.startsWith('==', idx) || cell.startsWith('+=', idx);
+}
+
+function hasHeaderMod(cell: string): boolean {
+  if (cell.startsWith('"')) {
+    let i = 1;
+    while (i < cell.length) {
+      if (cell[i] === '\\') i += 2;
+      else if (cell[i] === '"') { i++; break; }
+      else i++;
+    }
+    return i < cell.length;
+  }
+  return /==|\+=|~|=|\?\./u.test(cell);
+}
+
 /** Whether a line's cells fit the current table: exactly its columns, or its columns then named cells. */
-function rowFits(cells: readonly string[], width: number, named: boolean): boolean {
-  if (!named) return width > 0 && cells.length === width;
+function rowFits(cells: readonly string[], width: number, named: boolean, compact16: boolean): boolean {
+  if (!named) return compact16 ? cells.length <= width : (width > 0 && cells.length === width);
   return cells.length >= width && cells.slice(width).every((cell) => NAMED_CELL.test(cell));
 }
 
@@ -104,6 +133,8 @@ export function tokenize(text: string): FormatLine[] {
   const out: FormatLine[] = [];
   const lines = text.split('\n');
   let width = 0;
+  let activeWidth = 0;
+  let compact16 = false;
   let named = false;
   let keyed = false;
   let bareId = false;
@@ -116,12 +147,16 @@ export function tokenize(text: string): FormatLine[] {
       expectHeader = false;
       named = cells.at(-1) === NAMED_MARKER;
       width = named ? cells.length - 1 : cells.length;
+      const headerCols = cells.slice(0, width);
+      const hoistedCount = headerCols.filter(isHoistedHeader).length;
+      activeWidth = width - hoistedCount;
+      compact16 = headerCols.some(hasHeaderMod);
       keyed = cells[0] === '@key';
       // Only a bare `id` header makes the first column raw string ids. A quoted "id" keeps typed cells.
       bareId = cells[0] === 'id' || keyed;
-      const hasBreak = named && !keyed && width > 1 && lines.slice(index + 1, index + 1 + remaining).some((line) => {
-        const parts = line.split(CELL_SEPARATOR, width);
-        return parts.length < width && parts.every((part) => NAMED_CELL.test(part));
+      const hasBreak = named && !keyed && activeWidth > 1 && lines.slice(index + 1, index + 1 + remaining).some((line) => {
+        const parts = line.split(CELL_SEPARATOR, activeWidth);
+        return parts.length < activeWidth && parts.every((part) => NAMED_CELL.test(part));
       });
       prefixes = hasBreak ? cells.slice(0, width).map((field) => field + '=') : [];
       const tokens = joined(cells, (cell, column) => [{ cls: column < width ? 'fd' : 'p', text: cell }]);
@@ -129,10 +164,10 @@ export function tokenize(text: string): FormatLine[] {
       continue;
     }
     // A record with no columns and no named cells is an empty line.
-    const rowCells = named && width === 0 && raw === '' ? [] : cells;
-    const breakRow = named && !keyed && rowCells.length < width;
-    const positional = breakRow ? 0 : width;
-    if (remaining > 0 && rowFits(rowCells, positional, named)) {
+    const rowCells = (named || compact16) && activeWidth === 0 && raw === '' ? [] : cells;
+    const breakRow = named && !keyed && rowCells.length < activeWidth;
+    const positional = breakRow ? 0 : activeWidth;
+    if (remaining > 0 && rowFits(rowCells, positional, named, compact16)) {
       remaining--;
       const tokens = joined(rowCells, (cell, column) => {
         if (column >= positional) return namedTokens(cell);
@@ -146,6 +181,8 @@ export function tokenize(text: string): FormatLine[] {
       continue;
     }
     width = 0;
+    activeWidth = 0;
+    compact16 = false;
     named = false;
     remaining = 0;
     const rootCount = index === 0 && lines.length > 1 ? /^\[(\d+)\]$/u.exec(raw) : null;
@@ -390,8 +427,18 @@ export function tersetKeyTally(text: string): Map<string, number> {
     counts.set(key, (counts.get(key) ?? 0) + 1);
   };
   const addField = (written: string): void => {
-    if (written.startsWith('"')) add(fieldName(written));
-    else for (const part of written.split('.')) add(part);
+    if (written.startsWith('"')) {
+      let i = 1;
+      while (i < written.length) {
+        if (written[i] === '\\') i += 2;
+        else if (written[i] === '"') { i++; break; }
+        else i++;
+      }
+      add(fieldName(written.slice(0, i)));
+    } else {
+      const base = written.split(/==|\+=|~|=/u, 1)[0] ?? written;
+      for (const part of base.split('.')) add(part.endsWith('?') ? part.slice(0, -1) : part);
+    }
   };
   let keyed = false;
   for (const line of tokenize(text)) {

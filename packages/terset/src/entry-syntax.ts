@@ -10,6 +10,31 @@ export const KEY = /^[A-Za-z_$][A-Za-z0-9_$.-]*$/;
 const ENTRY_KEY = /^[A-Za-z_$][A-Za-z0-9_$.-]*/;
 const ENTRY_TAIL = /^(?:\[(\d+)\]|\{(\d+)\})?:([\s\S]*)$/;
 
+/** Zero-allocation UTF-8 byte length matching TextEncoder (lone surrogates -> 3 bytes). */
+export function utf8Bytes(text: string): number {
+  const len = text.length;
+  let bytes = 0;
+  for (let i = 0; i < len; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < len) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i++;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
+
 export function simpleSegment(key: string): boolean {
   return KEY.test(key) && !key.includes(".");
 }

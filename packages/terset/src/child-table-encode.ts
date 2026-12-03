@@ -1,4 +1,4 @@
-import { CHILD_SUFFIX, CHILD_TAG, MAX_CHILD_DEPTH, matchEntry, object, readKey } from "./entry-syntax.ts";
+import { CHILD_SUFFIX, CHILD_TAG, MAX_CHILD_DEPTH, matchEntry, object, quotedEnd, readKey } from "./entry-syntax.ts";
 import { planTable, tableHeader } from "./table-encode.ts";
 import type { JsonObject, JsonRoot, JsonValue } from "./terset.ts";
 
@@ -14,6 +14,7 @@ interface ChildColumn {
 interface ChildTable {
   header: string;
   rows: string[];
+  trimTrailing: boolean;
   children: Map<string, ChildColumn>;
   groups: Map<number, { heading: string; position: number; range: RowRange; table: ChildTable }[]>;
 }
@@ -23,7 +24,7 @@ function listOfRows(value: JsonValue): value is JsonObject[] {
   return Array.isArray(value) && value.length > 0 && value.every(object);
 }
 
-function collectChildren(rows: JsonObject[], depth: number, writeCell: WriteCell): Map<string, ChildColumn> {
+function collectChildren(rows: JsonObject[], depth: number, writeCell: WriteCell, compact16: boolean): Map<string, ChildColumn> {
   const candidates = new Map<string, ChildCandidate>();
   const blocked = new Set<string>();
   for (const [index, row] of rows.entries()) {
@@ -43,34 +44,39 @@ function collectChildren(rows: JsonObject[], depth: number, writeCell: WriteCell
   const children = new Map<string, ChildColumn>();
   for (const [field, candidate] of candidates) {
     if (blocked.has(field)) continue;
-    const table = planChildTable(candidate.rows, [], depth + 1, writeCell);
+    const table = planChildTable(candidate.rows, [], depth + 1, writeCell, compact16);
     if (table) children.set(field, { groups: candidate.groups, table });
   }
   return children;
 }
 
-function planChildTable(rows: JsonObject[], keys: string[], depth: number, writeCell: WriteCell): ChildTable | null {
-  const children = depth < MAX_CHILD_DEPTH ? collectChildren(rows, depth, writeCell) : new Map<string, ChildColumn>();
+function planChildTable(rows: JsonObject[], keys: string[], depth: number, writeCell: WriteCell, compact16: boolean): ChildTable | null {
+  const children = depth < MAX_CHILD_DEPTH ? collectChildren(rows, depth, writeCell, compact16) : new Map<string, ChildColumn>();
   for (;;) {
     if (depth === 0 && !children.size) return null;
     const projected = children.size ? rows.map((row, index) => Object.fromEntries(
       Object.entries(row).map(([field, value]) => [field, children.get(field)?.groups.has(index) ? 0 : value]),
     )) : rows;
-    const plan = planTable(projected, "1.4", keys, Infinity, writeCell, depth > 0);
+    const skipMod = children.size ? new Set(children.keys()) : undefined;
+    const plan = planTable(projected, "1.4", keys, Infinity, writeCell, depth > 0, compact16, skipMod);
     if (!plan) return null;
     const groups: ChildTable["groups"] = new Map();
     const ordered: ChildTable["children"] = new Map();
     const headings = plan.headings.map((heading, position) => {
       if (!children.size || (keys.length && position === 0)) return heading;
+      const activePos = plan.activePositions[position] ?? -1;
+      if (activePos < 0) return heading;
       const quoted = heading.startsWith('"');
-      if (!quoted && heading.includes(".")) return heading;
+      if (quoted ? quotedEnd(heading) !== heading.length : heading.includes(".") || heading.includes("=") || heading.includes("~") || heading.includes("+")) {
+        return heading;
+      }
       const field = quoted ? readKey(heading) : heading;
       const child = children.get(field);
       if (!child) return heading;
       for (const index of child.groups.keys()) if (plan.breakRows.has(index)) return heading;
       ordered.set(field, child);
       for (const [index, range] of child.groups) {
-        const group = { heading, position, range, table: child.table };
+        const group = { heading, position: activePos, range, table: child.table };
         const siblings = groups.get(index);
         if (siblings) siblings.push(group);
         else groups.set(index, [group]);
@@ -78,7 +84,8 @@ function planChildTable(rows: JsonObject[], keys: string[], depth: number, write
       return heading + CHILD_SUFFIX;
     });
     if (ordered.size === children.size) {
-      return { header: tableHeader(headings, plan.named), rows: plan.rows, children: ordered, groups };
+      const trimTrailing = compact16 && !plan.named && plan.headings.some((h, i) => plan.activePositions[i] === -1 || h.includes("~") || h.includes("=") || h.includes("?."));
+      return { header: tableHeader(headings, plan.named), rows: plan.rows, trimTrailing, children: ordered, groups };
     }
     // Columns that land in the named tail or on break rows keep their cells.
     for (const field of children.keys()) if (!ordered.has(field)) children.delete(field);
@@ -99,7 +106,11 @@ function renderChildTable(table: ChildTable): string {
         continue;
       }
       const omitted = new Set(groups.map(group => group.position));
-      out.push(indent + row.split("\t").filter((_, position) => !omitted.has(position)).join("\t"));
+      const kept = row.split("\t").filter((_, position) => !omitted.has(position));
+      if (plan.trimTrailing) {
+        while (kept.length > 0 && kept[kept.length - 1] === "") kept.pop();
+      }
+      out.push(indent + kept.join("\t"));
       for (const group of groups) {
         if (plan.children.size > 1) out.push(indent + " " + CHILD_TAG + group.heading);
         writeRows(group.table, group.range, indent + " ");
@@ -111,10 +122,10 @@ function renderChildTable(table: ChildTable): string {
   return out.join("\n");
 }
 
-export function childTableCandidate(value: JsonRoot, baseline: string, writeCell: WriteCell): string {
+export function childTableCandidate(value: JsonRoot, baseline: string, writeCell: WriteCell, compact16 = false): string {
   if (Array.isArray(value)) {
     if (value.length < 2 || !listOfRows(value)) return baseline;
-    const table = planChildTable(value, [], 0, writeCell);
+    const table = planChildTable(value, [], 0, writeCell, compact16);
     return table ? `[${value.length}]\n${renderChildTable(table)}` : baseline;
   }
   if (baseline === "{}") return baseline;
@@ -130,7 +141,7 @@ export function childTableCandidate(value: JsonRoot, baseline: string, writeCell
     for (const key of match.keys) entry = object(entry) ? entry[readKey(key)] : undefined;
     const keys = match.keyedCount !== undefined && object(entry) ? Object.keys(entry) : [];
     const rows = keys.length && object(entry) ? Object.values(entry) : entry;
-    const table = Array.isArray(rows) && rows.length >= 2 && listOfRows(rows) ? planChildTable(rows, keys, 0, writeCell) : null;
+    const table = Array.isArray(rows) && rows.length >= 2 && listOfRows(rows) ? planChildTable(rows, keys, 0, writeCell, compact16) : null;
     if (table) {
       const name = match.keys.join("/");
       const count = keys.length ? `{${keys.length}}` : `[${table.rows.length}]`;

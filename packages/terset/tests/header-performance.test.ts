@@ -5,7 +5,7 @@ import { decode, encode } from "../src/index.ts";
 it("decodes 5,000 dotted columns without comparing every pair of paths", () => {
   const fields = Object.fromEntries(Array.from({ length: 5_000 }, (_, index) => [`f${index}`, index]));
   const rows = [{ a: fields }, { a: fields }, { a: fields }];
-  const text = encode(rows);
+  const text = encode(rows, { format: "1.5" });
   assert.ok(text.startsWith("[3]\na.f0\ta.f1\t"));
   const start = performance.now();
   for (let repeat = 0; repeat < 5; repeat++) assert.deepEqual(decode(text), rows);

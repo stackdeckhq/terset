@@ -97,7 +97,8 @@ export function encodeDataset(format: Format, dataset: Dataset, tersetFormat: Te
     case 'truncated': rows.splice(corruption.startIndex ?? rows.length - corruption.removeRecordCount, corruption.removeRecordCount); break;
     case 'extra-rows': {
       const extended = encode(format, damaged, tersetFormat).split('\n');
-      if (extended[1] !== lines[1] && format === 'terset') throw new Error('Invalid structural fixture: appended fields differ');
+      const baseCols = (line: string | undefined) => (line ?? '').split('\t').map(c => c.split(/==|\+=|~|=/u, 1)[0] ?? c).join('\t');
+      if (baseCols(extended[1]) !== baseCols(lines[1]) && format === 'terset') throw new Error('Invalid structural fixture: appended fields differ');
       rows.push(...extended.slice(headerCount + sourceRows.length));
       break;
     }
@@ -106,12 +107,28 @@ export function encodeDataset(format: Format, dataset: Dataset, tersetFormat: Te
     case 'missing-fields': {
       const delimiter = format === 'toon' ? ',' : '\t';
       const header = format === 'toon' ? headers[0]?.match(/\{(.*)\}/)?.[1] : headers[1];
-      const fieldIndex = header?.split(delimiter).indexOf(corruption.targetFieldName);
-      if (fieldIndex === undefined || fieldIndex < 0) throw new Error('Missing structural field');
+      const cols = header?.split(delimiter) ?? [];
+      let fieldIndex = -1;
+      if (format === 'toon') {
+        fieldIndex = cols.indexOf(corruption.targetFieldName);
+      } else {
+        let active = 0;
+        for (const col of cols) {
+          const base = col.split(/==|\+=|~|=/u, 1)[0] ?? col;
+          const hoisted = col.includes('==') || col.includes('+=');
+          if (base === corruption.targetFieldName) {
+            if (!hoisted) fieldIndex = active;
+            break;
+          }
+          if (!hoisted) active++;
+        }
+      }
+      if (fieldIndex < 0) throw new Error('Missing structural field');
       rows = rows.map((row, index) => {
         if (!corruption.targetRecordIndices.includes(index)) return row;
         const cells = row.split(delimiter);
         cells.splice(fieldIndex, 1);
+        if (format === 'terset' && corruption.kind === 'width-mismatch') cells.push('');
         return cells.join(delimiter);
       });
     }

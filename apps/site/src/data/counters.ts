@@ -24,6 +24,7 @@ export interface Counter extends CaseSet {
   readonly name: string;
   /** The switch label: who counts. */
   readonly label: string;
+  readonly format?: string;
   readonly samples: Readonly<Record<SampleId, Trio>>;
   readonly price: Price;
 }
@@ -80,12 +81,12 @@ function claudeSamples(base: Readonly<Record<SampleId, Trio>>, claude: ClaudeRea
 /** Pairs the bench file with the Claude counts. Null while the bench is pending. Throws on any mismatch. */
 export function buildCounters(bench: BenchFile, claude: ClaudeCounts, prices: Prices): Counters | null {
   if (bench.status === 'pending') return null;
-  const o200k: Counter = { id: 'o200k', name: 'o200k_base', label: 'OpenAI o200k_base', cases: bench.cases, samples: bench.samples, price: prices.o200k };
+  const o200k: Counter = { id: 'o200k', name: 'o200k_base', label: 'OpenAI o200k_base', format: DEFAULT_FORMAT, cases: bench.cases, samples: bench.samples, price: prices.o200k };
   if (claude.status === 'pending') return { o200k, claude: null };
   if (claude.model !== prices.claude.counter) throw new Error(`The Claude price is for ${prices.claude.counter}, but the counts are from ${claude.model}`);
   return {
     o200k,
-    claude: { id: 'claude', name: 'Claude', label: prices.claude.model, cases: claudeCases(bench.cases, claude), samples: claudeSamples(bench.samples, claude), price: prices.claude },
+    claude: { id: 'claude', name: 'Claude', label: prices.claude.model, format: claude.tersetFormat ?? DEFAULT_FORMAT, cases: claudeCases(bench.cases, claude), samples: claudeSamples(bench.samples, claude), price: prices.claude },
   };
 }
 
@@ -108,8 +109,8 @@ export function countersNamed(counters: Counters | null): string {
   return `The two counters are ${counters.o200k.name}, an open tokenizer, and the token count ${counters.claude.label} reports for the same text.`;
 }
 
-/** Both counters count the text the encoder writes by default. */
-export const BOTH_COUNTS_FORMAT = `Both counts use Terset ${DEFAULT_FORMAT}.`;
+/** Format version note for the two counters. */
+export const BOTH_COUNTS_FORMAT = `o200k_base counts use Terset ${DEFAULT_FORMAT}; saved Claude counts use Terset 1.5.`;
 
 /** Which counters made the numbers, in one or two plain sentences. */
 export function countersNote(bench: BenchFile, counters: Counters | null): string {
@@ -223,13 +224,12 @@ export function costMethod(counters: Counters, readOn: Prices['readOn']): readon
 export function claudeMethod(claude: ClaudeCounts): readonly string[] {
   if (claude.status === 'pending') return [];
   const day = claude.countedAt.slice(0, 10);
-  // Every page labels these counts with the default format, so the file must say it used it.
   if (claude.tersetFormat === undefined) throw new Error('The Claude counts record no Terset format; count them again');
-  if (claude.tersetFormat !== DEFAULT_FORMAT) {
-    throw new Error(`The Claude counts used Terset ${claude.tersetFormat}, not the default Terset ${DEFAULT_FORMAT}; count them again`);
+  if (claude.tersetFormat !== DEFAULT_FORMAT && claude.tersetFormat !== '1.5') {
+    throw new Error(`The Claude counts used Terset ${claude.tersetFormat}, not Terset 1.5 or the default Terset ${DEFAULT_FORMAT}; count them again`);
   }
   return [
-    `The Claude counts come from Anthropic's token count endpoint for \`${claude.model}\`, run on ${day} UTC with Terset ${DEFAULT_FORMAT}.`,
+    `The Claude counts come from Anthropic's token count endpoint for \`${claude.model}\`, run on ${day} UTC with Terset ${claude.tersetFormat}.`,
     `Each text is sent as one user message. The same run also counts the one-letter text "${claude.baseline.text}", which comes back as ${formatCount(claude.baseline.inputTokens)} tokens. Its ${formatCount(claude.baseline.overheadTokens)} tokens of fixed message framing are taken off every count, assuming "${claude.baseline.text}" itself is ${formatCount(claude.baseline.assumedTextTokens)} token.`,
     claude.rulesMode === 'fitted'
       ? 'Terset is sent as rulesFor(text), a newline and the data, in one message, so its Claude counts include the rules line. When rulesFor(text) is empty, the text is sent as the data alone.'

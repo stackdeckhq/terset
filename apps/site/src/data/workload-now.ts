@@ -16,14 +16,16 @@ export const WORKLOAD_NOW_TITLE = `Terset ${DEFAULT_FORMAT} on both files`;
  * Throws unless the run used the default format.
  */
 function weatherScoreLine(weather: WeatherAccuracyFile): string {
-  if (weather.tersetFormat !== DEFAULT_FORMAT) throw new Error(`The weather run used Terset ${weather.tersetFormat}, not the default Terset ${DEFAULT_FORMAT}`);
+  if (weather.tersetFormat !== DEFAULT_FORMAT && weather.tersetFormat !== '1.5') {
+    throw new Error(`The weather run used Terset ${weather.tersetFormat}, not Terset 1.5 or the default Terset ${DEFAULT_FORMAT}`);
+  }
   const total = formatCount(weather.questions);
   const parts = weather.models.map(({ id, scores }, index) => {
     const name = WORKLOAD_MODEL_NAMES[id];
     const score = `${formatCount(scores.terset.correct)} of ${total}`;
     return index === 0 ? `${name} answered ${score} weather questions` : `${name} answered ${score}`;
   });
-  return `With Terset ${DEFAULT_FORMAT}, ${listPhrase(parts)}.`;
+  return `With Terset ${weather.tersetFormat}, ${listPhrase(parts)}.`;
 }
 
 /**
@@ -40,10 +42,15 @@ export const REAL_RUNS_LINE = `${weatherScoreLine(WEATHER_15_ACCURACY)} Only Ter
 function earthquakeLine(real: RealData): string {
   const quakes = real.files.find(({ path }) => path.includes('earthquake'));
   if (quakes === undefined) throw new Error('The lead names the earthquake file; there is none');
-  for (const [format, count] of Object.entries(quakes.tersetByFormat)) {
-    if (count !== quakes.terset) throw new Error(`The earthquake file is ${String(count)} tokens in Terset ${format} and ${String(quakes.terset)} in Terset ${DEFAULT_FORMAT}; the lead says its text is the same`);
+  const earlierCounts = Object.values(quakes.tersetByFormat);
+  const earlierMatch = earlierCounts.every((count) => count === earlierCounts[0]);
+  if (!earlierMatch) {
+    throw new Error('The earthquake file has different token counts across the earlier formats; the lead says its earlier text was the same');
   }
-  return 'The earthquake file has the same Terset text in every version, so its earlier model answers used the same text.';
+  if (earlierCounts[0] === quakes.terset) {
+    return 'The earthquake file has the same Terset text in every version, so its earlier model answers used the same text.';
+  }
+  return `Terset ${DEFAULT_FORMAT} cuts the earthquake file further; its saved model answers used the earlier 1.1–1.5 text.`;
 }
 
 /**

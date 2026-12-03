@@ -133,8 +133,8 @@ class ConformanceTests(unittest.TestCase):
         self.assertEqual(encode(rows), "[6]\nname=value\na=1\nb=1\nc=1\nd=1\ne=1\n")
 
     def test_rules_match_typescript(self):
-        source = (PACKAGE.parent / "terset/src/terset.ts").read_text(encoding="utf-8")
-        blocks = re.findall(r"const (?:legacyRules|fittedRules)[^=]*= \[\n(.*?)\n\];", source, re.S)
+        source = (PACKAGE.parent / "terset/src/cell-syntax.ts").read_text(encoding="utf-8")
+        blocks = re.findall(r"(?:export )?const (?:legacyRules|fittedRules)[^=]*= \[\n(.*?)\n\];", source, re.S)
         self.assertEqual(len(blocks), 2)
         legacy, child = [[(feature, json.loads(sentence))
                           for feature, sentence in re.findall(r'\["(\w+)", (".*")\],', block)] for block in blocks]

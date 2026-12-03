@@ -1,6 +1,6 @@
 # Terset format
 
-Format version 1.5
+Format version 1.6
 
 TERse SETs. Terset writes a JSON object or array as short lines. Any list of
 two or more objects becomes one tab-separated table when that is smaller
@@ -46,18 +46,26 @@ lives in `conformance/1.4/`. The rules below apply to all versions unless
 they name a version.
 
 Format 1.5 is the default in both packages. It adds shared child tables
-for lists inside table rows. Both packages read canonical text from all
-six versions. A 1.4 decoder rejects text with child tables. Text without
-child tables is byte-identical to 1.4. The 1.5 suite lives in
+for lists inside table rows. A 1.4 decoder rejects text with child tables.
+Text without child tables is byte-identical to 1.4. The 1.5 suite lives in
 `conformance/1.5/`.
+
+Format 1.6 is opt-in via `format: "1.6"` (JavaScript) or `format="1.6"`
+(Python). It adds column constants (`col==val`), arithmetic and ISO-8601
+timestamp sequences (`col+=start[,step]`), string templates (`col~pre*suf`
+and `col~pre*suf=def`), dominant-value defaults (`col=val`), nullable
+nested object flattening (`a?.b`), and trailing empty cell trimming when
+the complete 1.6 document saves at least 32 UTF-8 bytes over 1.5. Both
+packages read canonical text from all seven versions. The 1.6 suite lives
+in `conformance/1.6/`.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
-by date. The current guidance below is dated 2026-11-29. Performance and
+by date. The current guidance below is dated 2026-12-03. Performance and
 package APIs are also outside the freeze. In the current packages, use
-`encode(value, { format: "1.4" })` in JavaScript or
-`encode(value, format="1.4")` in Python to pin 1.4 text. Use `"1.3"`,
-`"1.2"`, `"1.1"` or `"1.0"` to write an earlier version.
+`encode(value, { format: "1.5" })` in JavaScript or
+`encode(value, format="1.5")` in Python to pin 1.5 text. Use `"1.4"`,
+`"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier version.
 
 Error message wording is outside the freeze. The current package tests pin
 JavaScript `SyntaxError` and Python `ValueError` for rejected text. The
@@ -688,6 +696,11 @@ keep this order and join with single spaces:
 | 11 | Any positional cell written with its column label | A cell written as name=value under its own column belongs to that column. |
 | 12 | Any child column | For each field[] column, the shared header follows one space deeper, and child rows at that depth replace their parent’s list cell. |
 | 13 | Any child group tag | With several child columns, a tab and space mark the child field before its rows. |
+| 14 | Any constant column (`col==v`) | col==v is constant for all rows (omitted). |
+| 15 | Any sequence column (`col+=s[,d]`) | col+=s[,d] generates a sequence by d (default +1, omitted). |
+| 16 | Any string template column (`col~p*s` or `col~p*m*s`) | col~p*s (or col~p*m*s with left\|right) wraps cells as text. |
+| 17 | Any default value column (`col=v` or `col~p*s=v`) | col=v sets blank default v. |
+| 18 | Any nullable nested column (`a?.b`) | a?.b=null sets a to null. |
 
 Cells in a leading bare `id` column are raw strings and do not trigger
 sentences 5 or 6. Entry keys in the `@key` column are bare text and do not

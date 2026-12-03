@@ -24,7 +24,7 @@ describe('step 4 Terset rows', () => {
 
   it('points at the cell and distinguishes an absent value from null', () => {
     const html = renderToStaticMarkup(createElement(StepCases));
-    expect(html).toContain('<em>{&quot;city&quot;:&quot;Osaka&quot;}</em>');
+    expect(html).toContain('<em>Osaka</em>');
     expect(html).toContain('<em>Gift wrap</em>');
     expect(html).toContain('Row 5, empty ship cell');
     expect(html).toContain('Row 4, ship cell');

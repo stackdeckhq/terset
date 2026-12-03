@@ -54,7 +54,7 @@ describe('the hero in the server HTML', () => {
 
   it('says where the gap to TOON is widest, then where TOON is smaller', () => {
     expect(TEXT).toContain(
-      'The gap is widest where records are uneven or nested. Terset used 36.2% fewer tokens than TOON on UI text with uneven rows, 39.9% fewer on orders with line items and 40.6% fewer on the real USGS earthquake file. TOON is smaller in 2 of 11 cases.',
+      'The gap is widest where records are uneven or nested. Terset used 39.4% fewer tokens than TOON on UI text with uneven rows, 52.7% fewer on orders with line items and 61.3% fewer on the real USGS earthquake file. TOON is smaller in 0 of 11 cases.',
     );
   });
 

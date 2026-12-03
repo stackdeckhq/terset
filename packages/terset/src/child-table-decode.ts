@@ -1,4 +1,5 @@
-import { CHILD_SUFFIX, CHILD_TAG, MAX_CHILD_DEPTH, NAMED_MARKER, object, readKey, simpleSegment } from "./entry-syntax.ts";
+import { CHILD_SUFFIX, CHILD_TAG, MAX_CHILD_DEPTH, NAMED_MARKER, object, quotedEnd, readKey, simpleSegment } from "./entry-syntax.ts";
+import { hasHeaderModifier } from "./compact-decode.ts";
 import type { JsonRoot } from "./terset.ts";
 
 interface ChildColumn {
@@ -12,12 +13,35 @@ interface ChildTable {
   keyed: boolean;
   rowDepth: number;
   width: number;
+  trimmed: boolean;
   children: Map<string, ChildColumn>;
 }
 type ReadTable = (lines: string[], start: number, count: number, keyed: boolean, rowDepth: number) => JsonRoot;
 
+function isChildColumnHeading(heading: string): boolean {
+  if (!heading.endsWith(CHILD_SUFFIX)) return false;
+  const name = heading.slice(0, -CHILD_SUFFIX.length);
+  if (name.startsWith('"')) return quotedEnd(name) === name.length;
+  return !name.includes("=") && !name.includes("+") && !name.includes("~") && !name.includes("?.");
+}
+
 export function hasChildHeading(header: string | undefined): boolean {
-  return header !== undefined && /\[\](?:\t|$)/u.test(header);
+  if (header === undefined || !header.includes(CHILD_SUFFIX)) return false;
+  return header.split("\t").some(isChildColumnHeading);
+}
+
+function isHoistedHeading(heading: string): boolean {
+  if (heading.startsWith('"')) {
+    const end = quotedEnd(heading);
+    if (end < 0) return false;
+    const rest = heading.slice(end);
+    return rest.startsWith("==") || rest.startsWith("+=");
+  }
+  const eq = heading.indexOf("==");
+  if (eq > 0 && !heading.slice(0, eq).includes("~") && !heading.slice(0, eq).includes("=")) return true;
+  const plus = heading.indexOf("+=");
+  if (plus > 0 && !heading.slice(0, plus).includes("~") && !heading.slice(0, plus).includes("=")) return true;
+  return false;
 }
 
 function indentOf(line: string | undefined): number {
@@ -43,21 +67,33 @@ export function readChildTable(lines: string[], start: number, count: number, ke
   function readHeader(depth: number, keyed: boolean, rowDepth: number): ChildTable {
     if (depth > MAX_CHILD_DEPTH) throw new SyntaxError("Too many child levels.");
     const headings = take(depth).split("\t");
-    const width = headings.length - (headings.at(-1) === NAMED_MARKER ? 1 : 0);
+    const named = headings.at(-1) === NAMED_MARKER;
+    const posCount = headings.length - (named ? 1 : 0);
     const children = new Map<string, ChildColumn>();
-    for (let position = 0; position < width; position++) {
-      const heading = headings[position];
-      if (!heading?.endsWith(CHILD_SUFFIX)) continue;
-      const name = heading.slice(0, -CHILD_SUFFIX.length);
-      if ((keyed && position === 0) || (!name.startsWith('"') && !simpleSegment(name))) {
-        throw new SyntaxError("Invalid child heading.");
+    let activePos = 0;
+    let hasMod = false;
+    for (let position = 0; position < posCount; position++) {
+      const heading = headings[position] ?? "";
+      if (keyed && position === 0) {
+        activePos++;
+        continue;
       }
-      if (children.has(name)) throw new SyntaxError("Duplicate or conflicting header.");
-      headings[position] = name;
-      const field = readKey(name);
-      children.set(name, { position, field, table: readHeader(depth + 1, false, rowDepth + 2), groups: new Map() });
+      if (isChildColumnHeading(heading)) {
+        const name = heading.slice(0, -CHILD_SUFFIX.length);
+        if (!name.startsWith('"') && !simpleSegment(name)) {
+          throw new SyntaxError("Invalid child heading.");
+        }
+        if (children.has(name)) throw new SyntaxError("Duplicate or conflicting header.");
+        headings[position] = name;
+        const field = readKey(name);
+        children.set(name, { position: activePos, field, table: readHeader(depth + 1, false, rowDepth + 2), groups: new Map() });
+        activePos++;
+        continue;
+      }
+      if (hasHeaderModifier(heading)) hasMod = true;
+      if (!isHoistedHeading(heading)) activePos++;
     }
-    return { lines: [headings.join("\t")], keyed, rowDepth, width, children };
+    return { lines: [headings.join("\t")], keyed, rowDepth, width: activePos, trimmed: hasMod && !named, children };
   }
 
   function readRow(table: ChildTable, depth: number): void {
@@ -92,13 +128,17 @@ export function readChildTable(lines: string[], start: number, count: number, ke
       return;
     }
     // Restore positions in one pass, even when a row omits many cells.
-    const cells = raw === "" && omitted.size === table.width ? [] : raw.split("\t");
+    const cells = raw === "" && (omitted.size === table.width || table.trimmed) ? [] : raw.split("\t");
     const restored: string[] = [];
     let cell = 0;
-    for (let position = 0; position < cells.length + omitted.size; position++) {
-      restored.push(omitted.has(position) ? "0" : cells[cell++] ?? "");
+    const totalPositions = table.trimmed ? Math.max(table.width, cells.length + omitted.size) : cells.length + omitted.size;
+    for (let position = 0; position < totalPositions; position++) {
+      restored.push(omitted.has(position) ? "0" : (cell < cells.length ? (cells[cell++] ?? "") : ""));
     }
     if (cell !== cells.length) throw new SyntaxError("Wrong cell count.");
+    if (table.trimmed) {
+      while (restored.length > 0 && restored[restored.length - 1] === "") restored.pop();
+    }
     table.lines.push(restored.join("\t"));
   }
 
