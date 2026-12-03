@@ -12,7 +12,7 @@ import { PACKAGE_VERSION, REPO_URL } from './site.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 /** Published format versions, oldest first. */
-export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5'] as const satisfies readonly FormatVersion[];
+export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6'] as const satisfies readonly FormatVersion[];
 
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
 export const FROZEN_FORMAT: FormatVersion = '1.0';
@@ -56,6 +56,7 @@ export const CONFORMANCE_SUITES: readonly ConformanceSuite[] = [
   suite('1.0', 'conformance/'), suite('1.1', 'conformance/1.1/'),
   suite('1.2', 'conformance/1.2/'), suite('1.3', 'conformance/1.3/'),
   suite('1.4', 'conformance/1.4/'), suite('1.5', 'conformance/1.5/'),
+  suite('1.6', 'conformance/1.6/'),
 ];
 
 /** A second spelling of the same value, and the error `decode` throws for it. */
@@ -147,6 +148,7 @@ const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>>
   '1.3': 'Keeps sparse fields in columns when that saves space.',
   '1.4': 'Writes short break rows as name=value cells in wide tables, and labels some columns.',
   '1.5': `The default. Adds child tables for lists inside rows when they save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`,
+  '1.6': 'Opt-in via format "1.6". Adds column constants, sequences, string templates, defaults, nullable flattening and trailing-tab trimming.',
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {

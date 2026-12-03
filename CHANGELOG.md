@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- JavaScript and Python add opt-in format 1.6 (`encode(value, { format: "1.6" })` / `encode(value, format="1.6")`) while keeping format 1.5 as the default until live LLM accuracy runs on 1.6 are published. Format 1.6 adds constant column hoisting (`col==val`), arithmetic and ISO-8601 UTC timestamp sequences (`col+=start[,step]`), string templates (`col~pre*suf`, `col~*`, `col~pre*suf=def`), dominant-value defaults (`col=val`), nullable nested object flattening (`a?.b`), and trailing empty cell trimming when the document saves at least 32 UTF-8 bytes over 1.5.
+- Both packages read formats 1.0 through 1.6 automatically.
+- The write profile (`writePrompt`/`readRows` and `write_prompt`/`read_rows`) adds optional `compact` mode (`trimTrailingTabs`, `shortBooleans`, `endLine`) and per-column `default`, `prefix`, `suffix`, and `nullable` options while keeping the v1 defaults unchanged.
+- Both encoders and decoders replace per-cell UTF-8 allocations with zero-allocation byte counting, fast scalar paths, and single-pass canonical validation.
+
 ## 0.8.1
 
 - Both Terset packages ship `SKILL.md` for offline use. In JavaScript it is at `node_modules/@stackdeck/terset/SKILL.md`. In Python, find it with `importlib.resources.files("terset") / "SKILL.md"`.

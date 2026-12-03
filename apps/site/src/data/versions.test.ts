@@ -191,7 +191,7 @@ describe('implementations list', () => {
     }
     expect(read('packages/terset/package.json')).toContain(`"name": "${IMPLEMENTATIONS[0]?.packageName ?? ''}"`);
     expect(read('packages/terset-py/pyproject.toml')).toContain(`name = "${IMPLEMENTATIONS[1]?.packageName ?? ''}"`);
-    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, and 1.5');
+    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6');
     expect(implementationsMarkdown()).toContain(`Passes the ${VERSIONS_TEXT} suites`);
   });
 
