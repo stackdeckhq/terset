@@ -72,3 +72,35 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check mypy==1.19.1
           python -B -m mypy --strict --python-version 3.10 --cache-dir "$RUNNER_TEMP/mypy" packages/terset-py/src
+
+  rust:
+    name: Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust toolchain
+        run: |
+          rustup toolchain install stable --component clippy,rustfmt --profile minimal
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Format and lint
+        run: |
+          cargo fmt --manifest-path packages/terset-rs/Cargo.toml -- --check
+          cargo clippy --manifest-path packages/terset-rs/Cargo.toml --all-targets --no-default-features -- -D warnings
+          cargo clippy --manifest-path packages/terset-rs/Cargo.toml --all-targets --all-features -- -D warnings
+
+      - name: Test conformance and write profile
+        run: |
+          cargo test --manifest-path packages/terset-rs/Cargo.toml --no-default-features --test conformance --test write_profile
+          cargo test --manifest-path packages/terset-rs/Cargo.toml --all-features --test conformance --test write_profile
+          cargo test --manifest-path packages/terset-rs/Cargo.toml --doc --all-features
+
+      - name: Dry-run crates.io package
+        run: cargo package --manifest-path packages/terset-rs/Cargo.toml --allow-dirty --no-verify

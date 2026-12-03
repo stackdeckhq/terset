@@ -7,6 +7,7 @@
 - Both encoders and decoders replace per-cell UTF-8 allocations with zero-allocation byte counting, fast scalar paths, and single-pass canonical validation.
 - Offline `o200k_base` counts on format 1.6 cut total tokens across the 11 benchmark cases by 45.5% vs compact JSON and 30.4% vs TOON (winning all 11 cases), NWS Weather Gridpoint by 61.5% vs JSON (-54.4% vs 1.5), and USGS Earthquakes by 54.7% vs JSON (-34.9% vs 1.5). Saved live LLM accuracy runs remain labeled as format 1.5 until re-run on 1.6.
 - The gzipped Terset encode bundle measures 9,221 bytes and encode plus decode measures 13,443 bytes.
+- Added the official Rust crate (`terset` `0.9.0` in `packages/terset-rs`) with zero runtime dependencies in its default configuration, optional `serde` feature (`serde_json::Value` and `Serialize`/`Deserialize` helpers), Format 1.6 default encoding, strict canonical decoding across formats 1.0 through 1.6, `rules_for`/`RULES`, and Write Profile v1 and v2 (`write_prompt`, `read_rows`, streaming `iter_rows`). Verified for byte-for-byte parity with JavaScript and Python across all shared conformance suites, real benchmark datasets, and seeded fuzz tests.
 
 ## 0.8.1
 
