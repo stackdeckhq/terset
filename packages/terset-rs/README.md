@@ -8,6 +8,13 @@
 
 <p align="center">A compact text format for JSON records in LLM prompts. Same data, fewer input tokens.</p>
 
+<p align="center">
+  <img src="https://img.shields.io/crates/v/terset" alt="crates.io version">
+  <img src="https://img.shields.io/docsrs/terset" alt="docs.rs">
+  <img src="https://img.shields.io/crates/l/terset" alt="license MIT">
+  <img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="zero dependencies">
+</p>
+
 <p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/#b2">Try it with your JSON</a></p>
 
 ## Highlights

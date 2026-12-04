@@ -8,9 +8,10 @@
 
 <p align="center">
   <img src="https://img.shields.io/npm/v/@stackdeck/terset" alt="npm version">
+  <img src="https://img.shields.io/pypi/v/terset" alt="PyPI version">
+  <img src="https://img.shields.io/crates/v/terset" alt="crates.io version">
   <img src="https://img.shields.io/npm/l/@stackdeck/terset" alt="license MIT">
   <img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="zero dependencies">
-  <img src="https://img.shields.io/node/v/@stackdeck/terset" alt="node 20 and up">
 </p>
 
 <p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/#b2">Try it with your JSON</a></p>

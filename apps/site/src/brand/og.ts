@@ -23,12 +23,12 @@ function offlineStats(bench: BenchFile) {
 export const OG_TEXT = {
   name: 'terset',
   headline: ['Same data.', 'Fewer tokens.'],
-  sub: 'Open source. On npm and PyPI.',
+  sub: 'Open source. On npm, PyPI and crates.io.',
   stats: offlineStats(raw as BenchFile),
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v14.png';
+export const OG_IMAGE_PATH = '/og-v15.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,
