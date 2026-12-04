@@ -4,17 +4,19 @@
 // docs.test.ts fails when a README drifts or an example's output changes.
 // Inline text may use `code`, **bold** and [links](https://terset.dev).
 import type { JsonRoot } from '../lib/format.ts';
+import { RUST_INSTALL, RUST_LANG_NOTES, RUST_QUICK_START } from './docs-rust.ts';
 import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
 import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
 
-export const DOC_LANGS = ['js', 'py'] as const;
+export const DOC_LANGS = ['js', 'py', 'rs'] as const;
 export type DocLang = (typeof DOC_LANGS)[number];
 export type PerLang<T> = Readonly<Record<DocLang, T>>;
+export type ReadmeLang = 'js' | 'py';
 
 /** The switch label for each language. */
-export const LANG_LABELS: PerLang<string> = { js: 'JavaScript', py: 'Python' };
+export const LANG_LABELS: PerLang<string> = { js: 'JavaScript', py: 'Python', rs: 'Rust' };
 /** The fence tag each language's code uses. */
-export const LANG_FENCE: PerLang<string> = { js: 'js', py: 'python' };
+export const LANG_FENCE: PerLang<string> = { js: 'js', py: 'python', rs: 'rust' };
 
 export const DOCS_URL = `${SITE_URL}/docs`;
 
@@ -37,13 +39,14 @@ export const NAMES: PerLang<{
 }> = {
   js: { rulesFor: 'rulesFor', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'writePrompt', readRows: 'readRows', answerError: 'SyntaxError' },
   py: { rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'ValueError' },
+  rs: { rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'Error' },
 };
 
 // Head of the page and the READMEs
 
 export const DOCS_TITLE = 'Terset docs';
 export const DOCS_DESCRIPTION = 'Install Terset for JavaScript, Python or Rust, encode your first table, read records a model writes, and look up every function, error and limit.';
-export const DOCS_LEAD = 'Install, a quick start, a cheat sheet and the full API for JavaScript and Python, plus the Rust crate.';
+export const DOCS_LEAD = 'Install, a quick start, a cheat sheet and the full API for JavaScript, Python and Rust.';
 
 /** "0.x". The lines that use it say the API can still change, which holds only before 1.0. */
 const PACKAGE_SERIES = ((): string => {
@@ -52,7 +55,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use \`encode(value, { format: "1.4" })\` in JavaScript or \`encode(value, format="1.4")\` in Python.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.5. For readers on decoders older than 0.9.0, use \`encode(value, { format: "1.5" })\` in JavaScript, \`encode(value, format="1.5")\` in Python, or \`FormatVersion::V1_5\` in Rust.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript, Python and Rust. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
@@ -76,14 +79,15 @@ export function sectionTitle(id: DocsSectionId): string {
 
 export const QUICK_START_INTRO = 'Encode the data and send its rules line right before it. Decode the text to check that you get the same JSON back.';
 export const CHEAT_INTRO = 'Common shapes, as JSON and as the text `encode` writes for them. The Terset side is made by the encoder when the site builds. The gaps are tabs.';
-export const API_INTRO = 'Every public name in both packages. Pick a language to see its signatures, errors and examples.';
+export const API_INTRO = 'Every public name across all three packages. Pick a language to see its signatures, errors and examples.';
 export const EXPORTS_LINE: PerLang<string> = {
-  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`RULES\`, \`writePrompt\`, \`readRows\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeOptions\` and \`WriteColumn\`.`,
-  py: '`terset` exports `encode`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot` and `FormatVersion`, and the `WriteColumn` typed dict.',
+  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`RULES\`, \`writePrompt\`, \`readRows\`, \`readRowsStream\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeOptions\`, \`WriteColumn\` and \`WriteOptions\`.`,
+  py: '`terset` exports `encode`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot` and `FormatVersion`, and the `WriteColumn` typed dict.',
+  rs: '`terset` exports `encode`, `encode_with`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, `JsonValue`, `JsonObject`, `JsonString`, `FormatVersion`, `EncodeOptions`, `WriteColumn`, `WriteColumnType`, `WriteDefault`, `WriteOptions`, `RowStream`, `Error` and `ErrorKind` (plus `serde` helpers behind the `serde` feature).',
 };
 
 /** The first line of each package README. */
-export const OFFICIAL_LINE: PerLang<string> = {
+export const OFFICIAL_LINE: Readonly<Record<ReadmeLang, string>> = {
   js: 'The official JavaScript and TypeScript package for Terset.',
   py: 'The official Python package for Terset.',
 };
@@ -105,7 +109,7 @@ export const PACKAGE_README_HEADINGS: readonly string[] = [
 ];
 
 /** The README badges, each pointing at its own registry. */
-export const BADGES: PerLang<readonly { readonly src: string; readonly alt: string }[]> = {
+export const BADGES: Readonly<Record<ReadmeLang, readonly { readonly src: string; readonly alt: string }[]>> = {
   js: [
     { src: `https://img.shields.io/npm/v/${PACKAGE_NAME}`, alt: 'npm version' },
     { src: `https://img.shields.io/npm/l/${PACKAGE_NAME}`, alt: 'license MIT' },
@@ -137,11 +141,12 @@ export const INSTALL: PerLang<InstallInfo> = {
     commands: [{ label: 'pip', command: `pip install ${PYPI_NAME}` }],
     note: 'Zero dependencies. Python 3.10 and up. Type hints are included.',
   },
+  rs: RUST_INSTALL,
 };
 
 /** Each language's package name and its registry page. */
-export const PACKAGE_NAMES: PerLang<string> = { js: PACKAGE_NAME, py: PYPI_NAME };
-export const REGISTRY_URLS: PerLang<string> = { js: NPM_URL, py: PYPI_URL };
+export const PACKAGE_NAMES: PerLang<string> = { js: PACKAGE_NAME, py: PYPI_NAME, rs: CRATE_NAME };
+export const REGISTRY_URLS: PerLang<string> = { js: NPM_URL, py: PYPI_URL, rs: CRATES_URL };
 
 export interface Implementation {
   readonly language: string;
@@ -158,10 +163,7 @@ function implementation(lang: DocLang): Implementation {
 }
 
 /** One row per package. versions.test.ts checks that each package's tests run every conformance suite. */
-export const IMPLEMENTATIONS: readonly Implementation[] = [
-  ...DOC_LANGS.map(implementation),
-  { language: 'Rust', packageName: CRATE_NAME, href: CRATES_URL, install: `cargo add ${CRATE_NAME}` },
-];
+export const IMPLEMENTATIONS: readonly Implementation[] = DOC_LANGS.map(implementation);
 
 export const IMPLEMENTATIONS_CAPTION = 'Implementations';
 export const IMPLEMENTATIONS_HEAD: readonly string[] = ['Language', 'Package', 'Install', 'Conformance'];
@@ -230,9 +232,11 @@ print(text)
 print(decode(text) == data)  # True`,
     output: 'team: core\nusers[3]:\nid\tname\trole\nu1\tAda\tadmin\nu2\tBen\tops\nu3\tChen\t\nTrue',
   },
+  rs: RUST_QUICK_START,
 };
 
 export function quickStartCommand(lang: DocLang): string {
+  if (lang === 'rs') return 'cargo run';
   return `${lang === 'js' ? 'node' : 'python3'} ${QUICK_START[lang].filename}`;
 }
 
@@ -264,6 +268,7 @@ export const LANG_NOTES: PerLang<readonly string[]> = {
     'Dictionary order is kept, with array-index keys such as `"2"` and `"10"` first, in numeric order, as in JavaScript.',
     '`encode` takes the read-only `JsonInputRoot` type, so type checkers accept narrower `dict` and `list` types. At run time, every container must be a built-in `dict` or `list`. A tuple, another mapping or a subclass raises `TypeError`. `decode` returns `JsonRoot`. The package ships `py.typed`.',
   ],
+  rs: RUST_LANG_NOTES,
 };
 
 // 3. Cheat sheet. The Terset side is encoded at build time by scripts/samples-build.ts.
@@ -364,8 +369,8 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
 
 export const RULES_INTRO: readonly string[] = [
   'For one text, send `rulesFor(text)` right before the data. The data itself carries no legend.',
-  '`rulesFor(text)` returns only the sentences that text needs. In Python it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
-  '`RULES` holds every sentence except the two for child tables. It is for a shared or cached system prompt that serves many texts. A text with child tables still needs `rulesFor(text)`. `RULES` is the same string in both packages.',
+  '`rulesFor(text)` returns only the sentences that text needs. In Python and Rust it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
+  '`RULES` holds every sentence except the two for child tables. It is for a shared or cached system prompt that serves many texts. A text with child tables still needs `rulesFor(text)`. `RULES` is the same string in all three packages.',
 ];
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
@@ -397,11 +402,11 @@ export const LIMITS: readonly { readonly limit: string; readonly value: string }
   { limit: 'Python integers', value: 'Exactly representable as a binary64 float.' },
 ];
 
-export const ERROR_KINDS: readonly { readonly call: string; readonly js: string; readonly py: string }[] = [
-  { call: 'encode with data that is not JSON', js: '`TypeError`', py: '`TypeError`' },
-  { call: 'decode or the rules call with rejected text', js: '`SyntaxError`', py: '`ValueError`' },
-  { call: 'decode or the rules call with a value that is not a string', js: '`TypeError`', py: '`TypeError`' },
-  { call: 'the write profile calls with bad columns, or a rejected or non-string answer', js: '`SyntaxError`', py: '`ValueError`' },
+export const ERROR_KINDS: readonly { readonly call: string; readonly js: string; readonly py: string; readonly rs: string }[] = [
+  { call: 'encode with data that is not JSON', js: '`TypeError`', py: '`TypeError`', rs: '`Err(Error)` (`InvalidInput`)' },
+  { call: 'decode or the rules call with rejected text', js: '`SyntaxError`', py: '`ValueError`', rs: '`Err(Error)` (`Syntax`)' },
+  { call: 'decode or the rules call with a value that is not a string', js: '`TypeError`', py: '`TypeError`', rs: 'Compile error (`&str`)' },
+  { call: 'the write profile calls with bad columns, or a rejected or non-string answer', js: '`SyntaxError`', py: '`ValueError`', rs: '`Err(Error)` (`InvalidColumn` / `WriteProfile`)' },
 ];
 
 export const ERROR_MESSAGES: readonly { readonly message: string; readonly cause: string }[] = [
@@ -451,7 +456,7 @@ export const COMPARE_CSV = 'It has no types and cannot tell null, a missing fiel
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
 export const FAQ_STABLE = `**Is it stable?** It is a young format, first published in ${FIRST_PUBLISHED}. Text written in format ${FROZEN_FORMAT} still decodes, and so does text in every later format up to ${DEFAULT_FORMAT}. Each newer format needs a decoder at least as new. When some readers run an older package, pin \`format\` when you encode. The encoder writes format ${DEFAULT_FORMAT} by default. The rules text sent to the model may still change. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
-export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
+export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
 
 /** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
 export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
@@ -478,7 +483,7 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
 
 /** The short Reference section both package READMEs carry. */
 export const README_REFERENCE = [
-  `Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](${DOCS_URL}). Rust API docs are at [docs.rs/${CRATE_NAME}](${DOCS_RS_URL}).`,
+  `Every function, parameter, error and limit for JavaScript, Python and Rust is at [terset.dev/docs](${DOCS_URL}) (Rust crate docs also on [docs.rs/${CRATE_NAME}](${DOCS_RS_URL})).`,
   FORMAT_LINE,
   'In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.',
   'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',

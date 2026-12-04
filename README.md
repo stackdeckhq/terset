@@ -52,7 +52,19 @@ text = encode(data)  # the data, in the user message
 rules = rules_for(text)  # right before the data
 ```
 
-`data` is any JSON object or array. Send the rules right before the data. When the model must write records, see [Let a model write records](#let-a-model-write-records). Full example: [JavaScript](#use-it) and [Python](#python).
+Rust:
+
+```sh
+cargo add terset
+```
+
+```rust
+use terset::{decode, encode, rules_for};
+let text = encode(&data)?; // the data, in the user message
+let rules = rules_for(&text)?; // right before the data
+```
+
+`data` is any JSON object or array. Send the rules right before the data. When the model must write records, see [Let a model write records](#let-a-model-write-records). Full example: [JavaScript](#use-it), [Python](#python), and [Rust](#rust).
 
 For agents: [llms.txt](https://terset.dev/llms.txt), [agents.md](https://terset.dev/agents.md), [llms-full.txt](https://terset.dev/llms-full.txt). [All agent files](#for-agents).
 <!-- /docs:quick -->
@@ -614,7 +626,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
-**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
+**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
 
 **Where does the name come from?** TERse SETs: a set of records, written tersely.
 <!-- /docs:faq -->
@@ -622,9 +634,9 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 ## Reference
 
 <!-- docs:reference -->
-Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](https://terset.dev/docs). Rust API docs are at [docs.rs/terset](https://docs.rs/terset).
+Every function, parameter, error and limit for JavaScript, Python and Rust is at [terset.dev/docs](https://terset.dev/docs) (Rust crate docs also on [docs.rs/terset](https://docs.rs/terset)).
 
-The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use `encode(value, { format: "1.4" })` in JavaScript or `encode(value, format="1.4")` in Python.
+The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.5. For readers on decoders older than 0.9.0, use `encode(value, { format: "1.5" })` in JavaScript, `encode(value, format="1.5")` in Python, or `FormatVersion::V1_5` in Rust.
 
 In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.
 
@@ -648,9 +660,9 @@ Plain text files an agent can fetch without running a page. Every page on terset
 
 - [terset.dev/llms.txt](https://terset.dev/llms.txt): Start here. What Terset is, install, a short example, the rules and a link to every other file.
 - [terset.dev/llms-full.txt](https://terset.dev/llms-full.txt): The agent guide, the reference, the spec and the benchmark in one file.
-- [terset.dev/agents.md](https://terset.dev/agents.md): The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.
+- [terset.dev/agents.md](https://terset.dev/agents.md): The agent guide. Install, the encode call, the rules, how to read a table and when to keep JSON.
 - [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.
-- [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript and Python, plus the Rust crate. Install, the API, errors and limits.
+- [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript, Python and Rust. Install, the API, errors and limits.
 - [terset.dev/spec.md](https://terset.dev/spec.md): Every rule of the format, with examples.
 - [terset.dev/benchmark.md](https://terset.dev/benchmark.md): The method, the limits and every token count.
 

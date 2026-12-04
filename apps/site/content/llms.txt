@@ -18,6 +18,12 @@ Python:
 {{PYUSAGE}}
 ```
 
+Rust:
+
+```rust
+{{RSUSAGE}}
+```
+
 Never write Terset by hand. Send the rules right before the data. When a model must write records, use `writePrompt` and `readRows` (`write_prompt` and `read_rows` in Python). They cover flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask for JSON.
 
 This is what a model sees:
@@ -50,7 +56,7 @@ When to keep something else:
 
 ## Reference
 
-- [Docs](https://terset.dev/docs.md): Install, a quick start, a cheat sheet and the full API for JavaScript and Python, plus the Rust crate (`https://docs.rs/terset`).
+- [Docs](https://terset.dev/docs.md): Install, a quick start, a cheat sheet and the full API for JavaScript, Python and Rust.
 - [Specification](https://terset.dev/spec.md): Every rule of the format.
 - [Benchmark](https://terset.dev/benchmark.md): Token counts for Terset, JSON, TOON and CSV on every case, with the method and the limits.
 

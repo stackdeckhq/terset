@@ -54,9 +54,8 @@ function Section({ id, children }: { readonly id: DocsSectionId; readonly childr
   );
 }
 
-function PipLine() {
+function SingleInstallLine({ command }: { readonly command: string }) {
   const id = useId();
-  const command = INSTALL.py.commands[0]?.command ?? '';
   return (
     <div className="install">
       <span className="install-cmd">
@@ -75,7 +74,7 @@ export function InstallSection() {
       <DataTable caption={IMPLEMENTATIONS_CAPTION} head={IMPLEMENTATIONS_HEAD} rows={IMPLEMENTATIONS_ROWS} />
       <Inline as="p" className="docs-note-line" text={IMPLEMENTATIONS_NOTE} />
       <LangSwitch />
-      {lang === 'js' ? <InstallLine /> : <PipLine />}
+      {lang === 'js' ? <InstallLine /> : <SingleInstallLine command={INSTALL[lang].commands[0]?.command ?? ''} />}
       <p className="docs-note-line">{INSTALL[lang].note}</p>
     </Section>
   );
@@ -178,7 +177,7 @@ export function RulesSection() {
 export function ErrorsSection() {
   return (
     <Section id="errors">
-      <DataTable caption="Error types by call" head={['Call', 'JavaScript', 'Python']} rows={ERROR_KINDS.map((kind) => [kind.call, kind.js, kind.py])} />
+      <DataTable caption="Error types by call" head={['Call', 'JavaScript', 'Python', 'Rust']} rows={ERROR_KINDS.map((kind) => [kind.call, kind.js, kind.py, kind.rs])} />
       <h3>Messages</h3>
       <DataTable caption="Error messages" head={['Message', 'Cause']} rows={ERROR_MESSAGES.map((item) => [item.message, item.cause])} />
       <h3>Limits</h3>

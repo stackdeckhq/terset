@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { docHead } from '../components/DocPage.tsx';
 import { DOCS_TITLE } from './docs.ts';
 import { DESCRIPTION_MAX, homeJsonLd, homeMeta, jsonLdScript, PAGE_SEO, seoMeta, TITLE_MAX } from './seo.ts';
-import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, PAGE_PATHS, RAW_FILES, rawUrl, REPO_URL, SITE_NAME, SITE_URL, TAGLINE, textTwinLinks } from './site.ts';
+import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGES, PACKAGE_LICENSE, PACKAGE_VERSION, PAGE_PATHS, RAW_FILES, rawUrl, REPO_URL, SITE_NAME, SITE_URL, TAGLINE, textTwinLinks } from './site.ts';
 import type { PagePath } from './site.ts';
 
 // Other formats a title must not name. Titles use the words people search for the problem.
@@ -126,7 +126,7 @@ describe('structured data', () => {
             description: TAGLINE,
             license: PACKAGE_LICENSE,
             codeRepository: REPO_URL,
-            programmingLanguage: PACKAGE_LANGUAGE,
+            programmingLanguage: PACKAGE_LANGUAGES,
             version: PACKAGE_VERSION,
             url: `${SITE_URL}/`,
           },

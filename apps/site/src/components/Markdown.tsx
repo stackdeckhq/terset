@@ -2,7 +2,7 @@
 import type { Block } from '../lib/markdown.ts';
 import { CodeBlock, colorize } from './CodeBlock.tsx';
 
-const LABELS: Readonly<Record<string, string>> = { terset: 'Terset', json: 'JSON', js: 'JavaScript', ts: 'TypeScript', abnf: 'Grammar', text: 'Text', sh: 'Shell' };
+const LABELS: Readonly<Record<string, string>> = { terset: 'Terset', json: 'JSON', js: 'JavaScript', ts: 'TypeScript', python: 'Python', rust: 'Rust', abnf: 'Grammar', text: 'Text', sh: 'Shell' };
 
 export function Markdown({ blocks }: { readonly blocks: readonly Block[] }) {
   return (

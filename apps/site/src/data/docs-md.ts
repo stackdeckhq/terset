@@ -1,4 +1,4 @@
-// /docs.md: the /docs page as one plain Markdown file, both languages in full.
+// /docs.md: the /docs page as one plain Markdown file, all three languages in full.
 // scripts/build-llms.ts writes it from the same source as the page.
 import { API, exampleFence } from './docs-api.ts';
 import type { ApiEntry } from './docs-api.ts';
@@ -94,7 +94,7 @@ function apiForLang(entry: ApiEntry, lang: DocLang): string {
   const example = entry.example[lang];
   return [
     `#### ${LANG_LABELS[lang]}`,
-    fence(lang === 'py' ? 'python' : 'ts', entry.signature[lang]),
+    fence(lang === 'py' ? 'python' : lang === 'rs' ? 'rust' : 'ts', entry.signature[lang]),
     params.length === 0 ? 'Parameters: none.' : `Parameters:\n\n${bullets(params.map((param) => `\`${param.name}\` (\`${param.type}\`): ${param.about}`))}`,
     `Returns: ${entry.returns[lang]}`,
     errors.length === 0 ? 'Errors: none.' : `Errors:\n\n${bullets(errors.map((error) => `\`${error.type}\`: ${error.when}`))}`,
@@ -107,7 +107,8 @@ function apiForLang(entry: ApiEntry, lang: DocLang): string {
 
 function api(): string {
   const entries = API.map((entry) => {
-    const title = entry.name.js === entry.name.py ? `\`${entry.name.js}\`` : `\`${entry.name.js}\` and \`${entry.name.py}\``;
+    const unique = [...new Set(DOC_LANGS.map((lang) => entry.name[lang]))];
+    const title = unique.map((name) => `\`${name}\``).join(' and ');
     return [`### ${title}`, entry.summary, ...DOC_LANGS.map((lang) => apiForLang(entry, lang))].join('\n\n');
   });
   return [h2('api'), API_INTRO, ...DOC_LANGS.map((lang) => EXPORTS_LINE[lang]), ...entries].join('\n\n');
@@ -120,7 +121,7 @@ function rules(text: string): string {
 function errors(): string {
   return [
     h2('errors'),
-    table(['Call', 'JavaScript', 'Python'], ERROR_KINDS.map((kind) => [kind.call, kind.js, kind.py])),
+    table(['Call', 'JavaScript', 'Python', 'Rust'], ERROR_KINDS.map((kind) => [kind.call, kind.js, kind.py, kind.rs])),
     '### Messages',
     table(['Message', 'Cause'], ERROR_MESSAGES.map((item) => [item.message, item.cause])),
     '### Limits',

@@ -4,7 +4,7 @@
 // title, since that page compares Terset, TOON and JSON. seo.test.ts allows it there and nowhere else.
 // No number is typed here; copy with a number reads it from a data module.
 // The JSON-LD holds only facts the page itself shows, read from site.ts.
-import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGE, PACKAGE_LICENSE, PACKAGE_VERSION, pageUrl, REPO_URL, SITE_NAME, TAGLINE } from './site.ts';
+import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGES, PACKAGE_LICENSE, PACKAGE_VERSION, pageUrl, REPO_URL, SITE_NAME, TAGLINE } from './site.ts';
 import type { DocPagePath, PagePath } from './site.ts';
 
 /** Longest title a results page shows in full. */
@@ -20,11 +20,11 @@ export interface PageSeo {
 export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   '/': {
     title: 'Terset: encode JSON for LLM prompts in fewer tokens',
-    description: 'Terset writes JSON records as one compact table, so an LLM reads the same data in fewer tokens. Try the converter in the browser, or install it from npm.',
+    description: 'Terset writes JSON records as one compact table, so an LLM reads the same data in fewer tokens. Try the converter, or install for JS, Python or Rust.',
   },
   '/docs': {
     title: 'Terset docs: encode JSON records as token-saving tables',
-    description: 'Install Terset for JavaScript or Python, encode JSON records for an LLM prompt, read records a model writes, and look up every function, error and limit.',
+    description: 'Install Terset for JavaScript, Python or Rust, encode JSON records for an LLM prompt, read records a model writes, and look up every function and limit.',
   },
   '/format': {
     title: 'Terset format spec: a compact table format for JSON data',
@@ -102,7 +102,7 @@ export function homeJsonLd(): JsonLdScript[] {
           description: TAGLINE,
           license: PACKAGE_LICENSE,
           codeRepository: REPO_URL,
-          programmingLanguage: PACKAGE_LANGUAGE,
+          programmingLanguage: PACKAGE_LANGUAGES,
           version: PACKAGE_VERSION,
           url,
         },

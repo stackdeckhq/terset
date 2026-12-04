@@ -17,7 +17,7 @@ Terset writes a set of JSON records as one terse table, so a prompt carries the 
 
 ## Encode
 
-The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python they are `rules_for`, `write_prompt` and `read_rows`.
+The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
 
 ```js
@@ -26,6 +26,10 @@ The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `
 
 ```python
 {{PYUSAGE}}
+```
+
+```rust
+{{RSUSAGE}}
 ```
 
 Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes `RULES`, which covers every table except `field[]` child tables:

@@ -12,7 +12,7 @@ import { CopyButton } from './CopyButton.tsx';
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^$()|[\]\\{}/]/gu, '\\$&');
 const URL_PATTERN = String.raw`https://\S+?(?=[.,]?(?:\s|$))`;
 /** A URL, minus a closing period, the install command or a packaged skill path. The capture group keeps them in split(). */
-const CODE = [INSTALL_COMMANDS.pnpm, PACKAGED_SKILL.js, PACKAGED_SKILL.py].map(escapeRegExp).join('|');
+const CODE = [INSTALL_COMMANDS.pnpm, PACKAGED_SKILL.js, PACKAGED_SKILL.py, PACKAGED_SKILL.rs].map(escapeRegExp).join('|');
 const MARKS = new RegExp(`(${URL_PATTERN}|${CODE})`, 'u');
 
 function marked(line: string): ReactNode[] {

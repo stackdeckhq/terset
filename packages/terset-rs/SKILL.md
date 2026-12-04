@@ -17,7 +17,7 @@ The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `ters
 
 ## Encode
 
-The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python they are `rules_for`, `write_prompt` and `read_rows`.
+The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
 
 ```js
@@ -32,13 +32,19 @@ text = encode(data)  # the data, in the user message
 rules = rules_for(text)  # right before the data
 ```
 
+```rust
+use terset::{decode, encode, rules_for};
+let text = encode(&data)?; // the data, in the user message
+let rules = rules_for(&text)?; // right before the data
+```
+
 Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes `RULES`, which covers every table except `field[]` child tables:
 
 ```text
 Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 ```
 
-The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use `encode(value, { format: "1.4" })` in JavaScript or `encode(value, format="1.4")` in Python.
+The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.5. For readers on decoders older than 0.9.0, use `encode(value, { format: "1.5" })` in JavaScript, `encode(value, format="1.5")` in Python, or `FormatVersion::V1_5` in Rust.
 
 ## How to read it
 

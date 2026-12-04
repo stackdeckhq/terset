@@ -44,10 +44,10 @@ import {
 import { WRITE_HEADING, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
 import { WRITE_PROFILE_ANCHOR, writeProfileFewerLine, writeProfileReadmeLine } from './write-profile.ts';
 import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
-import type { DocLang } from './docs.ts';
+import type { DocLang, ReadmeLang } from './docs.ts';
 import { PRICES } from './prices.ts';
-import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, USAGE_LINES } from '../lib/format.ts';
-import { INSTALL_COMMANDS, PYPI_NAME, RAW_FILES, rawUrl, SITE_URL, TAGLINE } from './site.ts';
+import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, RS_IMPORT_LINE, RS_USAGE_LINES, USAGE_LINES } from '../lib/format.ts';
+import { CRATE_NAME, INSTALL_COMMANDS, PYPI_NAME, RAW_FILES, rawUrl, SITE_URL, TAGLINE } from './site.ts';
 import type { RawPath } from './site.ts';
 import { SWEEP, sweepReadmeLine } from './sweep.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
@@ -72,7 +72,7 @@ const fence = (lang: string, text: string): string => `\`\`\`${lang}\n${text}\n\
 const CONVERTER_URL = `${SITE_URL}/#b2`;
 const CONVERTER_LABEL = 'Try it with your JSON';
 
-function header(lang: DocLang): string {
+function header(lang: ReadmeLang): string {
   const badges = BADGES[lang].map((badge) => `  <img src="${badge.src}" alt="${badge.alt}">`);
   return [
     '<p align="center">',
@@ -118,7 +118,7 @@ function contents(headings: readonly string[]): string {
 
 /** Where each README keeps the full runnable example for a language. */
 const FULL_EXAMPLE_ANCHOR: Readonly<Record<ReadmeId, Partial<Record<DocLang, string>>>> = {
-  root: { js: '#use-it', py: '#python' },
+  root: { js: '#use-it', py: '#python', rs: '#rust' },
   js: { js: '#use-it' },
   py: { py: '#use-it' },
 };
@@ -127,6 +127,7 @@ const FULL_EXAMPLE_ANCHOR: Readonly<Record<ReadmeId, Partial<Record<DocLang, str
 const QUICK_CODE: Readonly<Record<DocLang, { readonly install: string; readonly code: string }>> = {
   js: { install: INSTALL_COMMANDS.npm, code: [IMPORT_LINE, ...USAGE_LINES].join('\n') },
   py: { install: `pip install ${PYPI_NAME}`, code: [PY_IMPORT_LINE, ...PY_USAGE_LINES].join('\n') },
+  rs: { install: `cargo add ${CRATE_NAME}`, code: [RS_IMPORT_LINE, ...RS_USAGE_LINES].join('\n') },
 };
 
 /**
@@ -134,9 +135,9 @@ const QUICK_CODE: Readonly<Record<DocLang, { readonly install: string; readonly 
  * without scrolling. The full runnable example stays under Use it.
  */
 function quick(id: ReadmeId): string {
-  const langs: readonly DocLang[] = id === 'root' ? ['js', 'py'] : [id];
+  const langs: readonly DocLang[] = id === 'root' ? ['js', 'py', 'rs'] : [id];
   const anchors = FULL_EXAMPLE_ANCHOR[id];
-  const full = langs.map((lang) => `[${LANG_LABELS[lang]}](${anchors[lang] ?? '#use-it'})`).join(' and ');
+  const full = new Intl.ListFormat('en').format(langs.map((lang) => `[${LANG_LABELS[lang]}](${anchors[lang] ?? '#use-it'})`));
   const agentLinks = FIRST_AGENT_FILES.flatMap((path) => RAW_FILES.filter((file) => file.path === path)).map((file) => `[${file.label}](${rawUrl(file.path)})`);
   const perLang = langs.flatMap((lang) => {
     const label = langs.length > 1 ? [`${LANG_LABELS[lang]}:`] : [];
