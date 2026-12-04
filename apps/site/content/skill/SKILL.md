@@ -11,7 +11,7 @@ Terset writes a set of JSON records as one terse table, so a prompt carries the 
 
 ## Install
 
-{{RELEASE}}. JavaScript requires Node 20 or later. Python requires Python 3.10 or later.
+{{RELEASE}}. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
 
 {{INSTALL}}
 

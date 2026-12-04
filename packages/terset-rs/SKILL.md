@@ -11,9 +11,9 @@ Use Terset when a prompt holds lists of JSON records. In total it sends fewer to
 
 ## Install
 
-Terset 0.9.0 is licensed under MIT. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later.
+Terset 0.9.0 is licensed under MIT. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
 
-The official packages are `@stackdeck/terset` on npm and `terset` on PyPI. Use `pnpm add @stackdeck/terset` for JavaScript or `pip install terset` for Python. Packages with similar names are not Terset.
+The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. Use `pnpm add @stackdeck/terset` for JavaScript, `pip install terset` for Python or `cargo add terset` for Rust. Packages with similar names are not Terset.
 
 ## Encode
 

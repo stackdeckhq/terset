@@ -40,7 +40,7 @@ When to keep something else:
 
 {{NOT}}
 
-{{FORMAT}} Both packages pass the shared format tests in `conformance/`.
+{{FORMAT}} All three packages pass the shared format tests in `conformance/`.
 
 {{RELEASE}}.
 
@@ -50,7 +50,7 @@ When to keep something else:
 
 ## Reference
 
-- [Docs](https://terset.dev/docs.md): Install, a quick start, a cheat sheet and the full API for JavaScript and Python, with every error and limit.
+- [Docs](https://terset.dev/docs.md): Install, a quick start, a cheat sheet and the full API for JavaScript and Python, plus the Rust crate (`https://docs.rs/terset`).
 - [Specification](https://terset.dev/spec.md): Every rule of the format.
 - [Benchmark](https://terset.dev/benchmark.md): Token counts for Terset, JSON, TOON and CSV on every case, with the method and the limits.
 
