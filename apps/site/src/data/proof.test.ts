@@ -208,7 +208,7 @@ describe('home headline', () => {
       tag: `${claude.label}, Terset ${claude.format ?? DEFAULT_FORMAT}`,
       line: `Fewer than compact JSON in ${String(underJson(claude))} of ${String(claude.cases.length)}.`,
     });
-    expect(homeHeadline(BENCH, counters, 'claude')).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.5', line: 'Fewer than compact JSON in 10 of 11.' });
+    expect(homeHeadline(BENCH, counters, 'claude')).toEqual({ title: 'Fewer tokens than TOON in 10 of 11 cases.', tag: 'Claude Opus 5.5, Terset 1.6', line: 'Fewer than compact JSON in 10 of 11.' });
   });
 
   it('keeps a tie with TOON out of the Claude count', () => {

@@ -205,12 +205,12 @@ describe('/benchmark lines under the sample cases card', () => {
     const counters = buildCounters(bench(), claude(), PRICES);
     if (counters === null || counters.claude === null) throw new Error('should pair');
     const line = sampleTotalsLine(bench(), counters);
-    expect(line).toBe("Over all 11 cases, Terset totals 45.5% fewer tokens than compact JSON and 30.4% fewer than TOON's best on o200k_base, and 33.7% and 7.0% fewer on Claude.");
+    expect(line).toBe("Over all 11 cases, Terset totals 45.5% fewer tokens than compact JSON and 30.4% fewer than TOON's best on o200k_base, and 50.3% and 30.3% fewer on Claude.");
     // The same rounding as the full totals in the fold.
     expect(counterTotals(counters.o200k)).toContain('45.5% fewer than compact JSON');
     expect(counterTotals(counters.o200k)).toContain("30.4% fewer than TOON's best");
-    expect(counterTotals(counters.claude)).toContain('33.7% fewer than compact JSON');
-    expect(counterTotals(counters.claude)).toContain("7.0% fewer than TOON's best");
+    expect(counterTotals(counters.claude)).toContain('50.3% fewer than compact JSON');
+    expect(counterTotals(counters.claude)).toContain("30.3% fewer than TOON's best");
     expect(sampleTotalsLine({ status: 'pending', reason: 'Not run yet.' }, null)).toBe('');
   });
 
@@ -287,7 +287,7 @@ describe('input cost at list price', () => {
         expect(centsDelta(cents(terset), cents(json))).toBe(delta);
       }
     }
-    expect(costTotalsRow(counters.claude)).toEqual(['Total', '$228.23', '$344.41', '$116.18 less']);
+    expect(costTotalsRow(counters.claude)).toEqual(['Total', '$171.13', '$344.41', '$173.28 less']);
     expect(costTotalsRow(counters.o200k)).toEqual(['Total', '$64.15', '$117.62', '$53.47 less']);
   });
 });

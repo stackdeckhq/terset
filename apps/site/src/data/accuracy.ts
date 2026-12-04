@@ -187,16 +187,21 @@ export function accuracyIntro(file: AccuracyFile): string {
 }
 
 /**
- * Where the earlier runs of the same questions are, in two sentences with a link to each
- * run's report. Null when there is none. Throws unless they all used one format.
+ * Where the earlier runs of the same questions are, grouped by Terset format with a link to each
+ * run's report. Null when there is none.
  */
 export function accuracyEarlierRunsLine(file: AccuracyFile): string | null {
-  const [first] = file.earlierRuns;
-  if (first === undefined) return null;
-  if (file.earlierRuns.some((run) => run.tersetFormat !== first.tersetFormat)) throw new Error('The earlier accuracy runs used more than one format');
-  const models = listPhrase(file.earlierRuns.map((run) => run.modelName));
-  const links = listPhrase(file.earlierRuns.map((run) => `[${run.runId}](${REPO_URL}/blob/main/${run.publishedPath}/${run.runId}.md)`));
-  return `Earlier runs of the same questions used Terset ${first.tersetFormat} on ${models}. Their answers: ${links}.`;
+  if (file.earlierRuns.length === 0) return null;
+  const formats: AccuracyFile['earlierRuns'][number]['tersetFormat'][] = [];
+  for (const run of file.earlierRuns) {
+    if (!formats.includes(run.tersetFormat)) formats.push(run.tersetFormat);
+  }
+  return formats.map((format) => {
+    const runs = file.earlierRuns.filter((run) => run.tersetFormat === format);
+    const models = listPhrase(runs.map((run) => run.modelName));
+    const links = listPhrase(runs.map((run) => `[${run.runId}](${REPO_URL}/blob/main/${run.publishedPath}/${run.runId}.md)`));
+    return `Earlier runs of the same questions used Terset ${format} on ${models}. Their answers: ${links}.`;
+  }).join(' ');
 }
 
 /** The result in two lines under the tables. Each claim is checked against the data; the overlap line checks its own. */

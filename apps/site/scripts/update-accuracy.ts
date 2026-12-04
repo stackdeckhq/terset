@@ -41,7 +41,7 @@ export const MODELS = ['claude-opus-5-5', 'gpt-6.2-sol'] as const;
 export type ModelId = (typeof MODELS)[number];
 
 /** Every model the earlier runs hold. */
-export const EARLIER_MODELS = ['claude-opus-5-5', 'gpt-6.1-sol'] as const;
+export const EARLIER_MODELS = ['claude-opus-5-5', 'gpt-6.2-sol', 'gpt-6.1-sol'] as const;
 export type EarlierModelId = (typeof EARLIER_MODELS)[number];
 
 /** The vendor's name for each model. */
@@ -65,12 +65,14 @@ export interface EarlierSource {
 
 /** The one TOON-suite run per model, in MODELS order. */
 export const PUBLISHED_RUNS: readonly PublishedSource[] = [
-  { path: 'bench/published/2026-12-01/accuracy15-opus-2026-12-01.json', model: 'claude-opus-5-5' },
-  { path: 'bench/published/2026-12-01/accuracy15-sol-2026-12-01.json', model: 'gpt-6.2-sol' },
+  { path: 'bench/published/2026-12-04/accuracy16-opus-2026-12-04.json', model: 'claude-opus-5-5' },
+  { path: 'bench/published/2026-12-04/accuracy16-sol-2026-12-04.json', model: 'gpt-6.2-sol' },
 ];
 
 /** Earlier runs of the same questions with an earlier format. The site links them and shows no table for them. */
 export const EARLIER_RUNS: readonly EarlierSource[] = [
+  { path: 'bench/published/2026-12-01/accuracy15-opus-2026-12-01.json', model: 'claude-opus-5-5' },
+  { path: 'bench/published/2026-12-01/accuracy15-sol-2026-12-01.json', model: 'gpt-6.2-sol' },
   { path: 'bench/published/2026-11-19/accuracy-opus-2026-11-19.json', model: 'claude-opus-5-5' },
   { path: 'bench/published/2026-11-19/accuracy-sol-2026-11-19.json', model: 'gpt-6.1-sol' },
 ];
