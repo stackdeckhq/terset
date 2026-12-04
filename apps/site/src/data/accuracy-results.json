@@ -1,21 +1,35 @@
 {
   "publishedRuns": [
     {
-      "runId": "accuracy15-opus-2026-12-01",
-      "runOn": "2026-12-01",
-      "publishedPath": "bench/published/2026-12-01",
+      "runId": "accuracy16-opus-2026-12-04",
+      "runOn": "2026-12-04",
+      "publishedPath": "bench/published/2026-12-04",
       "model": "claude-opus-5-5",
       "failedRequests": 0
     },
     {
-      "runId": "accuracy15-sol-2026-12-01",
-      "runOn": "2026-12-01",
-      "publishedPath": "bench/published/2026-12-01",
+      "runId": "accuracy16-sol-2026-12-04",
+      "runOn": "2026-12-04",
+      "publishedPath": "bench/published/2026-12-04",
       "model": "gpt-6.2-sol",
       "failedRequests": 0
     }
   ],
   "earlierRuns": [
+    {
+      "runId": "accuracy15-opus-2026-12-01",
+      "runOn": "2026-12-01",
+      "publishedPath": "bench/published/2026-12-01",
+      "modelName": "Claude Opus 5.5",
+      "tersetFormat": "1.5"
+    },
+    {
+      "runId": "accuracy15-sol-2026-12-01",
+      "runOn": "2026-12-01",
+      "publishedPath": "bench/published/2026-12-01",
+      "modelName": "GPT 6.2 Sol",
+      "tersetFormat": "1.5"
+    },
     {
       "runId": "accuracy-opus-2026-11-19",
       "runOn": "2026-11-19",
@@ -31,7 +45,7 @@
       "tersetFormat": "1.1"
     }
   ],
-  "tersetFormat": "1.5",
+  "tersetFormat": "1.6",
   "upstreamSha": "22caca377f08d737789a2ca60ab02c425a3aa947",
   "questions": 244,
   "datasets": 13,
@@ -45,37 +59,37 @@
       "inputPerMillion": 4,
       "outputPerMillion": 20,
       "priceSource": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "priceReadOn": "2026-11-26",
+      "priceReadOn": "2026-12-04",
       "rows": [
         {
           "format": "terset",
-          "correct": 242,
+          "correct": 238,
           "total": 244,
-          "low": 0.9706117105007331,
-          "high": 0.9977492777777971,
-          "inputTokens": 1128151,
-          "outputTokens": 47479,
-          "totalCost": 5.462184
+          "low": 0.9473998127592713,
+          "high": 0.9886824759099744,
+          "inputTokens": 926994,
+          "outputTokens": 60318,
+          "totalCost": 4.914336
         },
         {
           "format": "json-compact",
-          "correct": 241,
+          "correct": 240,
           "total": 244,
-          "low": 0.964481398748853,
-          "high": 0.9958099146273562,
-          "inputTokens": 1796661,
-          "outputTokens": 50110,
-          "totalCost": 8.188844
+          "low": 0.9586147210280338,
+          "high": 0.9936069174458542,
+          "inputTokens": 1766161,
+          "outputTokens": 48154,
+          "totalCost": 8.027724
         },
         {
           "format": "json-pretty",
-          "correct": 241,
+          "correct": 239,
           "total": 244,
-          "low": 0.964481398748853,
-          "high": 0.9958099146273562,
-          "inputTokens": 2334345,
-          "outputTokens": 49588,
-          "totalCost": 10.32914
+          "low": 0.9529358324479501,
+          "high": 0.9912161311236168,
+          "inputTokens": 2303845,
+          "outputTokens": 47872,
+          "totalCost": 10.17282
         },
         {
           "format": "toon",
@@ -83,9 +97,9 @@
           "total": 244,
           "low": 0.9706117105007331,
           "high": 0.9977492777777971,
-          "inputTokens": 1400264,
-          "outputTokens": 44016,
-          "totalCost": 6.481376
+          "inputTokens": 1369764,
+          "outputTokens": 43136,
+          "totalCost": 6.341776
         }
       ]
     },
@@ -96,47 +110,47 @@
       "inputPerMillion": 2,
       "outputPerMillion": 10,
       "priceSource": "https://developers.openai.com/api/docs/pricing",
-      "priceReadOn": "2026-11-26",
+      "priceReadOn": "2026-12-04",
       "rows": [
         {
           "format": "terset",
-          "correct": 241,
+          "correct": 240,
           "total": 244,
-          "low": 0.964481398748853,
-          "high": 0.9958099146273562,
-          "inputTokens": 790477,
-          "outputTokens": 12904,
-          "totalCost": 1.709994
+          "low": 0.9586147210280338,
+          "high": 0.9936069174458542,
+          "inputTokens": 688955,
+          "outputTokens": 13307,
+          "totalCost": 1.51098
         },
         {
           "format": "json-compact",
-          "correct": 238,
+          "correct": 240,
           "total": 244,
-          "low": 0.9473998127592713,
-          "high": 0.9886824759099744,
+          "low": 0.9586147210280338,
+          "high": 0.9936069174458542,
           "inputTokens": 1158229,
-          "outputTokens": 14244,
-          "totalCost": 2.458898
+          "outputTokens": 14998,
+          "totalCost": 2.466438
         },
         {
           "format": "json-pretty",
-          "correct": 239,
+          "correct": 240,
           "total": 244,
-          "low": 0.9529358324479501,
-          "high": 0.9912161311236168,
+          "low": 0.9586147210280338,
+          "high": 0.9936069174458542,
           "inputTokens": 1696152,
-          "outputTokens": 13828,
-          "totalCost": 3.530584
+          "outputTokens": 15090,
+          "totalCost": 3.543204
         },
         {
           "format": "toon",
-          "correct": 239,
+          "correct": 243,
           "total": 244,
-          "low": 0.9529358324479501,
-          "high": 0.9912161311236168,
+          "low": 0.9771544911855791,
+          "high": 0.9992761719952722,
           "inputTokens": 1020628,
-          "outputTokens": 12272,
-          "totalCost": 2.163976
+          "outputTokens": 12054,
+          "totalCost": 2.161796
         }
       ]
     }
@@ -152,16 +166,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 166250,
-            "json-compact": 280558,
-            "json-pretty": 379409,
-            "toon": 174737
+            "terset": 136976,
+            "json-compact": 275433,
+            "json-pretty": 374284,
+            "toon": 169612
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 97489,
+            "terset": 84082,
             "json-compact": 165713,
             "json-pretty": 264400,
             "toon": 109256
@@ -179,16 +193,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 50684,
-            "json-compact": 102524,
-            "json-pretty": 142454,
-            "toon": 55754
+            "terset": 41954,
+            "json-compact": 98774,
+            "json-pretty": 138704,
+            "toon": 52004
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 45191,
+            "terset": 40211,
             "json-compact": 73721,
             "json-pretty": 113531,
             "toon": 51011
@@ -206,16 +220,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 376302,
-            "json-compact": 562092,
-            "json-pretty": 681420,
-            "toon": 385278
+            "terset": 327627,
+            "json-compact": 557967,
+            "json-pretty": 677295,
+            "toon": 381153
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 289258,
+            "terset": 255994,
             "json-compact": 387862,
             "json-pretty": 509962,
             "toon": 300940
@@ -233,16 +247,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 138359,
-            "json-compact": 221159,
-            "json-pretty": 282509,
-            "toon": 236309
+            "terset": 105989,
+            "json-compact": 217409,
+            "json-pretty": 278759,
+            "toon": 232559
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 102643,
+            "terset": 84583,
             "json-compact": 147793,
             "json-pretty": 206773,
             "toon": 178393
@@ -260,16 +274,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 286537,
-            "json-compact": 471529,
-            "json-pretty": 637374,
-            "toon": 431800
+            "terset": 217903,
+            "json-compact": 466404,
+            "json-pretty": 632249,
+            "toon": 426675
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 191347,
+            "terset": 162319,
             "json-compact": 291387,
             "json-pretty": 456781,
             "toon": 309632
@@ -287,16 +301,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 46787,
-            "json-compact": 76919,
-            "json-pretty": 105917,
-            "toon": 49343
+            "terset": 42233,
+            "json-compact": 74669,
+            "json-pretty": 103667,
+            "toon": 47093
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 25934,
+            "terset": 24782,
             "json-compact": 44726,
             "json-pretty": 74552,
             "toon": 28112
@@ -314,16 +328,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 22629,
-            "json-compact": 39017,
-            "json-pretty": 48707,
-            "toon": 24703
+            "terset": 18243,
+            "json-compact": 36892,
+            "json-pretty": 46582,
+            "toon": 22578
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 15581,
+            "terset": 14034,
             "json-compact": 23401,
             "json-pretty": 33754,
             "toon": 17757
@@ -341,10 +355,10 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 35397,
-            "json-compact": 34933,
-            "json-pretty": 46185,
-            "toon": 36499
+            "terset": 31772,
+            "json-compact": 31308,
+            "json-pretty": 42560,
+            "toon": 32874
           }
         },
         {
@@ -368,16 +382,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 1051,
-            "json-compact": 1599,
-            "json-pretty": 2090,
-            "toon": 1178
+            "terset": 866,
+            "json-compact": 1474,
+            "json-pretty": 1965,
+            "toon": 1053
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 569,
+            "terset": 551,
             "json-compact": 898,
             "json-pretty": 1385,
             "toon": 685
@@ -395,16 +409,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 945,
-            "json-compact": 1409,
-            "json-pretty": 1828,
-            "toon": 1069
+            "terset": 781,
+            "json-compact": 1284,
+            "json-pretty": 1703,
+            "toon": 944
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 506,
+            "terset": 499,
             "json-compact": 785,
             "json-pretty": 1200,
             "toon": 615
@@ -422,16 +436,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 1167,
-            "json-compact": 1799,
-            "json-pretty": 2362,
-            "toon": 1297
+            "terset": 968,
+            "json-compact": 1674,
+            "json-pretty": 2237,
+            "toon": 1172
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 639,
+            "terset": 612,
             "json-compact": 1019,
             "json-pretty": 1578,
             "toon": 761
@@ -449,16 +463,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 1048,
-            "json-compact": 1592,
-            "json-pretty": 2080,
-            "toon": 1175
+            "terset": 864,
+            "json-compact": 1467,
+            "json-pretty": 1955,
+            "toon": 1050
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 566,
+            "terset": 548,
             "json-compact": 893,
             "json-pretty": 1377,
             "toon": 682
@@ -476,16 +490,16 @@
         {
           "id": "claude-opus-5-5",
           "inputTokens": {
-            "terset": 995,
-            "json-compact": 1531,
-            "json-pretty": 2010,
-            "toon": 1122
+            "terset": 818,
+            "json-compact": 1406,
+            "json-pretty": 1885,
+            "toon": 997
           }
         },
         {
           "id": "gpt-6.2-sol",
           "inputTokens": {
-            "terset": 540,
+            "terset": 526,
             "json-compact": 861,
             "json-pretty": 1336,
             "toon": 656

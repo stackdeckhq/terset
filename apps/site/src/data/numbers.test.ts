@@ -160,14 +160,26 @@ describe('bench numbers', () => {
     expect(toonKeepNote({ ...bench, cases: bench.cases.slice(0, 1) })).toBe('');
   });
 
-  // The keep-else list names the CSV sizes per counter and states what CSV cannot hold once.
-  it('states the CSV limits once in the keep-else list, and keeps the home CSV note whole', () => {
+  // The keep-else list omits CSV lines when CSV never beats Terset, and states CSV limits once when it does.
+  it('states the CSV limits once in the keep-else list when CSV wins, and keeps the home CSV note whole', () => {
     const list = benchmarkKeepElse(BENCH_FILE, COUNTERS);
-    expect(list.filter((line) => line.includes('no types'))).toEqual([CSV_LIMITS_LINE]);
-    expect(list.at(-1)).toBe(CSV_LIMITS_LINE);
-    expect(list.filter((line) => line.includes('Plain CSV is'))).toHaveLength(1);
+    expect(list.filter((line) => line.includes('Plain CSV is'))).toHaveLength(0);
+    expect(list.filter((line) => line.includes('no types'))).toEqual([]);
     expect(list.join(' ')).not.toContain('smaller than or equal to');
     expect(csvNote(BENCH)).toBe('');
+    if (COUNTERS !== null && COUNTERS.claude !== null) {
+      const withCsvWin = {
+        ...COUNTERS,
+        claude: {
+          ...COUNTERS.claude,
+          cases: COUNTERS.claude.cases.map((row, index) => (index === 0 ? { ...row, csv: row.terset - 1, csvExact: true } : row)),
+        },
+      };
+      const withCsvList = benchmarkKeepElse(BENCH_FILE, withCsvWin);
+      expect(withCsvList.filter((line) => line.includes('no types'))).toEqual([CSV_LIMITS_LINE]);
+      expect(withCsvList.at(-1)).toBe(CSV_LIMITS_LINE);
+      expect(withCsvList.filter((line) => line.includes('Plain CSV is'))).toHaveLength(1);
+    }
   });
 
   // The page and benchmark.md add the real files where another format wins, and the stable stress misses.

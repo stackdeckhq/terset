@@ -104,8 +104,8 @@ describe('every published run', () => {
     expect(STRESS_PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL, 'claude-haiku-5-5']);
   });
 
-  it('keeps the earlier main runs as history, one per model', () => {
-    expect(EARLIER_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL]);
+  it('keeps the earlier main runs as history, two per earlier format', () => {
+    expect(EARLIER_RUNS.map((source) => source.model)).toEqual([OPUS, SOL, OPUS, OLD_SOL]);
   });
 
   it('lists every run file in bench/published in the script, so none is left out', () => {

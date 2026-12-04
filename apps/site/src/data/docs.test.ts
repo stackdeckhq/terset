@@ -130,8 +130,12 @@ describe('README blocks', () => {
   it('counts only CSV that reads back to the same data in the compare block, as the benchmark does', () => {
     if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the committed counters should be ready');
     const exactWins = (cases: NonNullable<typeof COUNTERS>['o200k']['cases']): number => cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
-    const line = `Where it reads back to the same data, it is smaller than Terset in ${String(exactWins(COUNTERS.o200k.cases))} of ${String(COUNTERS.o200k.cases.length)} cases on ${COUNTERS.o200k.name} and ${String(exactWins(COUNTERS.claude.cases))} on Claude.`;
-    expect(line).toContain('in 0 of 11 cases on o200k_base and 4 on Claude');
+    const openWins = exactWins(COUNTERS.o200k.cases);
+    const claudeWins = exactWins(COUNTERS.claude.cases);
+    const line = openWins === claudeWins
+      ? `Where it reads back to the same data, it is smaller than Terset in ${String(openWins)} of ${String(COUNTERS.o200k.cases.length)} cases on both counters.`
+      : `Where it reads back to the same data, it is smaller than Terset in ${String(openWins)} of ${String(COUNTERS.o200k.cases.length)} cases on ${COUNTERS.o200k.name} and ${String(claudeWins)} on Claude.`;
+    expect(line).toContain('in 0 of 11 cases on both counters');
     for (const id of README_IDS) expect(expectedBlocks(id, read(README_FILES[id])).compare, README_FILES[id]).toContain(line);
   });
 

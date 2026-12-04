@@ -70,7 +70,7 @@ function rowOf(rows: readonly MutableRow[], format: AccuracyFormat): MutableRow 
 
 describe('accuracy', () => {
   it('names the format the committed runs used', () => {
-    expect(accuracyIntro(ACCURACY)).toBe('Each model answered the same 244 questions about the same data, sent in each of four formats. These runs used Terset 1.5.');
+    expect(accuracyIntro(ACCURACY)).toBe('Each model answered the same 244 questions about the same data, sent in each of four formats. These runs used Terset 1.6.');
   });
 
   it('names the earlier runs, their format and models, and links each answer file', () => {
@@ -80,7 +80,9 @@ describe('accuracy', () => {
     expect(accuracyEarlierRunsLine({ ...FIXTURE, earlierRuns: [] })).toBeNull();
     const [first, second] = FIXTURE.earlierRuns;
     if (first === undefined || second === undefined) throw new Error('no earlier runs');
-    expect(() => accuracyEarlierRunsLine({ ...FIXTURE, earlierRuns: [first, { ...second, tersetFormat: '1.2' }] })).toThrow(/more than one format/u);
+    const grouped = accuracyEarlierRunsLine({ ...FIXTURE, earlierRuns: [first, { ...second, tersetFormat: '1.2' }] });
+    expect(grouped).toContain('used Terset 1.1 on Claude Opus 5.5');
+    expect(grouped).toContain('used Terset 1.2 on GPT 6.1 Sol');
   });
 
   it('shows every format with its score, interval, tokens and cost, Terset first', () => {
