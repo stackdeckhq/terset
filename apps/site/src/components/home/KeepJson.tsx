@@ -42,7 +42,7 @@ const ITEMS: readonly KeepItem[] = [
     why: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask for answers in JSON.',
     docs: { section: 'write', label: 'How a model writes records' },
   },
-  { title: 'Other parsers read it', why: 'Only the JavaScript and Python packages read it.' },
+  { title: 'Other parsers read it', why: 'Only the JavaScript, Python and Rust packages read it.' },
   { title: 'Older Terset readers', why: OLD_READER_LINE },
 ];
 

@@ -47,7 +47,7 @@ const skill = renderContent(skillTemplate, generated, bench);
 const llms = renderContent(read(join(CONTENT, 'llms.txt')), generated, bench);
 
 const skillBytes = Buffer.from(`${skill}\n`);
-for (const file of ['packages/terset/SKILL.md', 'packages/terset-py/src/terset/SKILL.md']) {
+for (const file of ['packages/terset/SKILL.md', 'packages/terset-py/src/terset/SKILL.md', 'packages/terset-rs/SKILL.md']) {
   const path = join(SITE, '../..', file);
   if (!existsSync(path) || !readFileSync(path).equals(skillBytes)) {
     failures.push(`${file} is missing or differs from the rendered skill. Run pnpm docs:skill.`);
@@ -62,8 +62,8 @@ for (const [name, text] of [
   ['bug_report.yml', read(bugForm)],
 ] as const) {
   const plain = text.replaceAll('`', '');
-  if (!plain.includes('@stackdeck/terset on npm') || !plain.includes('terset on PyPI')) {
-    failures.push(`${name} must name both official packages and their registries`);
+  if (!plain.includes('@stackdeck/terset on npm') || !plain.includes('terset on PyPI') || !plain.includes('terset on crates.io')) {
+    failures.push(`${name} must name all three official packages and their registries`);
   }
   if (/only real package/iu.test(plain)) failures.push(`${name} says there is only one official package`);
 }

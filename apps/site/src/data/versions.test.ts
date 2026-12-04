@@ -182,7 +182,7 @@ describe('format worked example', () => {
 
 describe('implementations list', () => {
   it('has one row per language, with its package, first install line and suites', () => {
-    expect(IMPLEMENTATIONS.map((row) => row.language)).toEqual(DOC_LANGS.map((lang) => LANG_LABELS[lang]));
+    expect(IMPLEMENTATIONS.map((row) => row.language)).toEqual([...DOC_LANGS.map((lang) => LANG_LABELS[lang]), 'Rust']);
     for (const [index, lang] of DOC_LANGS.entries()) {
       const row = IMPLEMENTATIONS[index];
       expect(row?.install).toBe(INSTALL[lang].commands[0]?.command);
@@ -190,6 +190,8 @@ describe('implementations list', () => {
     }
     expect(read('packages/terset/package.json')).toContain(`"name": "${IMPLEMENTATIONS[0]?.packageName ?? ''}"`);
     expect(read('packages/terset-py/pyproject.toml')).toContain(`name = "${IMPLEMENTATIONS[1]?.packageName ?? ''}"`);
+    expect(read('packages/terset-rs/Cargo.toml')).toContain(`name = "${IMPLEMENTATIONS[2]?.packageName ?? ''}"`);
+    expect(IMPLEMENTATIONS[2]?.install).toBe('cargo add terset');
     expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6');
     expect(implementationsMarkdown()).toContain(`Passes the ${VERSIONS_TEXT} suites`);
   });

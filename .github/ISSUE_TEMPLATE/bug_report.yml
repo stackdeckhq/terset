@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Package and version
-      description: Give the package name and version for @stackdeck/terset on npm or terset on PyPI, or say if the bug is on the site.
+      description: Give the package name and version for @stackdeck/terset on npm, terset on PyPI, or terset on crates.io, or say if the bug is on the site.
       placeholder: 'Terset 0.9.0'
     validations:
       required: true

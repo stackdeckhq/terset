@@ -25,8 +25,8 @@ Terset is a compact text format for sending lists of JSON records to a language 
 - **Fewer tokens.** Over the 11 benchmark cases, Terset 1.6 used 45.5% fewer tokens than compact JSON and 30.4% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. The saved Claude Opus 5.5 counts show 33.7% and 7.0% fewer tokens. [See the benchmark](#benchmark).
 - **Lossless.** `decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.
 - **Uneven records keep their table.** A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.
-- **Same text from JavaScript and Python.** Both packages pass the same format tests.
-- **Zero dependencies.** Neither package installs anything else.
+- **Same text from JavaScript, Python and Rust.** All three packages pass the same format tests.
+- **Zero dependencies.** None of the packages installs anything else by default.
 <!-- /docs:pitch -->
 
 <!-- docs:quick -->
@@ -465,7 +465,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 
 **Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In a second test with Terset 1.5, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
 
-**What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
+**What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
@@ -477,7 +477,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 ## Reference
 
 <!-- docs:reference -->
-Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](https://terset.dev/docs).
+Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](https://terset.dev/docs). Rust API docs are at [docs.rs/terset](https://docs.rs/terset).
 
 The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use `encode(value, { format: "1.4" })` in JavaScript or `encode(value, format="1.4")` in Python.
 
@@ -491,8 +491,9 @@ Wide list tables can write short break rows entirely as `name=value`. A column u
 | --- | --- | --- | --- |
 | JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
 | Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
+| Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
 
-Both packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5, and [conformance/1.6/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.6) for 1.6.
+All three packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5, and [conformance/1.6/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.6) for 1.6.
 <!-- /docs:implementations -->
 
 ## For agents
@@ -506,7 +507,7 @@ Plain text files an agent can fetch without running a page. Every page on terset
 - [terset.dev/llms-full.txt](https://terset.dev/llms-full.txt): The agent guide, the reference, the spec and the benchmark in one file.
 - [terset.dev/agents.md](https://terset.dev/agents.md): The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.
 - [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.
-- [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript and Python. Install, the API, errors and limits.
+- [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript and Python, plus the Rust crate. Install, the API, errors and limits.
 - [terset.dev/spec.md](https://terset.dev/spec.md): Every rule of the format, with examples.
 - [terset.dev/benchmark.md](https://terset.dev/benchmark.md): The method, the limits and every token count.
 

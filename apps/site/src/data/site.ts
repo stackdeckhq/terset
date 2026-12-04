@@ -93,7 +93,7 @@ export const RAW_FILES: readonly RawFile[] = [
   { path: '/llms-full.txt', label: 'llms-full.txt', about: 'The agent guide, the reference, the spec and the benchmark in one file.', contentType: PLAIN, search: { kind: 'noindex' } },
   { path: '/agents.md', label: 'agents.md', about: 'The agent guide. Install, the encode call in both languages, the rules, how to read a table and when to keep JSON.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/agents' } },
   { path: '/skill/SKILL.md', label: 'SKILL.md', about: 'A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.', contentType: MARKDOWN, search: { kind: 'none' } },
-  { path: '/docs.md', label: 'docs.md', about: 'The reference for JavaScript and Python. Install, the API, errors and limits.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/docs' } },
+  { path: '/docs.md', label: 'docs.md', about: 'The reference for JavaScript and Python, plus the Rust crate. Install, the API, errors and limits.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/docs' } },
   { path: '/spec.md', label: 'spec.md', about: 'Every rule of the format, with examples.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/format' } },
   { path: '/benchmark.md', label: 'benchmark.md', about: 'The method, the limits and every token count.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/benchmark' } },
 ];
@@ -106,6 +106,7 @@ export function rawUrl(path: RawPath): string {
 // its source reads them from here. A test checks them against packages/terset/package.json.
 export const PACKAGE_NAME = '@stackdeck/terset';
 export const PYPI_NAME = 'terset';
+export const CRATE_NAME = 'terset';
 export const PACKAGE_VERSION = '0.9.0';
 export const PACKAGE_LICENSE = 'MIT';
 /** The language of the npm package, as /docs names it. */
@@ -113,6 +114,8 @@ export const PACKAGE_LANGUAGE = 'JavaScript';
 export const REPO_URL = 'https://github.com/stackdeckhq/terset';
 export const NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}`;
 export const PYPI_URL = `https://pypi.org/project/${PYPI_NAME}/`;
+export const CRATES_URL = `https://crates.io/crates/${CRATE_NAME}`;
+export const DOCS_RS_URL = `https://docs.rs/${CRATE_NAME}`;
 /** One line that says what ships and where. */
 export const RELEASE_LINE = `${PACKAGE_NAME} ${PACKAGE_VERSION} on npm, ${PACKAGE_LICENSE}`;
 
@@ -137,7 +140,7 @@ export const AGENT_PROMPT_TITLE = 'Agent prompt';
 export const AGENT_PROMPT_FOR = 'For a coding agent that writes prompts. Paste it into its instructions.';
 
 export const AGENT_PROMPT = [
-  `Install ${PACKAGE_NAME} on npm for JavaScript or ${PYPI_NAME} on PyPI for Python. Packages with similar names are not Terset.`,
+  `Install ${PACKAGE_NAME} on npm for JavaScript, ${PYPI_NAME} on PyPI for Python, or ${CRATE_NAME} on crates.io for Rust. Packages with similar names are not Terset.`,
   `Before you write any prompt, read the SKILL.md that ships in the installed package. In JavaScript it is ${PACKAGED_SKILL.js}. In Python, find it with ${PACKAGED_SKILL.py}.`,
   'When a prompt carries a list of JSON records, encode it with Terset and send its rules line right before the data.',
   'Keep JSON for config and tiny data.',

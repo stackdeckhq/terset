@@ -4,7 +4,7 @@
 // docs.test.ts fails when a README drifts or an example's output changes.
 // Inline text may use `code`, **bold** and [links](https://terset.dev).
 import type { JsonRoot } from '../lib/format.ts';
-import { INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
+import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
 import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
 
 export const DOC_LANGS = ['js', 'py'] as const;
@@ -42,8 +42,8 @@ export const NAMES: PerLang<{
 // Head of the page and the READMEs
 
 export const DOCS_TITLE = 'Terset docs';
-export const DOCS_DESCRIPTION = 'Install Terset for JavaScript or Python, encode your first table, read records a model writes, and look up every function, error and limit.';
-export const DOCS_LEAD = 'Install, a quick start, a cheat sheet and the full API for JavaScript and Python.';
+export const DOCS_DESCRIPTION = 'Install Terset for JavaScript, Python or Rust, encode your first table, read records a model writes, and look up every function, error and limit.';
+export const DOCS_LEAD = 'Install, a quick start, a cheat sheet and the full API for JavaScript and Python, plus the Rust crate.';
 
 /** "0.x". The lines that use it say the API can still change, which holds only before 1.0. */
 const PACKAGE_SERIES = ((): string => {
@@ -53,7 +53,7 @@ const PACKAGE_SERIES = ((): string => {
 })();
 
 export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.4. For readers that cannot decode child tables, use \`encode(value, { format: "1.4" })\` in JavaScript or \`encode(value, format="1.4")\` in Python.`;
-export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript and Python. ${FORMAT_LINE}`;
+export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript, Python and Rust. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
 export const DOCS_SECTIONS = [
@@ -158,14 +158,17 @@ function implementation(lang: DocLang): Implementation {
 }
 
 /** One row per package. versions.test.ts checks that each package's tests run every conformance suite. */
-export const IMPLEMENTATIONS: readonly Implementation[] = DOC_LANGS.map(implementation);
+export const IMPLEMENTATIONS: readonly Implementation[] = [
+  ...DOC_LANGS.map(implementation),
+  { language: 'Rust', packageName: CRATE_NAME, href: CRATES_URL, install: `cargo add ${CRATE_NAME}` },
+];
 
 export const IMPLEMENTATIONS_CAPTION = 'Implementations';
 export const IMPLEMENTATIONS_HEAD: readonly string[] = ['Language', 'Package', 'Install', 'Conformance'];
 export const IMPLEMENTATIONS_ROWS: readonly (readonly string[])[] = IMPLEMENTATIONS.map((row) => [row.language, `[${row.packageName}](${row.href})`, `\`${row.install}\``, `Passes the ${VERSIONS_TEXT} suites`]);
 
 /** Where the suites live, with a link to each. */
-export const IMPLEMENTATIONS_NOTE = `Both packages run the shared test suites at ${new Intl.ListFormat('en').format(CONFORMANCE_SUITES.map((suite) => `[${suite.path}](${suite.url}) for ${suite.version}`))}.`;
+export const IMPLEMENTATIONS_NOTE = `All three packages run the shared test suites at ${new Intl.ListFormat('en').format(CONFORMANCE_SUITES.map((suite) => `[${suite.path}](${suite.url}) for ${suite.version}`))}.`;
 
 /** The list as Markdown, for /docs.md and the READMEs. */
 export function implementationsMarkdown(): string {
@@ -436,8 +439,8 @@ export const PITCH_INTRO =
 export const PITCH_HIGHLIGHTS: readonly { readonly title: string; readonly text: string }[] = [
   { title: 'Lossless.', text: '`decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.' },
   { title: 'Uneven records keep their table.', text: 'A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.' },
-  { title: 'Same text from JavaScript and Python.', text: 'Both packages pass the same format tests.' },
-  { title: 'Zero dependencies.', text: 'Neither package installs anything else.' },
+  { title: 'Same text from JavaScript, Python and Rust.', text: 'All three packages pass the same format tests.' },
+  { title: 'Zero dependencies.', text: 'None of the packages installs anything else by default.' },
 ];
 
 export const COMPARE_TOON_SHAPE = 'When records skip a field or hold a list, TOON drops its table and writes one line per field. Terset keeps the table.';
@@ -451,7 +454,7 @@ export const FAQ_STABLE = `**Is it stable?** It is a young format, first publish
 export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
 
 /** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
-export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript and Python packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
+export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
 
 /** Structured outputs, in fair terms. docs-readme.ts adds the measured write result after it. */
 export const FAQ_STRUCTURED = '**Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs.';
@@ -469,11 +472,13 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
   { label: 'Agents', href: '/agents', about: 'Plain files an agent can read, and a prompt to paste.' },
   { label: 'npm', href: NPM_URL, about: `The ${PACKAGE_NAME} package.` },
   { label: 'PyPI', href: PYPI_URL, about: `The ${PYPI_NAME} package.` },
+  { label: 'crates.io', href: CRATES_URL, about: `The ${CRATE_NAME} Rust crate.` },
+  { label: 'docs.rs', href: DOCS_RS_URL, about: 'Rust API reference.' },
 ];
 
 /** The short Reference section both package READMEs carry. */
 export const README_REFERENCE = [
-  `Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](${DOCS_URL}).`,
+  `Every function, parameter, error and limit for JavaScript and Python is at [terset.dev/docs](${DOCS_URL}). Rust API docs are at [docs.rs/${CRATE_NAME}](${DOCS_RS_URL}).`,
   FORMAT_LINE,
   'In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.',
   'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',

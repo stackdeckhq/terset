@@ -104,4 +104,5 @@ console.log(`Wrote ${String(Object.keys(files).length)} raw files to src/generat
 if (process.argv.includes('--package-skill')) {
   copyFileSync(`${OUT}skill.md`, new URL('../../../packages/terset/SKILL.md', import.meta.url));
   copyFileSync(`${OUT}skill.md`, new URL('../../../packages/terset-py/src/terset/SKILL.md', import.meta.url));
+  copyFileSync(`${OUT}skill.md`, new URL('../../../packages/terset-rs/SKILL.md', import.meta.url));
 }
