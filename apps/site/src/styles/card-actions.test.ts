@@ -111,5 +111,6 @@ describe('agent prompt card', () => {
     expect(AGENT_PROMPT).not.toContain('https://');
     expect(html).toContain(`<code>${PACKAGED_SKILL.js}</code>`);
     expect(html).toContain(`<code>${PACKAGED_SKILL.py.replaceAll('"', '&quot;')}</code>`);
+    expect(html).toContain(`<code>${PACKAGED_SKILL.rs}</code>`);
   });
 });

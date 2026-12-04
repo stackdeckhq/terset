@@ -10,7 +10,7 @@ import { esc } from '../../lib/text.ts';
 import { CodeBlock } from '../CodeBlock.tsx';
 import { Anchored, DataTable, Inline } from './parts.tsx';
 
-const FENCE_LABELS: Readonly<Record<string, string>> = { js: 'JavaScript', ts: 'TypeScript', python: 'Python' };
+const FENCE_LABELS: Readonly<Record<string, string>> = { js: 'JavaScript', ts: 'TypeScript', python: 'Python', rust: 'Rust' };
 
 /** An output that holds a Terset table is colored with its columns lined up. Any other output stays plain. */
 export function outputHtml(output: string): string {

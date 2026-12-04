@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import { COUNTERS, benchTotals, compareTokens, formatCount } from '../../data/numbers.ts';
 import { REAL, toonGapLine } from '../../data/real.ts';
-import { PYPI_NAME, INSTALL_COMMANDS } from '../../data/site.ts';
+import { CRATE_NAME, INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
 import { SIZES } from '../../data/sizes.ts';
 import { WORKED_EXAMPLE } from '../../data/worked-example.ts';
 import { WRITE_PROFILE_ANCHOR, writeProfileHomeLine } from '../../data/write-profile.ts';
@@ -78,6 +78,7 @@ const share = (tokens: number): string => `${((tokens / JSON_TOKENS) * 100).toFi
 const HERO_INSTALLS: readonly { readonly lang: string; readonly command: string }[] = [
   { lang: 'JavaScript', command: INSTALL_COMMANDS.npm },
   { lang: 'Python', command: `pip install ${PYPI_NAME}` },
+  { lang: 'Rust', command: `cargo add ${CRATE_NAME}` },
 ];
 
 function HeroInstall() {

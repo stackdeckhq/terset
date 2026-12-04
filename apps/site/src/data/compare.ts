@@ -27,7 +27,7 @@ export const COMPARE_FORMATS: readonly { readonly name: string; readonly about: 
   },
   {
     name: 'Terset',
-    about: 'A text format for prompts, from `@stackdeck/terset` on npm and `terset` on PyPI. It writes each list of records as one table: a header row of field names, then one row per record, split by tabs. A short rules line, fitted to the text, goes right before the data.',
+    about: 'A text format for prompts, from `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. It writes each list of records as one table: a header row of field names, then one row per record, split by tabs. A short rules line, fitted to the text, goes right before the data.',
   },
 ];
 

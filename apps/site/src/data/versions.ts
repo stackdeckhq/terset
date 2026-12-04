@@ -216,7 +216,7 @@ export function childBytesLine(example: ChildExample): string {
 
 function childMarkdown(example: ChildExample): string {
   return [
-    `## Child tables, new in ${DEFAULT_FORMAT}`,
+    '## Child tables, new in 1.5',
     'JSON in:',
     fence('json', example.json),
     'Terset out. `lines[]` marks the list column. Its rows sit one space deeper:',

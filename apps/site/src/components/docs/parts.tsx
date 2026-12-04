@@ -24,7 +24,7 @@ export function Anchored({ level, id, children, label }: { readonly level: 2 | 3
   );
 }
 
-/** The JavaScript or Python switch. Every copy on the page shares one remembered choice. */
+/** The JavaScript, Python or Rust switch. Every copy on the page shares one remembered choice. */
 export function LangSwitch() {
   const [lang, setLang] = useDocLang();
   const id = useId();

@@ -93,7 +93,7 @@ function SkillSection() {
           </p>
           <p>{SKILL_FILE.about}</p>
           <p>
-            From 0.8.1, both packages ship this file: <code>{PACKAGED_SKILL.js}</code> in JavaScript and <code>{PACKAGED_SKILL.py}</code> in Python.
+            All three packages ship this file: <code>{PACKAGED_SKILL.js}</code> in JavaScript, <code>{PACKAGED_SKILL.py}</code> in Python, and <code>{PACKAGED_SKILL.rs}</code> in the Rust crate.
           </p>
         </div>
         <FileTools path={SKILL_PATH} nameId={id} />

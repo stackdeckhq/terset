@@ -10,7 +10,7 @@ import { FORMAT_LINE } from '../src/data/docs.ts';
 import type { GeneratedSamples } from '../src/data/generated-schema.ts';
 import { QUALITY_FAIRNESS, QUALITY_LIMITS, QUALITY_SUMMARY } from '../src/data/quality.ts';
 import { CRATE_NAME, INSTALL_COMMANDS, PACKAGE_LICENSE, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, REPO_URL } from '../src/data/site.ts';
-import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, USAGE_LINES } from '../src/lib/format.ts';
+import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, RS_IMPORT_LINE, RS_USAGE_LINES, USAGE_LINES } from '../src/lib/format.ts';
 
 /** The release sentence, from the one place in src/data/site.ts. */
 const RELEASE_TEXT = `Terset ${PACKAGE_VERSION} is licensed under ${PACKAGE_LICENSE}. Source: ${REPO_URL}`;
@@ -37,6 +37,7 @@ export function renderContent(template: string, generated: GeneratedSamples, ben
     if (name === 'RULES') return generated.rules;
     if (name === 'USAGE') return [IMPORT_LINE, ...USAGE_LINES].join('\n');
     if (name === 'PYUSAGE') return [PY_IMPORT_LINE, ...PY_USAGE_LINES].join('\n');
+    if (name === 'RSUSAGE') return [RS_IMPORT_LINE, ...RS_USAGE_LINES].join('\n');
     if (name === 'RELEASE') return RELEASE_TEXT;
     if (name === 'INSTALL') return INSTALL_TEXT;
     if (name === 'FORMAT') return FORMAT_LINE;

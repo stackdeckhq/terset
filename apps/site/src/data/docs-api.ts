@@ -3,6 +3,7 @@
 // the full export inventory against both packages.
 import { PACKAGE_NAME, SITE_URL } from './site.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
+import { RUST_API, RUST_PUBLIC_EXPORTS } from './docs-rust.ts';
 
 /** The write profile section of the spec on /format. A test checks the anchor exists. */
 export const WRITE_PROFILE_URL = `${SITE_URL}/format#write-profile`;
@@ -41,7 +42,7 @@ export interface ApiEntry {
 const IMPORT = (names: string): string => `import { ${names} } from "${PACKAGE_NAME}";`;
 const TABLE_TEXT = '"[2]\\nid\\tname\\na1\\tAda\\nb2\\tBen"';
 
-const TEXT_ERRORS: PerLang<readonly ApiError[]> = {
+const TEXT_ERRORS: Readonly<Record<'js' | 'py', readonly ApiError[]>> = {
   js: [
     { type: 'SyntaxError', when: 'The text is not canonical Terset, for example a wrong row or cell count.' },
     { type: 'TypeError', when: 'The input is not a string.' },
@@ -52,22 +53,35 @@ const TEXT_ERRORS: PerLang<readonly ApiError[]> = {
   ],
 };
 
+type JsPyApiEntry = {
+  readonly id: keyof typeof RUST_API;
+  readonly name: Readonly<Record<'js' | 'py', string>>;
+  readonly summary: string;
+  readonly signature: Readonly<Record<'js' | 'py', string>>;
+  readonly params: Readonly<Record<'js' | 'py', readonly ApiParam[]>>;
+  readonly returns: Readonly<Record<'js' | 'py', string>>;
+  readonly errors: Readonly<Record<'js' | 'py', readonly ApiError[]>>;
+  readonly jsFence: 'js' | 'ts';
+  readonly example: Readonly<Record<'js' | 'py', CodeSample>>;
+  readonly differs: Readonly<Record<'js' | 'py', string>>;
+};
+
 const TEXT_PARAM = (type: string): readonly ApiParam[] => [{ name: 'text', type, about: 'Terset text, as `encode` wrote it.' }];
 
-export const API: readonly ApiEntry[] = [
+const CORE_API: readonly JsPyApiEntry[] = [
   {
     id: 'encode',
     name: { js: 'encode', py: 'encode' },
-    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Slash-separated paths must save at least 256 UTF-8 bytes over writing the document without paths. Format 1.4 measures table and path choices before writing break rows, removing unused columns or adding column labels. Format 1.5 then tries shared child tables. It uses them when the document saves at least 256 UTF-8 bytes over 1.4.',
-    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: 'encode(value: JsonInputRoot, *, format: FormatVersion = "1.5") -> str' },
+    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Slash-separated paths must save at least 256 UTF-8 bytes over writing the document without paths. Format 1.4 measures table and path choices before writing break rows, removing unused columns or adding column labels. Format 1.5 then tries shared child tables when they save at least 256 UTF-8 bytes over 1.4. Format 1.6 adds constant column hoisting, sequences, string templates, dominant defaults, nullable and sparse nested flattening, and trailing-tab trimming.',
+    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: 'encode(value: JsonInputRoot, *, format: FormatVersion = "1.6") -> str' },
     params: {
       js: [
         { name: 'value', type: 'JsonRoot', about: 'A plain JSON object or array.' },
-        { name: 'options.format', type: 'FormatVersion', about: 'Defaults to `"1.5"`. Pass `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
+        { name: 'options.format', type: 'FormatVersion', about: 'Defaults to `"1.6"`. Pass `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
       ],
       py: [
         { name: 'value', type: 'JsonInputRoot', about: 'A built-in `dict` or `list` of JSON values. Every container inside it must also be a built-in `dict` or `list`.' },
-        { name: 'format', type: 'FormatVersion', about: 'Keyword only. Defaults to `"1.5"`. Pass `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
+        { name: 'format', type: 'FormatVersion', about: 'Keyword only. Defaults to `"1.6"`. Pass `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
       ],
     },
     returns: { js: '`string`: Terset text. A root array that cannot be a table is written as JSON.', py: '`str`: Terset text. A root list that cannot be a table is written as JSON.' },
@@ -112,7 +126,7 @@ print(encode([
   {
     id: 'decode',
     name: { js: 'decode', py: 'decode' },
-    summary: 'Turns Terset text back into the same value, key order included. It reads the canonical text from formats 1.0 through 1.5.',
+    summary: 'Turns Terset text back into the same value, key order included. It reads the canonical text from formats 1.0 through 1.6.',
     signature: { js: 'decode(text: string): JsonRoot', py: 'decode(text: str) -> JsonRoot' },
     params: { js: TEXT_PARAM('string'), py: TEXT_PARAM('str') },
     returns: { js: '`JsonRoot`: the object or array.', py: '`JsonRoot`: the `dict` or `list`.' },
@@ -187,7 +201,7 @@ print(rules_for(text))`,
     summary: 'The rules text for a shared or cached system prompt that serves many texts. It covers every table except child tables. A text with child tables still needs its own rules line. It is a constant, not a function.',
     signature: { js: 'const RULES: string', py: 'RULES: str' },
     params: { js: [], py: [] },
-    returns: { js: '`string`: every rules sentence except the two for child tables, the same in both packages.', py: '`str`: every rules sentence except the two for child tables, the same in both packages.' },
+    returns: { js: '`string`: every rules sentence except the two for child tables, the same in all three packages.', py: '`str`: every rules sentence except the two for child tables, the same in all three packages.' },
     errors: { js: [], py: [] },
     jsFence: 'js',
     example: {
@@ -209,8 +223,8 @@ print(rules_for("name: Ada") == "")  # True, no table means no rules`,
       },
     },
     differs: {
-      js: 'The same string as in Python.',
-      py: 'The same string as in JavaScript.',
+      js: 'The same string as in Python and Rust.',
+      py: 'The same string as in JavaScript and Rust.',
     },
   },
   {
@@ -315,7 +329,7 @@ print(read_rows("a1\\t2\\nb2\\t\\nEND_ROWS", columns))`,
       js: `type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
 type JsonObject = { [key: string]: JsonValue };
 type JsonRoot = JsonObject | JsonValue[];
-type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5";
+type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
 type EncodeOptions = { format?: FormatVersion };
 type WriteColumn = { readonly path: string; readonly type: "string" | "number" | "boolean" };`,
       py: `JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
@@ -323,7 +337,7 @@ JsonObject = dict[str, JsonValue]
 JsonRoot = JsonObject | list[JsonValue]
 JsonInputValue = None | bool | int | float | str | Sequence[JsonInputValue] | Mapping[str, JsonInputValue]
 JsonInputRoot = Mapping[str, JsonInputValue] | Sequence[JsonInputValue]
-FormatVersion = Literal["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"]
+FormatVersion = Literal["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]
 class WriteColumn(TypedDict):
     path: str
     type: Literal["string", "number", "boolean"]`,
@@ -356,13 +370,31 @@ print(encode(data))`,
   },
 ];
 
+export const API: readonly ApiEntry[] = CORE_API.map((entry): ApiEntry => {
+  const rs = RUST_API[entry.id];
+  return {
+    id: entry.id,
+    name: { ...entry.name, rs: rs.name },
+    summary: entry.summary,
+    signature: { ...entry.signature, rs: rs.signature },
+    params: { ...entry.params, rs: rs.params },
+    returns: { ...entry.returns, rs: rs.returns },
+    errors: { ...entry.errors, rs: rs.errors },
+    jsFence: entry.jsFence,
+    example: { ...entry.example, rs: rs.example },
+    differs: { ...entry.differs, rs: rs.differs },
+  };
+});
+
 /** Every name each package exports. */
 export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
   js: ['encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'FormatVersion', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream', 'WriteColumn', 'WriteOptions'],
   py: ['encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'write_prompt', 'read_rows', 'iter_rows', 'WriteColumn'],
+  rs: RUST_PUBLIC_EXPORTS,
 };
 
 /** The fence tag for one entry's example in one language. */
 export function exampleFence(entry: ApiEntry, lang: DocLang): string {
+  if (lang === 'rs') return 'rust';
   return lang === 'py' ? 'python' : entry.jsFence;
 }

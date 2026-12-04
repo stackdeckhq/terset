@@ -96,7 +96,7 @@ describe('README blocks', () => {
 
   it('puts install, the two calls and the agent files right under the pitch in every README', () => {
     const wanted: Readonly<Record<(typeof README_IDS)[number], readonly string[]>> = {
-      root: ['npm install @stackdeck/terset', 'rulesFor(text)', 'pip install terset', 'rules_for(text)'],
+      root: ['npm install @stackdeck/terset', 'rulesFor(text)', 'pip install terset', 'rules_for(text)', 'cargo add terset', 'rules_for(&text)?'],
       js: ['npm install @stackdeck/terset', 'rulesFor(text)'],
       py: ['pip install terset', 'rules_for(text)'],
     };
@@ -168,7 +168,7 @@ describe('README blocks', () => {
   });
 
   it('sends the rules line right before the data and keeps RULES for a shared system prompt', () => {
-    for (const lang of ['js', 'py'] as const) {
+    for (const lang of ['js', 'py', 'rs'] as const) {
       const [, placement] = quickStartSteps(lang);
       expect(placement).toContain('right before the data');
       expect(placement).toContain('`RULES` instead');
@@ -251,11 +251,15 @@ describe('package facts', () => {
   it('matches each package version, runtime and export list', () => {
     const npm = JSON.parse(read('packages/terset/package.json')) as { version: string; engines: { node: string } };
     const pyproject = read('packages/terset-py/pyproject.toml');
+    const cargo = read('packages/terset-rs/Cargo.toml');
     expect(npm.version).toBe(PACKAGE_VERSION);
     expect(pyproject).toContain(`version = "${PACKAGE_VERSION}"`);
+    expect(cargo).toContain(`version = "${PACKAGE_VERSION}"`);
     expect(INSTALL.js.note).toContain(`Node ${npm.engines.node.replace('>=', '')} and up`);
     const python = /requires-python = ">=(\d+\.\d+)"/u.exec(pyproject)?.[1];
     expect(INSTALL.py.note).toContain(`Python ${python ?? 'unknown'} and up`);
+    const rust = /rust-version = "(\d+\.\d+)"/u.exec(cargo)?.[1];
+    expect(INSTALL.rs.note).toContain(`Rust ${rust ?? 'unknown'} and up`);
 
     const index = read('packages/terset/src/index.ts');
     const jsNames = [...index.matchAll(/export (?:type )?\{([^}]+)\}/gu)].flatMap((match) => (match[1] ?? '').split(',').map((name) => name.trim()));
@@ -267,7 +271,7 @@ describe('package facts', () => {
   });
 
   it('documents every export in the API reference', () => {
-    const documented = API.flatMap((entry) => [entry.name.js, entry.name.py]);
+    const documented = API.flatMap((entry) => [entry.name.js, entry.name.py, entry.name.rs]);
     for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows']) expect(documented).toContain(name);
   });
 

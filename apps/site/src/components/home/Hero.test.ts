@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
+import { CRATE_NAME, INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
 import { SIZES } from '../../data/sizes.ts';
 import { WORKED_EXAMPLE } from '../../data/worked-example.ts';
 import { plain } from '../../lib/format.ts';
@@ -32,9 +32,10 @@ describe('the hero in the server HTML', () => {
     expect(TEXT.indexOf('Terset turns a list of JSON records')).toBeLessThan(TEXT.indexOf('npm install'));
   });
 
-  it('carries the install line for both languages', () => {
+  it('carries the install line for all three languages', () => {
     expect(TEXT).toContain(INSTALL_COMMANDS.npm);
     expect(TEXT).toContain(`pip install ${PYPI_NAME}`);
+    expect(TEXT).toContain(`cargo add ${CRATE_NAME}`);
   });
 
   it('shows the same records as compact JSON and as Terset, with the rules line', () => {
@@ -68,7 +69,7 @@ describe('the hero in the server HTML', () => {
 
   it('needs no script to show its content: no toggles, only copy buttons', () => {
     const buttons = [...HTML.matchAll(/<button\b[^>]*>/gu)].map((match) => match[0]);
-    expect(buttons.length).toBe(2);
+    expect(buttons.length).toBe(3);
     for (const button of buttons) expect(button).not.toContain('aria-pressed');
   });
 });
