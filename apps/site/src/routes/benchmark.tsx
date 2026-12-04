@@ -6,6 +6,7 @@ import { BudgetsSection } from '../components/Budgets.tsx';
 import { CodeBlock, colorize } from '../components/CodeBlock.tsx';
 import { DocPage, docHead } from '../components/DocPage.tsx';
 import { Fold } from '../components/Fold.tsx';
+import { HealthTable } from '../components/HealthTable.tsx';
 import { MixedRowsSection } from '../components/MixedRows.tsx';
 import { RealTable } from '../components/RealTable.tsx';
 import { SampleTables } from '../components/SampleTables.tsx';
@@ -17,6 +18,7 @@ import { ACCURACY, accuracyIntro, accuracyTag, accuracyMethod, accuracyOverlapLi
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
 import { benchmarkCostMethod, benchmarkKeepElseAll, benchmarkLimits, benchmarkLosses, benchmarkMethod, benchmarkSampleTotals, sampleTotalsLine } from '../data/benchmark-doc.ts';
+import { HEALTH, HEALTH_ACCURACY_NOTE, healthIntro, healthLines, healthMethod } from '../data/health.ts';
 import { MIXED_ROWS_ACCURACY } from '../data/mixed-rows-accuracy.ts';
 import { BENCH, BENCH_FILE, CLAUDE, COUNTERS, countersHeadline, countersNamed, countersPageNote } from '../data/numbers.ts';
 import { datasetFoldAbout, proofHeading, smallerThanToon, smallerThanToonLine } from '../data/proof.ts';
@@ -226,6 +228,25 @@ function BenchmarkPage() {
               <Text>
                 <Lines lines={realLines(REAL)} />
                 <p className="tbl-note" dangerouslySetInnerHTML={{ __html: inline(realMethod(REAL)) }} />
+              </Text>
+            </Fold>
+          </div>
+        </section>
+        <section className="doc-section bench-sec" id="health-data" aria-labelledby="health-h">
+          <h2 id="health-h" className="with-tag">
+            Health time series
+            <span className="tok">{`${HEALTH.tokenizer}, Terset ${HEALTH.tersetFormat}`}</span>
+          </h2>
+          <Text>
+            <p>{healthIntro(HEALTH)}</p>
+            <p>{HEALTH_ACCURACY_NOTE}</p>
+          </Text>
+          <HealthTable data={HEALTH} />
+          <div className="folds">
+            <Fold title="Payloads and freeze record" about="Each synthetic health MCP payload in words and how it was frozen.">
+              <Text>
+                <Lines lines={healthLines(HEALTH)} />
+                <p className="tbl-note" dangerouslySetInnerHTML={{ __html: inline(healthMethod(HEALTH)) }} />
               </Text>
             </Fold>
           </div>

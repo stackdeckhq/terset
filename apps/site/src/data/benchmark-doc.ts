@@ -10,6 +10,7 @@ import type { ClaudeCounts } from './claude-counts-schema.ts';
 import { COST_TABLE_HEAD, buildCounters, claudeMethod, costCaption, costMethod, costTableRows, costTotalsRow, counterList, counterLosses, counterSummary, counterTotals } from './counters.ts';
 import type { Counter, Counters } from './counters.ts';
 import { BYTES, bytesLine } from './bytes.ts';
+import { HEALTH, HEALTH_ACCURACY_NOTE, HEALTH_TABLE_HEAD, healthIntro, healthLines, healthMethod, healthTableRows, healthTotalsRow } from './health.ts';
 import { MIXED_ROWS_ACCURACY } from './mixed-rows-accuracy.ts';
 import { mixedRowsMarkdown } from './mixed-rows.ts';
 import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
@@ -176,6 +177,20 @@ function realSection(): readonly string[] {
   return [`## Real data, ${REAL.tokenizer}`, realIntro(REAL), REAL_RUNS_LINE, bullets(realLines(REAL)), `${TOKENS_NOTE} ${TOON_BEST_NOTE}`, [head, markdownRow(REAL_TABLE_HEAD.map(() => '---')), ...realTableRows(REAL).map(markdownRow)].join('\n'), realMethod(REAL)];
 }
 
+/** The synthetic health time-series payloads: title, intro, per-payload bullets, one table with totals, and the freeze note. */
+function healthSection(): readonly string[] {
+  const head = markdownRow(HEALTH_TABLE_HEAD);
+  return [
+    `## Health time series, ${HEALTH.tokenizer}`,
+    healthIntro(HEALTH),
+    HEALTH_ACCURACY_NOTE,
+    bullets(healthLines(HEALTH)),
+    `${TOKENS_NOTE} ${TOON_BEST_NOTE}`,
+    [head, markdownRow(HEALTH_TABLE_HEAD.map(() => '---')), ...healthTableRows(HEALTH).map(markdownRow), markdownRow(healthTotalsRow(HEALTH))].join('\n'),
+    healthMethod(HEALTH),
+  ];
+}
+
 function countSections(counters: Counters): readonly string[] {
   if (counters.claude === null) return [BENCH_TABLE_NOTE, countTable(counters.o200k)];
   return counterList(counters).flatMap((counter) => [`## Tokens, ${counter.name}`, BENCH_TABLE_NOTE, countTable(counter)]);
@@ -210,7 +225,7 @@ function accuracyMarkdown(file: AccuracyFile, counters: Counters | null): readon
 /** The benchmark as Markdown, for /benchmark.md and llms-full.txt. Terset comes first in every comparison. */
 export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CLAUDE, accuracy: AccuracyFile = ACCURACY, stress: StressAccuracyFile = STRESS): string {
   const counters = benchCounters(bench, claude);
-  const counts = counters === null ? ['**Numbers pending.** No token counts are published yet.'] : [...countSections(counters), ...sweepSection(bench), ...realSection()];
+  const counts = counters === null ? ['**Numbers pending.** No token counts are published yet.'] : [...countSections(counters), ...sweepSection(bench), ...realSection(), ...healthSection()];
   const cost = counters === null ? [] : ['## Input cost at list price', ...counterList(counters).map(costTable)];
   const keepElse = benchmarkKeepElseAll(bench, counters, REAL, stress);
   const costLines = benchmarkCostMethod(counters);

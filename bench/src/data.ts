@@ -124,6 +124,24 @@ export const SUITES: Record<SuiteName, SuiteRecord | null> = {
       seed: 20261129, referenceDate: '2026-11-29T00:00:00.000Z',
     },
   },
+  health: {
+    name: 'health',
+    paths: { 'datasets.json': '../data/health/datasets.json', 'questions.json': '../data/health/questions.json' },
+    hashes: {
+      'datasets.json': '7a6be9a2a5b224c35b773a5dbf6ff178070fbf0be5298da7e5aa0765355e07b5',
+      'questions.json': '65bfda54cd3edeb03d7bb912c4ff0b1eac9ce68f5a7b1762d76802620eb5b64d',
+    },
+    datasetNames: [
+      'health-daily-30d', 'health-daily-90d',
+      'health-metric-30d', 'health-metric-90d',
+      'health-measurements-30d', 'health-measurements-90d',
+    ],
+    source: {
+      generatorSource: 'bench/src/health/generate.ts',
+      generatorSha256: '7de0f6d57800f4874f9693a4c62bb767e521c479ce6d95d6eac6b7efcdd50862',
+      seed: 20261204, referenceDate: '2026-12-04T00:00:00.000Z',
+    },
+  },
 };
 export class SuiteUnavailableError extends Error {
   constructor() { super('Stress suite is not frozen. Run the stress freeze step before selecting it.'); }

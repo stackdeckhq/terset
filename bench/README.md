@@ -136,15 +136,15 @@ Both flags reject unknown names and duplicates. A saved run refuses a changed
 selection. Comparisons use questions complete in every selected format.
 Savings cells stay blank when compact JSON is absent.
 
-New runs use Terset format 1.5 by default. Use `--terset-format 1.4` for
-readers that cannot decode child tables. You can also pin 1.3, 1.2, 1.1
+New runs use Terset format 1.6 by default. Use `--terset-format 1.5` for
+readers that cannot decode format 1.6 modifiers. You can also pin 1.4, 1.3, 1.2, 1.1
 or 1.0. A saved run uses its recorded format.
 
 `--terset-rules on|off` controls the Terset prompt primer. The default is `on`.
 
-`--suite toon|stress|real|real-400|real-400-pilot|mixed-rows|budgets` selects frozen inputs. The default is `toon`. Dataset names
+`--suite toon|stress|real|real-400|real-400-pilot|mixed-rows|budgets|health` selects frozen inputs. The default is `toon`. Dataset names
 are validated within the selected suite. Results record the suite, input
-hashes and source. TOON records the upstream commit. Stress, mixed-rows and budgets
+hashes and source. TOON records the upstream commit. Stress, mixed-rows, budgets and health
 record the generator path and hash, seed and reference date. Real records the generator
 path and hash and both original file hashes. A saved run refuses a different
 plan.
@@ -225,6 +225,18 @@ and question counts.
 
 ```sh
 pnpm bench --suite budgets --formats json-compact,toon,terset --dry-run
+```
+
+## Health time-series suite
+
+`health` has six invented wearable and health MCP tool payloads: 30-day and
+90-day daily summaries, 30-day and 90-day HRV metric histories, and 30-day
+and 90-day timestamped multi-source measurements. Each dataset has 20
+questions about field lookups, counts, extremes, filtered lists, sums and
+positions (120 questions total). See the [freeze record](data/health/README.md).
+
+```sh
+pnpm bench --suite health --formats json-compact,toon,terset --dry-run
 ```
 
 ## Model output test
