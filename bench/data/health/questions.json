@@ -1,0 +1,962 @@
+[
+  {
+    "id": "health-daily-30d-01",
+    "dataset": "health-daily-30d",
+    "type": "field-lookup",
+    "prompt": "What is the steps count on 2026-10-04?",
+    "groundTruth": "12662",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-02",
+    "dataset": "health-daily-30d",
+    "type": "field-lookup",
+    "prompt": "What is the activeKcal on 2026-10-10?",
+    "groundTruth": "780",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-03",
+    "dataset": "health-daily-30d",
+    "type": "field-lookup",
+    "prompt": "What is the restingHrBpm on 2026-10-16?",
+    "groundTruth": "56",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-04",
+    "dataset": "health-daily-30d",
+    "type": "field-lookup",
+    "prompt": "What is the recoveryScore on 2026-10-22?",
+    "groundTruth": "71",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-05",
+    "dataset": "health-daily-30d",
+    "type": "field-lookup",
+    "prompt": "What is the sleepMinutes on 2026-10-13?",
+    "groundTruth": "519",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-06",
+    "dataset": "health-daily-30d",
+    "type": "count",
+    "prompt": "How many daily rows are in the response?",
+    "groundTruth": "30",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-07",
+    "dataset": "health-daily-30d",
+    "type": "count",
+    "prompt": "How many daily rows include a note?",
+    "groundTruth": "4",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-08",
+    "dataset": "health-daily-30d",
+    "type": "count",
+    "prompt": "How many daily rows are missing hrvMs?",
+    "groundTruth": "3",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-09",
+    "dataset": "health-daily-30d",
+    "type": "extreme",
+    "prompt": "Which date has the highest steps count?",
+    "groundTruth": "2026-10-11",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-30d-10",
+    "dataset": "health-daily-30d",
+    "type": "extreme",
+    "prompt": "Which date has the lowest restingHrBpm?",
+    "groundTruth": "2026-10-19",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-30d-11",
+    "dataset": "health-daily-30d",
+    "type": "extreme",
+    "prompt": "Which date has the highest recoveryScore?",
+    "groundTruth": "2026-10-24",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-30d-12",
+    "dataset": "health-daily-30d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where steps is at least 15057.",
+    "groundTruth": "2026-10-03,2026-10-11",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-daily-30d-13",
+    "dataset": "health-daily-30d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where recoveryScore is at least 97.",
+    "groundTruth": "2026-10-20,2026-10-24",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-daily-30d-14",
+    "dataset": "health-daily-30d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where restingHrBpm is at most 50.",
+    "groundTruth": "2026-10-19,2026-10-29",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-daily-30d-15",
+    "dataset": "health-daily-30d",
+    "type": "sum",
+    "prompt": "What is the total steps across the first 7 rows?",
+    "groundTruth": "77905",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-16",
+    "dataset": "health-daily-30d",
+    "type": "sum",
+    "prompt": "What is the total activeKcal on rows that include a note?",
+    "groundTruth": "3172",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-17",
+    "dataset": "health-daily-30d",
+    "type": "position",
+    "prompt": "What is the date of the first row?",
+    "groundTruth": "2026-10-01",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-30d-18",
+    "dataset": "health-daily-30d",
+    "type": "position",
+    "prompt": "What is the date of the last row?",
+    "groundTruth": "2026-10-30",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-30d-19",
+    "dataset": "health-daily-30d",
+    "type": "multi-count",
+    "prompt": "How many days have steps at least 10000 and recoveryScore at least 70?",
+    "groundTruth": "4",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-30d-20",
+    "dataset": "health-daily-30d",
+    "type": "multi-count",
+    "prompt": "How many days have hrvMs present and sleepMinutes at least 420?",
+    "groundTruth": "16",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-01",
+    "dataset": "health-daily-90d",
+    "type": "field-lookup",
+    "prompt": "What is the steps count on 2026-08-12?",
+    "groundTruth": "13354",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-02",
+    "dataset": "health-daily-90d",
+    "type": "field-lookup",
+    "prompt": "What is the activeKcal on 2026-08-29?",
+    "groundTruth": "954",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-03",
+    "dataset": "health-daily-90d",
+    "type": "field-lookup",
+    "prompt": "What is the restingHrBpm on 2026-09-16?",
+    "groundTruth": "50",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-04",
+    "dataset": "health-daily-90d",
+    "type": "field-lookup",
+    "prompt": "What is the recoveryScore on 2026-10-03?",
+    "groundTruth": "93",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-05",
+    "dataset": "health-daily-90d",
+    "type": "field-lookup",
+    "prompt": "What is the sleepMinutes on 2026-09-07?",
+    "groundTruth": "466",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-06",
+    "dataset": "health-daily-90d",
+    "type": "count",
+    "prompt": "How many daily rows are in the response?",
+    "groundTruth": "90",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-07",
+    "dataset": "health-daily-90d",
+    "type": "count",
+    "prompt": "How many daily rows include a note?",
+    "groundTruth": "15",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-08",
+    "dataset": "health-daily-90d",
+    "type": "count",
+    "prompt": "How many daily rows are missing hrvMs?",
+    "groundTruth": "10",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-09",
+    "dataset": "health-daily-90d",
+    "type": "extreme",
+    "prompt": "Which date has the highest steps count?",
+    "groundTruth": "2026-09-02",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-90d-10",
+    "dataset": "health-daily-90d",
+    "type": "extreme",
+    "prompt": "Which date has the lowest restingHrBpm?",
+    "groundTruth": "2026-09-25",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-90d-11",
+    "dataset": "health-daily-90d",
+    "type": "extreme",
+    "prompt": "Which date has the highest recoveryScore?",
+    "groundTruth": "2026-10-11",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-90d-12",
+    "dataset": "health-daily-90d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where steps is at least 15696.",
+    "groundTruth": "2026-09-02,2026-09-26",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-daily-90d-13",
+    "dataset": "health-daily-90d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where recoveryScore is at least 96.",
+    "groundTruth": "2026-10-11,2026-10-20",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-daily-90d-14",
+    "dataset": "health-daily-90d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where restingHrBpm is at most 49.",
+    "groundTruth": "2026-09-09,2026-09-12,2026-09-18,2026-09-25,2026-10-11",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-daily-90d-15",
+    "dataset": "health-daily-90d",
+    "type": "sum",
+    "prompt": "What is the total steps across the first 7 rows?",
+    "groundTruth": "71222",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-16",
+    "dataset": "health-daily-90d",
+    "type": "sum",
+    "prompt": "What is the total activeKcal on rows that include a note?",
+    "groundTruth": "9891",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-17",
+    "dataset": "health-daily-90d",
+    "type": "position",
+    "prompt": "What is the date of the first row?",
+    "groundTruth": "2026-08-02",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-90d-18",
+    "dataset": "health-daily-90d",
+    "type": "position",
+    "prompt": "What is the date of the last row?",
+    "groundTruth": "2026-10-30",
+    "answerType": "date"
+  },
+  {
+    "id": "health-daily-90d-19",
+    "dataset": "health-daily-90d",
+    "type": "multi-count",
+    "prompt": "How many days have steps at least 10000 and recoveryScore at least 70?",
+    "groundTruth": "24",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-daily-90d-20",
+    "dataset": "health-daily-90d",
+    "type": "multi-count",
+    "prompt": "How many days have hrvMs present and sleepMinutes at least 420?",
+    "groundTruth": "40",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-01",
+    "dataset": "health-metric-30d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-10-04?",
+    "groundTruth": "62",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-02",
+    "dataset": "health-metric-30d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-10-10?",
+    "groundTruth": "50",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-03",
+    "dataset": "health-metric-30d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-10-17?",
+    "groundTruth": "84",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-04",
+    "dataset": "health-metric-30d",
+    "type": "field-lookup",
+    "prompt": "What is the quality on 2026-10-23?",
+    "groundTruth": "good",
+    "answerType": "string"
+  },
+  {
+    "id": "health-metric-30d-05",
+    "dataset": "health-metric-30d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-10-28?",
+    "groundTruth": "36",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-06",
+    "dataset": "health-metric-30d",
+    "type": "meta-lookup",
+    "prompt": "What is summary.count?",
+    "groundTruth": "30",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-07",
+    "dataset": "health-metric-30d",
+    "type": "meta-lookup",
+    "prompt": "What is summary.min?",
+    "groundTruth": "28",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-08",
+    "dataset": "health-metric-30d",
+    "type": "meta-lookup",
+    "prompt": "What is summary.max?",
+    "groundTruth": "96",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-09",
+    "dataset": "health-metric-30d",
+    "type": "meta-lookup",
+    "prompt": "What is dataHealth.missingDays?",
+    "groundTruth": "0",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-10",
+    "dataset": "health-metric-30d",
+    "type": "extreme",
+    "prompt": "Which date has the highest value?",
+    "groundTruth": "2026-10-13",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-30d-11",
+    "dataset": "health-metric-30d",
+    "type": "extreme",
+    "prompt": "Which date has the lowest value?",
+    "groundTruth": "2026-10-22",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-30d-12",
+    "dataset": "health-metric-30d",
+    "type": "count",
+    "prompt": "How many points have quality \"good\"?",
+    "groundTruth": "26",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-13",
+    "dataset": "health-metric-30d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where value is at least 84.",
+    "groundTruth": "2026-10-13,2026-10-17",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-metric-30d-14",
+    "dataset": "health-metric-30d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where value is at most 36.",
+    "groundTruth": "2026-10-22,2026-10-28",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-metric-30d-15",
+    "dataset": "health-metric-30d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where quality is \"low\".",
+    "groundTruth": "2026-10-07,2026-10-08,2026-10-20,2026-10-30",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-metric-30d-16",
+    "dataset": "health-metric-30d",
+    "type": "position",
+    "prompt": "What is the date of the first point?",
+    "groundTruth": "2026-10-01",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-30d-17",
+    "dataset": "health-metric-30d",
+    "type": "position",
+    "prompt": "What is the date of the last point?",
+    "groundTruth": "2026-10-30",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-30d-18",
+    "dataset": "health-metric-30d",
+    "type": "count",
+    "prompt": "How many points have value at least 60?",
+    "groundTruth": "17",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-19",
+    "dataset": "health-metric-30d",
+    "type": "multi-count",
+    "prompt": "How many points have value below 50 and quality \"good\"?",
+    "groundTruth": "8",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-30d-20",
+    "dataset": "health-metric-30d",
+    "type": "sum",
+    "prompt": "What is the sum of value for the first 5 points?",
+    "groundTruth": "332",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-01",
+    "dataset": "health-metric-90d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-08-10?",
+    "groundTruth": "48",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-02",
+    "dataset": "health-metric-90d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-08-30?",
+    "groundTruth": "82",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-03",
+    "dataset": "health-metric-90d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-09-19?",
+    "groundTruth": "62",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-04",
+    "dataset": "health-metric-90d",
+    "type": "field-lookup",
+    "prompt": "What is the quality on 2026-10-08?",
+    "groundTruth": "good",
+    "answerType": "string"
+  },
+  {
+    "id": "health-metric-90d-05",
+    "dataset": "health-metric-90d",
+    "type": "field-lookup",
+    "prompt": "What is the value on 2026-10-22?",
+    "groundTruth": "78",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-06",
+    "dataset": "health-metric-90d",
+    "type": "meta-lookup",
+    "prompt": "What is summary.count?",
+    "groundTruth": "81",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-07",
+    "dataset": "health-metric-90d",
+    "type": "meta-lookup",
+    "prompt": "What is summary.min?",
+    "groundTruth": "28",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-08",
+    "dataset": "health-metric-90d",
+    "type": "meta-lookup",
+    "prompt": "What is summary.max?",
+    "groundTruth": "96",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-09",
+    "dataset": "health-metric-90d",
+    "type": "meta-lookup",
+    "prompt": "What is dataHealth.missingDays?",
+    "groundTruth": "9",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-10",
+    "dataset": "health-metric-90d",
+    "type": "extreme",
+    "prompt": "Which date has the highest value?",
+    "groundTruth": "2026-09-09",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-90d-11",
+    "dataset": "health-metric-90d",
+    "type": "extreme",
+    "prompt": "Which date has the lowest value?",
+    "groundTruth": "2026-10-04",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-90d-12",
+    "dataset": "health-metric-90d",
+    "type": "count",
+    "prompt": "How many points have quality \"good\"?",
+    "groundTruth": "73",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-13",
+    "dataset": "health-metric-90d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where value is at least 87.",
+    "groundTruth": "2026-08-15,2026-08-26,2026-09-09,2026-10-12",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-metric-90d-14",
+    "dataset": "health-metric-90d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where value is at most 36.",
+    "groundTruth": "2026-08-05,2026-10-04,2026-10-05",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-metric-90d-15",
+    "dataset": "health-metric-90d",
+    "type": "filtered-list",
+    "prompt": "List the dates in document order where quality is \"low\".",
+    "groundTruth": "2026-08-03,2026-08-14,2026-08-22,2026-09-01,2026-09-14,2026-09-28,2026-10-07,2026-10-29",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-metric-90d-16",
+    "dataset": "health-metric-90d",
+    "type": "position",
+    "prompt": "What is the date of the first point?",
+    "groundTruth": "2026-08-02",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-90d-17",
+    "dataset": "health-metric-90d",
+    "type": "position",
+    "prompt": "What is the date of the last point?",
+    "groundTruth": "2026-10-30",
+    "answerType": "date"
+  },
+  {
+    "id": "health-metric-90d-18",
+    "dataset": "health-metric-90d",
+    "type": "count",
+    "prompt": "How many points have value at least 60?",
+    "groundTruth": "44",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-19",
+    "dataset": "health-metric-90d",
+    "type": "multi-count",
+    "prompt": "How many points have value below 50 and quality \"good\"?",
+    "groundTruth": "19",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-metric-90d-20",
+    "dataset": "health-metric-90d",
+    "type": "sum",
+    "prompt": "What is the sum of value for the first 5 points?",
+    "groundTruth": "270",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-01",
+    "dataset": "health-measurements-30d",
+    "type": "field-lookup",
+    "prompt": "What is the metric of row \"m-0018\"?",
+    "groundTruth": "body_weight_kg",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-02",
+    "dataset": "health-measurements-30d",
+    "type": "field-lookup",
+    "prompt": "What is the value of row \"m-0044\"?",
+    "groundTruth": "72",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-03",
+    "dataset": "health-measurements-30d",
+    "type": "field-lookup",
+    "prompt": "What is the unit of row \"m-0077\"?",
+    "groundTruth": "steps",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-04",
+    "dataset": "health-measurements-30d",
+    "type": "field-lookup",
+    "prompt": "What is the timestamp of row \"m-0105\"?",
+    "groundTruth": "2026-10-20T21:45:00Z",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-05",
+    "dataset": "health-measurements-30d",
+    "type": "field-lookup",
+    "prompt": "What is the source of row \"m-0135\"?",
+    "groundTruth": "wearable_ring",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-06",
+    "dataset": "health-measurements-30d",
+    "type": "count",
+    "prompt": "How many measurement rows are in the response?",
+    "groundTruth": "156",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-07",
+    "dataset": "health-measurements-30d",
+    "type": "count",
+    "prompt": "How many rows have source \"smart_scale\"?",
+    "groundTruth": "23",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-08",
+    "dataset": "health-measurements-30d",
+    "type": "count",
+    "prompt": "How many rows include a note?",
+    "groundTruth": "7",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-09",
+    "dataset": "health-measurements-30d",
+    "type": "extreme",
+    "prompt": "Which row id has the highest value for metric \"steps\"?",
+    "groundTruth": "m-0089",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-10",
+    "dataset": "health-measurements-30d",
+    "type": "extreme",
+    "prompt": "Which row id has the lowest value for metric \"resting_hr\"?",
+    "groundTruth": "m-0080",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-11",
+    "dataset": "health-measurements-30d",
+    "type": "extreme",
+    "prompt": "Which row id has the highest value for metric \"hrv_ms\"?",
+    "groundTruth": "m-0087",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-12",
+    "dataset": "health-measurements-30d",
+    "type": "filtered-list",
+    "prompt": "List the row ids in document order where metric is \"body_weight_kg\" and value is at least 73.5.",
+    "groundTruth": "m-0003,m-0104",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-measurements-30d-13",
+    "dataset": "health-measurements-30d",
+    "type": "filtered-list",
+    "prompt": "List the row ids in document order where metric is \"sleep_min\" and value is at least 512.",
+    "groundTruth": "m-0048,m-0058",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-measurements-30d-14",
+    "dataset": "health-measurements-30d",
+    "type": "filtered-list",
+    "prompt": "List the row ids in document order where note is \"post workout\".",
+    "groundTruth": "m-0007,m-0023",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-measurements-30d-15",
+    "dataset": "health-measurements-30d",
+    "type": "position",
+    "prompt": "What is the id of the first measurement row?",
+    "groundTruth": "m-0001",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-16",
+    "dataset": "health-measurements-30d",
+    "type": "position",
+    "prompt": "What is the id of the last measurement row?",
+    "groundTruth": "m-0156",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-30d-17",
+    "dataset": "health-measurements-30d",
+    "type": "multi-count",
+    "prompt": "How many rows have metric \"hrv_ms\" and quality \"good\"?",
+    "groundTruth": "24",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-18",
+    "dataset": "health-measurements-30d",
+    "type": "count",
+    "prompt": "How many rows have sourceType \"scale\"?",
+    "groundTruth": "23",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-19",
+    "dataset": "health-measurements-30d",
+    "type": "multi-count",
+    "prompt": "How many rows have metric \"sleep_min\" and value at least 450?",
+    "groundTruth": "13",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-30d-20",
+    "dataset": "health-measurements-30d",
+    "type": "count",
+    "prompt": "How many rows have unit \"bpm\"?",
+    "groundTruth": "24",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-90d-01",
+    "dataset": "health-measurements-90d",
+    "type": "field-lookup",
+    "prompt": "What is the metric of row \"m-0052\"?",
+    "groundTruth": "resting_hr",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-02",
+    "dataset": "health-measurements-90d",
+    "type": "field-lookup",
+    "prompt": "What is the value of row \"m-0132\"?",
+    "groundTruth": "73.1",
+    "answerType": "number"
+  },
+  {
+    "id": "health-measurements-90d-03",
+    "dataset": "health-measurements-90d",
+    "type": "field-lookup",
+    "prompt": "What is the unit of row \"m-0231\"?",
+    "groundTruth": "bpm",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-04",
+    "dataset": "health-measurements-90d",
+    "type": "field-lookup",
+    "prompt": "What is the timestamp of row \"m-0316\"?",
+    "groundTruth": "2026-10-02T07:05:00Z",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-05",
+    "dataset": "health-measurements-90d",
+    "type": "field-lookup",
+    "prompt": "What is the source of row \"m-0406\"?",
+    "groundTruth": "wearable_ring",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-06",
+    "dataset": "health-measurements-90d",
+    "type": "count",
+    "prompt": "How many measurement rows are in the response?",
+    "groundTruth": "471",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-90d-07",
+    "dataset": "health-measurements-90d",
+    "type": "count",
+    "prompt": "How many rows have source \"smart_scale\"?",
+    "groundTruth": "64",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-90d-08",
+    "dataset": "health-measurements-90d",
+    "type": "count",
+    "prompt": "How many rows include a note?",
+    "groundTruth": "20",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-90d-09",
+    "dataset": "health-measurements-90d",
+    "type": "extreme",
+    "prompt": "Which row id has the highest value for metric \"steps\"?",
+    "groundTruth": "m-0271",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-10",
+    "dataset": "health-measurements-90d",
+    "type": "extreme",
+    "prompt": "Which row id has the lowest value for metric \"resting_hr\"?",
+    "groundTruth": "m-0251",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-11",
+    "dataset": "health-measurements-90d",
+    "type": "extreme",
+    "prompt": "Which row id has the highest value for metric \"hrv_ms\"?",
+    "groundTruth": "m-0252",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-12",
+    "dataset": "health-measurements-90d",
+    "type": "filtered-list",
+    "prompt": "List the row ids in document order where metric is \"body_weight_kg\" and value is at least 73.7.",
+    "groundTruth": "m-0102,m-0454",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-measurements-90d-13",
+    "dataset": "health-measurements-90d",
+    "type": "filtered-list",
+    "prompt": "List the row ids in document order where metric is \"sleep_min\" and value is at least 527.",
+    "groundTruth": "m-0082,m-0429",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-measurements-90d-14",
+    "dataset": "health-measurements-90d",
+    "type": "filtered-list",
+    "prompt": "List the row ids in document order where note is \"post workout\".",
+    "groundTruth": "m-0019,m-0020,m-0042,m-0057,m-0357",
+    "answerType": "csv-list-ordered"
+  },
+  {
+    "id": "health-measurements-90d-15",
+    "dataset": "health-measurements-90d",
+    "type": "position",
+    "prompt": "What is the id of the first measurement row?",
+    "groundTruth": "m-0001",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-16",
+    "dataset": "health-measurements-90d",
+    "type": "position",
+    "prompt": "What is the id of the last measurement row?",
+    "groundTruth": "m-0471",
+    "answerType": "string"
+  },
+  {
+    "id": "health-measurements-90d-17",
+    "dataset": "health-measurements-90d",
+    "type": "multi-count",
+    "prompt": "How many rows have metric \"hrv_ms\" and quality \"good\"?",
+    "groundTruth": "77",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-90d-18",
+    "dataset": "health-measurements-90d",
+    "type": "count",
+    "prompt": "How many rows have sourceType \"scale\"?",
+    "groundTruth": "64",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-90d-19",
+    "dataset": "health-measurements-90d",
+    "type": "multi-count",
+    "prompt": "How many rows have metric \"sleep_min\" and value at least 450?",
+    "groundTruth": "38",
+    "answerType": "integer"
+  },
+  {
+    "id": "health-measurements-90d-20",
+    "dataset": "health-measurements-90d",
+    "type": "count",
+    "prompt": "How many rows have unit \"bpm\"?",
+    "groundTruth": "79",
+    "answerType": "integer"
+  }
+]

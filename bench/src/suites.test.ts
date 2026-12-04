@@ -124,6 +124,21 @@ it('selects budgets with the same CLI and result schema as mixed-rows', async ()
   await expect(main(['--suite', 'budgets', '--datasets', 'deploy-log', '--dry-run'])).rejects.toThrow();
 });
 
+it('selects health with the same CLI and result schema as budgets', async () => {
+  const suite = loadSuite(suiteNameSchema.parse('health'));
+  expect(suite.datasets).toHaveLength(6);
+  expect(suite.questions).toHaveLength(120);
+  expect(resultSchema.shape.suite.parse('health')).toBe('health');
+  const output: string[] = [];
+  await main(['--suite', 'health', '--datasets', 'health-daily-30d', '--limit', '1', '--dry-run',
+    '--formats', 'json-compact,toon,terset'], text => output.push(text));
+  expect(output[0]).toContain('Datasets: 1; questions: 1; planned calls: 3');
+  expect(output[0]).toContain('health-daily-30d: 1 questions');
+  expect(output[0]).toContain('8192 output tokens per call');
+  expect(output[1]).toBe('Dry run: no calls made and no results written.');
+  await expect(main(['--suite', 'health', '--datasets', 'deploy-log', '--dry-run'])).rejects.toThrow();
+});
+
 it('persists stress source and hashes and prevents resuming it under TOON', async () => {
   const suite = loadSuite('stress');
   const model = modelSchema.parse(fakeModel);

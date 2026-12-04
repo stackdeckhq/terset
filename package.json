@@ -17,6 +17,7 @@
     "numbers": "node apps/site/scripts/update-numbers.ts",
     "sweep": "node apps/site/scripts/update-sweep.ts",
     "real": "node apps/site/scripts/update-real.ts",
+    "health": "node apps/site/scripts/update-health.ts",
     "accuracy": "node apps/site/scripts/update-accuracy.ts",
     "accuracy:budgets": "node apps/site/scripts/accuracy-budgets.ts",
     "bytes": "node apps/site/scripts/update-bytes.ts",

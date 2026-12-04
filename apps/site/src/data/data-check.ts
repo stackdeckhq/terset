@@ -15,6 +15,8 @@ import { BytesFileSchema } from './bytes-schema.ts';
 import { ClaudeCountsSchema } from './claude-counts-schema.ts';
 import { GENERATED } from './generated.ts';
 import { GeneratedSamplesSchema } from './generated-schema.ts';
+import { HEALTH } from './health.ts';
+import { HealthDataSchema } from './health-data-schema.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
 import { PRICES } from './prices.ts';
 import { PricesSchema } from './prices-schema.ts';
@@ -60,6 +62,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/bundle-sizes.json', BundleSizesSchema, SIZE_BYTES),
   check('src/data/bytes-results.json', BytesFileSchema, BYTES),
   check('src/data/claude-counts.json', ClaudeCountsSchema, CLAUDE_FILE),
+  check('src/data/health-data.json', HealthDataSchema, HEALTH),
   check('src/data/mixed-rows-accuracy-results.json', MixedRowsAccuracyFileSchema, MIXED_ROWS_ACCURACY),
   check('src/data/prices.ts', PricesSchema, PRICES),
   check('src/data/read-back-results.json', ReadBackFileSchema, READ_BACK_RUN),

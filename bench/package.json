@@ -9,6 +9,7 @@
     "real-400:freeze": "node src/real/freeze-400.ts",
     "mixed-rows:freeze": "node src/mixed-rows/freeze.ts",
     "budgets:freeze": "node src/budgets/freeze.ts",
+    "health:freeze": "node src/health/freeze.ts",
     "output:freeze": "node src/output/freeze.ts",
     "output:freeze:2": "node src/output/freeze.ts --round 2",
     "output:freeze:3": "node src/output/freeze.ts --round 3",
