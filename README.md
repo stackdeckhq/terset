@@ -691,3 +691,7 @@ The package alone runs with `node --test tests/*.test.ts` from
 ## License
 
 MIT, copyright (c) 2026 TrueWear, LLC. See [LICENSE](./LICENSE).
+
+### Trademarks
+
+The MIT license covers the code in this repository, not trademarks. "Terset", "StackDeck" and their logos and brand marks remain the property of TrueWear, LLC. Forks and derivative works may not use these names or marks in a way that implies endorsement or official affiliation.
