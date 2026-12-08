@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import json
 import math
 import re
-from typing import TypedDict
+from typing import Literal, TypedDict, TypeGuard
 
 from ._terset import JsonObject, JsonValue, _TROUBLE, _WHITESPACE, _number, _quote, _quoted_end, _unicode
 from ._write_profile import WriteColumn, _Column, _FENCE, _NUMBER, _read_cell, _read_columns, read_rows
@@ -72,7 +72,7 @@ def _prepare(columns: list[WriteColumn], trim: bool, short: bool) -> _Schema:
     return _Schema(columns, parsed, fields, trim, short)
 
 
-def _valid_number(value: object) -> bool:
+def _valid_number(value: object) -> TypeGuard[int | float]:
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return False
     try:
@@ -166,7 +166,16 @@ def _parse_column(cell: str) -> WriteColumn:
     match = _COLUMN_HEAD.match(cell)
     if match is None:
         raise bad
-    path, kind, nullable = match.groups()
+    path, raw_kind, nullable = match.groups()
+    kind: Literal["string", "number", "boolean"]
+    if raw_kind == "string":
+        kind = "string"
+    elif raw_kind == "number":
+        kind = "number"
+    elif raw_kind == "boolean":
+        kind = "boolean"
+    else:
+        raise bad
     column: WriteColumn = {"path": path, "type": kind}
     if nullable:
         column["nullable"] = True
@@ -335,15 +344,16 @@ def read_log(text: str) -> Log:
 def append_log(text: str, records_or_answer: Sequence[JsonObject] | str) -> str:
     """Append records or a write-profile answer as canonical rows."""
     log = read_log(text)
+    records: Sequence[JsonObject]
     if isinstance(records_or_answer, str):
         try:
             records = read_rows(records_or_answer, log.columns, **log.options)
         except ValueError as error:
             raise LogError("answer", str(error)) from error
-    elif isinstance(records_or_answer, Sequence):
-        records = records_or_answer
     else:
-        raise LogError("record", "Expected a sequence of records")
+        records = records_or_answer
+        if not isinstance(records, Sequence):
+            raise LogError("record", "Expected a sequence of records")
     schema = _prepare(log.columns, log.options["trim_trailing_tabs"], log.options["short_booleans"])
     return text + "".join(_write_row(record, schema) + "\n" for record in records)
 
@@ -354,7 +364,9 @@ def slice_log(text: str, selection: dict[str, object]) -> str:
     bad = LogError("argument", "Invalid slice")
 
     def size(value: object) -> int:
-        if type(value) not in (int, float) or not 0 <= value <= _MAX_SAFE_INTEGER or int(value) != value:
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            raise bad
+        if not 0 <= value <= _MAX_SAFE_INTEGER or int(value) != value:
             raise bad
         return int(value)
 
