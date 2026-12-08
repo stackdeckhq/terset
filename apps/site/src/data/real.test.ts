@@ -15,8 +15,8 @@ const ONE = (terset: number, json: number, toon: number): RealData => ({
 describe('the home line on the gap to TOON', () => {
   const cases = BENCH_FILE.status === 'ready' ? BENCH_FILE.cases : [];
 
-  it('names the uneven, line-item and real cases from the committed counts', () => {
-    expect(toonGapLine(cases, REAL)).toBe('The gap is widest where records are uneven or nested. Terset used 39.4% fewer tokens than TOON on UI text with uneven rows, 52.7% fewer on orders with line items and 61.3% fewer on the real USGS earthquake file.');
+  it('names the line-item, metrics and real cases from the committed counts', () => {
+    expect(toonGapLine(cases, REAL)).toBe('Terset used 51.8% fewer tokens than TOON on orders with line items, 48.2% fewer on metrics with numbers and booleans and 61.8% fewer on the real USGS earthquake file.');
   });
 
   it('throws when a named case is no longer among the widest gaps, or the real file no longer beats the total', () => {
@@ -46,7 +46,7 @@ describe('real data section', () => {
   it('says where the data comes from, when it was frozen and how it is counted', () => {
     const method = realMethod(REAL);
     expect(method).toContain('2026-11-17');
-    expect(method).toContain('offline counts use Terset 1.6');
+    expect(method).toContain('offline counts use Terset 1.7');
     expect(method).toContain('`bench/data/real/README.md`');
     expect(method).toContain('rulesFor(text)');
   });

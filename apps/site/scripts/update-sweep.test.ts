@@ -3,8 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SeedSweepSchema } from '../src/data/seed-sweep-schema.ts';
-import { SEED, buildCases } from './update-cases.ts';
-import { SWEEP_OUTPUT, buildSweep, countCase, summarize, sweepText } from './update-sweep.ts';
+import { CASE_NAMES, SEED, buildCases } from './update-cases.ts';
+import { SWEEP_OUTPUT, SWEEP_SEEDS, countCase, countSweepSeeds, summarize, summarizeSweep, sweepText } from './update-sweep.ts';
+import type { SeedCounts } from './update-sweep.ts';
 
 const BENCH = JSON.parse(readFileSync(new URL('../src/data/bench-results.json', import.meta.url), 'utf8')) as {
   cases: readonly { name: string; json: number; toon: number; terset: number }[];
@@ -55,9 +56,22 @@ describe('seed sweep', () => {
     expect(counted).toEqual(BENCH.cases.map(({ name, json, toon, terset }) => ({ name, json, toon, terset })));
   });
 
+  // Format 1.7 takes longer to encode. Check every seed in bounded batches
+  // and combine the raw counts before computing percentiles and win totals.
+  const batchSize = 100;
+  const offsets = Array.from({ length: Math.ceil(SWEEP_SEEDS / batchSize) }, (_, index) => index * batchSize);
+  const perCase = CASE_NAMES.map((): SeedCounts[] => []);
+  it.each(offsets)('counts the seed batch at offset %i', (offset) => {
+    const count = Math.min(batchSize, SWEEP_SEEDS - offset);
+    for (const [index, counts] of countSweepSeeds(SEED + offset, count).entries()) {
+      expect(counts).toHaveLength(count);
+      perCase[index]?.push(...counts);
+    }
+  }, 180_000);
+
   it('keeps the committed file equal to a fresh run of all seeds', () => {
     const committed = readFileSync(SWEEP_OUTPUT, 'utf8');
     expect(() => SeedSweepSchema.parse(JSON.parse(committed))).not.toThrow();
-    expect(committed).toBe(sweepText(buildSweep()));
-  }, 180_000);
+    expect(committed).toBe(sweepText(summarizeSweep(SEED, SWEEP_SEEDS, perCase)));
+  });
 });

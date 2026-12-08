@@ -3,11 +3,21 @@
 This is the language-neutral suite for the [Terset format](../packages/terset/SPEC.md).
 This folder holds the Format 1.0 suite. The versioned folders hold the
 suites for [Format 1.1](#format-11), [Format 1.2](#format-12),
-[Format 1.3](#format-13), [Format 1.4](#format-14) and [Format 1.5](#format-15).
-The [write profile](#write-profile) has its own suite.
-JavaScript and Python are two separate implementations, each with its own
-encoder and decoder. Both run every encode, decode and rejection case here
-in CI. The tests use only their language's standard library.
+[Format 1.3](#format-13), [Format 1.4](#format-14), [Format 1.5](#format-15),
+[Format 1.6](#format-16) and [Format 1.7](#format-17).
+The [write profile](#write-profile) has its own suite. JavaScript and
+Python are two separate implementations, each with its own encoder and
+decoder. Both run every format and write profile encode, decode and
+rejection case here in CI, from 1.0 through 1.6. Format 1.7 is opt-in,
+and each implementation runs its suite once it supports 1.7. The tests use
+only their language's standard library.
+
+The [Log](#log) suite in `log/` is frozen ahead of the package runtimes.
+No package exports a Log API yet. In CI, the JavaScript package test runs
+every Log case and rejection through a reference oracle that is written
+from SPEC.md alone and lives with the package tests. The JavaScript,
+Python and Rust runtimes will run the same files once they ship the Log
+API.
 
 ## Files and JSON shapes
 
@@ -205,6 +215,62 @@ format `"1.5"`. When a case has an `encoded14` string, check it against
 the 1.4 encoder and decode both texts to the same value. Keep running all
 earlier suites, including their rejections, against the 1.5 decoder.
 
+## Format 1.6
+
+Format 1.6 is the default. It adds column constants, sequences, string
+templates, defaults, nullable nested columns and trailing empty cell
+trimming. "Document choice (format 1.6)" in SPEC.md says when that text
+replaces the 1.5 text. The first test is a column count times a row
+count, not a byte difference.
+Run the same checks in `1.6/` with format `"1.6"`. Keep running all
+earlier suites, including their rejections, against the 1.6 decoder.
+
+## Format 1.7
+
+Format 1.7 is opt-in. It adds inline framing (`{key:word,...}` and
+`[word,...]` with unquoted words), packed ISO-8601 columns (`col@mask`),
+a document dictionary (`@dict [...]` with `^0` to `^z` markers and `^^`
+for a literal caret), and defaults that need at least three rows and 60
+percent of the table. The encoder keeps the cheapest candidate by the
+token estimate in SPEC.md, so many small values keep their 1.6 or earlier
+text. The files in `1.7/` have the same shapes as those in `1.6/`.
+
+The cases cover inline objects, root arrays and special keys, strings that
+must stay quoted, small values that keep strict JSON, ISO masks with
+millisecond, offset, date-only and absent cells, the three-row minimum,
+dictionaries with path roots, carets, object lines and twelve entries,
+the 60 percent default threshold in root and child tables, defaults
+next to ISO columns, and a default with no absent cell. They also pin
+the 64-row and 63-row edge of the 1.6 document choice, inline values in
+a table with only named cells, a table with mixed nested cells, and a
+dictionary entry of exactly 256 UTF-16 code units of astral text next
+to a 257-unit term that stays ordinary text. The rejections cover inline
+syntax errors, the depth limit (including an inline leaf at depth 501),
+noncanonical inline spellings, invalid dictionary lists and references
+(including a 257-unit astral entry), invalid ISO headers and cells, and a
+minority default in 1.7-only text, in a root table and in a child table
+next to an ISO column.
+
+An inline leaf at depth 500 is valid. The cases file cannot hold that
+input, because inside the file it would sit at JSON depth 502. The
+JavaScript package checks it in its own tests.
+
+```text
+assert loadJSON("1.7/manifest.json").formatVersion == "1.7"
+for case in loadJSON("1.7/cases.json", numbers=binary64, keepObjectOrder=true):
+    assert utf8(encode(case.input, format="1.7")) == utf8(case.encoded)
+    decoded = decode(case.encoded)
+    assert sameValuesAndKeyOrder(decoded, case.input)
+    assert utf8(encode(decoded, format="1.7")) == utf8(case.encoded)
+for text in loadJSON("1.7/rejections.json"):
+    assert decodeRefuses(text)
+```
+
+Keep running all earlier suites, including their rejections, against the
+1.7 decoder. The rules line is outside the freeze, so the cases carry no
+rules. The JavaScript package checks the 1.7 rules sentences in its own
+tests.
+
 ## Write profile
 
 `write-profile/` sits beside the versioned suites because it tests the
@@ -224,6 +290,58 @@ In a valid case, `columns` is an array of `{ "path": string, "type":
 data row, an opening code fence or `END_ROWS`. The application supplies the
 header through the columns. The canonical encoder and decoder tests still
 run against their format-specific fixtures.
+
+## Log
+
+`log/` tests Log version 1 from the "Log" section of SPEC.md: one header
+line, then canonical rows, with LF after every line. `log/manifest.json`
+is `{ "profile": "log", "logVersion": "1" }`. The Log suite has its own
+error codes, so every rejection names one.
+
+Every `cases.json` entry has `name`, `kind`, `columns`, `options` and
+`log`. `columns` is an array of `{ "path", "type" }` objects that may also
+have `default`, `prefix`, `suffix` and `"nullable": true`. `options` is
+`{ "trimTrailingTabs": boolean, "shortBooleans": boolean }`. Each kind
+adds fields:
+
+| Kind | Extra fields | Check |
+| --- | --- | --- |
+| `read` | `records` | Read `log` and compare the records in order, including field order. |
+| `append` | `records` or `answer`, and `expected` | Append the records, or the model answer read with the log columns, options and `END_ROWS`. The result equals `expected`, which starts with `log` byte for byte. |
+| `slice` | `slice` and `expected` | Slice `log` with `{ "kind": "head" or "tail", "count" }` or `{ "kind": "range", "start", "end" }`. The result equals `expected`. |
+
+For every case, creating a log from `columns` and `options` gives the
+first line of `log` and its LF. Reading `log` must succeed.
+
+Every `rejections.json` entry has `name`, `kind` and `error`:
+
+| Kind | Extra fields | Check |
+| --- | --- | --- |
+| `read` | `log` | Reading fails. |
+| `append` | `log` and `records` or `answer` | Appending fails and returns no text. |
+| `slice` | `log` and `slice` | Slicing fails. |
+| `create` | `columns` and `options` | Creating the log fails. |
+
+`error` is one of `empty`, `line-ending`, `unterminated`, `header`,
+`schema`, `width`, `cell`, `canonical`, `record`, `answer` or `argument`.
+The codes are part of the Log freeze. Every implementation must reject
+every entry and must expose the code of the failure to its conformance
+adapter, as a field on its error, an error subclass or a mapping the
+adapter owns. The adapter compares that code with `error` exactly. The
+public API may raise its language's usual exception, and message wording
+is outside the freeze. When an entry has several faults, SPEC.md "Log
+errors" fixes which one wins. In pseudocode:
+
+```text
+for case in cases:
+  assert create(case.columns, case.options) == first line of case.log + LF
+  records = read(case.log)
+  if case.kind == "read": assert records == case.records
+  if case.kind == "append": assert append(case.log, case.records if "records" in case else case.answer) == case.expected
+  if case.kind == "slice": assert slice(case.log, case.slice) == case.expected
+for rejection in rejections:
+  assert the entry point for rejection.kind fails with rejection.error
+```
 
 ## Run the package tests
 

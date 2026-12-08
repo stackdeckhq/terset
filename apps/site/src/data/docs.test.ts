@@ -175,7 +175,7 @@ describe('README blocks', () => {
     for (const lang of ['js', 'py', 'rs'] as const) {
       const [, placement] = quickStartSteps(lang);
       expect(placement).toContain('right before the data');
-      expect(placement).toContain('`RULES` instead');
+      expect(placement).toContain('1.0 to 1.4 baseline');
     }
     expect(RULES_PLACEMENT).toContain('right before the data');
     expect(RULES_INTRO.join(' ')).toContain('shared or cached system prompt');

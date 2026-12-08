@@ -1,5 +1,5 @@
 import { CHILD_SUFFIX, CHILD_TAG, MAX_CHILD_DEPTH, matchEntry, object, quotedEnd, readKey } from "./entry-syntax.ts";
-import { planTable, tableHeader } from "./table-encode.ts";
+import { planTable, tableHeader, type Compact16Stats } from "./table-encode.ts";
 import type { JsonObject, JsonRoot, JsonValue } from "./terset.ts";
 
 interface RowRange { start: number; end: number }
@@ -24,7 +24,10 @@ function listOfRows(value: JsonValue): value is JsonObject[] {
   return Array.isArray(value) && value.length > 0 && value.every(object);
 }
 
-function collectChildren(rows: JsonObject[], depth: number, writeCell: WriteCell, compact16: boolean): Map<string, ChildColumn> {
+// compact16 enables 1.6 column modifiers; stats.profile17 adds the 1.7 choices.
+interface ChildProfile { compact16: boolean; stats?: Compact16Stats }
+
+function collectChildren(rows: JsonObject[], depth: number, writeCell: WriteCell, profile: ChildProfile): Map<string, ChildColumn> {
   const candidates = new Map<string, ChildCandidate>();
   const blocked = new Set<string>();
   for (const [index, row] of rows.entries()) {
@@ -44,21 +47,22 @@ function collectChildren(rows: JsonObject[], depth: number, writeCell: WriteCell
   const children = new Map<string, ChildColumn>();
   for (const [field, candidate] of candidates) {
     if (blocked.has(field)) continue;
-    const table = planChildTable(candidate.rows, [], depth + 1, writeCell, compact16);
+    const table = planChildTable(candidate.rows, [], depth + 1, writeCell, profile);
     if (table) children.set(field, { groups: candidate.groups, table });
   }
   return children;
 }
 
-function planChildTable(rows: JsonObject[], keys: string[], depth: number, writeCell: WriteCell, compact16: boolean): ChildTable | null {
-  const children = depth < MAX_CHILD_DEPTH ? collectChildren(rows, depth, writeCell, compact16) : new Map<string, ChildColumn>();
+function planChildTable(rows: JsonObject[], keys: string[], depth: number, writeCell: WriteCell, profile: ChildProfile): ChildTable | null {
+  const { compact16, stats } = profile;
+  const children = depth < MAX_CHILD_DEPTH ? collectChildren(rows, depth, writeCell, profile) : new Map<string, ChildColumn>();
   for (;;) {
     if (depth === 0 && !children.size) return null;
     const projected = children.size ? rows.map((row, index) => Object.fromEntries(
       Object.entries(row).map(([field, value]) => [field, children.get(field)?.groups.has(index) ? 0 : value]),
     )) : rows;
     const skipMod = children.size ? new Set(children.keys()) : undefined;
-    const plan = planTable(projected, "1.4", keys, Infinity, writeCell, depth > 0, compact16, skipMod);
+    const plan = planTable(projected, "1.4", keys, Infinity, writeCell, depth > 0, compact16, skipMod, stats);
     if (!plan) return null;
     const groups: ChildTable["groups"] = new Map();
     const ordered: ChildTable["children"] = new Map();
@@ -84,8 +88,7 @@ function planChildTable(rows: JsonObject[], keys: string[], depth: number, write
       return heading + CHILD_SUFFIX;
     });
     if (ordered.size === children.size) {
-      const trimTrailing = compact16 && !plan.named && plan.headings.some((h, i) => plan.activePositions[i] === -1 || h.includes("~") || h.includes("=") || h.includes("?."));
-      return { header: tableHeader(headings, plan.named), rows: plan.rows, trimTrailing, children: ordered, groups };
+      return { header: tableHeader(headings, plan.named), rows: plan.rows, trimTrailing: plan.trimTrailing, children: ordered, groups };
     }
     // Columns that land in the named tail or on break rows keep their cells.
     for (const field of children.keys()) if (!ordered.has(field)) children.delete(field);
@@ -122,10 +125,12 @@ function renderChildTable(table: ChildTable): string {
   return out.join("\n");
 }
 
-export function childTableCandidate(value: JsonRoot, baseline: string, writeCell: WriteCell, compact16 = false): string {
+export function childTableCandidate(value: JsonRoot, baseline: string, writeCell: WriteCell, compact16 = false, profile17 = false): string {
+  // A separate stats object, so child planning never changes the caller's 1.6 counts.
+  const profile: ChildProfile = profile17 ? { compact16, stats: { used16: false, savedBytes: 0, profile17 } } : { compact16 };
   if (Array.isArray(value)) {
     if (value.length < 2 || !listOfRows(value)) return baseline;
-    const table = planChildTable(value, [], 0, writeCell, compact16);
+    const table = planChildTable(value, [], 0, writeCell, profile);
     return table ? `[${value.length}]\n${renderChildTable(table)}` : baseline;
   }
   if (baseline === "{}") return baseline;
@@ -141,7 +146,7 @@ export function childTableCandidate(value: JsonRoot, baseline: string, writeCell
     for (const key of match.keys) entry = object(entry) ? entry[readKey(key)] : undefined;
     const keys = match.keyedCount !== undefined && object(entry) ? Object.keys(entry) : [];
     const rows = keys.length && object(entry) ? Object.values(entry) : entry;
-    const table = Array.isArray(rows) && rows.length >= 2 && listOfRows(rows) ? planChildTable(rows, keys, 0, writeCell, compact16) : null;
+    const table = Array.isArray(rows) && rows.length >= 2 && listOfRows(rows) ? planChildTable(rows, keys, 0, writeCell, profile) : null;
     if (table) {
       const name = match.keys.join("/");
       const count = keys.length ? `{${keys.length}}` : `[${table.rows.length}]`;

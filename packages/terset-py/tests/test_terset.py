@@ -130,7 +130,8 @@ class ConformanceTests(unittest.TestCase):
         compact = json.dumps(rows, separators=(",", ":"))
         self.assertEqual(len(candidate.encode("utf-8")), len(compact.encode("utf-8")))
         self.assertEqual(encode(rows, format="1.0"), compact)
-        self.assertEqual(encode(rows), "[6]\nname=value\na=1\nb=1\nc=1\nd=1\ne=1\n")
+        self.assertEqual(encode(rows, format="1.6"), "[6]\nname=value\na=1\nb=1\nc=1\nd=1\ne=1\n")
+        self.assertEqual(decode(encode(rows)), rows)
 
     def test_rules_match_typescript(self):
         source = (PACKAGE.parent / "terset/src/cell-syntax.ts").read_text(encoding="utf-8")

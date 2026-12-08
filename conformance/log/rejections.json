@@ -1,0 +1,863 @@
+[
+  {
+    "name": "empty text",
+    "kind": "read",
+    "error": "empty",
+    "log": ""
+  },
+  {
+    "name": "CRLF line endings",
+    "kind": "read",
+    "error": "line-ending",
+    "log": "msg:string\t@log\r\na\r\n"
+  },
+  {
+    "name": "a bare CR inside a row",
+    "kind": "read",
+    "error": "line-ending",
+    "log": "msg:string\t@log\na\rb\n"
+  },
+  {
+    "name": "a CR at the end of the header",
+    "kind": "read",
+    "error": "line-ending",
+    "log": "msg:string\t@log\r\n"
+  },
+  {
+    "name": "a header without its LF",
+    "kind": "read",
+    "error": "unterminated",
+    "log": "msg:string\t@log"
+  },
+  {
+    "name": "a partial last row",
+    "kind": "read",
+    "error": "unterminated",
+    "log": "msg:string\t@log\na\nhal"
+  },
+  {
+    "name": "a missing final LF after a complete row",
+    "kind": "read",
+    "error": "unterminated",
+    "log": "ts:number\tmsg:string\t@log\n1\tstart"
+  },
+  {
+    "name": "a header with no columns",
+    "kind": "read",
+    "error": "header",
+    "log": "@log\n"
+  },
+  {
+    "name": "a header with no marker",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string\n"
+  },
+  {
+    "name": "the marker first",
+    "kind": "read",
+    "error": "header",
+    "log": "@log\tmsg:string\n"
+  },
+  {
+    "name": "an empty column cell",
+    "kind": "read",
+    "error": "header",
+    "log": "\t@log\n"
+  },
+  {
+    "name": "an uppercase marker",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string\t@LOG\n"
+  },
+  {
+    "name": "flags out of order",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string\t@log:bool01,trim\n"
+  },
+  {
+    "name": "a repeated flag",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string\t@log:trim,trim\n"
+  },
+  {
+    "name": "an unknown flag",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string\t@log:compact\n"
+  },
+  {
+    "name": "an empty flag list",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string\t@log:\n"
+  },
+  {
+    "name": "a marker cell before the last cell",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string\t@log\tn:number\t@log\n"
+  },
+  {
+    "name": "an unknown type",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:text\t@log\n"
+  },
+  {
+    "name": "a missing type",
+    "kind": "read",
+    "error": "header",
+    "log": "msg\t@log\n"
+  },
+  {
+    "name": "a space after the colon",
+    "kind": "read",
+    "error": "header",
+    "log": "msg: string\t@log\n"
+  },
+  {
+    "name": "a trailing space in a column",
+    "kind": "read",
+    "error": "header",
+    "log": "msg:string \t@log\n"
+  },
+  {
+    "name": "three path segments",
+    "kind": "read",
+    "error": "header",
+    "log": "a.b.c:string\t@log\n"
+  },
+  {
+    "name": "a segment that starts with a digit",
+    "kind": "read",
+    "error": "header",
+    "log": "1a:string\t@log\n"
+  },
+  {
+    "name": "a quoted path",
+    "kind": "read",
+    "error": "header",
+    "log": "\"msg\":string\t@log\n"
+  },
+  {
+    "name": "a template on a number column",
+    "kind": "read",
+    "error": "header",
+    "log": "n:number~a*\t@log\n"
+  },
+  {
+    "name": "an empty template",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string~*\t@log\n"
+  },
+  {
+    "name": "a template without a star",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string~abc\t@log\n"
+  },
+  {
+    "name": "a quoted empty affix",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string~\"\"*x\t@log\n"
+  },
+  {
+    "name": "unneeded quotes on an affix",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string~\"ab\"*\t@log\n"
+  },
+  {
+    "name": "an affix with edge whitespace left bare",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string~ a*\t@log\n"
+  },
+  {
+    "name": "a bare default containing an equals sign",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string=a=b\t@log\n"
+  },
+  {
+    "name": "a bare empty default",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string=\t@log\n"
+  },
+  {
+    "name": "unneeded quotes on a default",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string=\"info\"\t@log\n"
+  },
+  {
+    "name": "a noncanonical JSON escape in a header value",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string=\"a\\u0009b\"\t@log\n"
+  },
+  {
+    "name": "a lone surrogate in a header value",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string~\"\\ud800\"*\t@log\n"
+  },
+  {
+    "name": "a noncanonical number default",
+    "kind": "read",
+    "error": "header",
+    "log": "n:number=1.50\t@log\n"
+  },
+  {
+    "name": "a negative zero default",
+    "kind": "read",
+    "error": "header",
+    "log": "n:number=-0\t@log\n"
+  },
+  {
+    "name": "a quoted number default",
+    "kind": "read",
+    "error": "header",
+    "log": "n:number=\"5\"\t@log\n"
+  },
+  {
+    "name": "a short boolean default",
+    "kind": "read",
+    "error": "header",
+    "log": "b:boolean=1\t@log:bool01\n"
+  },
+  {
+    "name": "modifiers out of order",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string=x~a*\t@log\n"
+  },
+  {
+    "name": "a nullable mark on the path",
+    "kind": "read",
+    "error": "header",
+    "log": "s?:string\t@log\n"
+  },
+  {
+    "name": "a doubled nullable mark",
+    "kind": "read",
+    "error": "header",
+    "log": "s:string??\t@log\n"
+  },
+  {
+    "name": "a byte order mark",
+    "kind": "read",
+    "error": "header",
+    "log": "﻿msg:string\t@log\n"
+  },
+  {
+    "name": "a duplicate path",
+    "kind": "read",
+    "error": "schema",
+    "log": "a:string\ta:number\t@log\n"
+  },
+  {
+    "name": "a field that is also a parent",
+    "kind": "read",
+    "error": "schema",
+    "log": "a:string\ta.b:string\t@log\n"
+  },
+  {
+    "name": "a parent that is also a later field",
+    "kind": "read",
+    "error": "schema",
+    "log": "a.b:string\ta:string\t@log\n"
+  },
+  {
+    "name": "a row with too few cells",
+    "kind": "read",
+    "error": "width",
+    "log": "a:string\tb:number\tc:boolean\t@log\nx\t1\n"
+  },
+  {
+    "name": "a row with too many cells",
+    "kind": "read",
+    "error": "width",
+    "log": "a:string\tb:number\tc:boolean\t@log\nx\t1\ttrue\t\n"
+  },
+  {
+    "name": "an unescaped tab in text",
+    "kind": "read",
+    "error": "width",
+    "log": "a:string\tb:number\tc:boolean\t@log\nx\ty\t1\ttrue\n"
+  },
+  {
+    "name": "an unescaped line break in text",
+    "kind": "read",
+    "error": "width",
+    "log": "a:string\tb:string\t@log\nx\tfirst\nsecond\n"
+  },
+  {
+    "name": "a trailing blank line in a wide log",
+    "kind": "read",
+    "error": "width",
+    "log": "a:string\tb:string\t@log\nx\ty\n\n"
+  },
+  {
+    "name": "a tab in a one-column row",
+    "kind": "read",
+    "error": "width",
+    "log": "msg:string\t@log\n\t\n"
+  },
+  {
+    "name": "too many cells in a trimmed row",
+    "kind": "read",
+    "error": "width",
+    "log": "a:string\tb:string\t@log:trim\nx\ty\tz\n"
+  },
+  {
+    "name": "text in a number column",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\nabc\n"
+  },
+  {
+    "name": "a leading zero",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\n01\n"
+  },
+  {
+    "name": "a plus sign",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\n+1\n"
+  },
+  {
+    "name": "a trailing decimal point",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\n1.\n"
+  },
+  {
+    "name": "NaN",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\nNaN\n"
+  },
+  {
+    "name": "Infinity in a number column",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\nInfinity\n"
+  },
+  {
+    "name": "a number that overflows",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\n1e999\n"
+  },
+  {
+    "name": "negative zero",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\n-0\n"
+  },
+  {
+    "name": "a nonzero spelling that rounds to zero",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\n1e-999\n"
+  },
+  {
+    "name": "null in a column that is not nullable",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\nnull\n"
+  },
+  {
+    "name": "an end line inside a number column",
+    "kind": "read",
+    "error": "cell",
+    "log": "n:number\t@log\n1\nEND_ROWS\n"
+  },
+  {
+    "name": "a capitalized boolean",
+    "kind": "read",
+    "error": "cell",
+    "log": "ok:boolean\t@log\nTrue\n"
+  },
+  {
+    "name": "a short boolean without the flag",
+    "kind": "read",
+    "error": "cell",
+    "log": "ok:boolean\t@log\n1\n"
+  },
+  {
+    "name": "another number in a short boolean column",
+    "kind": "read",
+    "error": "cell",
+    "log": "ok:boolean\t@log:bool01\n2\n"
+  },
+  {
+    "name": "an unterminated JSON string",
+    "kind": "read",
+    "error": "cell",
+    "log": "msg:string\t@log\n\"abc\n"
+  },
+  {
+    "name": "text after a JSON string",
+    "kind": "read",
+    "error": "cell",
+    "log": "msg:string\t@log\n\"a\"x\n"
+  },
+  {
+    "name": "a trailing zero in a number",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n1.50\n"
+  },
+  {
+    "name": "an exponent where fixed notation is canonical",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n1e3\n"
+  },
+  {
+    "name": "an uppercase exponent",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n1E-7\n"
+  },
+  {
+    "name": "an unsigned large exponent",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n1e21\n"
+  },
+  {
+    "name": "a zero with a fraction",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n0.0\n"
+  },
+  {
+    "name": "true in a short boolean log",
+    "kind": "read",
+    "error": "canonical",
+    "log": "ok:boolean\t@log:bool01\ntrue\n"
+  },
+  {
+    "name": "a written default value",
+    "kind": "read",
+    "error": "canonical",
+    "log": "level:string=info\t@log\ninfo\n"
+  },
+  {
+    "name": "a written number default",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number=0\t@log\n0\n"
+  },
+  {
+    "name": "unneeded quotes on text",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\n\"abc\"\n"
+  },
+  {
+    "name": "spaces after a JSON string",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\n\"abc\" \n"
+  },
+  {
+    "name": "a noncanonical JSON escape in a cell",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\n\"\\u0041\\t\"\n"
+  },
+  {
+    "name": "quoted null text where null is not reserved",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\n\"null\"\n"
+  },
+  {
+    "name": "a raw control character in bare text",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\na\u0001b\n"
+  },
+  {
+    "name": "a raw line separator in bare text",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\na b\n"
+  },
+  {
+    "name": "a bare end line as text",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\nEND_ROWS\n"
+  },
+  {
+    "name": "a bare fence line as text",
+    "kind": "read",
+    "error": "canonical",
+    "log": "msg:string\t@log\n```tsv\n"
+  },
+  {
+    "name": "a trailing empty cell in a trimmed log",
+    "kind": "read",
+    "error": "canonical",
+    "log": "a:string\tb:string\t@log:trim\nx\t\n"
+  },
+  {
+    "name": "tabs in a blank trimmed row",
+    "kind": "read",
+    "error": "canonical",
+    "log": "a:string\tb:string\t@log:trim\n\t\n"
+  },
+  {
+    "name": "a bad row after valid rows",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n1\n2\n3.0\n"
+  },
+  {
+    "name": "a canonical failure in a row before a width failure",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n1.0\n1\t2\n"
+  },
+  {
+    "name": "a width failure in a row before a cell failure",
+    "kind": "read",
+    "error": "width",
+    "log": "n:number\t@log\n1\t2\nabc\n"
+  },
+  {
+    "name": "an integer that does not round-trip",
+    "kind": "read",
+    "error": "canonical",
+    "log": "n:number\t@log\n9007199254740993\n"
+  },
+  {
+    "name": "a field without a column",
+    "kind": "append",
+    "error": "record",
+    "log": "ts:number\tlevel:string=info\tmsg:string\t@log\n1\t\tstart\n",
+    "records": [{"ts":2,"level":"info","extra":1}]
+  },
+  {
+    "name": "a record with text in a number column",
+    "kind": "append",
+    "error": "record",
+    "log": "ts:number\tlevel:string=info\tmsg:string\t@log\n1\t\tstart\n",
+    "records": [{"ts":"2","level":"info"}]
+  },
+  {
+    "name": "a record with null in a column that is not nullable",
+    "kind": "append",
+    "error": "record",
+    "log": "ts:number\tlevel:string=info\tmsg:string\t@log\n1\t\tstart\n",
+    "records": [{"ts":null,"level":"info"}]
+  },
+  {
+    "name": "a missing field that has a default",
+    "kind": "append",
+    "error": "record",
+    "log": "ts:number\tlevel:string=info\tmsg:string\t@log\n1\t\tstart\n",
+    "records": [{"ts":2}]
+  },
+  {
+    "name": "a record that is not an object",
+    "kind": "append",
+    "error": "record",
+    "log": "ts:number\tlevel:string=info\tmsg:string\t@log\n1\t\tstart\n",
+    "records": [[2,"info"]]
+  },
+  {
+    "name": "a batch with one bad record appends nothing",
+    "kind": "append",
+    "error": "record",
+    "log": "ts:number\tlevel:string=info\tmsg:string\t@log\n1\t\tstart\n",
+    "records": [{"ts":2,"level":"info"},{"ts":true,"level":"info"}]
+  },
+  {
+    "name": "text without the column prefix",
+    "kind": "append",
+    "error": "record",
+    "log": "url:string~https://*\t@log\n",
+    "records": [{"url":"http://a.io"}]
+  },
+  {
+    "name": "text shorter than both affixes",
+    "kind": "append",
+    "error": "record",
+    "log": "tag:string~<*>\t@log\n",
+    "records": [{"tag":">"}]
+  },
+  {
+    "name": "an empty nested object",
+    "kind": "append",
+    "error": "record",
+    "log": "user.name:string\t@log\n",
+    "records": [{"user":{}}]
+  },
+  {
+    "name": "a dotted key under a nested column",
+    "kind": "append",
+    "error": "record",
+    "log": "a.b:string\t@log\n",
+    "records": [{"a.b":"lost"}]
+  },
+  {
+    "name": "appending negative zero under a zero default",
+    "kind": "append",
+    "error": "record",
+    "log": "n:number=0\t@log\n",
+    "records": [{"n":-0.0}]
+  },
+  {
+    "name": "text without the prefix that is not the default",
+    "kind": "append",
+    "error": "record",
+    "log": "id:string~id-*=none\t@log\n",
+    "records": [{"id":"nonx"}]
+  },
+  {
+    "name": "an object in a flat column",
+    "kind": "append",
+    "error": "record",
+    "log": "user:string\t@log\n",
+    "records": [{"user":{"name":"Ada"}}]
+  },
+  {
+    "name": "a nested field without a column",
+    "kind": "append",
+    "error": "record",
+    "log": "user.name:string\t@log\n",
+    "records": [{"user":{"name":"Ada","age":3}}]
+  },
+  {
+    "name": "appending to a log without its final LF",
+    "kind": "append",
+    "error": "unterminated",
+    "log": "ts:number\tmsg:string\t@log\n1\tstart",
+    "records": [{"ts":2}]
+  },
+  {
+    "name": "appending to empty text",
+    "kind": "append",
+    "error": "empty",
+    "log": "",
+    "records": [{"ts":2}]
+  },
+  {
+    "name": "appending to a noncanonical log",
+    "kind": "append",
+    "error": "canonical",
+    "log": "n:number\t@log\n1.0\n",
+    "records": [{"n":2}]
+  },
+  {
+    "name": "an answer without its end line",
+    "kind": "append",
+    "error": "answer",
+    "log": "ts:number\tmsg:string\t@log\n",
+    "answer": "1\ta"
+  },
+  {
+    "name": "content after the end line",
+    "kind": "append",
+    "error": "answer",
+    "log": "ts:number\tmsg:string\t@log\n",
+    "answer": "END_ROWS\n1\ta"
+  },
+  {
+    "name": "an answer row with the wrong width",
+    "kind": "append",
+    "error": "answer",
+    "log": "ts:number\tmsg:string\t@log\n",
+    "answer": "1\nEND_ROWS"
+  },
+  {
+    "name": "a bare CR in an answer",
+    "kind": "append",
+    "error": "answer",
+    "log": "ts:number\tmsg:string\t@log\n",
+    "answer": "1\ta\rEND_ROWS"
+  },
+  {
+    "name": "an answer that repeats the header",
+    "kind": "append",
+    "error": "answer",
+    "log": "ts:number\tmsg:string\t@log\n",
+    "answer": "ts\tmsg\n1\ta\nEND_ROWS"
+  },
+  {
+    "name": "an untrimmed answer row in a full-width log",
+    "kind": "append",
+    "error": "answer",
+    "log": "ts:number\tmsg:string\t@log\n",
+    "answer": "1\nEND_ROWS\n"
+  },
+  {
+    "name": "a negative count",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"head","count":-1}
+  },
+  {
+    "name": "a fractional count",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"tail","count":1.5}
+  },
+  {
+    "name": "a count written as text",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"head","count":"2"}
+  },
+  {
+    "name": "a range that ends before it starts",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"range","start":3,"end":1}
+  },
+  {
+    "name": "a range without an end",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"range","start":1}
+  },
+  {
+    "name": "an unknown slice kind",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"middle","count":1}
+  },
+  {
+    "name": "an extra slice field",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"head","count":1,"start":0}
+  },
+  {
+    "name": "slicing a log without its final LF",
+    "kind": "slice",
+    "error": "unterminated",
+    "log": "ts:number\tmsg:string\t@log\n1\ta",
+    "slice": {"kind":"head","count":1}
+  },
+  {
+    "name": "slicing a log with a bad row past the slice",
+    "kind": "slice",
+    "error": "width",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\n",
+    "slice": {"kind":"head","count":1}
+  },
+  {
+    "name": "a count past the safe integer limit",
+    "kind": "slice",
+    "error": "argument",
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n",
+    "slice": {"kind":"head","count":9007199254740992}
+  },
+  {
+    "name": "an invalid log fails before an invalid slice",
+    "kind": "slice",
+    "error": "canonical",
+    "log": "n:number\t@log\n1.0\n",
+    "slice": {"kind":"middle","count":1}
+  },
+  {
+    "name": "create with no columns",
+    "kind": "create",
+    "error": "schema",
+    "columns": [],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with three path segments",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"a.b.c","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with an unknown type",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"a","type":"date"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with a default of the wrong type",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"n","type":"number","default":"5"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with a negative zero default",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"n","type":"number","default":-0.0}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with a prefix on a number column",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"n","type":"number","prefix":"#"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with a duplicate path",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"a","type":"string"},{"path":"a","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with a field that is also a parent",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"a","type":"string"},{"path":"a.b","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with a lone surrogate in a suffix",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"a","type":"string","suffix":"\udc00"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with a lone surrogate in a default",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"a","type":"string","default":"\ud800"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false}
+  },
+  {
+    "name": "create with options that are not booleans",
+    "kind": "create",
+    "error": "schema",
+    "columns": [{"path":"a","type":"string"}],
+    "options": {"trimTrailingTabs":"yes","shortBooleans":false}
+  }
+]

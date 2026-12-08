@@ -7,7 +7,7 @@ use crate::cell_syntax::{
 use crate::child_table::{child_table_candidate, has_child_heading, read_child_table};
 use crate::compact::{
     apply_template, decode_template_inner, generate_sequence_value, parse_header_cell,
-    ColumnModifier,
+    ColumnModifier, CompactProfile,
 };
 use crate::entry_syntax::{
     is_bare_json, is_entry_lookalike, key_text, match_entry, read_key, safe_id, safe_id_json,
@@ -15,7 +15,10 @@ use crate::entry_syntax::{
     NAMED_MARKER,
 };
 use crate::error::{Error, ErrorKind};
-use crate::json::{parse_json, stringify_json, stringify_json_string};
+use crate::format17_dict::{expand_dict, DICT_PREFIX};
+use crate::format17_encode::encode17;
+use crate::format17_rules::rules17;
+use crate::json::{stringify_json, stringify_json_string};
 use crate::table_encode::{encode_table, Compact16Stats, LegacyFormat};
 use crate::value::{JsonObject, JsonString, JsonValue};
 
@@ -24,7 +27,7 @@ const MIN_CHILD_SAVINGS_BYTES: usize = 256;
 const MIN_COMPACT_SAVINGS_BYTES: usize = 32;
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
-/// Terset format version to write. The decoder accepts all seven versions (`1.0` through `1.6`).
+/// Terset format version to write. The decoder accepts all eight versions (`1.0` through `1.7`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FormatVersion {
     /// Format 1.0: tab-separated tables with empty cells.
@@ -39,13 +42,15 @@ pub enum FormatVersion {
     V1_4,
     /// Format 1.5: shared child tables (`field[]`) with 256-byte margin.
     V1_5,
-    /// Format 1.6 (default): column constants, sequences, templates, defaults, nullable/sparse nesting, trailing trim.
-    #[default]
+    /// Format 1.6: column constants, sequences, templates, defaults, nullable/sparse nesting, trailing trim.
     V1_6,
+    /// Format 1.7 (default): inline framing, ISO packing, dictionaries, and majority defaults.
+    #[default]
+    V1_7,
 }
 
 impl FormatVersion {
-    /// Returns the canonical version string (`"1.0"` through `"1.6"`).
+    /// Returns the canonical version string (`"1.0"` through `"1.7"`).
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::V1_0 => "1.0",
@@ -55,6 +60,7 @@ impl FormatVersion {
             Self::V1_4 => "1.4",
             Self::V1_5 => "1.5",
             Self::V1_6 => "1.6",
+            Self::V1_7 => "1.7",
         }
     }
 }
@@ -71,9 +77,10 @@ impl FromStr for FormatVersion {
             "1.4" => Ok(Self::V1_4),
             "1.5" => Ok(Self::V1_5),
             "1.6" => Ok(Self::V1_6),
+            "1.7" => Ok(Self::V1_7),
             _ => Err(Error::new(
                 ErrorKind::InvalidFormat,
-                r#"format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5" or "1.6"."#,
+                r#"format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6" or "1.7"."#,
             )),
         }
     }
@@ -82,7 +89,7 @@ impl FromStr for FormatVersion {
 /// Options for [`encode_with`].
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EncodeOptions {
-    /// Target format version. Defaults to [`FormatVersion::V1_6`].
+    /// Target format version. Defaults to [`FormatVersion::V1_7`].
     pub format: FormatVersion,
 }
 
@@ -93,7 +100,7 @@ impl EncodeOptions {
     }
 }
 
-/// Encodes a JSON object or array as Terset text using the default format (`1.6`).
+/// Encodes a JSON object or array as Terset text using the default format (`1.7`).
 pub fn encode(value: &JsonValue) -> Result<String, Error> {
     encode_with(value, EncodeOptions::default())
 }
@@ -106,20 +113,23 @@ pub fn encode_with(value: &JsonValue, options: EncodeOptions) -> Result<String, 
             "Terset requires a root object or array.",
         ));
     }
-    Ok(encode_validated(value, options.format))
+    if options.format == FormatVersion::V1_7 {
+        encode17(value)
+    } else {
+        Ok(encode_legacy_version(value, options.format))
+    }
 }
 
-/// Strictly decodes canonical Terset text (formats `1.0` through `1.6`) into a [`JsonValue`].
+/// Strictly decodes canonical Terset text (formats `1.0` through `1.7`) into a [`JsonValue`].
 pub fn decode(text: &str) -> Result<JsonValue, Error> {
-    read_document(text, None)
+    Ok(read_canonical(text)?.0.value)
 }
 
 /// Returns the fitted prompt rules needed by canonical Terset text.
 /// Rejects the same noncanonical or invalid texts as [`decode`].
 pub fn rules_for(text: &str) -> Result<String, Error> {
-    let mut features = RuleFeatures::default();
-    read_document(text, Some(&mut features))?;
-    Ok(features.to_rules_string())
+    let (parsed, v17) = read_canonical(text)?;
+    Ok(parsed.rules(v17))
 }
 
 fn list_table(
@@ -369,52 +379,46 @@ fn encode_legacy(
         .join("\n")
 }
 
-pub(crate) fn encode_validated(value: &JsonValue, format: FormatVersion) -> String {
+fn encode_legacy_version(value: &JsonValue, format: FormatVersion) -> String {
     match format {
         FormatVersion::V1_0 => encode_legacy(value, LegacyFormat::V1_0, false, None),
         FormatVersion::V1_1 => encode_legacy(value, LegacyFormat::V1_1, false, None),
         FormatVersion::V1_2 => encode_legacy(value, LegacyFormat::V1_2, false, None),
         FormatVersion::V1_3 => encode_legacy(value, LegacyFormat::V1_3, false, None),
         FormatVersion::V1_4 => encode_legacy(value, LegacyFormat::V1_4, false, None),
-        FormatVersion::V1_5 => {
-            let base14 = encode_legacy(value, LegacyFormat::V1_4, false, None);
-            let child15 = child_table_candidate(value, &base14, &encode_cell, false);
-            if child15 != base14
-                && base14.len().saturating_sub(child15.len()) >= MIN_CHILD_SAVINGS_BYTES
-            {
-                child15
-            } else {
-                base14
-            }
-        }
-        FormatVersion::V1_6 => {
-            let mut stats = Compact16Stats::default();
-            let base16 = encode_legacy(value, LegacyFormat::V1_4, true, Some(&mut stats));
-            let child16 = child_table_candidate(value, &base16, &encode_cell, true);
-            let used_child16 = child16 != base16
-                && base16.len().saturating_sub(child16.len()) >= MIN_CHILD_SAVINGS_BYTES;
-            let text16 = if used_child16 { child16 } else { base16 };
-            if !stats.used16 && !used_child16 {
-                return text16;
-            }
-            if stats.saved_bytes >= MIN_COMPACT_SAVINGS_BYTES * 2 && !used_child16 {
-                return text16;
-            }
-            let base14 = encode_legacy(value, LegacyFormat::V1_4, false, None);
-            let child15 = child_table_candidate(value, &base14, &encode_cell, false);
-            let text15 = if child15 != base14
-                && base14.len().saturating_sub(child15.len()) >= MIN_CHILD_SAVINGS_BYTES
-            {
-                child15
-            } else {
-                base14
-            };
-            if text15.len().saturating_sub(text16.len()) >= MIN_COMPACT_SAVINGS_BYTES {
-                text16
-            } else {
-                text15
-            }
-        }
+        FormatVersion::V1_5 => encode_child15(value),
+        FormatVersion::V1_6 => encode_compact(value, CompactProfile::Rust16),
+        FormatVersion::V1_7 => unreachable!("Format 1.7 uses candidate pricing"),
+    }
+}
+
+fn encode_child15(value: &JsonValue) -> String {
+    let base = encode_legacy(value, LegacyFormat::V1_4, false, None);
+    let child = child_table_candidate(value, &base, &encode_cell, false, CompactProfile::Rust16);
+    if base.len().saturating_sub(child.len()) >= MIN_CHILD_SAVINGS_BYTES {
+        child
+    } else {
+        base
+    }
+}
+
+pub(crate) fn encode_compact(value: &JsonValue, profile: CompactProfile) -> String {
+    let mut stats = Compact16Stats {
+        profile,
+        ..Compact16Stats::default()
+    };
+    let base = encode_legacy(value, LegacyFormat::V1_4, true, Some(&mut stats));
+    let child = child_table_candidate(value, &base, &encode_cell, true, profile);
+    let used_child = base.len().saturating_sub(child.len()) >= MIN_CHILD_SAVINGS_BYTES;
+    let compact = if used_child { child } else { base };
+    if !used_child && (!stats.used16 || stats.saved_bytes >= MIN_COMPACT_SAVINGS_BYTES * 2) {
+        return compact;
+    }
+    let legacy = encode_child15(value);
+    if legacy.len().saturating_sub(compact.len()) >= MIN_COMPACT_SAVINGS_BYTES {
+        compact
+    } else {
+        legacy
     }
 }
 
@@ -461,7 +465,7 @@ fn read_table(
 
     let mut parsed_headers = Vec::with_capacity(fields.len());
     for &field in &fields {
-        let parsed = parse_header_cell(field, |raw| read_cell(raw, row_depth + 1))?;
+        let parsed = parse_header_cell(field, |raw| read_cell(raw, row_depth + 1, None))?;
         if parsed.path.len() > MAX_HEADER_SEGMENTS {
             return Err(Error::syntax("Maximum header path is 8 segments."));
         }
@@ -495,10 +499,17 @@ fn read_table(
                     f.add(RuleFeatures::SEQ_COL);
                 }
             }
-            ColumnModifier::Template { default_raw, .. } => {
+            ColumnModifier::Template {
+                default_raw, mid, ..
+            } => {
                 has_mod = true;
                 if let Some(f) = features.as_deref_mut() {
                     f.add(RuleFeatures::TEMPLATE_COL);
+                    f.add(if mid.is_some() {
+                        RuleFeatures::TEMPLATE_MID
+                    } else {
+                        RuleFeatures::TEMPLATE_ONE
+                    });
                     if default_raw.is_some() {
                         f.add(RuleFeatures::DEFAULT_COL);
                     }
@@ -508,6 +519,12 @@ fn read_table(
                 has_mod = true;
                 if let Some(f) = features.as_deref_mut() {
                     f.add(RuleFeatures::DEFAULT_COL);
+                }
+            }
+            ColumnModifier::Iso(_) => {
+                has_mod = true;
+                if let Some(f) = features.as_deref_mut() {
+                    f.add(RuleFeatures::ISO);
                 }
             }
         }
@@ -709,8 +726,13 @@ fn read_table(
 
             if matches!(parsed.modifier, ColumnModifier::Default { .. }) {
                 note_cell(raw, features.as_deref_mut());
-                let val = read_cell(raw, row_depth + parsed.path.len())?;
+                let val = read_cell(raw, row_depth + parsed.path.len(), features.as_deref_mut())?;
                 set_path(&mut row, &parsed.path, val)?;
+                continue;
+            }
+
+            if let ColumnModifier::Iso(iso) = &parsed.modifier {
+                set_path(&mut row, &parsed.path, JsonValue::from(iso.expand(raw)?))?;
                 continue;
             }
 
@@ -739,7 +761,7 @@ fn read_table(
             let val = if column == 0 && ids {
                 JsonValue::String(JsonString::from(raw))
             } else {
-                read_cell(raw, row_depth + parsed.path.len())?
+                read_cell(raw, row_depth + parsed.path.len(), features.as_deref_mut())?
             };
             set_path(&mut row, &parsed.path, val)?;
         }
@@ -787,7 +809,7 @@ fn read_count(text: &str) -> Result<usize, Error> {
     usize::try_from(count).map_err(|_| Error::syntax("Invalid table count."))
 }
 
-fn match_root_count(line: &str) -> Option<&str> {
+pub(crate) fn match_root_count(line: &str) -> Option<&str> {
     let inner = line.strip_prefix('[')?.strip_suffix(']')?;
     if !inner.is_empty() && inner.bytes().all(|b| b.is_ascii_digit()) {
         Some(inner)
@@ -829,7 +851,7 @@ fn read_block(
     Ok((block.value, block.next))
 }
 
-fn read_document(text: &str, mut features: Option<&mut RuleFeatures>) -> Result<JsonValue, Error> {
+fn read_body(text: &str, features: &mut RuleFeatures) -> Result<(JsonValue, DocExtensions), Error> {
     let lines: Vec<&str> = text.split('\n').collect();
     let root_count = if lines.len() > 1 {
         match_root_count(lines[0])
@@ -842,15 +864,7 @@ fn read_document(text: &str, mut features: Option<&mut RuleFeatures>) -> Result<
 
     if let Some(rc) = root_count {
         let count = read_count(rc)?;
-        let (val, next) = read_block(
-            &lines,
-            1,
-            count,
-            false,
-            1,
-            features.as_deref_mut(),
-            &mut extensions,
-        )?;
+        let (val, next) = read_block(&lines, 1, count, false, 1, Some(features), &mut extensions)?;
         if lines.len() != next {
             return Err(Error::syntax("Row count mismatch."));
         }
@@ -858,8 +872,7 @@ fn read_document(text: &str, mut features: Option<&mut RuleFeatures>) -> Result<
     } else if text == "{}" {
         result = JsonValue::Object(JsonObject::new());
     } else if text.starts_with('[') {
-        let parsed = parse_json(text)?;
-        validate_value(&parsed, 0, true)?;
+        let parsed = read_cell(text, 0, Some(features))?;
         if !matches!(parsed, JsonValue::Array(_)) {
             return Err(Error::syntax("Expected a JSON array."));
         }
@@ -880,9 +893,7 @@ fn read_document(text: &str, mut features: Option<&mut RuleFeatures>) -> Result<
             }
             if path.len() > 1 {
                 extensions.paths = true;
-                if let Some(f) = features.as_deref_mut() {
-                    f.add(RuleFeatures::PATH);
-                }
+                features.add(RuleFeatures::PATH);
             }
             let value = if m.list_count.is_some() || m.keyed_count.is_some() {
                 if !m.rest.is_empty() {
@@ -896,7 +907,7 @@ fn read_document(text: &str, mut features: Option<&mut RuleFeatures>) -> Result<
                     count,
                     m.keyed_count.is_some(),
                     path.len() + 1,
-                    features.as_deref_mut(),
+                    Some(features),
                     &mut extensions,
                 )?;
                 index = next;
@@ -906,37 +917,94 @@ fn read_document(text: &str, mut features: Option<&mut RuleFeatures>) -> Result<
                     return Err(Error::syntax("Expected scalar field."));
                 };
                 if raw_val.starts_with('"') {
-                    if let Some(f) = features.as_deref_mut() {
-                        f.add(RuleFeatures::QUOTED);
-                    }
+                    features.add(RuleFeatures::QUOTED);
                 }
-                read_cell(raw_val, path.len())?
+                read_cell(raw_val, path.len(), Some(features))?
             };
             set_entry_path(&mut root_obj, &path, value, &mut parent_paths)?;
         }
         result = JsonValue::Object(root_obj);
     }
 
-    let noncanonical = if extensions.compact16 {
-        encode_validated(&result, FormatVersion::V1_6) != text
-    } else if extensions.children {
-        encode_validated(&result, FormatVersion::V1_5) != text
-            && encode_validated(&result, FormatVersion::V1_6) != text
-    } else {
-        encode_validated(&result, FormatVersion::V1_4) != text
-            && encode_validated(&result, FormatVersion::V1_6) != text
-            && encode_validated(&result, FormatVersion::V1_3) != text
-            && if extensions.paths {
-                encode_validated(&result, FormatVersion::V1_2) != text
-            } else {
-                encode_validated(&result, FormatVersion::V1_1) != text
-                    && encode_validated(&result, FormatVersion::V1_0) != text
-            }
-    };
+    Ok((result, extensions))
+}
 
-    if noncanonical {
-        return Err(Error::syntax("Noncanonical Terset text."));
+pub(crate) struct ParsedDocument {
+    pub value: JsonValue,
+    features: RuleFeatures,
+    extensions: DocExtensions,
+}
+
+impl ParsedDocument {
+    fn has_v17_syntax(&self) -> bool {
+        self.features
+            .has(RuleFeatures::INLINE | RuleFeatures::ISO | RuleFeatures::DICT)
     }
 
-    Ok(result)
+    pub fn needs_v17(&self, text: &str) -> bool {
+        if self.has_v17_syntax() {
+            return true;
+        }
+        let matches = |format| {
+            if format == FormatVersion::V1_6 {
+                encode_compact(&self.value, CompactProfile::Ecma16) == text
+            } else {
+                encode_legacy_version(&self.value, format) == text
+            }
+        };
+        if self.extensions.compact16 {
+            return !matches(FormatVersion::V1_6);
+        }
+        if self.extensions.children {
+            return !matches(FormatVersion::V1_5) && !matches(FormatVersion::V1_6);
+        }
+        !matches(FormatVersion::V1_4)
+            && !matches(FormatVersion::V1_6)
+            && !matches(FormatVersion::V1_3)
+            && if self.extensions.paths {
+                !matches(FormatVersion::V1_2)
+            } else {
+                !matches(FormatVersion::V1_1) && !matches(FormatVersion::V1_0)
+            }
+    }
+
+    pub fn rules(&self, v17: bool) -> String {
+        if v17 {
+            rules17(self.features)
+        } else {
+            self.features.to_rules_string()
+        }
+    }
+}
+
+pub(crate) fn read_document(text: &str) -> Result<ParsedDocument, Error> {
+    let mut features = RuleFeatures::default();
+    let expanded;
+    let body = if text.starts_with(DICT_PREFIX) {
+        expanded = expand_dict(text)?;
+        features.add(RuleFeatures::DICT);
+        &expanded
+    } else {
+        text
+    };
+    let (value, extensions) = read_body(body, &mut features)?;
+    Ok(ParsedDocument {
+        value,
+        features,
+        extensions,
+    })
+}
+
+fn read_canonical(text: &str) -> Result<(ParsedDocument, bool), Error> {
+    let parsed = read_document(text)?;
+    let v17 = parsed.needs_v17(text);
+    if v17 && !matches!(encode17(&parsed.value), Ok(canonical) if canonical == text) {
+        // Preserve documents written by the Rust 1.6 template planner.
+        if !parsed.has_v17_syntax() && encode_compact(&parsed.value, CompactProfile::Rust16) == text
+        {
+            return Ok((parsed, false));
+        }
+        return Err(Error::syntax("Noncanonical Terset text."));
+    }
+    Ok((parsed, v17))
 }

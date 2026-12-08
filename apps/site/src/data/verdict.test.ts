@@ -15,7 +15,7 @@ describe('agent verdict', () => {
     const totals = benchTotals(ready);
     const [sample, budgets] = verdictNumbers(ready, BUDGETS_ACCURACY);
     expect(sample).toContain(compareTokens(totals.terset, totals.json, 'compact JSON'));
-    expect(sample).toBe("Over 11 sample cases, rules included: 30.4% fewer tokens than TOON's best and 45.5% fewer tokens than compact JSON.");
+    expect(sample).toBe("Over 11 sample cases, rules included: 39.8% fewer tokens than TOON's best and 52.8% fewer tokens than compact JSON.");
     expect(budgets).toBe('Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON. Scores were 176 to 180 of 180 for every format. The gaps could be chance.');
   });
 

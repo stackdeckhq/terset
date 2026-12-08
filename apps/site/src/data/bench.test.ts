@@ -15,10 +15,10 @@ function row(name: string, terset: number, json: number, toon: number): CaseRow 
 const FILE_LISTS = [row('File list, short', 600, 1000, 700), row('File list, long', 400, 1000, 500)];
 
 describe('the losses line', () => {
-  it('names both o200k_base losses and states the file-list share and the medians from the committed data', () => {
+  it('reports no o200k_base losses and states the file-list share and the medians from the committed data', () => {
     if (BENCH_FILE.status !== 'ready') throw new Error('the committed bench file should be ready');
     expect(lossesLine(BENCH_FILE)).toBe(
-      "TOON's best is smaller than Terset on none of the 11 cases. The 2 file-list cases hold 58% of Terset's total. Per case, the median saving is 42.9% against compact JSON and 27.9% against TOON's best.",
+      "TOON's best is smaller than Terset on none of the 11 cases. The 2 file-list cases hold 52% of Terset's total. Per case, the median saving is 41.6% against compact JSON and 36.4% against TOON's best.",
     );
   });
 

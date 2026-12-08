@@ -19,10 +19,11 @@
 
 ## Highlights
 
-- **Format 1.6 default, reading 1.0 through 1.6.** Writes Format 1.6 by default (column constants, arithmetic and ISO-8601 sequences, string templates, defaults, nullable and sparse nested flattening, child tables, break rows, path entries) and decodes canonical text from every version (`1.0` through `1.6`).
+- **Format 1.7 default, reading 1.0 through 1.7.** Writes Format 1.7 by default (inline framing, ISO-8601 digit packing, `@dict` substitution, majority-only defaults, token-aware candidate selection, plus all 1.6 compact columns, child tables, break rows and paths) and decodes canonical text from every version (`1.0` through `1.7`).
 - **Zero runtime dependencies.** Default features use only the Rust standard library. Enable the optional `serde` feature for `serde_json::Value` and `Serialize`/`Deserialize` helpers.
 - **Exact key order and binary64 parity.** `JsonObject` preserves ECMAScript own-key order (array indices `0..=4294967294` first, then insertion order). `JsonString` handles valid UTF-8 with zero overhead and preserves lone UTF-16 surrogates losslessly.
-- **100% byte-for-byte parity.** Passes every shared conformance suite (`1.0` through `1.6` and write-profile) and matches `@stackdeck/terset` (JavaScript) and `terset` (Python) byte for byte across real datasets and seeded fuzz tests.
+- **100% byte-for-byte parity.** Passes every shared conformance suite (`1.0` through `1.7`, write-profile and `conformance/log`) and matches `@stackdeck/terset` (JavaScript) and `terset` (Python) byte for byte across real datasets and seeded fuzz tests.
+- **Terset Log and streaming rows.** Includes `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, and lazy `encode_rows_stream` for append-only prompt-cached logs.
 - **Write Profile v1 and v2.** Includes `write_prompt`, `read_rows`, and streaming `iter_rows` for structured LLM output.
 
 ## Install
@@ -31,14 +32,14 @@ Zero-dependency core:
 
 ```toml
 [dependencies]
-terset = "0.9"
+terset = "0.10"
 ```
 
 With `serde_json::Value` and `Serialize`/`Deserialize` support:
 
 ```toml
 [dependencies]
-terset = { version = "0.9", features = ["serde"] }
+terset = { version = "0.10", features = ["serde"] }
 ```
 
 ## Quick start

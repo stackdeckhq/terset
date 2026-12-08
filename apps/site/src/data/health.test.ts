@@ -7,7 +7,7 @@ describe('health benchmark section', () => {
   it('renders all six payloads and a totals row', () => {
     expect(healthTableRows(HEALTH)).toHaveLength(6);
     expect(healthTotalsRow(HEALTH)[0]).toBe('Total');
-    expect(healthIntro(HEALTH)).toContain('Terset 1.6');
+    expect(healthIntro(HEALTH)).toContain('Terset 1.7');
   });
 
   it('appears in benchmark.md after Real data with the offline-only note', () => {

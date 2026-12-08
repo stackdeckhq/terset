@@ -14,6 +14,14 @@ export function summarize(rows: readonly Pick<Row, 'correct' | 'inputTokens' | '
 interface CostMetrics {
   inputCost: number; outputCost: number; totalCost: number; savingVsCompactJson: number | null;
 }
+type SummaryTask = Pick<Task, 'model' | 'format' | 'question'>;
+type SummaryMetrics = ReturnType<typeof summarize> & CostMetrics & { droppedIncompleteQuestions: number };
+export interface DatasetSummary {
+  model: string; format: string; dataset: string; metrics: SummaryMetrics;
+}
+export interface QuestionTypeSummary {
+  model: string; format: string; questionType: string; metrics: SummaryMetrics;
+}
 type ComparisonRow<Format extends string> = Pick<Row, 'model' | 'dataset' | 'questionId' | 'correct'> & { format: Format };
 
 function questionKey(row: Pick<Row, 'model' | 'dataset' | 'questionId'>): string {
@@ -33,40 +41,66 @@ function completeQuestions<Format extends string, Answer extends ComparisonRow<F
   return new Map([...coverage].filter(([, answers]) => formats.every(format => answers.has(format))));
 }
 
-export function summaries(rows: Row[], tasks: Task[]): { model: string; format: string; dataset: string; metrics: ReturnType<typeof summarize> & CostMetrics & { droppedIncompleteQuestions: number } }[] {
+function groupedSummaries(
+  rows: readonly Row[], tasks: readonly SummaryTask[],
+  taskLabels: (task: SummaryTask) => readonly string[], rowLabels: (row: Row) => readonly string[],
+): { model: string; format: string; label: string; metrics: SummaryMetrics }[] {
   const complete = completeQuestions(rows, [...new Set(tasks.map(task => task.format))]);
-  const groups = new Map<string, { model: string; format: string; dataset: string; rows: Row[] }>();
+  const groups = new Map<string, { model: string; format: string; label: string; rows: Row[] }>();
+  const prices = new Map(tasks.map(task => [task.model.id, task.model.price]));
+  const incomplete = new Map<string, Set<string>>();
   for (const task of tasks) {
-    for (const dataset of ['ALL', task.question.dataset]) {
-      const key = JSON.stringify([task.model.id, task.format, dataset]);
-      if (!groups.has(key)) groups.set(key, { model: task.model.id, format: task.format, dataset, rows: [] });
+    for (const label of taskLabels(task)) {
+      const key = JSON.stringify([task.model.id, task.format, label]);
+      if (!groups.has(key)) groups.set(key, { model: task.model.id, format: task.format, label, rows: [] });
     }
   }
   for (const row of rows) {
-    if (!complete.has(questionKey(row))) continue;
-    for (const dataset of ['ALL', row.dataset]) {
-      const key = JSON.stringify([row.model, row.format, dataset]);
-      const group = groups.get(key) ?? { model: row.model, format: row.format, dataset, rows: [] };
+    const id = questionKey(row);
+    for (const label of rowLabels(row)) {
+      if (!complete.has(id)) {
+        const key = JSON.stringify([row.model, label]);
+        const dropped = incomplete.get(key) ?? new Set<string>();
+        dropped.add(id);
+        incomplete.set(key, dropped);
+        continue;
+      }
+      const key = JSON.stringify([row.model, row.format, label]);
+      const group = groups.get(key) ?? { model: row.model, format: row.format, label, rows: [] };
       group.rows.push(row);
       groups.set(key, group);
     }
   }
   const priced = [...groups.values()].map(({ rows: groupedRows, ...labels }) => {
-    const price = tasks.find(t => t.model.id === labels.model)?.model.price;
+    const price = prices.get(labels.model);
     if (!price) throw new Error('Missing model price');
     const metrics = summarize(groupedRows);
-    const droppedIncompleteQuestions = new Set(rows.filter(row => row.model === labels.model
-      && (labels.dataset === 'ALL' || row.dataset === labels.dataset)
-      && !complete.has(questionKey(row))).map(questionKey)).size;
+    const droppedIncompleteQuestions = incomplete.get(JSON.stringify([labels.model, labels.label]))?.size ?? 0;
     const inputCost = metrics.inputTokens * price.inputPerMillion / 1_000_000;
     const outputCost = metrics.outputTokens * price.outputPerMillion / 1_000_000;
     return { ...labels, metrics: { ...metrics, droppedIncompleteQuestions, inputCost, outputCost, totalCost: inputCost + outputCost } };
   });
   return priced.map(group => {
-    const baseline = priced.find(g => g.model === group.model && g.dataset === group.dataset && g.format === 'json-compact');
+    const baseline = priced.find(g => g.model === group.model && g.label === group.label && g.format === 'json-compact');
     return { ...group, metrics: { ...group.metrics,
       savingVsCompactJson: baseline ? baseline.metrics.totalCost - group.metrics.totalCost : null } };
   });
+}
+
+export function summaries(rows: readonly Row[], tasks: readonly SummaryTask[]): DatasetSummary[] {
+  return groupedSummaries(rows, tasks, task => ['ALL', task.question.dataset], row => ['ALL', row.dataset])
+    .map(({ model, format, label: dataset, metrics }) => ({ model, format, dataset, metrics }));
+}
+
+export function questionTypeSummaries(rows: readonly Row[], tasks: readonly SummaryTask[]): QuestionTypeSummary[] {
+  const types = new Map(tasks.map(({ model, question }) => [
+    questionKey({ model: model.id, dataset: question.dataset, questionId: question.id }), question.type,
+  ]));
+  return groupedSummaries(rows, tasks, task => [task.question.type], row => {
+    const type = types.get(questionKey(row));
+    if (type === undefined) throw new Error('Missing question type for result row');
+    return [type];
+  }).map(({ model, format, label: questionType, metrics }) => ({ model, format, questionType, metrics }));
 }
 
 function binomialLowerTail(cutoff: number, total: number, probability: number): number {
@@ -124,6 +158,21 @@ const dollars = (value: number): string => `${value < 0 ? '-' : ''}$${Math.abs(v
 const cell = (value: string): string => value.replaceAll('|', '\\|').replaceAll('\n', ' ');
 const points = (value: number): string => (value * 100).toFixed(2);
 
+function summaryTable(group: 'Dataset' | 'Question type', rows: readonly {
+  model: string; format: string; label: string; metrics: SummaryMetrics;
+}[]): string[] {
+  const showDropped = group === 'Question type';
+  const lines = [
+    `| Model | Format | ${group} | Correct | Total | Accuracy | Wilson 95% | Input tokens | Output tokens | Input cost (USD) | Output cost (USD) | Total cost (USD) |${showDropped ? ' Dropped incomplete questions |' : ''} Saving vs compact JSON (USD) |`,
+    `| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |${showDropped ? ' ---: |' : ''} ---: |`,
+  ];
+  for (const { model, format, label, metrics: m } of rows) {
+    const interval = m.wilson95 ? `${percent(m.wilson95.lower)} to ${percent(m.wilson95.upper)}` : 'N/A';
+    lines.push(`| ${cell(model)} | ${format} | ${cell(label)} | ${m.correct} | ${m.total} | ${m.accuracy === null ? 'N/A' : percent(m.accuracy)} | ${interval} | ${m.inputTokens} | ${m.outputTokens} | ${dollars(m.inputCost)} | ${dollars(m.outputCost)} | ${dollars(m.totalCost)} |${showDropped ? ` ${m.droppedIncompleteQuestions} |` : ''} ${m.savingVsCompactJson === null ? '' : dollars(m.savingVsCompactJson)} |`);
+  }
+  return lines;
+}
+
 export function pairedComparisons<Format extends string>(
   rows: readonly ComparisonRow<Format | 'terset'>[], models: readonly string[], formats: readonly (Format | 'terset')[],
 ) {
@@ -178,12 +227,11 @@ export function markdown(result: Result, tasks: Task[]): string {
       .map(group => `Dropped incomplete questions: ${group.metrics.droppedIncompleteQuestions} (model ${cell(group.model)}).`), '',
     'API-equivalent USD uses configured list prices and reported tokens for completed calls. Failed requests may have unreported charges. Reservations are budget accounting, not measured spend.', '',
     'Wilson 95% intervals describe each observed proportion. Questions share datasets, so intervals are descriptive and do not prove differences between formats.', '',
-    '| Model | Format | Dataset | Correct | Total | Accuracy | Wilson 95% | Input tokens | Output tokens | Input cost (USD) | Output cost (USD) | Total cost (USD) | Saving vs compact JSON (USD) |',
-    '| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |'];
-  for (const { model, format, dataset, metrics: m } of summary) {
-    const interval = m.wilson95 ? `${percent(m.wilson95.lower)} to ${percent(m.wilson95.upper)}` : 'N/A';
-    lines.push(`| ${cell(model)} | ${format} | ${dataset} | ${m.correct} | ${m.total} | ${m.accuracy === null ? 'N/A' : percent(m.accuracy)} | ${interval} | ${m.inputTokens} | ${m.outputTokens} | ${dollars(m.inputCost)} | ${dollars(m.outputCost)} | ${dollars(m.totalCost)} | ${m.savingVsCompactJson === null ? '' : dollars(m.savingVsCompactJson)} |`);
-  }
+    ...summaryTable('Dataset', summary.map(({ dataset, ...entry }) => ({ ...entry, label: dataset }))),
+    '', '## Accuracy by question type', '',
+    'Dropped incomplete questions are counted once per model and question type across selected formats, so the same count appears on each format row.', '',
+    ...summaryTable('Question type', questionTypeSummaries(result.rows, tasks)
+      .map(({ questionType, ...entry }) => ({ ...entry, label: questionType })))];
   if (isPairedAccuracySuite(result.suite)) lines.push(...pairedMarkdown(result.rows, tasks));
   return `${lines.join('\n')}\n`;
 }

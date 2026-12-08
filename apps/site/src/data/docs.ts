@@ -55,7 +55,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.5. For readers on decoders older than 0.9.0, use \`encode(value, { format: "1.5" })\` in JavaScript, \`encode(value, format="1.5")\` in Python, or \`FormatVersion::V1_5\` in Rust.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.6. For readers on 0.9.x decoders, pin format 1.6 (\`encode(value, { format: "1.6" })\` in JavaScript, \`encode(value, format="1.6")\` in Python, or \`FormatVersion::V1_6\` in Rust). For older readers, pin the newest format your oldest decoder supports.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript, Python and Rust. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
@@ -245,7 +245,7 @@ export function quickStartSteps(lang: DocLang): readonly string[] {
   const name = NAMES[lang];
   return [
     `\`${name.encode}(value)\` turns a JSON object or array into Terset text.`,
-    `Send \`${name.rulesFor}(text)\` right before the data. A shared or cached system prompt for many texts takes \`${name.rules}\` instead. \`${name.rules}\` does not cover child tables, so a text with child tables still needs \`${name.rulesFor}(text)\`.`,
+    `Send \`${name.rulesFor}(text)\` right before the data. It holds the exact rules that text needs across all versions including 1.5 child tables, 1.6 modifiers and 1.7 syntax. The static \`${name.rules}\` constant covers only the 1.0 to 1.4 baseline (pin format 1.4 when using \`${name.rules}\` alone in a static cached prompt).`,
     `\`${name.decode}(text)\` gives back the same value. For records a model writes, use \`${name.writePrompt}\` and \`${name.readRows}\`.`,
   ];
 }
@@ -370,7 +370,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
 export const RULES_INTRO: readonly string[] = [
   'For one text, send `rulesFor(text)` right before the data. The data itself carries no legend.',
   '`rulesFor(text)` returns only the sentences that text needs. In Python and Rust it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
-  '`RULES` holds every sentence except the two for child tables. It is for a shared or cached system prompt that serves many texts. A text with child tables still needs `rulesFor(text)`. `RULES` is the same string in all three packages.',
+  '`RULES` holds the legacy 1.0 to 1.4 baseline sentences only. Use it alone in a shared or cached system prompt only when encoding with `format: "1.4"` (or earlier). For default 1.7 text (as well as 1.5 child tables and 1.6 modifiers), always use `rulesFor(text)`. `RULES` is the same string in all three packages.',
 ];
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
@@ -432,6 +432,7 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
   { title: 'Channels that rewrite whitespace.', text: 'Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.' },
   { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.' },
+  { title: 'Very small non-reasoning models.', text: 'Column modifiers such as packed timestamps can hurt accuracy on tiny non-reasoning models. Pass `format: "1.5"` (`format="1.5"` in Python, `FormatVersion::V1_5` in Rust) to skip column modifiers while keeping tables and child tables.' },
 ];
 
 // README pitch, comparison and FAQ. docs-readme.ts adds the numbers from the data files.
@@ -456,7 +457,7 @@ export const COMPARE_CSV = 'It has no types and cannot tell null, a missing fiel
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
 export const FAQ_STABLE = `**Is it stable?** It is a young format, first published in ${FIRST_PUBLISHED}. Text written in format ${FROZEN_FORMAT} still decodes, and so does text in every later format up to ${DEFAULT_FORMAT}. Each newer format needs a decoder at least as new. When some readers run an older package, pin \`format\` when you encode. The encoder writes format ${DEFAULT_FORMAT} by default. The rules text sent to the model may still change. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
-export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
+export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a static cached system prompt using the `RULES` constant alone, pin `format: "1.4"` because `RULES` covers only the legacy 1.0 to 1.4 baseline and omits 1.5 child tables, 1.6 modifiers and 1.7 syntax.';
 
 /** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
 export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
@@ -487,4 +488,5 @@ export const README_REFERENCE = [
   FORMAT_LINE,
   'In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.',
   'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',
+  'For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust). When targeting tiny non-reasoning models, pass `format: "1.5"` to avoid column modifiers.',
 ].join('\n\n');

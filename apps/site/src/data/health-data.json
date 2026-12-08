@@ -1,7 +1,7 @@
 {
   "tokenizer": "o200k_base",
   "toonVersion": "4.4.0",
-  "tersetFormat": "1.6",
+  "tersetFormat": "1.7",
   "datasetsSha256": "7a6be9a2a5b224c35b773a5dbf6ff178070fbf0be5298da7e5aa0765355e07b5",
   "cases": [
     {
@@ -23,7 +23,7 @@
       "jsonPretty": 7863,
       "toon": 6401,
       "toonDefault": 6401,
-      "terset": 1830,
+      "terset": 1739,
       "terset15": 2422
     },
     {
@@ -34,7 +34,7 @@
       "jsonPretty": 1042,
       "toon": 496,
       "toonDefault": 496,
-      "terset": 198,
+      "terset": 202,
       "terset15": 428
     },
     {
@@ -45,7 +45,7 @@
       "jsonPretty": 2572,
       "toon": 1159,
       "toonDefault": 1159,
-      "terset": 626,
+      "terset": 552,
       "terset15": 989
     },
     {
@@ -56,7 +56,7 @@
       "jsonPretty": 12759,
       "toon": 9739,
       "toonDefault": 9739,
-      "terset": 2316,
+      "terset": 1948,
       "terset15": 5553
     },
     {
@@ -67,7 +67,7 @@
       "jsonPretty": 38432,
       "toon": 29307,
       "toonDefault": 29307,
-      "terset": 7684,
+      "terset": 5871,
       "terset15": 16591
     }
   ]

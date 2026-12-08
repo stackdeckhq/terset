@@ -43,6 +43,27 @@ it.each(FORMATS)('rejects appended rows whose fields differ from the list in %s'
   }
 });
 
+it('keeps dictionary and table headers when removing a cell under a default column', () => {
+  const phrases = ['quarterly compliance report for customer operations', 'monthly audit meeting with the leadership team', 'weekly account review for distribution managers'];
+  const items = Array.from({ length: 9 }, (_, i) => ({ id: i + 1, memo: phrases[i % 3] ?? '', value: 97 * i * i, active: i !== 3 }));
+  const dataset = datasetSchema.parse({ ...fixture, data: { items }, corruption: {
+    kind: 'missing-fields', targetKey: 'items', targetRecordIndices: [3], targetFieldName: 'active',
+  } });
+  const valid = encode('terset', dataset.data, '1.7').split('\n');
+  const damaged = encodeDataset('terset', dataset, '1.7');
+  const lines = damaged.split('\n');
+  expect(valid[0]).toMatch(/^@dict /u);
+  expect(valid[2]).toContain('active=true');
+  expect(lines).toHaveLength(valid.length);
+  expect(lines.slice(0, 6)).toEqual(valid.slice(0, 6));
+  expect(lines[6]?.split('\t').slice(0, 2)).toEqual(valid[6]?.split('\t').slice(0, 2));
+  expect(lines[6]).not.toContain('false');
+  expect(lines.slice(7)).toEqual(valid.slice(7));
+  let decoded: unknown;
+  try { decoded = decode('terset', damaged); } catch { decoded = undefined; }
+  if (decoded !== undefined) expect(decoded).not.toEqual(dataset.data);
+});
+
 it.each(FORMATS)('rejects row positions outside the target list in %s', format => {
   const dataset = datasetSchema.parse({ ...fixture,
     corruption: { kind: 'duplicate-row', targetKey: 'items', targetRecordIndex: 5 } });

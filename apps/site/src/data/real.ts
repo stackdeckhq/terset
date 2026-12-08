@@ -66,16 +66,15 @@ export function realKeepElse(data: RealData): readonly string[] {
   });
 }
 
-/** The sample cases and the real file where TOON drops its table, named in the home TOON line. */
-const TOON_GAP_CASES = { uneven: 'UI text, uneven rows', lineItems: 'Orders with line items' } as const;
+/** The sample cases and the real file named in the home TOON line. */
+const TOON_GAP_CASES = { metrics: 'Metrics, numbers and booleans', lineItems: 'Orders with line items' } as const;
 const TOON_GAP_FILE = 'USGS earthquakes, one day';
 
 /** How much smaller Terset is than TOON's best, as a share of TOON. */
 const toonShare = (terset: number, toon: number): number => (toon - terset) / toon;
 
 /**
- * Where the gap to TOON is widest: "Terset used 36.2% fewer tokens than TOON on UI text with
- * uneven rows, ...". Throws when a named sample case is no longer among the three widest gaps,
+ * Highlights large savings against TOON. Throws when a named sample case is no longer among the three widest gaps,
  * or the real file's gap is no wider than the total over every sample case.
  */
 export function toonGapLine(cases: readonly CaseRow[], data: RealData): string {
@@ -88,15 +87,15 @@ export function toonGapLine(cases: readonly CaseRow[], data: RealData): string {
     if (row === undefined || !ranked.includes(name) || toonShare(row.terset, row.toon) <= total) throw new Error(`"${name}" is not among the three widest gaps to TOON`);
     return row;
   };
-  const uneven = pick(TOON_GAP_CASES.uneven);
   const lineItems = pick(TOON_GAP_CASES.lineItems);
+  const metrics = pick(TOON_GAP_CASES.metrics);
   const file = data.files.find((item) => item.name === TOON_GAP_FILE);
   if (file === undefined || toonShare(file.terset, file.toon) <= total) {
     throw new Error(`The real file "${TOON_GAP_FILE}" no longer has a wider gap to TOON than the sample total`);
   }
   // Every share here is above the positive total share, so each reads as "fewer".
   const fewer = (terset: number, toon: number): string => `${(toonShare(terset, toon) * 100).toFixed(1)}% fewer`;
-  return `The gap is widest where records are uneven or nested. Terset used ${fewer(uneven.terset, uneven.toon)} tokens than TOON on UI text with uneven rows, ${fewer(lineItems.terset, lineItems.toon)} on orders with line items and ${fewer(file.terset, file.toon)} on the real USGS earthquake file.`;
+  return `Terset used ${fewer(lineItems.terset, lineItems.toon)} tokens than TOON on orders with line items, ${fewer(metrics.terset, metrics.toon)} on metrics with numbers and booleans and ${fewer(file.terset, file.toon)} on the real USGS earthquake file.`;
 }
 
 export function realIntro(data: RealData): string {

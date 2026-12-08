@@ -12,8 +12,8 @@
   "gzipLevel": 9,
   "totals": {
     "terset": {
-      "raw": 48261,
-      "gzip": 24911
+      "raw": 46895,
+      "gzip": 24432
     },
     "toon": {
       "raw": 75238,

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { GENERATED } from '../../data/generated.ts';
 import { convert } from '../../lib/convert.ts';
 import { ORDERS_HL, ORDERS_TERSET } from '../../lib/orders.ts';
-import { ANATOMY_HTML, USERS_HTML } from './StepAnatomy.tsx';
+import { ANATOMY_HTML, USERS_HTML, USERS_TERSET } from './StepAnatomy.tsx';
 import { StepConvert } from './StepConvert.tsx';
 
 const HOME_CSS = readFileSync(new URL('../../styles/home.css', import.meta.url), 'utf8');
@@ -43,7 +43,7 @@ describe('home Terset views', () => {
   it('lines up both anatomy tables with their marks in place', () => {
     expectAligned(ANATOMY_HTML, ORDERS_TERSET, 6);
     expect(ANATOMY_HTML).toContain('class="mk hd"');
-    expectAligned(USERS_HTML, GENERATED.docExamples.users.terset, 3);
+    expectAligned(USERS_HTML, USERS_TERSET, 3);
     expect(USERS_HTML).toContain('class="mk qt"');
   });
 

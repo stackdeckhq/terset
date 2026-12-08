@@ -16,9 +16,17 @@ assert Path(terset.__file__).with_name("py.typed").is_file()
 
 values = [
     [{"id": "1", "name": "Ada"}, {"id": "2", "name": "Ben"}],
-    {"people": {"ada": {"name": "Ada", "active": True}, "ben": {"name": "Ben", "active": False}}},
+    {
+        "people": {
+            "ada": {"name": "Ada", "active": True, "role": "eng"},
+            "ben": {"name": "Ben", "active": False, "role": "ops"},
+            "cal": {"name": "Cal", "active": True, "role": "eng"},
+            "dee": {"name": "Dee", "active": True, "role": "ops"},
+        }
+    },
     [{"person": {"name": "Ada", "age": 30}}, {"person": {"name": "Ben", "age": 31}}],
     {"empty": "", "null": None, "list": [True, 1, "café"]},
+    {"people": {"ada": {"name": "Ada", "active": True}, "ben": {"name": "Ben", "active": False}}},
 ]
 for value in values:
     text = terset.encode(value)
@@ -28,4 +36,9 @@ for value in values:
 assert terset.encode(values[0]) == "[2]\nid\tname\n1\tAda\n2\tBen"
 assert "@key" in terset.encode(values[1])
 assert "person.name" in terset.encode(values[2])
-print("Installed wheel: metadata, typing marker, format v2 and four round trips passed.")
+assert "{ada:" in terset.encode(values[4])
+
+log_text = terset.create_log([{"path": "id", "type": "number"}, {"path": "name", "type": "string"}])
+log_text = terset.append_log(log_text, [{"id": 1, "name": "Ada"}])
+assert terset.read_log(log_text).records == [{"id": 1, "name": "Ada"}]
+print("Installed wheel: metadata, typing marker, format 1.7, log and five round trips passed.")

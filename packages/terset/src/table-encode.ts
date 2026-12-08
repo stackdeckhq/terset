@@ -32,6 +32,7 @@ export interface TablePlan {
   splitBytes: number | undefined;
   /** Maps each index in `headings` to its active cell position in row lines, or -1 if hoisted. */
   activePositions: number[];
+  trimTrailing: boolean;
 }
 
 function sameKeys(a: string[], b: string[]): boolean {
@@ -180,6 +181,8 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
 export interface Compact16Stats {
   used16: boolean;
   savedBytes: number;
+  /** Format 1.7 column choices: majority defaults and ISO packing. */
+  profile17?: boolean;
 }
 
 export function table(rows: JsonObject[], format: LegacyFormat, entryKeys: string[], maxBytes: number, writeCell: WriteCell,
@@ -233,7 +236,8 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
   let columns = groups.slice(0, split).flat();
   const breakRows = new Set<number>();
   let widestBreak = 0;
-  if (format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0) {
+  if (format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0
+    && !columns.some(column => column.nullableParentDepth !== undefined)) {
     for (const [index, row] of rows.entries()) {
       if (columns[0]!.values.has(index)) continue;
       const size = Object.keys(row).length;
@@ -259,7 +263,7 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     if (column.path.length === 1 && skipModifierFields?.has(column.path[0]!)) return { kind: "none" };
     if (column.nullableParentDepth !== undefined) return { kind: "none" };
     const isRawId = index === 0 && ids;
-    return chooseColumnModifier(column.values, rows.length, writeCell, isRawId, true);
+    return chooseColumnModifier(column.values, rows.length, writeCell, isRawId, true, undefined, stats?.profile17);
   });
 
   // Count active (non-hoisted) columns for lone-column lookalike check.
@@ -270,7 +274,7 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     for (let i = 0; i < columns.length; i++) {
       if (!isHoisted(modifiers[i]!) && modifiers[i]!.kind === "template") {
         const isRawId = i === 0 && ids;
-        modifiers[i] = chooseColumnModifier(columns[i]!.values, rows.length, writeCell, isRawId, true, text => matchEntry(text) !== null);
+        modifiers[i] = chooseColumnModifier(columns[i]!.values, rows.length, writeCell, isRawId, true, text => matchEntry(text) !== null, stats?.profile17);
       }
     }
   }
@@ -281,6 +285,10 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     return columnHeading(column, isTypedId);
   });
   const headings = baseHeadings.map((heading, index) => heading + formatModifier(modifiers[index]!));
+  if (breakRows.size === 0 && split === fields.length && headings.at(-1) === NAMED_MARKER) {
+    modifiers[columns.length - 1] = { kind: "none" };
+    headings[headings.length - 1] = baseHeadings[baseHeadings.length - 1]!;
+  }
   const labels = breakRows.size ? columns.map((column, index) => {
     if (index === 0) return undefined;
     const prefix = baseHeadings[index]! + "=";
@@ -363,5 +371,5 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     lines.push(cells.join("\t"));
   }
   return { headings, named, rows: lines, breakRows,
-    splitBytes: breakRows.size ? splitBytes : undefined, activePositions };
+    splitBytes: breakRows.size ? splitBytes : undefined, activePositions, trimTrailing };
 }

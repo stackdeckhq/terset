@@ -13,11 +13,14 @@ from terset import decode, encode, rules_for  # noqa: E402
 
 
 class FormatOneFourTests(unittest.TestCase):
-    def test_writes_break_rows_by_default(self):
+    def test_writes_format_1_4_break_rows(self):
         rows = [{"time": 9, "room": "Oak", "index": 1, "session": "Maps"},
                 {"index": 2},
                 {"time": 12, "room": "Pine", "index": 3, "session": "Skies"}]
-        self.assertEqual(encode(rows), "[3]\ntime\troom\tindex\tsession\tname=value\n9\tOak\tindex=1\tMaps\nindex=2\n12\tPine\tindex=3\tSkies")
+        text = "[3]\ntime\troom\tindex\tsession\tname=value\n9\tOak\tindex=1\tMaps\nindex=2\n12\tPine\tindex=3\tSkies"
+        self.assertEqual(encode(rows, format="1.4"), text)
+        self.assertEqual(decode(text), rows)
+        self.assertEqual(decode(encode(rows)), rows)
 
     def test_shared_cases(self):
         self.assertEqual(json.loads((SUITE / "manifest.json").read_text(encoding="utf-8")), {"formatVersion": "1.4"})

@@ -110,7 +110,7 @@ pub fn to_string_with<T: serde::Serialize>(
     encode_serde(&sv, options)
 }
 
-/// Serializes any [`serde::Serialize`] value as Terset text using the default format (`1.6`).
+/// Serializes any [`serde::Serialize`] value as Terset text using the default format (`1.7`).
 pub fn to_string<T: serde::Serialize>(value: &T) -> Result<String, Error> {
     to_string_with(value, EncodeOptions::default())
 }

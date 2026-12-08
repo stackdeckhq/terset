@@ -17,10 +17,15 @@ import {
   type RuleFeature,
   type Text,
 } from "./cell-syntax.ts";
-import { applyTemplate, decodeTemplateInner, generateSequenceValue, isHoisted, parseHeaderCell } from "./compact-decode.ts";
+import { applyTemplate, decodeTemplateInner, generateSequenceValue, isHoisted, noteHeaderFeatures, parseHeaderCell } from "./compact-decode.ts";
 import { safeId, table, type Compact16Stats } from "./table-encode.ts";
 import { childTableCandidate } from "./child-table-encode.ts";
 import { hasChildHeading, readChildTable } from "./child-table-decode.ts";
+import { encode17, type Encode17Steps } from "./format17-encode.ts";
+import { DICT_PREFIX, expandDict } from "./format17-dict.ts";
+import { expandIso } from "./format17-iso.ts";
+import { rules17 } from "./format17-rules.ts";
+import { logRulesFor } from "./log.ts";
 
 export { RULES };
 export type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
@@ -31,20 +36,49 @@ const MIN_PATH_SAVINGS_BYTES = 256;
 const MIN_CHILD_SAVINGS_BYTES = 256;
 const MIN_COMPACT_SAVINGS_BYTES = 32;
 
-/** Format version to write. The decoder accepts all seven versions. */
-export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
-export type LegacyFormat = Exclude<FormatVersion, "1.5" | "1.6">;
+/** Format version to write. The decoder accepts all eight versions. */
+export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6" | "1.7";
+export type LegacyFormat = Exclude<FormatVersion, "1.5" | "1.6" | "1.7">;
 export interface EncodeOptions {
-  /** "1.6" (default) adds column constants, sequences, templates, defaults, nullable and sparse nested flattening. "1.5" adds child tables. "1.4" adds break rows and column labels. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.7" (default) adds inline framing, ISO packing, a dictionary and majority-only defaults. "1.6" adds column constants, sequences, templates, defaults, nullable and sparse nested flattening. "1.5" adds child tables. "1.4" adds break rows and column labels. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
+const FORMATS: readonly unknown[] = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"] satisfies FormatVersion[];
 
-/** The rules needed by this canonical text. Rejects the same text as decode. */
+/** The rules needed by this canonical text or Log header. Rejects invalid text. */
 export function rulesFor(text: string): string {
+  if (typeof text === "string") {
+    const firstLine = text.slice(0, text.indexOf("\n") === -1 ? text.length : text.indexOf("\n"));
+    const lastCell = firstLine.slice(firstLine.lastIndexOf("\t") + 1);
+    if (lastCell.startsWith("@log")) return logRulesFor(text);
+  }
   const features = new Set<RuleFeature>();
-  parseDocument(text, features);
-  return fittedRules.flatMap(([feature, sentence]) =>
-    features.has(feature) ? [sentence] : []).join(" ");
+  return parseDocument(text, features).v17 ? rules17(features) : legacyRules(features);
+}
+
+const legacyRules = (features: ReadonlySet<RuleFeature>): string =>
+  fittedRules.flatMap(([feature, sentence]) => features.has(feature) ? [sentence] : []).join(" ");
+
+// Candidates are priced with the rules rulesFor() returns: legacy rules for
+// text that is also canonical legacy output, as readAnyVersion() decides.
+const steps17: Encode17Steps = {
+  compact: value => encodeCompact(value, true),
+  read: text => {
+    const features = new Set<RuleFeature>();
+    const dict = text.startsWith(DICT_PREFIX);
+    const { value } = readDocument(dict ? expandDict(text) : text, features, false);
+    if (dict) features.add("dict");
+    const only17 = dict || features.has("inline") || features.has("iso");
+    return { value, rules: () => only17 || !readDocument(text, undefined, true).legacy ? rules17(features) : legacyRules(features) };
+  },
+};
+
+function isNoncanonicalLegacy(result: JsonRoot, text: string, extensions: DocExtensions): boolean {
+  return extensions.compact16 ? encodeValidated(result, "1.6") !== text
+    : extensions.children ? encodeValidated(result, "1.5") !== text && encodeValidated(result, "1.6") !== text
+    : encodeValidated(result, "1.4") !== text && encodeValidated(result, "1.6") !== text && encodeValidated(result, "1.3") !== text
+    && (extensions.paths ? encodeValidated(result, "1.2") !== text
+    : encodeValidated(result, "1.1") !== text && encodeValidated(result, "1.0") !== text);
 }
 
 function listTable(value: JsonValue, format: LegacyFormat, bytes?: number, writeCell = cell, compact16 = false, stats?: Compact16Stats) {
@@ -105,6 +139,7 @@ function planEntry(name: Text, value: JsonValue, remaining: number, format: Lega
 }
 
 function encodeValidated(value: JsonRoot, format: FormatVersion): string {
+  if (format === "1.7") return encode17(value, steps17);
   if (format !== "1.5" && format !== "1.6") return encodeLegacy(value, format);
   if (format === "1.5") {
     const base14 = encodeLegacy(value, "1.4");
@@ -112,9 +147,13 @@ function encodeValidated(value: JsonRoot, format: FormatVersion): string {
     return child15 !== base14 && utf8Bytes(base14) - utf8Bytes(child15) >= MIN_CHILD_SAVINGS_BYTES
       ? child15 : base14;
   }
-  const stats: Compact16Stats = { used16: false, savedBytes: 0 };
+  return encodeCompact(value, false);
+}
+
+function encodeCompact(value: JsonRoot, profile17: boolean): string {
+  const stats: Compact16Stats = { used16: false, savedBytes: 0, profile17 };
   const base16 = encodeLegacy(value, "1.4", true, stats);
-  const child16 = childTableCandidate(value, base16, cell, true);
+  const child16 = childTableCandidate(value, base16, cell, true, profile17);
   const usedChild16 = child16 !== base16 && utf8Bytes(base16) - utf8Bytes(child16) >= MIN_CHILD_SAVINGS_BYTES;
   const text16 = usedChild16 ? child16 : base16;
   if (!stats.used16 && !usedChild16) return text16;
@@ -130,13 +169,13 @@ function encodeValidated(value: JsonRoot, format: FormatVersion): string {
 export function encode(value: JsonRoot, options: EncodeOptions = {}): string {
   const given: unknown = options;
   if (typeof given !== "object" || given === null || Array.isArray(given)) throw new TypeError("Expected an options object.");
-  const { format = "1.6" } = given as { format?: unknown };
-  if (format !== "1.0" && format !== "1.1" && format !== "1.2" && format !== "1.3" && format !== "1.4" && format !== "1.5" && format !== "1.6") {
-    throw new TypeError('format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5" or "1.6".');
+  const { format = "1.7" } = given as { format?: unknown };
+  if (!FORMATS.includes(format)) {
+    throw new TypeError('format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6" or "1.7".');
   }
   validate(value);
   if (!Array.isArray(value) && !object(value)) throw new TypeError("Terset requires a root object or array.");
-  return encodeValidated(value, format);
+  return encodeValidated(value, format as FormatVersion);
 }
 
 function encodeLegacy(value: JsonRoot, format: LegacyFormat, compact16 = false, stats?: Compact16Stats): string {
@@ -166,8 +205,6 @@ function encodeLegacy(value: JsonRoot, format: LegacyFormat, compact16 = false, 
   return plans.map(plan => render(usePaths ? plan.entry : plan.base)).join("\n");
 }
 
-type HeaderTrie = Map<string, HeaderTrie | true>;
-
 interface DocExtensions {
   paths: boolean;
   children: boolean;
@@ -190,47 +227,11 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
     if (rowDepth + parsed.path.length > MAX_JSON_DEPTH) throw new SyntaxError(DEPTH_ERROR);
     return parsed;
   });
-  const paths = parsedHeaders.map(p => p.path);
-  let hasMod = false;
-  for (const p of parsedHeaders) {
-    if (p.nullableParentDepth >= 0) {
-      hasMod = true;
-      features?.add("nullableNested");
-    }
-    const kind = p.modifier.kind;
-    if (kind !== "none") {
-      hasMod = true;
-      if (kind === "const") features?.add("constCol");
-      else if (kind === "seqInt" || kind === "seqStr" || kind === "seqIso") features?.add("seqCol");
-      else if (kind === "template") {
-        features?.add("templateCol");
-        if (p.modifier.defaultRaw !== undefined) features?.add("defaultCol");
-      } else {
-        features?.add("defaultCol");
-      }
-    }
-  }
+  const hasMod = noteHeaderFeatures(parsedHeaders, features);
   if (hasMod && extensions) extensions.compact16 = true;
   features?.add("table");
   if (named) features?.add("named");
   if (keyed) features?.add("keyed");
-  if (paths.some(path => path.length > 1)) features?.add("nested");
-  const trie: HeaderTrie = new Map();
-  for (const path of paths) {
-    let node = trie;
-    for (const [position, segment] of path.entries()) {
-      const child = node.get(segment);
-      if (position === path.length - 1) {
-        if (child !== undefined) throw new SyntaxError("Duplicate or conflicting header.");
-        node.set(segment, true);
-      } else {
-        if (child === true) throw new SyntaxError("Duplicate or conflicting header.");
-        const next = child ?? new Map<string, HeaderTrie | true>();
-        if (child === undefined) node.set(segment, next);
-        node = next;
-      }
-    }
-  }
   const ids = !keyed && fields[0] === "id";
   if (ids) features?.add("id");
   if (start + 1 + count > lines.length) throw new SyntaxError("Row count mismatch.");
@@ -303,9 +304,13 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
         setPath(row, parsed.path, applyTemplate(mod, inner));
         continue;
       }
+      if (mod.kind === "iso") {
+        setPath(row, parsed.path, expandIso(mod, raw));
+        continue;
+      }
       if (mod.kind === "default") {
         noteCell(raw, features);
-        setPath(row, parsed.path, readCell(raw, rowDepth + parsed.path.length));
+        setPath(row, parsed.path, readCell(raw, rowDepth + parsed.path.length, features));
         continue;
       }
       if (parsed.nullableParentDepth >= 0 && raw === "null") {
@@ -319,7 +324,7 @@ function readTable(lines: string[], start: number, count: number, keyed: boolean
         features?.add("labeledCell");
       }
       if (!(column === 0 && ids)) noteCell(raw, features);
-      setPath(row, parsed.path, column === 0 && ids ? raw : readCell(raw, rowDepth + parsed.path.length));
+      setPath(row, parsed.path, column === 0 && ids ? raw : readCell(raw, rowDepth + parsed.path.length, features));
     }
     readNamedFields(cells, activeCount, row, rowDepth, features);
     if (Array.isArray(result)) result.push(row);
@@ -337,7 +342,7 @@ function readCount(text: string): number {
   return count;
 }
 
-function readDocument(text: string, features?: Set<RuleFeature>): JsonRoot {
+function readDocument(text: string, features?: Set<RuleFeature>, check = true): { value: JsonRoot; legacy: boolean } {
   const lines = text.split("\n");
   const rootCount = lines.length > 1 ? /^\[(\d+)\]$/.exec(lines[0] ?? "") : null;
   let result: JsonRoot;
@@ -360,8 +365,7 @@ function readDocument(text: string, features?: Set<RuleFeature>): JsonRoot {
     if (lines.length !== block.next) throw new SyntaxError("Row count mismatch.");
   } else if (text === "{}") result = {};
   else if (text.startsWith("[")) {
-    const parsed: unknown = JSON.parse(text);
-    validate(parsed);
+    const parsed = readCell(text, 0, features);
     if (!Array.isArray(parsed)) throw new SyntaxError("Expected a JSON array.");
     result = parsed;
   } else {
@@ -387,29 +391,35 @@ function readDocument(text: string, features?: Set<RuleFeature>): JsonRoot {
       } else {
         if (!rest.startsWith(" ")) throw new SyntaxError("Expected scalar field.");
         if (rest.slice(1).startsWith('"')) features?.add("quoted");
-        value = readCell(rest.slice(1), path.length);
+        value = readCell(rest.slice(1), path.length, features);
       }
       setEntryPath(result, path, value, parents);
     }
   }
-  const noncanonical = extensions.compact16 ? encodeValidated(result, "1.6") !== text
-    : extensions.children ? encodeValidated(result, "1.5") !== text && encodeValidated(result, "1.6") !== text
-    : encodeValidated(result, "1.4") !== text && encodeValidated(result, "1.6") !== text && encodeValidated(result, "1.3") !== text
-    && (extensions.paths ? encodeValidated(result, "1.2") !== text
-    : encodeValidated(result, "1.1") !== text && encodeValidated(result, "1.0") !== text);
-  if (noncanonical) throw new SyntaxError("Noncanonical Terset text.");
-  return result;
+  if (!check) return { value: result, legacy: false };
+  return { value: result, legacy: !isNoncanonicalLegacy(result, text, extensions) };
 }
 
 /** Strict canonical decoder. Rejected text always raises SyntaxError. */
 export function decode(text: string): JsonRoot {
-  return parseDocument(text);
+  return parseDocument(text).value;
 }
 
-function parseDocument(text: string, features?: Set<RuleFeature>): JsonRoot {
+// Legacy text is accepted as before. Text with Format 1.7 syntax, or text
+// that only the 1.7 encoder writes, must equal the 1.7 encoding of its value.
+function readAnyVersion(text: string, features = new Set<RuleFeature>()): { value: JsonRoot; v17: boolean } {
+  const dict = text.startsWith(DICT_PREFIX);
+  const { value, legacy } = readDocument(dict ? expandDict(text) : text, features, !dict);
+  if (dict) features.add("dict");
+  if (legacy && !features.has("inline") && !features.has("iso")) return { value, v17: false };
+  if (encode17(value, steps17) !== text) throw new SyntaxError("Noncanonical Terset text.");
+  return { value, v17: true };
+}
+
+function parseDocument(text: string, features?: Set<RuleFeature>): { value: JsonRoot; v17: boolean } {
   if (typeof text !== "string") throw new TypeError("Expected Terset text.");
   try {
-    return readDocument(text, features);
+    return readAnyVersion(text, features);
   } catch (error) {
     if (error instanceof TypeError || error instanceof RangeError) {
       throw new SyntaxError(error.message, { cause: error });

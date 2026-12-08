@@ -23,8 +23,9 @@ it("round trips 2,500 seeded keyed and nested roots with exact key order", () =>
 it("uses keyed tables with typed fields and a separate entry key", () => {
   const data = { people: { ada: { id: "007", name: "Ada" }, lin: { id: "true", name: "Lin" } } };
   const text = 'people{2}:\n@key\tid\tname\nada\t"007"\tAda\nlin\t"true"\tLin';
-  assert.equal(encode(data), text);
+  assert.equal(encode(data, { format: "1.6" }), text);
   assert.deepEqual(decode(text), data);
+  assert.deepEqual(decode(encode(data)), data);
 });
 
 it("flattens nested columns and quotes literal dotted fields", () => {
@@ -57,7 +58,8 @@ it("uses compact JSON at the exact 1.0 keyed-table byte boundary", () => {
   assert.equal(Buffer.byteLength(candidate), Buffer.byteLength(fallback));
   assert.equal(encode({ map }, { format: "1.0" }), fallback);
   assert.ok(encode({ map: { ...map, k0: { a: 1, b: 1 } } }, { format: "1.0" }).startsWith("map{6}:\n"));
-  assert.equal(encode({ map }), "map{6}:\n@key\tname=value\nk0\ta=1\nk1\tb=1\nk2\tc=1\nk3\td=1\nk4\te=1\nk5\tf=1");
+  assert.equal(encode({ map }, { format: "1.6" }), "map{6}:\n@key\tname=value\nk0\ta=1\nk1\tb=1\nk2\tc=1\nk3\td=1\nk4\te=1\nk5\tf=1");
+  assert.deepEqual(decode(encode({ map })), { map });
 });
 
 it("rejects every shared damaged or noncanonical text", () => {

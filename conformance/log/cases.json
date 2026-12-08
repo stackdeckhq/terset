@@ -1,0 +1,464 @@
+[
+  {
+    "kind": "read",
+    "name": "empty log with one column",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\t@log\n",
+    "records": []
+  },
+  {
+    "kind": "read",
+    "name": "typed flat rows",
+    "columns": [{"path":"ts","type":"number"},{"path":"level","type":"string"},{"path":"ok","type":"boolean"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tlevel:string\tok:boolean\t@log\n1700000000\tinfo\ttrue\n1700000001\twarn\tfalse\n",
+    "records": [{"ts":1700000000,"level":"info","ok":true},{"ts":1700000001,"level":"warn","ok":false}]
+  },
+  {
+    "kind": "read",
+    "name": "absent cells keep the full row width",
+    "columns": [{"path":"a","type":"string"},{"path":"b","type":"number"},{"path":"c","type":"boolean"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "a:string\tb:number\tc:boolean\t@log\n\t\t\nx\t\t\n\t2\t\n\t\tfalse\n",
+    "records": [{},{"a":"x"},{"b":2},{"c":false}]
+  },
+  {
+    "kind": "read",
+    "name": "a blank one-column row is a record with no fields",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\t@log\n\na\n\n",
+    "records": [{},{"msg":"a"},{}]
+  },
+  {
+    "kind": "read",
+    "name": "empty text, JSON strings and bare quotes",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\t@log\n\"\"\n\"\\\"hi\\\"\"\n\"a\\tb\\nc\\rd\"\nsay \"hi\"\n padded \n",
+    "records": [{"msg":""},{"msg":"\"hi\""},{"msg":"a\tb\nc\rd"},{"msg":"say \"hi\""},{"msg":" padded "}]
+  },
+  {
+    "kind": "read",
+    "name": "text that looks like another type stays bare",
+    "columns": [{"path":"msg","type":"string"},{"path":"n","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\tn:number\t@log\n42\t1\ntrue\t2\nnull\t3\n-0\t4\n{}\t5\n",
+    "records": [{"msg":"42","n":1},{"msg":"true","n":2},{"msg":"null","n":3},{"msg":"-0","n":4},{"msg":"{}","n":5}]
+  },
+  {
+    "kind": "read",
+    "name": "reserved row lines are quoted",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\t@log\n\"END_ROWS\"\n\"---\"\n\"```\"\n\"```tsv\"\nEND_ROWS x\n@log\n",
+    "records": [{"msg":"END_ROWS"},{"msg":"---"},{"msg":"```"},{"msg":"```tsv"},{"msg":"END_ROWS x"},{"msg":"@log"}]
+  },
+  {
+    "kind": "read",
+    "name": "Unicode text and escapes",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\t@log\nñandú 😀\n\"\\u0001\"\n\"\\ud800\"\n\" \"\n\"\"\n",
+    "records": [{"msg":"ñandú 😀"},{"msg":"\u0001"},{"msg":"\ud800"},{"msg":" "},{"msg":""}]
+  },
+  {
+    "kind": "read",
+    "name": "numbers use the shortest round-trip spelling",
+    "columns": [{"path":"n","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "n:number\t@log\n0\n-1.5\n100\n0.000001\n1e-7\n1e+21\n123456789012345680000\n",
+    "records": [{"n":0},{"n":-1.5},{"n":100},{"n":0.000001},{"n":1e-7},{"n":1e+21},{"n":123456789012345680000}]
+  },
+  {
+    "kind": "read",
+    "name": "nested paths build objects in column order",
+    "columns": [{"path":"id","type":"string"},{"path":"user.name","type":"string"},{"path":"user.age","type":"number"},{"path":"tag","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "id:string\tuser.name:string\tuser.age:number\ttag:string\t@log\na\tAda\t36\tx\nb\t\t\t\nc\t\t7\t\n",
+    "records": [{"id":"a","user":{"name":"Ada","age":36},"tag":"x"},{"id":"b"},{"id":"c","user":{"age":7}}]
+  },
+  {
+    "kind": "read",
+    "name": "nullable columns",
+    "columns": [{"path":"note","type":"string","nullable":true},{"path":"n","type":"number","nullable":true},{"path":"ok","type":"boolean","nullable":true}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "note:string?\tn:number?\tok:boolean?\t@log\nnull\tnull\tnull\n\"null\"\t1\ttrue\n\t\t\n",
+    "records": [{"note":null,"n":null,"ok":null},{"note":"null","n":1,"ok":true},{}]
+  },
+  {
+    "kind": "read",
+    "name": "string prefixes and suffixes",
+    "columns": [{"path":"url","type":"string","prefix":"https://"},{"path":"file","type":"string","suffix":".png"},{"path":"tag","type":"string","prefix":"<","suffix":">"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "url:string~https://*\tfile:string~*.png\ttag:string~<*>\t@log\nexample.com\tcat\tb\n\"\"\t\"\"\t\"\"\n\t\t\n",
+    "records": [{"url":"https://example.com","file":"cat.png","tag":"<b>"},{"url":"https://","file":".png","tag":"<>"},{}]
+  },
+  {
+    "kind": "read",
+    "name": "defaults for every type",
+    "columns": [{"path":"level","type":"string","default":"info"},{"path":"retries","type":"number","default":0},{"path":"ok","type":"boolean","default":true}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "level:string=info\tretries:number=0\tok:boolean=true\t@log\n\t\t\nwarn\t3\tfalse\n",
+    "records": [{"level":"info","retries":0,"ok":true},{"level":"warn","retries":3,"ok":false}]
+  },
+  {
+    "kind": "read",
+    "name": "an empty text default",
+    "columns": [{"path":"label","type":"string","default":""},{"path":"n","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "label:string=\"\"\tn:number\t@log\n\t1\nx\t\n",
+    "records": [{"label":"","n":1},{"label":"x"}]
+  },
+  {
+    "kind": "read",
+    "name": "JSON values in the header",
+    "columns": [{"path":"name","type":"string","prefix":"Dr. "},{"path":"eq","type":"string","suffix":"=x"},{"path":"star","type":"string","default":"*"},{"path":"tab","type":"string","default":"a\tb"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "name:string~\"Dr. \"*\teq:string~*\"=x\"\tstar:string=\"*\"\ttab:string=\"a\\tb\"\t@log\nAda\ty\t\t\n\"\"\t\"\"\tz\tc\n",
+    "records": [{"name":"Dr. Ada","eq":"y=x","star":"*","tab":"a\tb"},{"name":"Dr. ","eq":"=x","star":"z","tab":"c"}]
+  },
+  {
+    "kind": "read",
+    "name": "a default is compared with the whole value",
+    "columns": [{"path":"v","type":"string","nullable":true,"prefix":"id-","default":"none"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "v:string?~id-*=none\t@log\n\nnull\n7\nnone\n",
+    "records": [{"v":"none"},{"v":null},{"v":"id-7"},{"v":"id-none"}]
+  },
+  {
+    "kind": "read",
+    "name": "trimmed rows omit trailing empty cells",
+    "columns": [{"path":"a","type":"string"},{"path":"b","type":"number"},{"path":"c","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":false},
+    "log": "a:string\tb:number\tc:string\t@log:trim\nx\n\nx\t1\n\t\tz\nx\t1\tz\n",
+    "records": [{"a":"x"},{},{"a":"x","b":1},{"c":"z"},{"a":"x","b":1,"c":"z"}]
+  },
+  {
+    "kind": "read",
+    "name": "short booleans",
+    "columns": [{"path":"ok","type":"boolean"},{"path":"n","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":true},
+    "log": "ok:boolean\tn:number\t@log:bool01\n1\t5\n0\t\n\t\n",
+    "records": [{"ok":true,"n":5},{"ok":false},{}]
+  },
+  {
+    "kind": "read",
+    "name": "both flags",
+    "columns": [{"path":"ok","type":"boolean"},{"path":"note","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":true},
+    "log": "ok:boolean\tnote:string\t@log:trim,bool01\n1\n\tx\n\n0\ty\n",
+    "records": [{"ok":true},{"note":"x"},{},{"ok":false,"note":"y"}]
+  },
+  {
+    "kind": "read",
+    "name": "trimmed rows still quote reserved lines",
+    "columns": [{"path":"a","type":"string"},{"path":"b","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":false},
+    "log": "a:string\tb:string\t@log:trim\n\"END_ROWS\"\nEND_ROWS\tx\n\"```\"\n\t---\n",
+    "records": [{"a":"END_ROWS"},{"a":"END_ROWS","b":"x"},{"a":"```"},{"b":"---"}]
+  },
+  {
+    "kind": "read",
+    "name": "flags without boolean columns",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":true},
+    "log": "msg:string\t@log:trim,bool01\n1\ntrue\n",
+    "records": [{"msg":"1"},{"msg":"true"}]
+  },
+  {
+    "kind": "read",
+    "name": "trimmed rows with a default column",
+    "columns": [{"path":"msg","type":"string"},{"path":"level","type":"string","default":"info"},{"path":"note","type":"string","nullable":true}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":false},
+    "log": "msg:string\tlevel:string=info\tnote:string?\t@log:trim\na\n\na\twarn\na\t\t\"\"\na\t\tnull\n",
+    "records": [{"msg":"a","level":"info"},{"level":"info"},{"msg":"a","level":"warn"},{"msg":"a","level":"info","note":""},{"msg":"a","level":"info","note":null}]
+  },
+  {
+    "kind": "read",
+    "name": "own __proto__ and constructor fields",
+    "columns": [{"path":"__proto__","type":"string"},{"path":"constructor.name","type":"string"},{"path":"constructor.n","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "__proto__:string\tconstructor.name:string\tconstructor.n:number\t@log\nx\ty\t1\n\t\t2\n\t\t\n",
+    "records": [{"__proto__":"x","constructor":{"name":"y","n":1}},{"constructor":{"n":2}},{}]
+  },
+  {
+    "kind": "read",
+    "name": "U+0000 in a JSON string and literal Infinity text",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\t@log\n\"a\\u0000b\"\nInfinity\n",
+    "records": [{"msg":"a\u0000b"},{"msg":"Infinity"}]
+  },
+  {
+    "kind": "append",
+    "name": "append one record to an empty log",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n",
+    "records": [{"ts":1,"msg":"start"}],
+    "expected": "ts:number\tmsg:string\t@log\n1\tstart\n"
+  },
+  {
+    "kind": "append",
+    "name": "append several records after existing rows",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\tstart\n",
+    "records": [{"ts":2,"msg":"a"},{"ts":3},{}],
+    "expected": "ts:number\tmsg:string\t@log\n1\tstart\n2\ta\n3\t\n\t\n"
+  },
+  {
+    "kind": "append",
+    "name": "append nothing",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\tstart\n",
+    "records": [],
+    "expected": "ts:number\tmsg:string\t@log\n1\tstart\n"
+  },
+  {
+    "kind": "append",
+    "name": "append a default that lacks the column prefix",
+    "columns": [{"path":"id","type":"string","prefix":"id-","default":"none"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "id:string~id-*=none\t@log\n",
+    "records": [{"id":"none"},{"id":"id-7"},{"id":"id-none"}],
+    "expected": "id:string~id-*=none\t@log\n\n7\nnone\n"
+  },
+  {
+    "kind": "append",
+    "name": "append a blank answer row under a prefixed default",
+    "columns": [{"path":"id","type":"string","prefix":"id-","default":"none"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "id:string~id-*=none\t@log\n7\n",
+    "answer": "\n7\nEND_ROWS",
+    "expected": "id:string~id-*=none\t@log\n7\n\n7\n"
+  },
+  {
+    "kind": "append",
+    "name": "append trimmed rows with a default column",
+    "columns": [{"path":"msg","type":"string"},{"path":"level","type":"string","default":"info"},{"path":"note","type":"string","nullable":true}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":false},
+    "log": "msg:string\tlevel:string=info\tnote:string?\t@log:trim\n",
+    "records": [{"level":"info"},{"msg":"a","level":"info","note":""},{"msg":"a","level":"warn","note":null}],
+    "expected": "msg:string\tlevel:string=info\tnote:string?\t@log:trim\n\na\t\t\"\"\na\twarn\tnull\n"
+  },
+  {
+    "kind": "append",
+    "name": "append own __proto__ and constructor fields",
+    "columns": [{"path":"__proto__","type":"string"},{"path":"constructor.name","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "__proto__:string\tconstructor.name:string\t@log\n",
+    "records": [{"__proto__":"p","constructor":{"name":"c"}},{"constructor":{"name":"d"}}],
+    "expected": "__proto__:string\tconstructor.name:string\t@log\np\tc\n\td\n"
+  },
+  {
+    "kind": "append",
+    "name": "append quotes reserved and escaped text",
+    "columns": [{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "msg:string\t@log\n",
+    "records": [{"msg":"END_ROWS"},{"msg":"```"},{"msg":"line\nbreak"},{"msg":""},{}],
+    "expected": "msg:string\t@log\n\"END_ROWS\"\n\"```\"\n\"line\\nbreak\"\n\"\"\n\n"
+  },
+  {
+    "kind": "append",
+    "name": "append writes nested fields in column order",
+    "columns": [{"path":"id","type":"string"},{"path":"user.name","type":"string"},{"path":"user.age","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "id:string\tuser.name:string\tuser.age:number\t@log\n",
+    "records": [{"user":{"age":3,"name":"Bo"},"id":"x"},{"id":"y","user":{"age":4}}],
+    "expected": "id:string\tuser.name:string\tuser.age:number\t@log\nx\tBo\t3\ny\t\t4\n"
+  },
+  {
+    "kind": "append",
+    "name": "append strips affixes and blanks default values",
+    "columns": [{"path":"url","type":"string","prefix":"https://"},{"path":"level","type":"string","default":"info"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "url:string~https://*\tlevel:string=info\t@log\n",
+    "records": [{"url":"https://a.io","level":"info"},{"url":"https://","level":"warn"},{"level":"info"}],
+    "expected": "url:string~https://*\tlevel:string=info\t@log\na.io\t\n\"\"\twarn\n\t\n"
+  },
+  {
+    "kind": "append",
+    "name": "append writes short booleans and trims",
+    "columns": [{"path":"ok","type":"boolean"},{"path":"n","type":"number"},{"path":"note","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":true},
+    "log": "ok:boolean\tn:number\tnote:string\t@log:trim,bool01\n",
+    "records": [{"ok":true},{"n":2},{"ok":false,"note":"x"}],
+    "expected": "ok:boolean\tn:number\tnote:string\t@log:trim,bool01\n1\n\t2\n0\t\tx\n"
+  },
+  {
+    "kind": "append",
+    "name": "append canonicalizes a model answer",
+    "columns": [{"path":"ok","type":"boolean"},{"path":"n","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":true},
+    "log": "ok:boolean\tn:number\t@log:bool01\n1\t1\n",
+    "answer": "true\t1.50\nfalse\t1e3\n0\t-2E-1\nEND_ROWS",
+    "expected": "ok:boolean\tn:number\t@log:bool01\n1\t1\n1\t1.5\n0\t1000\n0\t-0.2\n"
+  },
+  {
+    "kind": "append",
+    "name": "append reads a fenced CRLF answer with an explicit default",
+    "columns": [{"path":"level","type":"string","default":"info"},{"path":"n","type":"number"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "level:string=info\tn:number\t@log\n",
+    "answer": "```tsv\r\ninfo\t2\r\nwarn\t\r\n\t3\r\nEND_ROWS\r\n```\r\n",
+    "expected": "level:string=info\tn:number\t@log\n\t2\nwarn\t\n\t3\n"
+  },
+  {
+    "kind": "append",
+    "name": "append reads a trimmed answer",
+    "columns": [{"path":"a","type":"string"},{"path":"b","type":"string"},{"path":"c","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":false},
+    "log": "a:string\tb:string\tc:string\t@log:trim\n",
+    "answer": "x\ny\t\t\n\t\tz\n\"q\" \nEND_ROWS\n\n",
+    "expected": "a:string\tb:string\tc:string\t@log:trim\nx\ny\n\t\tz\nq\n"
+  },
+  {
+    "kind": "append",
+    "name": "append an answer with zero rows",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\tstart\n",
+    "answer": "END_ROWS",
+    "expected": "ts:number\tmsg:string\t@log\n1\tstart\n"
+  },
+  {
+    "kind": "append",
+    "name": "append an answer that restores a prefix",
+    "columns": [{"path":"url","type":"string","prefix":"https://"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "url:string~https://*\t@log\na.io\n",
+    "answer": "b.io\nhttps://c.io\n\"\"\nEND_ROWS",
+    "expected": "url:string~https://*\t@log\na.io\nb.io\nhttps://c.io\n\"\"\n"
+  },
+  {
+    "kind": "slice",
+    "name": "head takes the first rows",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"head","count":2},
+    "expected": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n"
+  },
+  {
+    "kind": "slice",
+    "name": "head zero keeps only the header",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"head","count":0},
+    "expected": "ts:number\tmsg:string\t@log\n"
+  },
+  {
+    "kind": "slice",
+    "name": "head at the safe integer limit keeps every row",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"head","count":9007199254740991},
+    "expected": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n"
+  },
+  {
+    "kind": "slice",
+    "name": "a range that ends at the safe integer limit",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"range","start":3,"end":9007199254740991},
+    "expected": "ts:number\tmsg:string\t@log\n4\td\n5\te\n"
+  },
+  {
+    "kind": "slice",
+    "name": "head past the end keeps every row",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"head","count":10},
+    "expected": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n"
+  },
+  {
+    "kind": "slice",
+    "name": "tail takes the last rows",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"tail","count":2},
+    "expected": "ts:number\tmsg:string\t@log\n4\td\n5\te\n"
+  },
+  {
+    "kind": "slice",
+    "name": "tail zero keeps only the header",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"tail","count":0},
+    "expected": "ts:number\tmsg:string\t@log\n"
+  },
+  {
+    "kind": "slice",
+    "name": "tail past the start keeps every row",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"tail","count":9},
+    "expected": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n"
+  },
+  {
+    "kind": "slice",
+    "name": "range is zero-based and half-open",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"range","start":1,"end":3},
+    "expected": "ts:number\tmsg:string\t@log\n2\tb\n3\tc\n"
+  },
+  {
+    "kind": "slice",
+    "name": "an empty range keeps only the header",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"range","start":2,"end":2},
+    "expected": "ts:number\tmsg:string\t@log\n"
+  },
+  {
+    "kind": "slice",
+    "name": "range clamps its end to the row count",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"range","start":3,"end":99},
+    "expected": "ts:number\tmsg:string\t@log\n4\td\n5\te\n"
+  },
+  {
+    "kind": "slice",
+    "name": "range past the end keeps only the header",
+    "columns": [{"path":"ts","type":"number"},{"path":"msg","type":"string"}],
+    "options": {"trimTrailingTabs":false,"shortBooleans":false},
+    "log": "ts:number\tmsg:string\t@log\n1\ta\n2\tb\n3\tc\n4\td\n5\te\n",
+    "slice": {"kind":"range","start":7,"end":9},
+    "expected": "ts:number\tmsg:string\t@log\n"
+  },
+  {
+    "kind": "slice",
+    "name": "slicing an empty log keeps the header byte for byte",
+    "columns": [{"path":"name","type":"string","prefix":"Dr. "},{"path":"ok","type":"boolean"},{"path":"note","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":true},
+    "log": "name:string~\"Dr. \"*\tok:boolean\tnote:string\t@log:trim,bool01\n",
+    "slice": {"kind":"head","count":3},
+    "expected": "name:string~\"Dr. \"*\tok:boolean\tnote:string\t@log:trim,bool01\n"
+  },
+  {
+    "kind": "slice",
+    "name": "tail keeps quoted header values and flags",
+    "columns": [{"path":"name","type":"string","prefix":"Dr. "},{"path":"ok","type":"boolean"},{"path":"note","type":"string"}],
+    "options": {"trimTrailingTabs":true,"shortBooleans":true},
+    "log": "name:string~\"Dr. \"*\tok:boolean\tnote:string\t@log:trim,bool01\nAda\t1\n\n\"\"\t0\tx\n",
+    "slice": {"kind":"tail","count":2},
+    "expected": "name:string~\"Dr. \"*\tok:boolean\tnote:string\t@log:trim,bool01\n\n\"\"\t0\tx\n"
+  }
+]

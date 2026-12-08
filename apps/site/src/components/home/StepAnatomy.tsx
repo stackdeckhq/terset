@@ -1,8 +1,7 @@
 // Step 3: the marks that carry the table's structure. The marks and their
 // samples come from the format adapter, so this step follows the format.
 // The six orders hold no quoted text, so a small generated example shows that mark.
-import { GENERATED } from '../../data/generated.ts';
-import { MARKS, highlight } from '../../lib/format.ts';
+import { MARKS, encode, highlight } from '../../lib/format.ts';
 import type { MarkId } from '../../lib/format.ts';
 import { ORDERS_TERSET } from '../../lib/orders.ts';
 import { Reveal, Step } from './Step.tsx';
@@ -10,7 +9,11 @@ import { Reveal, Step } from './Step.tsx';
 const QUOTED_MARKS: readonly MarkId[] = ['qt'];
 const ORDER_MARKS: readonly MarkId[] = MARKS.map((mark) => mark.id).filter((id) => !QUOTED_MARKS.includes(id));
 export const ANATOMY_HTML = highlight(ORDERS_TERSET, { marks: ORDER_MARKS, align: true });
-const USERS_TERSET = GENERATED.docExamples.users.terset;
+export const USERS_TERSET = encode({ users: [
+  { id: 'u1', name: 'Ada', role: null },
+  { id: 'u2', name: '42', role: 'ops' },
+  { id: 'u3', name: 'Lin', role: 'dev' },
+] }, { format: '1.5' });
 export const USERS_HTML = highlight(USERS_TERSET, { marks: QUOTED_MARKS, align: true });
 if (!USERS_HTML.includes('mk qt')) throw new Error('The users example no longer has a quoted text cell');
 

@@ -136,9 +136,9 @@ Both flags reject unknown names and duplicates. A saved run refuses a changed
 selection. Comparisons use questions complete in every selected format.
 Savings cells stay blank when compact JSON is absent.
 
-New runs use Terset format 1.6 by default. Use `--terset-format 1.5` for
-readers that cannot decode format 1.6 modifiers. You can also pin 1.4, 1.3, 1.2, 1.1
-or 1.0. A saved run uses its recorded format.
+New runs use Terset format 1.7 by default. Use `--terset-format 1.6` to
+repeat the saved Format 1.6 accuracy runs. You can pin any version from 1.0
+through 1.7. A saved run uses its recorded format.
 
 `--terset-rules on|off` controls the Terset prompt primer. The default is `on`.
 

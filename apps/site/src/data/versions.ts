@@ -12,7 +12,8 @@ import { PACKAGE_VERSION, REPO_URL } from './site.ts';
 import { WORKED_EXAMPLE } from './worked-example.ts';
 
 /** Published format versions, oldest first. */
-export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6'] as const satisfies readonly FormatVersion[];
+export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7'] as const satisfies readonly FormatVersion[];
+type PublishedFormatVersion = (typeof FORMAT_VERSIONS)[number];
 
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
 export const FROZEN_FORMAT: FormatVersion = '1.0';
@@ -24,7 +25,7 @@ export const FIRST_PUBLISHED = 'November 2026';
 export const VERSIONS_TEXT = new Intl.ListFormat('en').format(FORMAT_VERSIONS);
 
 /** The version `encode` writes with no option. Throws unless exactly one version gives that text for `input`. */
-function defaultFormat(input: JsonObject): FormatVersion {
+function defaultFormat(input: JsonObject): PublishedFormatVersion {
   const text = encode(input);
   const matches = FORMAT_VERSIONS.filter((version) => encode(input, { format: version }) === text);
   const [only] = matches;
@@ -56,7 +57,7 @@ export const CONFORMANCE_SUITES: readonly ConformanceSuite[] = [
   suite('1.0', 'conformance/'), suite('1.1', 'conformance/1.1/'),
   suite('1.2', 'conformance/1.2/'), suite('1.3', 'conformance/1.3/'),
   suite('1.4', 'conformance/1.4/'), suite('1.5', 'conformance/1.5/'),
-  suite('1.6', 'conformance/1.6/'),
+  suite('1.6', 'conformance/1.6/'), suite('1.7', 'conformance/1.7/'),
 ];
 
 /** A second spelling of the same value, and the error `decode` throws for it. */
@@ -114,17 +115,28 @@ const CHILD_PROBE = { orders: [
   { lines: Array.from({ length: 8 }, (_, value) => ({ purchase_order_reference_for_audit: value })) },
   { lines: [] },
 ] };
-export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE, ...CHILD_PROBE });
+const ISO_PROBE = { stamps: [
+  { at: '2026-04-01T10:20:30.101Z', n: 1 },
+  { at: '2026-04-17T03:45:12.909Z', n: 4 },
+  { at: '2026-04-05T21:11:58.304Z', n: 9 },
+  { at: '2026-04-29T08:02:44.715Z', n: 16 },
+  { at: '2026-04-12T15:39:07.228Z', n: 25 },
+  { at: '2026-04-23T19:54:21.662Z', n: 36 },
+  { at: '2026-04-08T06:18:33.540Z', n: 49 },
+  { at: '2026-04-19T14:27:49.883Z', n: 64 },
+] };
+const DEFAULT_PUBLISHED = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE, ...CHILD_PROBE, ...ISO_PROBE });
+export const DEFAULT_FORMAT: FormatVersion = DEFAULT_PUBLISHED;
 
 /** The format before the default, for readers on an older package. */
 export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
-  const previous = FORMAT_VERSIONS[FORMAT_VERSIONS.indexOf(DEFAULT_FORMAT) - 1];
+  const previous = FORMAT_VERSIONS[FORMAT_VERSIONS.indexOf(DEFAULT_PUBLISHED) - 1];
   if (previous === undefined) throw new Error('The default format has no earlier version');
   return previous;
 })();
 
 /** The first package version that reads the default format. versions.test.ts checks it against CHANGELOG.md. */
-export const DEFAULT_FORMAT_SINCE = '0.9.0';
+export const DEFAULT_FORMAT_SINCE = '0.10.0';
 
 /** The tag on a result from an earlier format. Throws for the default format, which is not earlier. */
 export function earlierRunsTag(version: FormatVersion): string {
@@ -148,7 +160,8 @@ const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>>
   '1.3': 'Keeps sparse fields in columns when that saves space.',
   '1.4': 'Writes short break rows as name=value cells in wide tables, and labels some columns.',
   '1.5': `Adds child tables for lists inside rows when they save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`,
-  '1.6': 'The default. Adds column constants, sequences, string templates, defaults, nullable and sparse nested flattening, and trailing-tab trimming.',
+  '1.6': 'Adds column constants, sequences, string templates, defaults, nullable and sparse nested flattening, and trailing-tab trimming.',
+  '1.7': 'The default. Adds inline framing, ISO timestamp digit packing, a document dictionary, majority-only defaults and token-aware candidate selection.',
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {

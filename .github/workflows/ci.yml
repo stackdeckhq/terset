@@ -83,6 +83,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+
       - name: Set up Rust toolchain
         run: |
           rustup toolchain install stable --component clippy,rustfmt --profile minimal
@@ -96,11 +106,10 @@ jobs:
           cargo clippy --manifest-path packages/terset-rs/Cargo.toml --all-targets --no-default-features -- -D warnings
           cargo clippy --manifest-path packages/terset-rs/Cargo.toml --all-targets --all-features -- -D warnings
 
-      - name: Test conformance and write profile
+      - name: Test Rust crate and 3-way parity
         run: |
-          cargo test --manifest-path packages/terset-rs/Cargo.toml --no-default-features --test conformance --test write_profile
-          cargo test --manifest-path packages/terset-rs/Cargo.toml --all-features --test conformance --test write_profile
-          cargo test --manifest-path packages/terset-rs/Cargo.toml --doc --all-features
+          cargo test --manifest-path packages/terset-rs/Cargo.toml --no-default-features
+          cargo test --manifest-path packages/terset-rs/Cargo.toml --all-features
 
       - name: Dry-run crates.io package
         run: cargo package --manifest-path packages/terset-rs/Cargo.toml --allow-dirty --no-verify

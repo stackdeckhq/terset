@@ -83,9 +83,9 @@ export const RUST_API = {
     signature: 'pub fn encode(value: &JsonValue) -> Result<String, Error>\npub fn encode_with(value: &JsonValue, options: EncodeOptions) -> Result<String, Error>',
     params: [
       { name: 'value', type: '&JsonValue', about: 'A `JsonValue::Object` or `JsonValue::Array` root.' },
-      { name: 'options.format', type: 'FormatVersion', about: 'For `encode_with`. Defaults to `FormatVersion::V1_6`. Pass `V1_5` through `V1_0` for an earlier format.' },
+      { name: 'options.format', type: 'FormatVersion', about: 'For `encode_with`. Defaults to `FormatVersion::V1_7`. Pass `V1_6` through `V1_0` for an earlier format.' },
     ],
-    returns: '`Result<String, Error>`: canonical Terset text. A root array that cannot be a table is written as JSON.',
+    returns: '`Result<String, Error>`: canonical Terset text.',
     errors: [
       { type: 'Error (InvalidInput)', when: 'The root is a scalar, or a number is `NaN`, infinite or `-0.0`.' },
       { type: 'Error (DepthLimit)', when: 'The data nests deeper than 500 levels.' },
@@ -199,7 +199,7 @@ println!("{}", arr.to_compact_json());`,
   types: {
     name: 'Types',
     signature: `pub enum JsonValue { Null, Bool(bool), Number(f64), String(JsonString), Array(Vec<JsonValue>), Object(JsonObject) }
-pub enum FormatVersion { V1_0, V1_1, V1_2, V1_3, V1_4, V1_5, V1_6 }
+pub enum FormatVersion { V1_0, V1_1, V1_2, V1_3, V1_4, V1_5, V1_6, V1_7 }
 pub struct EncodeOptions { pub format: FormatVersion }
 pub enum WriteColumnType { String, Number, Boolean }
 pub struct WriteColumn { ... }
@@ -240,4 +240,17 @@ export const RUST_PUBLIC_EXPORTS: readonly string[] = [
   'WriteColumnType',
   'WriteDefault',
   'WriteOptions',
+  'append_log',
+  'create_log',
+  'encode_rows_stream',
+  'format_log_row',
+  'log_rules_for',
+  'read_log',
+  'slice_log',
+  'Log',
+  'LogColumn',
+  'LogError',
+  'LogInput',
+  'LogOptions',
+  'LogSlice',
 ];

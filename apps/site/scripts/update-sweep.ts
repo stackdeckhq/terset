@@ -74,11 +74,16 @@ export function summarize(name: string, counts: readonly SeedCounts[]): SweepCas
   };
 }
 
-export function buildSweep(firstSeed: number = SEED, seeds: number = SWEEP_SEEDS): SeedSweep {
+export function countSweepSeeds(firstSeed: number, seeds: number): SeedCounts[][] {
   const perCase = CASE_NAMES.map((): SeedCounts[] => []);
   for (let offset = 0; offset < seeds; offset += 1) {
     for (const [index, row] of buildCases(firstSeed + offset).entries()) perCase[index]?.push(countCase(row.data));
   }
+  return perCase;
+}
+
+export function summarizeSweep(firstSeed: number, seeds: number, perCase: readonly (readonly SeedCounts[])[]): SeedSweep {
+  if (perCase.length !== CASE_NAMES.length || perCase.some((counts) => counts.length !== seeds)) throw new Error('Incomplete seed sweep');
   return SeedSweepSchema.parse({
     tokenizer: TOKENIZER,
     toonVersion: TOON_VERSION,
@@ -86,6 +91,10 @@ export function buildSweep(firstSeed: number = SEED, seeds: number = SWEEP_SEEDS
     seeds,
     cases: CASE_NAMES.map((name, index) => summarize(name, perCase[index] ?? [])),
   });
+}
+
+export function buildSweep(firstSeed: number = SEED, seeds: number = SWEEP_SEEDS): SeedSweep {
+  return summarizeSweep(firstSeed, seeds, countSweepSeeds(firstSeed, seeds));
 }
 
 export function sweepText(sweep: SeedSweep): string {

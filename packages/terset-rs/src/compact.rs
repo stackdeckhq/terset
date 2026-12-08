@@ -1,13 +1,25 @@
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::entry_syntax::{
     is_edge_whitespace, is_simple_segment, is_trouble_char, quoted_end, read_key, safe_id,
 };
 use crate::error::Error;
-use crate::json::{parse_json_string_literal, stringify_json, stringify_json_str};
+use crate::format17_iso::{iso_mask, IsoModifier};
+use crate::json::{
+    parse_json_string_literal, stringify_json, stringify_json_str, stringify_json_string,
+};
 use crate::value::{JsonString, JsonValue};
 
 const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum CompactProfile {
+    #[default]
+    Rust16,
+    Ecma16,
+    V17,
+}
 
 #[derive(Debug, Clone)]
 pub(crate) enum ColumnModifier {
@@ -21,10 +33,10 @@ pub(crate) enum ColumnModifier {
         step: i64,
     },
     SeqStr {
-        prefix: String,
+        prefix: Vec<u8>,
         start: i64,
         pad: usize,
-        suffix: String,
+        suffix: Vec<u8>,
         step: i64,
         start_text: String,
     },
@@ -45,6 +57,7 @@ pub(crate) enum ColumnModifier {
         value: JsonValue,
         encoded: String,
     },
+    Iso(IsoModifier),
 }
 
 impl ColumnModifier {
@@ -237,8 +250,7 @@ pub(crate) fn format_iso_utc(ms: i64) -> Option<String> {
 }
 
 /// Splits a string matching `^(.*?)(\d+)([^0-9]*)$` into `(prefix, digits, suffix)`.
-pub(crate) fn split_str_seq(s: &str) -> Option<(&str, &str, &str)> {
-    let bytes = s.as_bytes();
+fn split_str_seq(bytes: &[u8]) -> Option<(&[u8], &str, &[u8])> {
     let mut suffix_start = bytes.len();
     while suffix_start > 0 && !bytes[suffix_start - 1].is_ascii_digit() {
         suffix_start -= 1;
@@ -251,10 +263,19 @@ pub(crate) fn split_str_seq(s: &str) -> Option<(&str, &str, &str)> {
         return None;
     }
     Some((
-        &s[..num_start],
-        &s[num_start..suffix_start],
-        &s[suffix_start..],
+        &bytes[..num_start],
+        std::str::from_utf8(&bytes[num_start..suffix_start]).unwrap(),
+        &bytes[suffix_start..],
     ))
+}
+
+fn sequence_bytes(prefix: &[u8], number: i64, pad: usize, suffix: &[u8]) -> Vec<u8> {
+    let digits = format!("{number:0pad$}");
+    let mut out = Vec::with_capacity(prefix.len() + digits.len() + suffix.len());
+    out.extend_from_slice(prefix);
+    out.extend_from_slice(digits.as_bytes());
+    out.extend_from_slice(suffix);
+    out
 }
 
 pub(crate) fn decode_template_inner(raw: &str) -> Result<JsonString, Error> {
@@ -343,12 +364,9 @@ pub(crate) fn generate_sequence_value(
             if !(0..=MAX_SAFE_INTEGER).contains(&cur) {
                 return Err(Error::syntax("Sequence value out of range."));
             }
-            let num = format!("{:0width$}", cur, width = *pad);
-            let mut out = String::with_capacity(prefix.len() + num.len() + suffix.len());
-            out.push_str(prefix);
-            out.push_str(&num);
-            out.push_str(suffix);
-            Ok(JsonValue::String(JsonString::from_utf8(out)))
+            Ok(JsonValue::String(JsonString::from_wtf8(sequence_bytes(
+                prefix, cur, *pad, suffix,
+            ))))
         }
         _ => Err(Error::syntax("Not a sequence modifier.")),
     }
@@ -374,7 +392,7 @@ fn parse_step_int(text: &str) -> Result<i64, Error> {
 }
 
 fn build_string_seq(
-    start_val: &str,
+    start_val: &[u8],
     start_text: &str,
     step_part: Option<&str>,
 ) -> Result<ColumnModifier, Error> {
@@ -432,10 +450,7 @@ fn parse_sequence_spec(spec: &str) -> Result<ColumnModifier, Error> {
             return Err(Error::syntax("Invalid sequence header."));
         };
         let parsed = parse_json_string_literal(start_part, false)?;
-        let parsed_str = parsed
-            .as_str()
-            .ok_or_else(|| Error::syntax("Invalid string sequence start."))?;
-        return build_string_seq(parsed_str, start_part, step_part);
+        return build_string_seq(parsed.as_bytes(), start_part, step_part);
     }
 
     let (start_part, step_part) = match spec.rfind(',') {
@@ -475,7 +490,7 @@ fn parse_sequence_spec(spec: &str) -> Result<ColumnModifier, Error> {
     if !safe_id(start_part) {
         return Err(Error::syntax("Invalid sequence header."));
     }
-    build_string_seq(start_part, start_part, step_part)
+    build_string_seq(start_part.as_bytes(), start_part, step_part)
 }
 
 pub(crate) fn parse_header_cell<F>(raw: &str, read_cell_val: F) -> Result<ParsedHeaderCell, Error>
@@ -490,7 +505,7 @@ where
         base_end = quoted_end(raw, 0).ok_or_else(|| Error::syntax("Invalid header."))?;
         path = vec![read_key(&raw[..base_end])?];
     } else {
-        base_end = raw.find(['=', '+', '~']).unwrap_or(raw.len());
+        base_end = raw.find(['=', '+', '~', '@']).unwrap_or(raw.len());
         let base_str = &raw[..base_end];
         if base_str.is_empty() {
             return Err(Error::syntax("Invalid header."));
@@ -534,6 +549,17 @@ where
         });
     }
 
+    if let Some(mask) = rest.strip_prefix('@') {
+        if nullable_parent_depth.is_some() {
+            return Err(Error::syntax("Invalid ISO header."));
+        }
+        return Ok(ParsedHeaderCell {
+            path,
+            nullable_parent_depth,
+            modifier: ColumnModifier::Iso(IsoModifier::parse(mask)?),
+        });
+    }
+
     if let Some(val_raw) = rest.strip_prefix("==") {
         if val_raw.is_empty() {
             return Err(Error::syntax("Invalid constant header."));
@@ -570,7 +596,10 @@ where
         let (mid, tail) = if let Some(star2) = after_star.find('*') {
             let m = &after_star[..star2];
             let t = &after_star[star2 + 1..];
-            if m.chars().count() < 4 || m.contains('|') || find_template_forbidden(m).is_some() {
+            if m.encode_utf16().count() < 4
+                || m.contains('|')
+                || find_template_forbidden(m).is_some()
+            {
                 return Err(Error::syntax("Invalid template header."));
             }
             if t.contains('*') {
@@ -630,7 +659,7 @@ pub(crate) fn has_header_modifier(raw: &str) -> bool {
             None => false,
         }
     } else {
-        raw.contains('=') || raw.contains('+') || raw.contains('~') || raw.contains("?.")
+        raw.contains(['=', '+', '~', '@']) || raw.contains("?.")
     }
 }
 
@@ -663,6 +692,42 @@ fn encode_template_inner(inner: &str, lone_check: Option<&dyn Fn(&str) -> bool>)
     }
 }
 
+fn encode_template_bytes(inner: &[u8], lone_check: Option<&dyn Fn(&str) -> bool>) -> String {
+    match std::str::from_utf8(inner) {
+        Ok(text) => encode_template_inner(text, lone_check),
+        Err(_) => stringify_json_string(&JsonString::from_wtf8(inner.to_vec())),
+    }
+}
+
+fn encode_two_slots(
+    inner: &[u8],
+    start: usize,
+    end: usize,
+    lone_check: Option<&dyn Fn(&str) -> bool>,
+) -> String {
+    let mut slots = Vec::with_capacity(inner.len() + 1 - (end - start));
+    slots.extend_from_slice(&inner[..start]);
+    slots.push(b'|');
+    slots.extend_from_slice(&inner[end..]);
+    encode_template_bytes(&slots, lone_check)
+}
+
+fn template_scan_text(value: &JsonString) -> Cow<'_, str> {
+    if let Some(text) = value.as_str() {
+        return Cow::Borrowed(text);
+    }
+    // U+2028 is also forbidden in an affix. It occupies the same three bytes
+    // and one UTF-16 unit as a lone surrogate, so every slice offset still
+    // points into the original string.
+    let mut bytes = value.as_bytes().to_vec();
+    for index in 0..bytes.len().saturating_sub(2) {
+        if bytes[index] == 0xed && (0xa0..=0xbf).contains(&bytes[index + 1]) {
+            bytes[index..index + 3].copy_from_slice("\u{2028}".as_bytes());
+        }
+    }
+    Cow::Owned(String::from_utf8(bytes).unwrap())
+}
+
 fn trim_edge_start(s: &str) -> &str {
     s.trim_start_matches(is_edge_whitespace)
 }
@@ -685,7 +750,7 @@ fn safe_affix(text: &str, trim_leading: bool, trim_trailing: bool) -> String {
     out.to_owned()
 }
 
-fn find_interior_constant(inners: &[&str]) -> Option<String> {
+fn find_interior_constant(inners: &[&str], ecma_templates: bool) -> Option<String> {
     if inners.len() < 3 {
         return None;
     }
@@ -706,24 +771,24 @@ fn find_interior_constant(inners: &[&str]) -> Option<String> {
     } else {
         inners[0]
     };
-    // Map char indices for base.
-    let char_offsets: Vec<usize> = base.char_indices().map(|(i, _)| i).collect();
-    let num_chars = char_offsets.len();
-    if num_chars < 4 {
-        return None;
-    }
     let mut best_mid = "";
     let mut best_utf16_len = 0usize;
 
-    for start_ci in 0..=num_chars - 4 {
-        let start_b = char_offsets[start_ci];
-        let mut end_ci = start_ci + 4;
-        let end_b = if end_ci < num_chars {
-            char_offsets[end_ci]
-        } else {
-            base.len()
-        };
-        let seed = &base[start_b..end_b];
+    for (start, _) in base.char_indices() {
+        let mut chars = base[start..].chars();
+        let mut end = start;
+        let mut units = 0;
+        for ch in chars.by_ref() {
+            end += ch.len_utf8();
+            units += if ecma_templates { ch.len_utf16() } else { 1 };
+            if units >= 4 {
+                break;
+            }
+        }
+        if units != 4 {
+            continue;
+        }
+        let seed = &base[start..end];
         if seed.contains('|') || find_template_forbidden(seed).is_some() {
             continue;
         }
@@ -733,27 +798,22 @@ fn find_interior_constant(inners: &[&str]) -> Option<String> {
         if !inners.iter().all(|s| s.contains(seed)) {
             continue;
         }
-        while end_ci < num_chars {
-            let next_b = if end_ci + 1 < num_chars {
-                char_offsets[end_ci + 1]
-            } else {
-                base.len()
-            };
-            let cand = &base[start_b..next_b];
+        for ch in chars {
+            // The JS scan extends by one code unit and stops at a partial pair.
+            if ecma_templates && ch.len_utf16() == 2 {
+                break;
+            }
+            let next = end + ch.len_utf8();
+            let cand = &base[start..next];
             if cand.contains('|') || find_template_forbidden(cand).is_some() {
                 break;
             }
             if !inners.iter().all(|s| s.contains(cand)) {
                 break;
             }
-            end_ci += 1;
+            end = next;
         }
-        let final_b = if end_ci < num_chars {
-            char_offsets[end_ci]
-        } else {
-            base.len()
-        };
-        let mid = &base[start_b..final_b];
+        let mid = &base[start..end];
         let mid_utf16 = mid.encode_utf16().count();
         if mid_utf16 > best_utf16_len {
             let valid_split = inners.iter().all(|s| {
@@ -776,7 +836,7 @@ fn find_interior_constant(inners: &[&str]) -> Option<String> {
     }
 }
 
-fn lcp_lcs(strings: &[&str]) -> (String, String) {
+fn lcp_lcs(strings: &[&str], ecma_templates: bool) -> (String, String) {
     if strings.len() < 2 {
         return (String::new(), String::new());
     }
@@ -824,8 +884,34 @@ fn lcp_lcs(strings: &[&str]) -> (String, String) {
         suffix = "";
     }
 
-    let min_len = strings.iter().map(|s| s.len()).min().unwrap_or(0);
-    if prefix.len() + suffix.len() > min_len {
+    if ecma_templates {
+        let mut keep = strings
+            .iter()
+            .map(|s| s.encode_utf16().count())
+            .min()
+            .unwrap()
+            - prefix.encode_utf16().count();
+        let bytes = suffix
+            .chars()
+            .rev()
+            .take_while(|ch| {
+                let len = ch.len_utf16();
+                if len > keep {
+                    false
+                } else {
+                    keep -= len;
+                    true
+                }
+            })
+            .map(char::len_utf8)
+            .sum::<usize>();
+        suffix = &suffix[suffix.len() - bytes..];
+    } else if let Some(min_len) = strings
+        .iter()
+        .map(|s| s.len())
+        .min()
+        .filter(|&len| prefix.len() + suffix.len() > len)
+    {
         let keep = min_len.saturating_sub(prefix.len());
         let mut start = suffix.len() - keep;
         while start < suffix.len() && !suffix.is_char_boundary(start) {
@@ -843,6 +929,7 @@ fn lcp_lcs(strings: &[&str]) -> (String, String) {
 fn detect_sequence(
     values: &BTreeMap<usize, &JsonValue>,
     row_count: usize,
+    ecma: bool,
 ) -> Option<ColumnModifier> {
     if row_count < 3 || values.len() != row_count {
         return None;
@@ -879,10 +966,11 @@ fn detect_sequence(
     }
 
     if let (JsonValue::String(s0_j), JsonValue::String(s1_j)) = (v0, v1) {
-        let s0 = s0_j.as_str()?;
-        let s1 = s1_j.as_str()?;
-
-        if is_iso_utc_shape(s0) && is_iso_utc_shape(s1) {
+        let utf8 = s0_j.as_str().zip(s1_j.as_str());
+        if utf8.is_none() && !ecma {
+            return None;
+        }
+        if let Some((s0, s1)) = utf8.filter(|(a, b)| is_iso_utc_shape(a) && is_iso_utc_shape(b)) {
             if let (Some(t0), Some(t1)) = (parse_iso_utc(s0), parse_iso_utc(s1)) {
                 let step_ms = t1.checked_sub(t0)?;
                 if step_ms > 0 && step_ms <= MAX_SAFE_INTEGER {
@@ -933,9 +1021,19 @@ fn detect_sequence(
             }
         }
 
-        if let (Some((pre0, num0, suf0)), Some((pre1, num1, suf1))) =
-            (split_str_seq(s0), split_str_seq(s1))
-        {
+        if let (Some((pre0, num0, suf0)), Some((pre1, num1, suf1))) = (
+            split_str_seq(s0_j.as_bytes()),
+            split_str_seq(s1_j.as_bytes()),
+        ) {
+            if ecma
+                && (pre0.contains(&b'\n')
+                    || pre0.contains(&b'\r')
+                    || pre0
+                        .windows(3)
+                        .any(|part| matches!(part, [0xe2, 0x80, 0xa8 | 0xa9])))
+            {
+                return None;
+            }
             if pre0 == pre1 && suf0 == suf1 {
                 if let (Ok(start), Ok(next)) = (num0.parse::<i64>(), num1.parse::<i64>()) {
                     if start <= MAX_SAFE_INTEGER && next <= MAX_SAFE_INTEGER {
@@ -954,11 +1052,10 @@ fn detect_sequence(
                                         break;
                                     }
                                 };
-                                let expected =
-                                    format!("{}{:0width$}{}", pre0, cur, suf0, width = pad);
+                                let expected = sequence_bytes(pre0, cur, pad, suf0);
                                 match values.get(&i) {
                                     Some(JsonValue::String(s))
-                                        if s.as_str() == Some(expected.as_str()) => {}
+                                        if s.as_bytes() == expected.as_slice() => {}
                                     _ => {
                                         ok = false;
                                         break;
@@ -966,16 +1063,15 @@ fn detect_sequence(
                                 }
                             }
                             if ok {
-                                let needs_quote = !safe_id(s0)
-                                    || s0.starts_with('"')
-                                    || is_int_str(s0)
-                                    || (step != 1 && s0.contains(','))
-                                    || is_iso_utc_shape(s0);
-                                let start_text = if needs_quote {
-                                    stringify_json_str(s0)
-                                } else {
-                                    s0.to_owned()
-                                };
+                                let bare = s0_j.as_str().filter(|s0| {
+                                    safe_id(s0)
+                                        && !s0.starts_with('"')
+                                        && !is_int_str(s0)
+                                        && !s0.contains(',')
+                                        && !is_iso_utc_shape(s0)
+                                });
+                                let start_text =
+                                    bare.map_or_else(|| stringify_json_string(s0_j), str::to_owned);
                                 return Some(ColumnModifier::SeqStr {
                                     prefix: pre0.to_owned(),
                                     start,
@@ -995,6 +1091,14 @@ fn detect_sequence(
     None
 }
 
+fn dominant(count: usize, rows: usize, profile17: bool) -> bool {
+    if profile17 {
+        count >= 3 && count as f64 >= 0.6 * rows as f64
+    } else {
+        count >= 2
+    }
+}
+
 pub(crate) fn choose_column_modifier(
     values: &BTreeMap<usize, &JsonValue>,
     row_count: usize,
@@ -1002,11 +1106,14 @@ pub(crate) fn choose_column_modifier(
     is_raw_id: bool,
     allow_hoist: bool,
     lone_check: Option<&dyn Fn(&str) -> bool>,
+    profile: CompactProfile,
 ) -> ColumnModifier {
     if row_count < 3 || values.len() < 2 {
         return ColumnModifier::None;
     }
     let all_present = values.len() == row_count;
+    let ecma_templates = profile != CompactProfile::Rust16;
+    let profile17 = profile == CompactProfile::V17;
 
     if allow_hoist && all_present {
         if let Some(&first) = values.get(&0) {
@@ -1047,7 +1154,7 @@ pub(crate) fn choose_column_modifier(
     }
 
     if allow_hoist && all_present {
-        if let Some(seq) = detect_sequence(values, row_count) {
+        if let Some(seq) = detect_sequence(values, row_count, ecma_templates) {
             let header_add = format_modifier(&seq).len();
             let mut raw_total = 0usize;
             for &v in values.values() {
@@ -1071,23 +1178,19 @@ pub(crate) fn choose_column_modifier(
     let mut base_cell_bytes = 0usize;
     let mut encoded_cache: Vec<String> = Vec::with_capacity(values.len());
     let mut present_values: Vec<&JsonValue> = Vec::with_capacity(values.len());
-    let mut all_utf8_strings = true;
-    let mut present_strings: Vec<&str> = Vec::new();
+    let mut all_strings = true;
+    let mut present_strings: Vec<&JsonString> = Vec::new();
 
     for i in 0..row_count {
         let Some(&v) = values.get(&i) else {
             continue;
         };
         match v {
-            JsonValue::String(s) => {
-                if let Some(st) = s.as_str() {
-                    present_strings.push(st);
-                } else {
-                    all_utf8_strings = false;
-                }
+            JsonValue::String(s) if ecma_templates || s.as_str().is_some() => {
+                present_strings.push(s)
             }
             _ => {
-                all_utf8_strings = false;
+                all_strings = false;
             }
         }
         let cell = if is_raw_id {
@@ -1132,37 +1235,49 @@ pub(crate) fn choose_column_modifier(
                 top_value = Some(val);
             }
         }
-        if top_count >= 2 && !top_cell.is_empty() {
+        if dominant(top_count, row_count, profile17) && !top_cell.is_empty() {
             let tv = top_value.unwrap();
             let def_encoded = write_cell(tv);
-            let def_bytes = def_encoded.len();
-            let mut new_cell_bytes = 0usize;
-            for &v in &present_values {
-                let c = write_cell(v);
-                if c != def_encoded {
-                    new_cell_bytes += c.len();
+            if !def_encoded.starts_with('=') {
+                let def_bytes = def_encoded.len();
+                let mut new_cell_bytes = 0usize;
+                for &v in &present_values {
+                    let c = write_cell(v);
+                    if c != def_encoded {
+                        new_cell_bytes += c.len();
+                    }
                 }
-            }
-            let delta = (base_cell_bytes as isize) - ((new_cell_bytes + 1 + def_bytes) as isize);
-            if delta > best_delta {
-                best_delta = delta;
-                best = ColumnModifier::Default {
-                    value: tv.clone(),
-                    encoded: def_encoded,
-                };
+                let delta =
+                    (base_cell_bytes as isize) - ((new_cell_bytes + 1 + def_bytes) as isize);
+                if delta > best_delta {
+                    best_delta = delta;
+                    best = ColumnModifier::Default {
+                        value: tv.clone(),
+                        encoded: def_encoded,
+                    };
+                }
             }
         }
     }
 
-    if all_utf8_strings && present_strings.len() >= 2 {
-        let (prefix, suffix) = lcp_lcs(&present_strings);
-        let raw_inners: Vec<&str> = present_strings
+    if all_strings && present_strings.len() >= 2 {
+        let scanned: Vec<_> = present_strings
+            .iter()
+            .map(|s| template_scan_text(s))
+            .collect();
+        let strings: Vec<_> = scanned.iter().map(|s| s.as_ref()).collect();
+        let (prefix, suffix) = lcp_lcs(&strings, ecma_templates);
+        let scan_inners: Vec<_> = strings
             .iter()
             .map(|s| &s[prefix.len()..s.len() - suffix.len()])
             .collect();
+        let raw_inners: Vec<_> = present_strings
+            .iter()
+            .map(|s| &s.as_bytes()[prefix.len()..s.len() - suffix.len()])
+            .collect();
         let inners: Vec<String> = raw_inners
             .iter()
-            .map(|s| encode_template_inner(s, lone_check))
+            .map(|s| encode_template_bytes(s, lone_check))
             .collect();
         let tmpl_cell_bytes: usize = inners.iter().map(|c| c.len()).sum();
         let tmpl_header_add = 2 + prefix.len() + suffix.len();
@@ -1199,10 +1314,11 @@ pub(crate) fn choose_column_modifier(
                     top_raw = cell;
                 }
             }
-            if top_count >= 2
+            if dominant(top_count, row_count, profile17)
                 && !top_raw.is_empty()
                 && !top_raw.contains('\t')
                 && !top_raw.contains('\n')
+                && !top_raw.contains('*')
             {
                 let top_bytes = top_raw.len();
                 let combo_header_add = tmpl_header_add + 1 + top_bytes;
@@ -1224,20 +1340,20 @@ pub(crate) fn choose_column_modifier(
             }
         }
 
-        if let Some(mid) = find_interior_constant(&raw_inners) {
-            let two_cells: Vec<String> = raw_inners
+        if let Some(mid) = find_interior_constant(&scan_inners, ecma_templates) {
+            let two_cell_bytes: usize = scan_inners
                 .iter()
-                .map(|s| {
+                .zip(&raw_inners)
+                .map(|(s, raw)| {
                     let idx = s.find(&mid).unwrap();
-                    let combined = format!("{}|{}", &s[..idx], &s[idx + mid.len()..]);
-                    encode_template_inner(&combined, lone_check)
+                    encode_two_slots(raw, idx, idx + mid.len(), lone_check).len()
                 })
-                .collect();
-            let two_cell_bytes: usize = two_cells.iter().map(|c| c.len()).sum();
+                .sum();
             let two_header_add = tmpl_header_add + 1 + mid.len();
             let two_delta =
                 (base_cell_bytes as isize) - ((two_cell_bytes + two_header_add) as isize);
             if two_delta > best_delta {
+                best_delta = two_delta;
                 best = ColumnModifier::Template {
                     prefix,
                     mid: Some(mid),
@@ -1245,6 +1361,13 @@ pub(crate) fn choose_column_modifier(
                     default_inner: None,
                     default_raw: None,
                 };
+            }
+        }
+        if profile17 {
+            if let Some(iso) = iso_mask(&strings) {
+                if iso.savings(base_cell_bytes, strings.len()) > best_delta {
+                    best = ColumnModifier::Iso(iso);
+                }
             }
         }
     }
@@ -1294,6 +1417,7 @@ pub(crate) fn format_modifier(mod_: &ColumnModifier) -> String {
             }
         }
         ColumnModifier::Default { encoded, .. } => format!("={}", encoded),
+        ColumnModifier::Iso(iso) => format!("@{}", iso.mask),
     }
 }
 
@@ -1304,6 +1428,9 @@ pub(crate) fn encode_modified_cell(
     lone_check: Option<&dyn Fn(&str) -> bool>,
 ) -> String {
     match mod_ {
+        ColumnModifier::Iso(iso) => value
+            .as_str()
+            .map_or_else(|| write_cell(value), |text| iso.pack(text)),
         ColumnModifier::Default { encoded, .. } => {
             let c = write_cell(value);
             if c == *encoded {
@@ -1322,16 +1449,15 @@ pub(crate) fn encode_modified_cell(
             let JsonValue::String(s_json) = value else {
                 return write_cell(value);
             };
-            let Some(s) = s_json.as_str() else {
-                return write_cell(value);
-            };
-            let inner = &s[prefix.len()..s.len() - suffix.len()];
+            let inner = &s_json.as_bytes()[prefix.len()..s_json.len() - suffix.len()];
             let encoded = if let Some(m) = mid {
-                let idx = inner.find(m.as_str()).unwrap();
-                let combined = format!("{}|{}", &inner[..idx], &inner[idx + m.len()..]);
-                encode_template_inner(&combined, lone_check)
+                let index = inner
+                    .windows(m.len())
+                    .position(|window| window == m.as_bytes())
+                    .unwrap();
+                encode_two_slots(inner, index, index + m.len(), lone_check)
             } else {
-                encode_template_inner(inner, lone_check)
+                encode_template_bytes(inner, lone_check)
             };
             if default_raw.as_deref() == Some(encoded.as_str()) {
                 String::new()

@@ -211,6 +211,13 @@ describe('accuracy results', () => {
     expect(build(freshRuns()).earlierRuns).toEqual([]);
   });
 
+  it('accepts Format 1.7 results and retains the Format 1.6 links', () => {
+    const current = SOURCES.map((source) => fixtureRun(source, '1.7'));
+    const file = buildAccuracy(current, SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.6') }]);
+    expect(file.tersetFormat).toBe('1.7');
+    expect(file.earlierRuns.map((run) => run.tersetFormat)).toEqual(['1.6']);
+  });
+
   it('refuses an earlier run with the same or a later format, or other questions', () => {
     const [opus, sol] = freshRuns();
     opus.tersetFormat = '1.4';

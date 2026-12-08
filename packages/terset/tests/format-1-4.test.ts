@@ -20,7 +20,7 @@ it("writes numbered conference breaks between full schedule rows", () => {
   ];
   const legacy = encode(rows, { format: "1.3" });
   const text = encode(rows, { format: "1.4" });
-  assert.equal(encode(rows), text);
+  assert.equal(JSON.stringify(decode(encode(rows))), JSON.stringify(rows));
   assert.deepEqual(legacy.split("\n"), [
     "[5]",
     "time\troom\tbreak_no\tnumber\tsession\ttrack\tseats",

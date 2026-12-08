@@ -35,6 +35,20 @@ export function decode(format: Format, text: string): JsonRoot {
   }
 }
 
+/** Expands the dictionary of text already written by the Terset encoder. */
+export function expandTersetDictionary(text: string): string {
+  if (!text.startsWith('@dict ')) return text;
+  const newline = text.indexOf('\n');
+  const terms: unknown = JSON.parse(text.slice('@dict '.length, newline));
+  if (!Array.isArray(terms)) throw new Error('Invalid structural fixture: dictionary entries required');
+  return text.slice(newline + 1).replace(/\^(\^|[0-9a-z])/gu, (_marker, index: string) => {
+    if (index === '^') return '^';
+    const term: unknown = terms[Number.parseInt(index, 36)];
+    if (typeof term !== 'string') throw new Error('Invalid structural fixture: missing dictionary entry');
+    return term;
+  });
+}
+
 function corruptJson(data: Dataset['data'], corruption: Corruption): Dataset['data'] {
   const copy = structuredClone(data);
   const targetKey = corruption.targetKey ?? 'employees';
@@ -89,24 +103,32 @@ export function encodeDataset(format: Format, dataset: Dataset, tersetFormat: Te
   const sourceRows = dataset.data[targetKey];
   if (!Array.isArray(sourceRows) || Object.keys(dataset.data).length !== 1) throw new Error('Invalid structural fixture: one top-level list required');
   const lines = text.split('\n');
-  const headerCount = format === 'toon' ? 1 : 2;
+  const dictionary = format === 'terset' && text.startsWith('@dict ');
+  const expanded = dictionary ? expandTersetDictionary(text).split('\n') : lines;
+  const headerCount = format === 'toon' ? 1 : dictionary ? 3 : 2;
   if (lines.length !== sourceRows.length + headerCount) throw new Error('Invalid structural fixture: single-line table rows required');
   const headers = lines.slice(0, headerCount);
-  let rows = lines.slice(headerCount);
+  const rows = lines.slice(headerCount);
   switch (corruption.kind) {
     case 'truncated': rows.splice(corruption.startIndex ?? rows.length - corruption.removeRecordCount, corruption.removeRecordCount); break;
     case 'extra-rows': {
-      const extended = encode(format, damaged, tersetFormat).split('\n');
+      const extendedText = encode(format, damaged, tersetFormat);
+      const extended = (format === 'terset' ? expandTersetDictionary(extendedText) : extendedText).split('\n');
       const baseCols = (line: string | undefined) => (line ?? '').split('\t').map(c => c.split(/==|\+=|~|=/u, 1)[0] ?? c).join('\t');
-      if (baseCols(extended[1]) !== baseCols(lines[1]) && format === 'terset') throw new Error('Invalid structural fixture: appended fields differ');
-      rows.push(...extended.slice(headerCount + sourceRows.length));
+      if (baseCols(extended[1]) !== baseCols(expanded[1]) && format === 'terset') throw new Error('Invalid structural fixture: appended fields differ');
+      if (dictionary && extendedText.split('\n')[0] === headers[0]) {
+        rows.push(...extendedText.split('\n').slice(headerCount + sourceRows.length));
+      } else {
+        const appended = extended.slice((format === 'toon' ? 1 : 2) + sourceRows.length);
+        rows.push(...(dictionary ? appended.map(row => row.replaceAll('^', '^^')) : appended));
+      }
       break;
     }
     case 'duplicate-row': rows.splice(corruption.targetRecordIndex + 1, 0, ...rows.slice(corruption.targetRecordIndex, corruption.targetRecordIndex + 1)); break;
     case 'width-mismatch':
     case 'missing-fields': {
       const delimiter = format === 'toon' ? ',' : '\t';
-      const header = format === 'toon' ? headers[0]?.match(/\{(.*)\}/)?.[1] : headers[1];
+      const header = format === 'toon' ? headers[0]?.match(/\{(.*)\}/)?.[1] : expanded[1];
       const cols = header?.split(delimiter) ?? [];
       let fieldIndex = -1;
       if (format === 'toon') {
@@ -124,13 +146,15 @@ export function encodeDataset(format: Format, dataset: Dataset, tersetFormat: Te
         }
       }
       if (fieldIndex < 0) throw new Error('Missing structural field');
-      rows = rows.map((row, index) => {
-        if (!corruption.targetRecordIndices.includes(index)) return row;
+      for (const index of corruption.targetRecordIndices) {
+        const row = rows[index];
+        if (row === undefined) throw new Error('Invalid structural fixture: missing target row');
         const cells = row.split(delimiter);
         cells.splice(fieldIndex, 1);
         if (format === 'terset' && corruption.kind === 'width-mismatch') cells.push('');
-        return cells.join(delimiter);
-      });
+        rows[index] = cells.join(delimiter);
+      }
+      break;
     }
   }
   return [...headers, ...rows].join('\n');

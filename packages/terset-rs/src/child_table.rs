@@ -1,12 +1,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::compact::{has_header_modifier, is_hoisted_heading};
+use crate::compact::{has_header_modifier, is_hoisted_heading, CompactProfile};
 use crate::entry_syntax::{
     is_simple_segment, match_entry, quoted_end, read_key, CHILD_SUFFIX, CHILD_TAG, MAX_CHILD_DEPTH,
     NAMED_MARKER,
 };
 use crate::error::Error;
-use crate::table_encode::{plan_table, table_header, LegacyFormat};
+use crate::table_encode::{plan_table, table_header, Compact16Stats, LegacyFormat};
 use crate::value::{JsonObject, JsonString, JsonValue};
 
 #[derive(Clone, Copy)]
@@ -61,7 +61,7 @@ fn collect_children<'a>(
     rows: &[&'a JsonObject],
     depth: usize,
     write_cell: &dyn Fn(&JsonValue) -> String,
-    compact16: bool,
+    profile: ChildProfile,
 ) -> Vec<(JsonString, ChildColumnEnc)> {
     let mut cand_order: Vec<JsonString> = Vec::new();
     let mut candidates: HashMap<JsonString, ChildCandidate<'a>> = HashMap::new();
@@ -107,7 +107,7 @@ fn collect_children<'a>(
             continue;
         }
         let cand = candidates.remove(&field).unwrap();
-        if let Some(table) = plan_child_table(&cand.rows, &[], depth + 1, write_cell, compact16) {
+        if let Some(table) = plan_child_table(&cand.rows, &[], depth + 1, write_cell, profile) {
             children.push((
                 field,
                 ChildColumnEnc {
@@ -120,15 +120,21 @@ fn collect_children<'a>(
     children
 }
 
+#[derive(Clone, Copy)]
+struct ChildProfile {
+    compact16: bool,
+    compact: CompactProfile,
+}
+
 fn plan_child_table(
     rows: &[&JsonObject],
     keys: &[&JsonString],
     depth: usize,
     write_cell: &dyn Fn(&JsonValue) -> String,
-    compact16: bool,
+    profile: ChildProfile,
 ) -> Option<ChildTableEnc> {
     let mut children_map: HashMap<JsonString, ChildColumnEnc> = if depth < MAX_CHILD_DEPTH {
-        collect_children(rows, depth, write_cell, compact16)
+        collect_children(rows, depth, write_cell, profile)
             .into_iter()
             .collect()
     } else {
@@ -174,6 +180,10 @@ fn plan_child_table(
             Some(children_map.keys().cloned().collect())
         };
 
+        let mut stats = Compact16Stats {
+            profile: profile.compact,
+            ..Compact16Stats::default()
+        };
         let plan = plan_table(
             &projected_refs,
             LegacyFormat::V1_4,
@@ -181,9 +191,9 @@ fn plan_child_table(
             usize::MAX,
             write_cell,
             depth > 0,
-            compact16,
+            profile.compact16,
             skip_mod.as_ref(),
-            None,
+            (profile.compact != CompactProfile::Rust16).then_some(&mut stats),
         )?;
 
         let mut ordered_fields: Vec<JsonString> = Vec::new();
@@ -249,19 +259,10 @@ fn plan_child_table(
                 ordered_children.push((field, child));
             }
 
-            let trim_trailing = compact16
-                && !plan.named
-                && plan.headings.iter().enumerate().any(|(i, h)| {
-                    plan.active_positions[i] == -1
-                        || h.contains('~')
-                        || h.contains('=')
-                        || h.contains("?.")
-                });
-
             return Some(ChildTableEnc {
                 header: table_header(&headings, plan.named),
                 rows: plan.rows,
-                trim_trailing,
+                trim_trailing: plan.trim_trailing,
                 children: ordered_children,
                 groups,
             });
@@ -336,7 +337,9 @@ pub(crate) fn child_table_candidate(
     baseline: &str,
     write_cell: &dyn Fn(&JsonValue) -> String,
     compact16: bool,
+    compact: CompactProfile,
 ) -> String {
+    let profile = ChildProfile { compact16, compact };
     if let JsonValue::Array(arr) = value {
         if arr.len() < 2 {
             return baseline.to_owned();
@@ -344,7 +347,7 @@ pub(crate) fn child_table_candidate(
         let Some(rows) = list_of_rows(value) else {
             return baseline.to_owned();
         };
-        return match plan_child_table(&rows, &[], 0, write_cell, compact16) {
+        return match plan_child_table(&rows, &[], 0, write_cell, profile) {
             Some(table) => format!("[{}]\n{}", arr.len(), render_child_table(&table)),
             None => baseline.to_owned(),
         };
@@ -412,7 +415,7 @@ pub(crate) fn child_table_candidate(
         }
 
         let built = table_rows
-            .and_then(|rows| plan_child_table(&rows, &keyed_keys, 0, write_cell, compact16));
+            .and_then(|rows| plan_child_table(&rows, &keyed_keys, 0, write_cell, profile));
 
         if let Some(table) = built {
             let name = m.keys.join("/");
@@ -446,7 +449,7 @@ fn is_child_column_heading(heading: &str) -> bool {
     if name.starts_with('"') {
         quoted_end(name, 0) == Some(name.len())
     } else {
-        !name.contains('=') && !name.contains('+') && !name.contains('~') && !name.contains("?.")
+        !name.contains(['=', '+', '~']) && !name.contains("?.")
     }
 }
 

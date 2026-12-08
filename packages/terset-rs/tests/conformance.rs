@@ -222,6 +222,11 @@ fn conformance_1_6() {
 }
 
 #[test]
+fn conformance_1_7() {
+    run_suite("conformance/1.7", FormatVersion::V1_7);
+}
+
+#[test]
 fn rules_cases_parity() {
     assert!(!RULES.is_empty());
     let path = repo_root().join("packages/terset/tests/rules-cases.json");
@@ -263,8 +268,8 @@ fn encoder_rejects_invalid_inputs() {
 }
 
 #[test]
-fn default_encode_uses_1_6() {
-    let raw = fs::read_to_string(repo_root().join("conformance/1.6/cases.json")).unwrap();
+fn default_encode_uses_1_7() {
+    let raw = fs::read_to_string(repo_root().join("conformance/1.7/cases.json")).unwrap();
     let cases = JsonValue::parse_json(&raw).unwrap();
     for item in cases.as_array().unwrap() {
         let obj = item.as_object().unwrap();

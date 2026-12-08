@@ -106,16 +106,18 @@ export function countersHeadline(bench: BenchFile, counters: Counters | null): s
  */
 export function countersNamed(counters: Counters | null): string {
   if (counters === null || counters.claude === null) return '';
-  return `The two counters are ${counters.o200k.name}, an open tokenizer, and the token count ${counters.claude.label} reports for the same text.`;
+  return `The two counters are ${counters.o200k.name}, an open tokenizer, and the token count ${counters.claude.label} reports for the same source data.`;
 }
 
 /** Format version note for the two counters. */
-export const BOTH_COUNTS_FORMAT = `o200k_base counts use Terset ${DEFAULT_FORMAT}; saved Claude counts use Terset 1.5.`;
+export function bothCountsFormat(claude: Counter): string {
+  return `o200k_base counts use Terset ${DEFAULT_FORMAT}. Saved Claude counts use Terset ${claude.format ?? DEFAULT_FORMAT}.`;
+}
 
 /** Which counters made the numbers, in one or two plain sentences. */
 export function countersNote(bench: BenchFile, counters: Counters | null): string {
   if (counters === null || counters.claude === null) return tokenizerNote(bench);
-  return `${BOTH_COUNTS_FORMAT} JSON means compact JSON, not pretty printed. ${FITTED_RULES_NOTE}`;
+  return `${bothCountsFormat(counters.claude)} JSON means compact JSON, not pretty printed. ${FITTED_RULES_NOTE}`;
 }
 
 /**
@@ -124,7 +126,7 @@ export function countersNote(bench: BenchFile, counters: Counters | null): strin
  */
 export function countersPageNote(bench: BenchFile, counters: Counters | null): string {
   if (counters === null || counters.claude === null) return tokenizerNote(bench);
-  return `${BOTH_COUNTS_FORMAT} ${FITTED_RULES_NOTE}`;
+  return `${bothCountsFormat(counters.claude)} ${FITTED_RULES_NOTE}`;
 }
 
 /** "o200k_base: Terset, rules line included, is under ..." for one counter. */
@@ -225,8 +227,8 @@ export function claudeMethod(claude: ClaudeCounts): readonly string[] {
   if (claude.status === 'pending') return [];
   const day = claude.countedAt.slice(0, 10);
   if (claude.tersetFormat === undefined) throw new Error('The Claude counts record no Terset format; count them again');
-  if (claude.tersetFormat !== DEFAULT_FORMAT && claude.tersetFormat !== '1.5') {
-    throw new Error(`The Claude counts used Terset ${claude.tersetFormat}, not Terset 1.5 or the default Terset ${DEFAULT_FORMAT}; count them again`);
+  if (claude.tersetFormat !== DEFAULT_FORMAT && claude.tersetFormat !== '1.6' && claude.tersetFormat !== '1.5') {
+    throw new Error(`The Claude counts used Terset ${claude.tersetFormat}, not Terset 1.5, 1.6 or the default Terset ${DEFAULT_FORMAT}; count them again`);
   }
   return [
     `The Claude counts come from Anthropic's token count endpoint for \`${claude.model}\`, run on ${day} UTC with Terset ${claude.tersetFormat}.`,
