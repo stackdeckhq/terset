@@ -8,38 +8,21 @@ import type { JsonObject, JsonValue } from "./terset.ts";
 const STOP = /[,:{}[\]"\\]/u;
 const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/u;
 
-function writeInline(value: JsonValue, state: { bareWords: boolean }): string {
-  if (typeof value === "string") {
-    if (value !== "" && bare(value) && !STOP.test(value)) {
-      state.bareWords = true;
-      return value;
-    }
-    return JSON.stringify(value);
-  }
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return "[" + value.map(item => writeInline(item, state)).join(",") + "]";
-  return "{" + Object.entries(value).map(([key, child]) => writeInline(key, state) + ":" + writeInline(child, state)).join(",") + "}";
-}
-
-/** Write a JSON value with inline framing and report whether any bare word was written. */
-export function inlineTextWithFlag(value: JsonValue): { text: string; bareWords: boolean } {
-  const state = { bareWords: false };
-  return { text: writeInline(value, state), bareWords: state.bareWords };
+function word(text: string): string {
+  return text !== "" && bare(text) && !STOP.test(text) ? text : JSON.stringify(text);
 }
 
 /** Write a JSON value with inline framing. Strings that need quotes keep JSON quotes. */
 export function inlineText(value: JsonValue): string {
-  return inlineTextWithFlag(value).text;
-}
-
-/** Rewrite a compact JSON object or array as inline framing and report bare words. */
-export function inlineFromJsonWithFlag(json: string): { text: string; bareWords: boolean } {
-  return inlineTextWithFlag(JSON.parse(json) as JsonValue);
+  if (typeof value === "string") return word(value);
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(inlineText).join(",") + "]";
+  return "{" + Object.entries(value).map(([key, child]) => word(key) + ":" + inlineText(child)).join(",") + "}";
 }
 
 /** Rewrite a compact JSON object or array as inline framing. */
 export function inlineFromJson(json: string): string {
-  return inlineFromJsonWithFlag(json).text;
+  return inlineText(JSON.parse(json) as JsonValue);
 }
 
 class InlineReader {

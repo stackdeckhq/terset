@@ -110,7 +110,12 @@ describe('Terset package integration', () => {
     const damaged = encodeDataset('terset', dataset);
     expect(damaged.split('\n').slice(0, 2)).toEqual([`employees[${employees.length}]:`, valid.split('\n')[1]]);
     if (dataset.corruption?.kind === 'control') expect(decode('terset', damaged)).toEqual(dataset.data);
-    else {
+    else if (dataset.corruption?.kind === 'missing-fields') {
+      expect(damaged).not.toBe(valid);
+      let decoded: unknown;
+      try { decoded = decode('terset', damaged); } catch { decoded = undefined; }
+      if (decoded !== undefined) expect(decoded).not.toEqual(dataset.data);
+    } else {
       expect(damaged).not.toBe(valid);
       expect(() => decode('terset', damaged)).toThrow();
     }

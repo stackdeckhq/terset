@@ -774,10 +774,11 @@ The token estimate splits text into pieces with
 `/ ?\p{L}+| ?\p{N}{1,3}| ?[^\s\p{L}\p{N}]+|\s+/gu` and totals quarter-tokens
 before dividing by 4 and rounding up. Leading and trailing whitespace is
 trimmed from each piece before taking its UTF-16 code-unit length. A piece
-with a letter costs 4 times that length divided by 7, rounded up. A piece
-with a symbol, neither letter, digit nor space, costs 4 when its length is
-at most 2, and its length plus 2 otherwise. Every other piece costs 4. A
-candidate costs the estimate of its text plus the estimate of its rules line.
+with a letter costs `4 * ceil(length / 7)` quarters (divide length by 7,
+round up to an integer, then multiply by 4; for example, `"a b"` has two
+1-letter pieces costing `4 + 4 = 8` quarters, or `2` tokens). A piece with a
+symbol, neither letter, digit nor space, costs 4 when its length is at most
+2, and its length plus 2 otherwise. Every other piece costs 4. A candidate costs the estimate of its text plus the estimate of its rules line.
 The rules line is the legacy fitted line when the text has no dictionary, no
 inline bare word and no ISO column, and is the canonical text of an earlier
 version. Otherwise it is the 1.7 line from "Format 1.7 rules guidance,

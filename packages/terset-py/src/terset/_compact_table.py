@@ -346,7 +346,7 @@ def _detect_sequence(
                             not safe_id(u0)
                             or u0.startswith('"')
                             or bool(_INT_RE.fullmatch(u0))
-                            or (step != 1 and "," in u0)
+                            or "," in u0
                             or bool(_ISO_UTC.fullmatch(u0))
                         )
                         start_text = quote(u0) if needs_quote else u0
@@ -465,16 +465,17 @@ def choose_column_modifier(
                 top_value = val
         if _dominant(top_count, row_count, profile17) and top_cell:
             def_encoded = write_cell(top_value)
-            def_bytes = utf8_bytes(def_encoded)
-            new_cell_bytes = 0
-            for i in range(row_count):
-                c = write_cell(values[i])
-                if c != def_encoded:
-                    new_cell_bytes += utf8_bytes(c)
-            delta = base_cell_bytes - (new_cell_bytes + 1 + def_bytes)
-            if delta > best_delta:
-                best_delta = delta
-                best = ColumnModifier("default", value=top_value, encoded=def_encoded)
+            if not def_encoded.startswith("="):
+                def_bytes = utf8_bytes(def_encoded)
+                new_cell_bytes = 0
+                for i in range(row_count):
+                    c = write_cell(values[i])
+                    if c != def_encoded:
+                        new_cell_bytes += utf8_bytes(c)
+                delta = base_cell_bytes - (new_cell_bytes + 1 + def_bytes)
+                if delta > best_delta:
+                    best_delta = delta
+                    best = ColumnModifier("default", value=top_value, encoded=def_encoded)
 
     # 4. String template (~pre*suf, ~pre*suf=def, and 2-slot ~pre*mid*suf)
     if all_strings and len(present_strings) >= 2:
@@ -502,7 +503,7 @@ def choose_column_modifier(
                 if cnt > top_count:
                     top_count = cnt
                     top_raw = c
-            if _dominant(top_count, row_count, profile17) and top_raw and "\t" not in top_raw and "\n" not in top_raw:
+            if _dominant(top_count, row_count, profile17) and top_raw and "\t" not in top_raw and "\n" not in top_raw and "*" not in top_raw:
                 top_bytes = utf8_bytes(top_raw)
                 combo_header_add = tmpl_header_add + 1 + top_bytes
                 combo_cell_bytes = tmpl_cell_bytes - top_count * top_bytes

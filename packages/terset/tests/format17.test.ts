@@ -191,7 +191,7 @@ describe("format 1.7 review regressions", () => {
   });
 
   it("does not spread child-table blocks into one call", () => {
-    for (const file of ["dict", "encode", "inline", "iso", "rules", "scan"]) {
+    for (const file of ["dict", "encode", "inline", "iso", "rules"]) {
       const source = readFileSync(new URL(`../src/format17-${file}.ts`, import.meta.url), "utf8");
       assert.ok(!/\.push\(\.\.\./u.test(source), file);
     }
@@ -243,5 +243,35 @@ describe("format 1.7 review regressions", () => {
     assert.match(text, /^\[2\]\nuser\.name\tcity\n/u, text);
     assert.ok(cost17(text) < inlineCost, `${cost17(text)} >= ${inlineCost}\n${text}`);
     assert.ok(oldTableCost > inlineCost, `${oldTableCost} <= ${inlineCost}`);
+  });
+
+  it("round-trips header-collision, quoted-child-key, and nullable-break edge cases in 1.6 and 1.7", () => {
+    const cases: readonly [string, JsonRoot][] = [
+      ["comma in sequence start", Array.from({ length: 30 }, (_, i) => ({ qty: (i * i) % 83, name: `item7,${i + 2}` }))],
+      ["asterisk in template default", Array.from({ length: 30 }, (_, i) => ({ qty: (i * i) % 83, name: i % 3 ? "abc_a*b_end" : `abc_hello${i}_end` }))],
+      ["leading equals in default", Array.from({ length: 30 }, (_, i) => ({ qty: (i * i) % 83, name: i % 3 ? "=paid" : `u${i}` }))],
+      ["name=value final column default", Array.from({ length: 30 }, (_, i) => ({ qty: (i * i) % 83, name: i % 3 ? "value" : `u${i}` }))],
+      ["quoted equals child header", Array.from({ length: 2 }, (_, i) => ({
+        "a=b": i * i,
+        items: Array.from({ length: 6 }, (_, j) => ({ label: "holding", amount: (i + j * j) % 19 })),
+        ...(i ? { type: 1 } : {}),
+      }))],
+      ["nullable nested with sparse break candidate", {
+        1: Array.from({ length: 6 }, (_, i) => ({ "k~": `https://x.io/item/${14 + i * 7}/view` })),
+        id: [
+          { tags: { x: 0, y: null } },
+          { "x=y": 0, tags: { x: 0, y: 0 } },
+          { "x=y": 0, tags: null },
+          { b: [] },
+        ],
+      }],
+    ];
+    for (const [label, input] of cases) {
+      for (const format of ["1.6", "1.7"] as const) {
+        const text = encode(input, { format });
+        assert.equal(JSON.stringify(decode(text)), JSON.stringify(input), `${label} (${format}): ${text}`);
+        rulesFor(text);
+      }
+    }
   });
 });

@@ -41,6 +41,7 @@ pub(crate) struct TablePlan {
     pub break_rows: HashSet<usize>,
     pub split_bytes: Option<usize>,
     pub active_positions: Vec<isize>,
+    pub trim_trailing: bool,
 }
 
 struct Column<'a> {
@@ -504,7 +505,12 @@ pub(crate) fn plan_table(
 
     let mut break_rows: HashSet<usize> = HashSet::new();
     let mut widest_break = 0usize;
-    if format == LegacyFormat::V1_4 && !keyed && columns.len() >= 4 && first_sparse == Some(0) {
+    if format == LegacyFormat::V1_4
+        && !keyed
+        && columns.len() >= 4
+        && first_sparse == Some(0)
+        && !columns.iter().any(|c| c.nullable_parent_depth.is_some())
+    {
         for (index, row) in rows.iter().enumerate() {
             if columns[0].values.contains_key(&index) {
                 continue;
@@ -603,6 +609,17 @@ pub(crate) fn plan_table(
         .enumerate()
         .map(|(index, h)| format!("{}{}", h, format_modifier(&modifiers[index])))
         .collect();
+    if break_rows.is_empty()
+        && split == fields.len()
+        && headings.last().map(String::as_str) == Some(NAMED_MARKER)
+    {
+        if let Some(last) = modifiers.last_mut() {
+            *last = ColumnModifier::None;
+        }
+        if let (Some(last_h), Some(last_base)) = (headings.last_mut(), base_headings.last()) {
+            *last_h = last_base.clone();
+        }
+    }
 
     let labels: Vec<Option<String>> = if !break_rows.is_empty() {
         columns
@@ -741,5 +758,6 @@ pub(crate) fn plan_table(
         break_rows,
         split_bytes: final_split_bytes,
         active_positions,
+        trim_trailing,
     })
 }

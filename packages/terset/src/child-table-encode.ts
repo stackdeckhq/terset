@@ -88,8 +88,7 @@ function planChildTable(rows: JsonObject[], keys: string[], depth: number, write
       return heading + CHILD_SUFFIX;
     });
     if (ordered.size === children.size) {
-      const trimTrailing = compact16 && !plan.named && plan.headings.some((h, i) => plan.activePositions[i] === -1 || h.includes("~") || h.includes("=") || h.includes("?."));
-      return { header: tableHeader(headings, plan.named), rows: plan.rows, trimTrailing, children: ordered, groups };
+      return { header: tableHeader(headings, plan.named), rows: plan.rows, trimTrailing: plan.trimTrailing, children: ordered, groups };
     }
     // Columns that land in the named tail or on break rows keep their cells.
     for (const field of children.keys()) if (!ordered.has(field)) children.delete(field);

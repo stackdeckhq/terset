@@ -1067,7 +1067,7 @@ fn detect_sequence(
                                     safe_id(s0)
                                         && !s0.starts_with('"')
                                         && !is_int_str(s0)
-                                        && (step == 1 || !s0.contains(','))
+                                        && !s0.contains(',')
                                         && !is_iso_utc_shape(s0)
                                 });
                                 let start_text =
@@ -1238,21 +1238,24 @@ pub(crate) fn choose_column_modifier(
         if dominant(top_count, row_count, profile17) && !top_cell.is_empty() {
             let tv = top_value.unwrap();
             let def_encoded = write_cell(tv);
-            let def_bytes = def_encoded.len();
-            let mut new_cell_bytes = 0usize;
-            for &v in &present_values {
-                let c = write_cell(v);
-                if c != def_encoded {
-                    new_cell_bytes += c.len();
+            if !def_encoded.starts_with('=') {
+                let def_bytes = def_encoded.len();
+                let mut new_cell_bytes = 0usize;
+                for &v in &present_values {
+                    let c = write_cell(v);
+                    if c != def_encoded {
+                        new_cell_bytes += c.len();
+                    }
                 }
-            }
-            let delta = (base_cell_bytes as isize) - ((new_cell_bytes + 1 + def_bytes) as isize);
-            if delta > best_delta {
-                best_delta = delta;
-                best = ColumnModifier::Default {
-                    value: tv.clone(),
-                    encoded: def_encoded,
-                };
+                let delta =
+                    (base_cell_bytes as isize) - ((new_cell_bytes + 1 + def_bytes) as isize);
+                if delta > best_delta {
+                    best_delta = delta;
+                    best = ColumnModifier::Default {
+                        value: tv.clone(),
+                        encoded: def_encoded,
+                    };
+                }
             }
         }
     }
@@ -1315,6 +1318,7 @@ pub(crate) fn choose_column_modifier(
                 && !top_raw.is_empty()
                 && !top_raw.contains('\t')
                 && !top_raw.contains('\n')
+                && !top_raw.contains('*')
             {
                 let top_bytes = top_raw.len();
                 let combo_header_add = tmpl_header_add + 1 + top_bytes;

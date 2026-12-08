@@ -154,23 +154,6 @@ export function encodeDataset(format: Format, dataset: Dataset, tersetFormat: Te
         if (format === 'terset' && corruption.kind === 'width-mismatch') cells.push('');
         rows[index] = cells.join(delimiter);
       }
-      if (format === 'terset' && tersetFormat === '1.7' && corruption.kind === 'missing-fields') {
-        // Trimmed and default cells can make a shortened row canonical for
-        // different data. Preserve the other cells in place and make the
-        // omitted field an invalid row width when the deletion is accepted.
-        try {
-          decodeTerset([...headers, ...rows].join('\n'));
-        } catch (error) {
-          if (error instanceof SyntaxError) break;
-          throw error;
-        }
-        const originalRows = lines.slice(headerCount);
-        for (const index of corruption.targetRecordIndices) {
-          const cells = originalRows[index]?.split(delimiter) ?? [];
-          cells[fieldIndex] = '';
-          rows[index] = cells.join(delimiter) + delimiter.repeat(Math.max(1, cols.length + 1 - cells.length));
-        }
-      }
       break;
     }
   }

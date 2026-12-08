@@ -32,6 +32,7 @@ export interface TablePlan {
   splitBytes: number | undefined;
   /** Maps each index in `headings` to its active cell position in row lines, or -1 if hoisted. */
   activePositions: number[];
+  trimTrailing: boolean;
 }
 
 function sameKeys(a: string[], b: string[]): boolean {
@@ -235,7 +236,8 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
   let columns = groups.slice(0, split).flat();
   const breakRows = new Set<number>();
   let widestBreak = 0;
-  if (format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0) {
+  if (format === "1.4" && !keyed && columns.length >= 4 && firstSparse === 0
+    && !columns.some(column => column.nullableParentDepth !== undefined)) {
     for (const [index, row] of rows.entries()) {
       if (columns[0]!.values.has(index)) continue;
       const size = Object.keys(row).length;
@@ -283,6 +285,10 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     return columnHeading(column, isTypedId);
   });
   const headings = baseHeadings.map((heading, index) => heading + formatModifier(modifiers[index]!));
+  if (breakRows.size === 0 && split === fields.length && headings.at(-1) === NAMED_MARKER) {
+    modifiers[columns.length - 1] = { kind: "none" };
+    headings[headings.length - 1] = baseHeadings[baseHeadings.length - 1]!;
+  }
   const labels = breakRows.size ? columns.map((column, index) => {
     if (index === 0) return undefined;
     const prefix = baseHeadings[index]! + "=";
@@ -365,5 +371,5 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     lines.push(cells.join("\t"));
   }
   return { headings, named, rows: lines, breakRows,
-    splitBytes: breakRows.size ? splitBytes : undefined, activePositions };
+    splitBytes: breakRows.size ? splitBytes : undefined, activePositions, trimTrailing };
 }

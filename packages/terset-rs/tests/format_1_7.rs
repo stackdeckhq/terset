@@ -727,6 +727,76 @@ fn typescript_parity_for_all_eleven_headline_datasets_and_edge_cases() {
             )
             .unwrap(),
         ),
+        (
+            "comma in sequence start",
+            input(Value::Array(
+                (0..30)
+                    .map(|i| json!({"qty": (i * i) % 83, "name": format!("item7,{}", i + 2)}))
+                    .collect(),
+            )),
+        ),
+        (
+            "asterisk in template default",
+            input(Value::Array(
+                (0..30)
+                    .map(|i| json!({
+                        "qty": (i * i) % 83,
+                        "name": if i % 3 != 0 { "abc_a*b_end".to_owned() } else { format!("abc_hello{i}_end") }
+                    }))
+                    .collect(),
+            )),
+        ),
+        (
+            "leading equals in default",
+            input(Value::Array(
+                (0..30)
+                    .map(|i| json!({
+                        "qty": (i * i) % 83,
+                        "name": if i % 3 != 0 { "=paid".to_owned() } else { format!("u{i}") }
+                    }))
+                    .collect(),
+            )),
+        ),
+        (
+            "name=value final column default",
+            input(Value::Array(
+                (0..30)
+                    .map(|i| json!({
+                        "qty": (i * i) % 83,
+                        "name": if i % 3 != 0 { "value".to_owned() } else { format!("u{i}") }
+                    }))
+                    .collect(),
+            )),
+        ),
+        (
+            "quoted equals child header",
+            input(Value::Array(
+                (0..2)
+                    .map(|i| {
+                        let items: Vec<_> = (0..6)
+                            .map(|j| json!({"label": "holding", "amount": (i + j * j) % 19}))
+                            .collect();
+                        if i == 0 {
+                            json!({"a=b": i * i, "items": items})
+                        } else {
+                            json!({"a=b": i * i, "items": items, "type": 1})
+                        }
+                    })
+                    .collect(),
+            )),
+        ),
+        (
+            "nullable nested with sparse break candidate",
+            input(json!({
+                "1": (0..6).map(|i| json!({"k~": format!("https://x.io/item/{}/view", 14 + i * 7)})).collect::<Vec<_>>(),
+                "id": [
+                    {"tags": {"x": 0, "y": null}},
+                    {"x=y": 0, "tags": {"x": 0, "y": 0}},
+                    {"x=y": 0, "tags": null},
+                    {"b": []}
+                ]
+            })),
+        ),
     ]);
 
     let payload = JsonValue::Array(cases.iter().map(|(_, data)| data.clone()).collect());
@@ -738,5 +808,8 @@ fn typescript_parity_for_all_eleven_headline_datasets_and_edge_cases() {
         let pair = result.as_array().unwrap();
         assert_eq!(text, pair[0].as_str().unwrap(), "{label}: encoded text");
         assert_eq!(rules, pair[1].as_str().unwrap(), "{label}: fitted rules");
+        let text16 = encode_with(data, EncodeOptions::with_format(FormatVersion::V1_6)).unwrap();
+        assert_eq!(decode(&text16).unwrap(), *data, "{label}: 1.6 round-trip");
+        rules_for(&text16).unwrap();
     }
 }

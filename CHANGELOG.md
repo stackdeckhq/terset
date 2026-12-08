@@ -6,7 +6,7 @@
 - Added append-only Terset Log and single-pass row streaming across JavaScript (`createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, `encodeRowsStream`, `encodeRowsAsyncStream`), Python (`create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`), and Rust, backed by the shared `conformance/log/` suite (54 cases and 136 exact-code rejections) with zero new default runtime dependencies.
 - Froze Format 1.7 and documented the inherited Format 1.6 compact-column algorithm in `packages/terset/SPEC.md` alongside `conformance/1.7/` (44 cases and 42 rejections), verified byte-for-byte across JavaScript, Python, and Rust.
 - Offline `o200k_base` counts on format 1.7 cut total tokens across the 11 headline benchmark cases to 27,742 (-52.8% vs compact JSON with zero losses, -39.8% vs TOON winning 11/11, -13.5% vs 1.6), accuracy datasets to 17,868 (-10.7% vs 1.6), healthcare datasets to 10,925 (-17.7% vs 1.6), NWS Weather Gridpoint + USGS Earthquakes to 36,313 (-4.7% vs 1.6), and mixed-rows to 3,285 (-10.0% vs 1.6).
-- The gzipped Terset encode bundle measures 13,464 bytes and encode plus decode measures 18,215 bytes.
+- The gzipped Terset encode bundle measures 16,651 bytes and encode plus decode measures 16,812 bytes.
 
 ## 0.9.0
 

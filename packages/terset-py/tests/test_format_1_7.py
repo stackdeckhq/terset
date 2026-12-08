@@ -356,6 +356,33 @@ console.log(JSON.stringify(cases.map(([name, value]) => {
                 self.assertEqual(_json(decode(expected["text"])), expected["decoded"])
                 self.assertEqual(rules_for(expected["text"]), expected["rules"])
 
+    def test_header_collision_and_nullable_break_regressions(self):
+        cases = [
+            ("comma in sequence start", [{"qty": (i * i) % 83, "name": f"item7,{i + 2}"} for i in range(30)]),
+            ("asterisk in template default", [{"qty": (i * i) % 83, "name": "abc_a*b_end" if i % 3 else f"abc_hello{i}_end"} for i in range(30)]),
+            ("leading equals in default", [{"qty": (i * i) % 83, "name": "=paid" if i % 3 else f"u{i}"} for i in range(30)]),
+            ("name=value final column default", [{"qty": (i * i) % 83, "name": "value" if i % 3 else f"u{i}"} for i in range(30)]),
+            ("quoted equals child header", [
+                {"a=b": i * i, "items": [{"label": "holding", "amount": (i + j * j) % 19} for j in range(6)], **({"type": 1} if i else {})}
+                for i in range(2)
+            ]),
+            ("nullable nested with sparse break candidate", {
+                "1": [{"k~": f"https://x.io/item/{14 + i * 7}/view"} for i in range(6)],
+                "id": [
+                    {"tags": {"x": 0, "y": None}},
+                    {"x=y": 0, "tags": {"x": 0, "y": 0}},
+                    {"x=y": 0, "tags": None},
+                    {"b": []},
+                ],
+            }),
+        ]
+        for label, value in cases:
+            for fmt in ("1.6", "1.7"):
+                with self.subTest(case=label, format=fmt):
+                    text = encode(value, format=fmt)
+                    self.assertEqual(decode(text), value)
+                    rules_for(text)
+
 
 if __name__ == "__main__":
     unittest.main()

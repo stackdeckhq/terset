@@ -55,7 +55,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.6. For readers on decoders older than 0.10.0, use \`encode(value, { format: "1.6" })\` in JavaScript, \`encode(value, format="1.6")\` in Python, or \`FormatVersion::V1_6\` in Rust.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.6. For readers on 0.9.x decoders, pin format 1.6 (\`encode(value, { format: "1.6" })\` in JavaScript, \`encode(value, format="1.6")\` in Python, or \`FormatVersion::V1_6\` in Rust). For older readers, pin the newest format your oldest decoder supports.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript, Python and Rust. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */

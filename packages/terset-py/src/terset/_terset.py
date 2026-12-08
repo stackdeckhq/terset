@@ -457,6 +457,7 @@ class _TablePlan:
     break_rows: set[int]
     split_size: int | None
     active_positions: list[int]
+    trim_trailing: bool
 
 
 def _table_header(headings: list[str], named: bool) -> str:
@@ -519,7 +520,9 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
     columns = [column for group in groups[:split] for column in group]
     break_rows: set[int] = set()
     widest_break = 0
-    if format == "1.4" and not keyed and len(columns) >= 4 and first_sparse == 0:
+    if format == "1.4" and not keyed and len(columns) >= 4 and first_sparse == 0 and not any(
+        nd is not None for _, _, nd, _ in columns
+    ):
         for row_index, row in enumerate(rows):
             if row_index in columns[0][1] or not 0 < len(row) < len(columns):
                 continue
@@ -567,6 +570,9 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
         for index, (path, _, nullable_depth, _) in enumerate(columns)
     ]
     headings = [base + format_modifier(mod) for base, mod in zip(base_headings, modifiers)]
+    if not break_rows and split == len(fields) and headings and headings[-1] == _NAMED_MARKER:
+        modifiers[-1] = NONE_MOD
+        headings[-1] = base_headings[-1]
     labels = [
         position != 0 and (
             any(index in break_rows for index in present)
@@ -632,7 +638,7 @@ def _plan_table(value: list[JsonObject], format: FormatVersion, entry_keys: list
                 cells.pop()
         lines.append("\t".join(cells))
     return _TablePlan(headings, named, lines, break_rows,
-                      split_bytes if break_rows else None, active_positions)
+                      split_bytes if break_rows else None, active_positions, trim_trailing)
 
 
 def _list_table(value: JsonValue, format: FormatVersion, size: int | None = None,
@@ -844,11 +850,7 @@ def _plan_child_table(rows: list[JsonObject], keys: list[str], depth: int, compa
             for index, row_range in child.groups.items():
                 groups.setdefault(index, []).append(_ChildGroup(heading, active_pos, row_range, child.table))
         if len(ordered) == len(children):
-            trim_trailing = compact16 and not plan.named and any(
-                plan.active_positions[i] == -1 or "~" in h or "=" in h or "?." in h
-                for i, h in enumerate(plan.headings)
-            )
-            return _ChildTable(_table_header(headings, plan.named), plan.rows, trim_trailing, list(ordered.values()), groups)
+            return _ChildTable(_table_header(headings, plan.named), plan.rows, plan.trim_trailing, list(ordered.values()), groups)
         # Columns that land in the named tail or on break rows keep their cells.
         children = {field: child for field, child in children.items() if field in ordered}
     return None

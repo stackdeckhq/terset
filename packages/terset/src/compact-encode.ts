@@ -195,7 +195,7 @@ function detectSequence(values: Map<number, JsonValue>, rowCount: number): Colum
             if (values.get(i) !== expected) { ok = false; break; }
           }
           if (ok) {
-            const needsQuote = !safeId(v0) || v0.startsWith('"') || INT_RE.test(v0) || (step !== 1 && v0.includes(",")) || ISO_UTC.test(v0);
+            const needsQuote = !safeId(v0) || v0.startsWith('"') || INT_RE.test(v0) || v0.includes(",") || ISO_UTC.test(v0);
             const startText = needsQuote ? JSON.stringify(v0) : v0;
             return { kind: "seqStr", prefix, start, pad, suffix, step, startText };
           }
@@ -292,18 +292,20 @@ export function chooseColumnModifier(
     }
     if (dominant(topCount, rowCount, profile17) && topCell.length > 0) {
       const defEncoded = writeCell(topValue);
-      const defBytes = utf8Bytes(defEncoded);
-      let newCellBytes = 0;
-      for (let i = 0; i < rowCount; i++) {
-        const v = values.get(i);
-        if (v === undefined) continue;
-        const c = writeCell(v);
-        if (c !== defEncoded) newCellBytes += utf8Bytes(c);
-      }
-      const delta = baseCellBytes - (newCellBytes + 1 + defBytes);
-      if (delta > bestDelta) {
-        bestDelta = delta;
-        best = { kind: "default", value: topValue, encoded: defEncoded };
+      if (!defEncoded.startsWith("=")) {
+        const defBytes = utf8Bytes(defEncoded);
+        let newCellBytes = 0;
+        for (let i = 0; i < rowCount; i++) {
+          const v = values.get(i);
+          if (v === undefined) continue;
+          const c = writeCell(v);
+          if (c !== defEncoded) newCellBytes += utf8Bytes(c);
+        }
+        const delta = baseCellBytes - (newCellBytes + 1 + defBytes);
+        if (delta > bestDelta) {
+          bestDelta = delta;
+          best = { kind: "default", value: topValue, encoded: defEncoded };
+        }
       }
     }
   }
@@ -329,7 +331,7 @@ export function chooseColumnModifier(
       for (const [cell, count] of freq) {
         if (count > topCount) { topCount = count; topRaw = cell; }
       }
-      if (dominant(topCount, rowCount, profile17) && topRaw.length > 0 && !topRaw.includes("\t") && !topRaw.includes("\n")) {
+      if (dominant(topCount, rowCount, profile17) && topRaw.length > 0 && !topRaw.includes("\t") && !topRaw.includes("\n") && !topRaw.includes("*")) {
         const topBytes = utf8Bytes(topRaw);
         const comboHeaderAdd = tmplHeaderAdd + 1 + topBytes;
         const comboCellBytes = tmplCellBytes - topCount * topBytes;

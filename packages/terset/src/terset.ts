@@ -63,7 +63,14 @@ const legacyRules = (features: ReadonlySet<RuleFeature>): string =>
 // text that is also canonical legacy output, as readAnyVersion() decides.
 const steps17: Encode17Steps = {
   compact: value => encodeCompact(value, true),
-  isLegacy: (value, text, extensions) => !isNoncanonicalLegacy(value, text, extensions),
+  read: text => {
+    const features = new Set<RuleFeature>();
+    const dict = text.startsWith(DICT_PREFIX);
+    const { value } = readDocument(dict ? expandDict(text) : text, features, false);
+    if (dict) features.add("dict");
+    const only17 = dict || features.has("inline") || features.has("iso");
+    return { value, rules: () => only17 || !readDocument(text, undefined, true).legacy ? rules17(features) : legacyRules(features) };
+  },
 };
 
 function isNoncanonicalLegacy(result: JsonRoot, text: string, extensions: DocExtensions): boolean {

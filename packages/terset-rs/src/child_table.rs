@@ -259,19 +259,10 @@ fn plan_child_table(
                 ordered_children.push((field, child));
             }
 
-            let trim_trailing = profile.compact16
-                && !plan.named
-                && plan.headings.iter().enumerate().any(|(i, h)| {
-                    plan.active_positions[i] == -1
-                        || h.contains('~')
-                        || h.contains('=')
-                        || h.contains("?.")
-                });
-
             return Some(ChildTableEnc {
                 header: table_header(&headings, plan.named),
                 rows: plan.rows,
-                trim_trailing,
+                trim_trailing: plan.trim_trailing,
                 children: ordered_children,
                 groups,
             });
