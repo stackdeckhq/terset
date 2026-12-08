@@ -10,6 +10,13 @@ import {
 } from "./compact-decode.ts";
 import { safeId } from "./table-encode.ts";
 import type { JsonValue } from "./terset.ts";
+import { isoMask, isoSavings, packIso } from "./format17-iso.ts";
+
+// Format 1.7 shows a blank-cell default only for a clear majority of rows.
+const DEFAULT_MIN_SHARE_17 = 0.6;
+const DEFAULT_MIN_COUNT_17 = 3;
+const dominant = (count: number, rows: number, profile17: boolean): boolean =>
+  profile17 ? count >= DEFAULT_MIN_COUNT_17 && count >= DEFAULT_MIN_SHARE_17 * rows : count >= 2;
 
 function encodeTemplateInner(inner: string, loneCheck?: (text: string) => boolean): string {
   if (safeId(inner) && !inner.startsWith('"') && (!loneCheck || !loneCheck(inner))) return inner;
@@ -207,6 +214,7 @@ export function chooseColumnModifier(
   isRawId: boolean,
   allowHoist: boolean,
   loneCheck?: (text: string) => boolean,
+  profile17 = false,
 ): ColumnModifier {
   if (rowCount < 3 || values.size < 2) return { kind: "none" };
   const allPresent = values.size === rowCount;
@@ -282,7 +290,7 @@ export function chooseColumnModifier(
         topValue = info.value;
       }
     }
-    if (topCount >= 2 && topCell.length > 0) {
+    if (dominant(topCount, rowCount, profile17) && topCell.length > 0) {
       const defEncoded = writeCell(topValue);
       const defBytes = utf8Bytes(defEncoded);
       let newCellBytes = 0;
@@ -321,7 +329,7 @@ export function chooseColumnModifier(
       for (const [cell, count] of freq) {
         if (count > topCount) { topCount = count; topRaw = cell; }
       }
-      if (topCount >= 2 && topRaw.length > 0 && !topRaw.includes("\t") && !topRaw.includes("\n")) {
+      if (dominant(topCount, rowCount, profile17) && topRaw.length > 0 && !topRaw.includes("\t") && !topRaw.includes("\n")) {
         const topBytes = utf8Bytes(topRaw);
         const comboHeaderAdd = tmplHeaderAdd + 1 + topBytes;
         const comboCellBytes = tmplCellBytes - topCount * topBytes;
@@ -352,8 +360,13 @@ export function chooseColumnModifier(
       const twoHeaderAdd = tmplHeaderAdd + 1 + utf8Bytes(mid);
       const twoDelta = baseCellBytes - (twoCellBytes + twoHeaderAdd);
       if (twoDelta > bestDelta) {
+        bestDelta = twoDelta;
         best = { kind: "template", prefix, mid, suffix, defaultInner: undefined, defaultRaw: undefined };
       }
+    }
+    const mask = profile17 ? isoMask(presentStrings) : undefined;
+    if (mask !== undefined && isoSavings(mask, baseCellBytes, presentStrings.length) > bestDelta) {
+      best = { kind: "iso", mask, slots: mask.split("#").length - 1 };
     }
   }
 
@@ -372,6 +385,7 @@ export function formatModifier(mod: ColumnModifier): string {
       return mod.defaultRaw !== undefined ? `${body}=${mod.defaultRaw}` : body;
     }
     case "default": return `=${mod.encoded}`;
+    case "iso": return `@${mod.mask}`;
   }
 }
 
@@ -380,6 +394,7 @@ export function encodeModifiedCell(value: JsonValue, mod: ColumnModifier, writeC
     const encoded = writeCell(value);
     return encoded === mod.encoded ? "" : encoded;
   }
+  if (mod.kind === "iso" && typeof value === "string") return packIso(mod.mask, value);
   if (mod.kind === "template") {
     if (typeof value !== "string") return writeCell(value);
     const inner = value.slice(mod.prefix.length, value.length - mod.suffix.length);

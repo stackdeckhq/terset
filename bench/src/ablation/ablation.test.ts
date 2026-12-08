@@ -5,6 +5,8 @@ import { PRIMERS } from '../formats.ts';
 import { LiveAblationError, makeAblationPrompt, runLiveAblation } from './live.ts';
 import { loadMisses } from './misses.ts';
 import { modelSchema, questionSchema } from '../schema.ts';
+import { variantRules } from './primer.ts';
+import { encode, rulesFor } from '../../../packages/terset/src/index.ts';
 
 describe('Format 1.7 ablation', () => {
   it('makes the observed trailing branch default visible and preserves literal and default branches', () => {
@@ -161,6 +163,20 @@ describe('Format 1.7 ablation', () => {
       expect(caught.rows).toHaveLength(1);
       expect(caught.used.calls).toBe(1);
       expect(caught.used.inputTokens).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('Format 1.7 primer variants', () => {
+  it('keeps inline bare-string and scalar-type instructions for 1.7 rules', () => {
+    const mixed = [true, false, null, 42, ...Array.from({ length: 40 }, (_, i) => `word${i}`)];
+    const rules = rulesFor(encode(mixed, { format: '1.7' }));
+    expect(rules).toContain('Unquoted words');
+    expect(rules).toContain('true, false, null and numbers');
+    for (const choice of ['primer-short', 'primer-precise'] as const) {
+      const variant = variantRules(rules, choice);
+      expect(variant).toContain('bare words are strings');
+      expect(variant).toContain('true, false, null and numbers');
     }
   });
 });

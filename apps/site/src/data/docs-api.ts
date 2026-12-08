@@ -388,8 +388,21 @@ export const API: readonly ApiEntry[] = CORE_API.map((entry): ApiEntry => {
 
 /** Every name each package exports. */
 export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
-  js: ['encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'FormatVersion', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream', 'WriteColumn', 'WriteOptions'],
-  py: ['encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot', 'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'write_prompt', 'read_rows', 'iter_rows', 'WriteColumn'],
+  js: [
+    'encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
+    'FormatVersion', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream',
+    'WriteColumn', 'WriteOptions',
+    'LogError', 'appendLog', 'createLog', 'encodeRowsAsyncStream', 'encodeRowsStream',
+    'formatLogRow', 'logRulesFor', 'readLog', 'sliceLog',
+    'Log', 'LogColumn', 'LogErrorCode', 'LogOptions', 'LogSlice',
+  ],
+  py: [
+    'encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
+    'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'write_prompt', 'read_rows',
+    'iter_rows', 'WriteColumn',
+    'Log', 'LogError', 'LogOptions', 'append_log', 'create_log', 'encode_rows_stream',
+    'format_log_row', 'log_rules_for', 'read_log', 'slice_log',
+  ],
   rs: RUST_PUBLIC_EXPORTS,
 };
 

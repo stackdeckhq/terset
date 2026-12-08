@@ -1,6 +1,7 @@
 import { quotedEnd, readKey, set, simpleSegment, utf8Bytes } from "./entry-syntax.ts";
 import { safeId } from "./table-encode.ts";
 import type { JsonObject, JsonValue } from "./terset.ts";
+import { readInline } from "./format17-inline.ts";
 
 export interface Text { bytes: number; parts: string | Text[] }
 export function measured(parts: string): Text {
@@ -30,7 +31,8 @@ export const DEPTH_ERROR = "Maximum JSON depth is 500.";
 export type RuleFeature =
   | "table" | "empty" | "named" | "breakRow" | "quoted" | "json"
   | "id" | "keyed" | "nested" | "path" | "labeledCell" | "child" | "childTag"
-  | "constCol" | "seqCol" | "templateCol" | "defaultCol" | "nullableNested";
+  | "constCol" | "seqCol" | "templateCol" | "defaultCol" | "nullableNested"
+  | "templateOne" | "templateMid" | "inline" | "iso" | "dict";
 
 const legacyRules: readonly [feature: RuleFeature, sentence: string][] = [
   ["table", "Tables use tab-separated headers and rows."],
@@ -106,7 +108,7 @@ export function validate(value: unknown, depth = 0, ancestors = new Set<object>(
   ancestors.delete(value);
 }
 
-export function readCell(text: string, depth = 0): JsonValue {
+export function readCell(text: string, depth = 0, features?: Set<RuleFeature>): JsonValue {
   if (!text) throw new SyntaxError("Empty values are allowed only as absent table cells.");
   const first = text.charCodeAt(0);
   if (first >= 48 && first <= 57 && text.length <= 15) {
@@ -126,8 +128,17 @@ export function readCell(text: string, depth = 0): JsonValue {
       }
     }
   }
-  if (first === 34 || first === 123 || first === 91
-    || text === "true" || text === "false" || text === "null"
+  if (first === 123 || first === 91) {
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      value = readInline(text, depth, features);
+    }
+    validate(value, depth);
+    return value;
+  }
+  if (first === 34 || text === "true" || text === "false" || text === "null"
     || (((first >= 48 && first <= 57) || first === 45 || first === 43 || first === 46) && NUMBER_LIKE.test(text))) {
     const value: unknown = JSON.parse(text);
     validate(value, depth);
@@ -164,7 +175,7 @@ export function readNamedFields(cells: string[], start: number, row: JsonObject,
     if (rawCell === undefined) continue;
     const [key, raw] = readNamedCell(rawCell);
     noteCell(raw, features);
-    set(row, key, readCell(raw, rowDepth + 1));
+    set(row, key, readCell(raw, rowDepth + 1, features));
   }
 }
 

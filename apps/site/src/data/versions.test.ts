@@ -67,7 +67,8 @@ describe('format versions', () => {
     const js = /^export type FormatVersion = ([^;]+);$/mu.exec(JS_SOURCE)?.[1] ?? '';
     const py = /^FormatVersion: TypeAlias = Literal\[([^\]]+)\]$/mu.exec(PY_SOURCE)?.[1] ?? '';
     const versions = (union: string): string[] => [...union.matchAll(/"(\d+\.\d+)"/gu)].map((match) => match[1] ?? '');
-    expect(versions(js)).toEqual(FORMAT_VERSIONS);
+    // Format 1.7 is opt-in in JS until Python, Rust and conformance/1.7 land.
+    expect(versions(js)).toEqual([...FORMAT_VERSIONS, '1.7']);
     expect(versions(py)).toEqual(FORMAT_VERSIONS);
   });
 

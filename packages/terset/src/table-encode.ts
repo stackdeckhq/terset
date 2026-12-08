@@ -180,6 +180,8 @@ function sparseSplit(rows: JsonObject[], groups: Column[][], values: Map<number,
 export interface Compact16Stats {
   used16: boolean;
   savedBytes: number;
+  /** Format 1.7 column choices: majority defaults and ISO packing. */
+  profile17?: boolean;
 }
 
 export function table(rows: JsonObject[], format: LegacyFormat, entryKeys: string[], maxBytes: number, writeCell: WriteCell,
@@ -259,7 +261,7 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     if (column.path.length === 1 && skipModifierFields?.has(column.path[0]!)) return { kind: "none" };
     if (column.nullableParentDepth !== undefined) return { kind: "none" };
     const isRawId = index === 0 && ids;
-    return chooseColumnModifier(column.values, rows.length, writeCell, isRawId, true);
+    return chooseColumnModifier(column.values, rows.length, writeCell, isRawId, true, undefined, stats?.profile17);
   });
 
   // Count active (non-hoisted) columns for lone-column lookalike check.
@@ -270,7 +272,7 @@ export function planTable(rows: JsonObject[], format: LegacyFormat, entryKeys: s
     for (let i = 0; i < columns.length; i++) {
       if (!isHoisted(modifiers[i]!) && modifiers[i]!.kind === "template") {
         const isRawId = i === 0 && ids;
-        modifiers[i] = chooseColumnModifier(columns[i]!.values, rows.length, writeCell, isRawId, true, text => matchEntry(text) !== null);
+        modifiers[i] = chooseColumnModifier(columns[i]!.values, rows.length, writeCell, isRawId, true, text => matchEntry(text) !== null, stats?.profile17);
       }
     }
   }

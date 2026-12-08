@@ -1,6 +1,8 @@
 import { quotedEnd, readKey, simpleSegment } from "./entry-syntax.ts";
 import { safeId } from "./table-encode.ts";
 import type { JsonValue } from "./terset.ts";
+import type { RuleFeature } from "./cell-syntax.ts";
+import { parseIsoMask, type IsoModifier } from "./format17-iso.ts";
 
 export type ColumnModifier =
   | { kind: "none" }
@@ -9,7 +11,8 @@ export type ColumnModifier =
   | { kind: "seqStr"; prefix: string; start: number; pad: number; suffix: string; step: number; startText: string }
   | { kind: "seqIso"; startMs: number; stepMs: number; startText: string; stepLabel: string }
   | { kind: "template"; prefix: string; mid: string | undefined; suffix: string; defaultInner: string | undefined; defaultRaw: string | undefined }
-  | { kind: "default"; value: JsonValue; encoded: string };
+  | { kind: "default"; value: JsonValue; encoded: string }
+  | IsoModifier;
 
 /** Index of the first forbidden template affix character, or -1. */
 export function findTemplateForbidden(text: string): number {
@@ -85,6 +88,51 @@ export interface ParsedHeaderCell {
   modifier: ColumnModifier;
 }
 
+type HeaderTrie = Map<string, HeaderTrie | true>;
+
+function checkHeaderPaths(paths: readonly string[][]): void {
+  const trie: HeaderTrie = new Map();
+  for (const path of paths) {
+    let node = trie;
+    for (const [position, segment] of path.entries()) {
+      const child = node.get(segment);
+      if (position === path.length - 1) {
+        if (child !== undefined) throw new SyntaxError("Duplicate or conflicting header.");
+        node.set(segment, true);
+      } else {
+        if (child === true) throw new SyntaxError("Duplicate or conflicting header.");
+        const next = child ?? new Map<string, HeaderTrie | true>();
+        if (child === undefined) node.set(segment, next);
+        node = next;
+      }
+    }
+  }
+}
+
+/** Record the rule features of parsed headers, reject conflicting paths, and report any modifier. */
+export function noteHeaderFeatures(headers: readonly ParsedHeaderCell[], features: Set<RuleFeature> | undefined): boolean {
+  let hasMod = false;
+  for (const { nullableParentDepth, modifier } of headers) {
+    if (nullableParentDepth >= 0) {
+      hasMod = true;
+      features?.add("nullableNested");
+    }
+    const kind = modifier.kind;
+    if (kind === "none") continue;
+    hasMod = true;
+    if (kind === "const") features?.add("constCol");
+    else if (kind === "seqInt" || kind === "seqStr" || kind === "seqIso") features?.add("seqCol");
+    else if (kind === "template") {
+      features?.add("templateCol");
+      features?.add(modifier.mid === undefined ? "templateOne" : "templateMid");
+      if (modifier.defaultRaw !== undefined) features?.add("defaultCol");
+    } else features?.add(kind === "iso" ? "iso" : "defaultCol");
+  }
+  if (headers.some(({ path }) => path.length > 1)) features?.add("nested");
+  checkHeaderPaths(headers.map(({ path }) => path));
+  return hasMod;
+}
+
 export function parseHeaderCell(raw: string, readCellValue: (text: string) => JsonValue): ParsedHeaderCell {
   let baseEnd: number;
   let path: string[];
@@ -98,7 +146,7 @@ export function parseHeaderCell(raw: string, readCellValue: (text: string) => Js
     let pos = 0;
     while (pos < raw.length) {
       const ch = raw[pos];
-      if (ch === "=" || ch === "+" || ch === "~") break;
+      if (ch === "=" || ch === "+" || ch === "~" || ch === "@") break;
       pos++;
     }
     baseEnd = pos;
@@ -126,6 +174,11 @@ export function parseHeaderCell(raw: string, readCellValue: (text: string) => Js
   const base = raw.slice(0, baseEnd);
   const rest = raw.slice(baseEnd);
   if (rest === "") return { base, path, nullableParentDepth, modifier: { kind: "none" } };
+
+  if (rest.startsWith("@")) {
+    if (nullableParentDepth >= 0) throw new SyntaxError("Invalid ISO header.");
+    return { base, path, nullableParentDepth, modifier: parseIsoMask(rest.slice(1)) };
+  }
 
   if (rest.startsWith("==")) {
     const valRaw = rest.slice(2);
@@ -258,5 +311,5 @@ export function hasHeaderModifier(raw: string): boolean {
     const end = quotedEnd(raw);
     return end >= 0 && end < raw.length;
   }
-  return raw.includes("=") || raw.includes("+") || raw.includes("~") || raw.includes("?.");
+  return raw.includes("=") || raw.includes("+") || raw.includes("~") || raw.includes("@") || raw.includes("?.");
 }

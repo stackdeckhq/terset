@@ -1,5 +1,6 @@
 import { fittedRules } from '../../../packages/terset/src/cell-syntax.ts';
 import type { RuleFeature } from '../../../packages/terset/src/cell-syntax.ts';
+import { sentences17 } from '../../../packages/terset/src/format17-rules.ts';
 import type { Question } from '../schema.ts';
 
 const SHORT_RULES: Record<RuleFeature, string> = {
@@ -21,10 +22,17 @@ const SHORT_RULES: Record<RuleFeature, string> = {
   templateCol: 'col~p*s restores prefix p and suffix s. col~p*m*s replaces | with m too.',
   defaultCol: 'col=v fills blank and omitted trailing cells with v.',
   nullableNested: 'a?.b=null makes a null.',
+  iso: 'col@mask fills # digits in mask from each cell.',
+  templateOne: 'col~p*s wraps cells with prefix p and suffix s.',
+  templateMid: 'col~p*m*s wraps left|right with p, m, s.',
+  inline: 'In {} and [], bare words are strings; true, false, null and numbers keep their types.',
+  dict: '@dict lists terms inserted by ^0..^z (^^ = ^).',
 };
 
 export function variantRules(baseRules: string, choice: 'primer-short' | 'primer-precise'): string {
-  const short = fittedRules.flatMap(([feature, original]) => baseRules.includes(original) ? [SHORT_RULES[feature]] : []);
+  const found = new Set<RuleFeature>();
+  for (const [feature, original] of [...fittedRules, ...sentences17]) if (baseRules.includes(original)) found.add(feature);
+  const short = [...found].map(feature => SHORT_RULES[feature]);
   if (choice === 'primer-precise') {
     short.push('Return the final value only. Use no explanation, Markdown or quotes.');
     if (baseRules.includes('Header a.b')) short.push('Count a as one top-level field even when its subfields are separate columns.');

@@ -13,6 +13,7 @@ import { WORKED_EXAMPLE } from './worked-example.ts';
 
 /** Published format versions, oldest first. */
 export const FORMAT_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6'] as const satisfies readonly FormatVersion[];
+type PublishedFormatVersion = (typeof FORMAT_VERSIONS)[number];
 
 /** The version whose texts can no longer change. SPEC.md "Stability" freezes it. */
 export const FROZEN_FORMAT: FormatVersion = '1.0';
@@ -24,7 +25,7 @@ export const FIRST_PUBLISHED = 'November 2026';
 export const VERSIONS_TEXT = new Intl.ListFormat('en').format(FORMAT_VERSIONS);
 
 /** The version `encode` writes with no option. Throws unless exactly one version gives that text for `input`. */
-function defaultFormat(input: JsonObject): FormatVersion {
+function defaultFormat(input: JsonObject): PublishedFormatVersion {
   const text = encode(input);
   const matches = FORMAT_VERSIONS.filter((version) => encode(input, { format: version }) === text);
   const [only] = matches;
@@ -114,11 +115,12 @@ const CHILD_PROBE = { orders: [
   { lines: Array.from({ length: 8 }, (_, value) => ({ purchase_order_reference_for_audit: value })) },
   { lines: [] },
 ] };
-export const DEFAULT_FORMAT: FormatVersion = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE, ...CHILD_PROBE });
+const DEFAULT_PUBLISHED = defaultFormat({ ...FORMAT_EXAMPLE.input, ...PATH_PROBE, ...BREAK_PROBE, ...CHILD_PROBE });
+export const DEFAULT_FORMAT: FormatVersion = DEFAULT_PUBLISHED;
 
 /** The format before the default, for readers on an older package. */
 export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
-  const previous = FORMAT_VERSIONS[FORMAT_VERSIONS.indexOf(DEFAULT_FORMAT) - 1];
+  const previous = FORMAT_VERSIONS[FORMAT_VERSIONS.indexOf(DEFAULT_PUBLISHED) - 1];
   if (previous === undefined) throw new Error('The default format has no earlier version');
   return previous;
 })();
