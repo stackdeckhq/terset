@@ -1,0 +1,2499 @@
+[
+  {
+    "name": "inline nested objects",
+    "input": {
+      "app": {
+        "server": {
+          "host": "0.0.0.0",
+          "port": 8080,
+          "tags": [
+            "alpha",
+            "beta"
+          ]
+        },
+        "zones": {
+          "east": [
+            "alpha",
+            "beta",
+            "gamma",
+            "delta",
+            "omega",
+            "sigma",
+            "kappa",
+            "theta"
+          ],
+          "west": [
+            "gamma",
+            "delta",
+            "omega",
+            "sigma",
+            "kappa",
+            "theta"
+          ],
+          "main": {
+            "mode": "fast",
+            "tier": "gold"
+          }
+        }
+      }
+    },
+    "encoded": "app: {server:{host:0.0.0.0,port:8080,tags:[alpha,beta]},zones:{east:[alpha,beta,gamma,delta,omega,sigma,kappa,theta],west:[gamma,delta,omega,sigma,kappa,theta],main:{mode:fast,tier:gold}}}"
+  },
+  {
+    "name": "inline beats a keyed table",
+    "input": {
+      "teams": {
+        "core": {
+          "lead": "ana",
+          "tags": [
+            "infra",
+            "build",
+            "release"
+          ]
+        },
+        "web": {
+          "lead": "bo",
+          "tags": [
+            "frontend",
+            "design",
+            "access"
+          ]
+        },
+        "data": {
+          "lead": "cy",
+          "tags": [
+            "pipelines",
+            "warehouse",
+            "metrics"
+          ]
+        }
+      }
+    },
+    "encoded": "teams: {core:{lead:ana,tags:[infra,build,release]},web:{lead:bo,tags:[frontend,design,access]},data:{lead:cy,tags:[pipelines,warehouse,metrics]}}"
+  },
+  {
+    "name": "inline root array with lookalike strings",
+    "input": [
+      89,
+      "alpha",
+      true,
+      null,
+      2.5,
+      "true",
+      "01",
+      "null",
+      "a,b",
+      "a:b",
+      "",
+      [],
+      {},
+      {
+        "": 1,
+        "x y": "p q"
+      },
+      " pad",
+      "{x}",
+      "[y]",
+      "-0",
+      "1e5",
+      "Infinity",
+      "say \"hi\"",
+      "alpha",
+      "beta",
+      "gamma",
+      "delta",
+      "omega",
+      "sigma",
+      "kappa",
+      "theta",
+      "alpha",
+      "beta",
+      "gamma",
+      "delta",
+      "omega",
+      "sigma",
+      "kappa",
+      "theta",
+      "alpha",
+      "beta",
+      "gamma",
+      "delta",
+      "omega",
+      "sigma",
+      "kappa",
+      "theta"
+    ],
+    "encoded": "[89,alpha,true,null,2.5,\"true\",\"01\",\"null\",\"a,b\",\"a:b\",\"\",[],{},{\"\":1,x y:p q},\" pad\",\"{x}\",\"[y]\",\"-0\",\"1e5\",\"Infinity\",\"say \\\"hi\\\"\",alpha,beta,gamma,delta,omega,sigma,kappa,theta,alpha,beta,gamma,delta,omega,sigma,kappa,theta,alpha,beta,gamma,delta,omega,sigma,kappa,theta]"
+  },
+  {
+    "name": "inline special keys and escapes",
+    "input": {
+      "__proto__": {
+        "constructor": "x",
+        "prototype": [
+          "yes",
+          "zed",
+          "north",
+          "south",
+          "east",
+          "west",
+          "up",
+          "down"
+        ]
+      },
+      "constructor": {
+        "toString": "a",
+        "valueOf": [
+          "left",
+          "right",
+          "middle",
+          "top",
+          "bottom"
+        ]
+      },
+      "t": [
+        "a\tb",
+        "c\nd",
+        "e\rf",
+        "g",
+        "café",
+        "ok-ok",
+        "x.y",
+        "a b",
+        "end",
+        "zone"
+      ]
+    },
+    "encoded": "__proto__: {constructor:x,prototype:[yes,zed,north,south,east,west,up,down]}\nconstructor: {toString:a,valueOf:[left,right,middle,top,bottom]}\nt: [\"a\\tb\",\"c\\nd\",\"e\\rf\",g,café,ok-ok,x.y,a b,end,zone]"
+  },
+  {
+    "name": "small object stays strict JSON",
+    "input": {
+      "app": {
+        "port": 8080,
+        "on": true
+      }
+    },
+    "encoded": "app: {\"port\":8080,\"on\":true}"
+  },
+  {
+    "name": "small config stays legacy",
+    "input": {
+      "environment": "staging",
+      "version": "1.5.4",
+      "database": {
+        "host": "db.internal",
+        "port": 5432,
+        "pool": {
+          "min": 2,
+          "max": 14
+        }
+      },
+      "flags": [
+        "a",
+        "b"
+      ]
+    },
+    "encoded": "environment: staging\nversion: 1.5.4\ndatabase: {\"host\":\"db.internal\",\"port\":5432,\"pool\":{\"min\":2,\"max\":14}}\nflags: [\"a\",\"b\"]"
+  },
+  {
+    "name": "nested empty containers",
+    "input": {
+      "a": {
+        "b": [],
+        "c": {},
+        "d": [
+          "one",
+          "two",
+          "three",
+          "four",
+          "five",
+          "six"
+        ]
+      }
+    },
+    "encoded": "a: {\"b\":[],\"c\":{},\"d\":[\"one\",\"two\",\"three\",\"four\",\"five\",\"six\"]}"
+  },
+  {
+    "name": "words that need quotes",
+    "input": {
+      "items": [
+        "key:value",
+        "a,b",
+        "{x}",
+        "[y]",
+        "q\"q",
+        "back\\slash",
+        "plain",
+        "words",
+        "here",
+        "and",
+        "there",
+        "everywhere"
+      ]
+    },
+    "encoded": "items: [\"key:value\",\"a,b\",\"{x}\",\"[y]\",\"q\\\"q\",\"back\\\\slash\",\"plain\",\"words\",\"here\",\"and\",\"there\",\"everywhere\"]"
+  },
+  {
+    "name": "empty root object",
+    "input": {},
+    "encoded": "{}"
+  },
+  {
+    "name": "empty root array",
+    "input": [],
+    "encoded": "[]"
+  },
+  {
+    "name": "two rows stay legacy",
+    "input": [
+      {
+        "user": {
+          "name": "u0"
+        },
+        "city": "c0"
+      },
+      {
+        "user": {
+          "name": "u1"
+        },
+        "city": "c1"
+      }
+    ],
+    "encoded": "[2]\nuser.name\tcity\nu0\tc0\nu1\tc1"
+  },
+  {
+    "name": "plain table stays legacy",
+    "input": [
+      {
+        "a": 1,
+        "b": "x"
+      },
+      {
+        "a": 2,
+        "b": "y"
+      }
+    ],
+    "encoded": "[2]\na\tb\n1\tx\n2\ty"
+  },
+  {
+    "name": "json cells stay json",
+    "input": {
+      "rows": [
+        {
+          "index": 0,
+          "a": [
+            0,
+            0,
+            true
+          ],
+          "b": [
+            "longWord0",
+            "mediumWord0",
+            "anotherWord1"
+          ]
+        },
+        {
+          "index": 1,
+          "a": [
+            1,
+            1,
+            true
+          ],
+          "b": [
+            "longWord1",
+            "mediumWord1",
+            "anotherWord2"
+          ]
+        },
+        {
+          "index": 2,
+          "a": [
+            2,
+            4,
+            true
+          ],
+          "b": [
+            "longWord2",
+            "mediumWord4",
+            "anotherWord3"
+          ]
+        },
+        {
+          "index": 3,
+          "a": [
+            3,
+            9,
+            true
+          ],
+          "b": [
+            "longWord3",
+            "mediumWord9",
+            "anotherWord4"
+          ]
+        },
+        {
+          "index": 4,
+          "a": [
+            4,
+            16,
+            true
+          ],
+          "b": [
+            "longWord4",
+            "mediumWord16",
+            "anotherWord5"
+          ]
+        },
+        {
+          "index": 5,
+          "a": [
+            5,
+            25,
+            true
+          ],
+          "b": [
+            "longWord5",
+            "mediumWord25",
+            "anotherWord6"
+          ]
+        }
+      ]
+    },
+    "encoded": "rows[6]:\nindex\ta\tb\n0\t[0,0,true]\t[\"longWord0\",\"mediumWord0\",\"anotherWord1\"]\n1\t[1,1,true]\t[\"longWord1\",\"mediumWord1\",\"anotherWord2\"]\n2\t[2,4,true]\t[\"longWord2\",\"mediumWord4\",\"anotherWord3\"]\n3\t[3,9,true]\t[\"longWord3\",\"mediumWord9\",\"anotherWord4\"]\n4\t[4,16,true]\t[\"longWord4\",\"mediumWord16\",\"anotherWord5\"]\n5\t[5,25,true]\t[\"longWord5\",\"mediumWord25\",\"anotherWord6\"]"
+  },
+  {
+    "name": "json cells without minority default",
+    "input": [
+      {
+        "salary": 1800,
+        "meta": [
+          "abc",
+          "def",
+          "ghi"
+        ],
+        "where": "uk"
+      },
+      {
+        "salary": 1873,
+        "meta": [
+          true,
+          "foo",
+          "bar",
+          "baz"
+        ],
+        "where": "us"
+      },
+      {
+        "salary": 1837,
+        "meta": [
+          "abc",
+          "def",
+          "ghi"
+        ],
+        "where": "us"
+      },
+      {
+        "salary": 1801,
+        "meta": [
+          true,
+          "foo",
+          "bar",
+          "baz"
+        ],
+        "where": "uk"
+      },
+      {
+        "salary": 1874,
+        "meta": [
+          "abc",
+          "def",
+          "ghi"
+        ],
+        "where": "us"
+      },
+      {
+        "salary": 1838,
+        "meta": [
+          true,
+          "foo",
+          "bar",
+          "baz"
+        ],
+        "where": "us"
+      }
+    ],
+    "encoded": "[6]\nsalary\tmeta\twhere\n1800\t[\"abc\",\"def\",\"ghi\"]\tuk\n1873\t[true,\"foo\",\"bar\",\"baz\"]\tus\n1837\t[\"abc\",\"def\",\"ghi\"]\tus\n1801\t[true,\"foo\",\"bar\",\"baz\"]\tuk\n1874\t[\"abc\",\"def\",\"ghi\"]\tus\n1838\t[true,\"foo\",\"bar\",\"baz\"]\tus"
+  },
+  {
+    "name": "named table with absent fields",
+    "input": {
+      "items": [
+        {
+          "id": "a1",
+          "kind": "x",
+          "extra": {
+            "color": "red",
+            "size": "large",
+            "shape": "round"
+          }
+        },
+        {
+          "id": "b2",
+          "kind": "y"
+        },
+        {
+          "id": "c3",
+          "kind": "z",
+          "extra": {
+            "color": "blue",
+            "size": "small",
+            "shape": "square"
+          }
+        },
+        {
+          "id": "d4",
+          "kind": "w"
+        }
+      ]
+    },
+    "encoded": "items[4]:\nid\tkind\textra.color\textra.size\textra.shape\na1\tx\tred\tlarge\tround\nb2\ty\t\t\t\nc3\tz\tblue\tsmall\tsquare\nd4\tw\t\t\t"
+  },
+  {
+    "name": "dotted headers with iso packing",
+    "input": [
+      {
+        "id": 1,
+        "user": {
+          "name": "u0",
+          "age": 20
+        },
+        "at": "2026-01-10T10:20:30Z"
+      },
+      {
+        "id": 4,
+        "user": {
+          "name": "u5",
+          "age": 27
+        },
+        "at": "2026-02-11T11:23:37Z"
+      },
+      {
+        "id": 7,
+        "user": {
+          "name": "u3",
+          "age": 23
+        },
+        "at": "2026-03-12T12:26:34Z"
+      },
+      {
+        "id": 10,
+        "user": {
+          "name": "u1",
+          "age": 30
+        },
+        "at": "2026-04-13T13:29:31Z"
+      },
+      {
+        "id": 13,
+        "user": {
+          "name": "u6",
+          "age": 26
+        },
+        "at": "2026-05-14T14:22:38Z"
+      },
+      {
+        "id": 16,
+        "user": {
+          "name": "u4",
+          "age": 22
+        },
+        "at": "2026-06-15T15:25:35Z"
+      }
+    ],
+    "encoded": "[6]\nid+=1,3\tuser.name~u*\tuser.age\tat@2026-0#-1#T1#:2#:3#Z\n0\t20\t10000\n5\t27\t21137\n3\t23\t32264\n1\t30\t43391\n6\t26\t54428\n4\t22\t65555"
+  },
+  {
+    "name": "iso packing utc millis",
+    "input": [
+      {
+        "id": 3,
+        "at": "2026-01-10T10:10:10.100Z"
+      },
+      {
+        "id": 10,
+        "at": "2026-02-17T11:21:15.137Z"
+      },
+      {
+        "id": 17,
+        "at": "2026-03-24T12:32:20.174Z"
+      },
+      {
+        "id": 24,
+        "at": "2026-04-13T13:43:25.211Z"
+      },
+      {
+        "id": 31,
+        "at": "2026-05-20T14:54:30.248Z"
+      },
+      {
+        "id": 38,
+        "at": "2026-06-27T15:16:35.285Z"
+      }
+    ],
+    "encoded": "[6]\nid+=3,7\tat@2026-0#-##T1#:##:##.###Z\n11001010100\n21712115137\n32423220174\n41334325211\n52045430248\n62751635285"
+  },
+  {
+    "name": "iso packing offset and long fraction",
+    "input": [
+      {
+        "id": 3,
+        "at": "2026-01-10T10:10:10.123456+05:30"
+      },
+      {
+        "id": 10,
+        "at": "2026-02-17T11:21:15.123457+05:30"
+      },
+      {
+        "id": 17,
+        "at": "2026-03-24T12:32:20.123458+05:30"
+      },
+      {
+        "id": 24,
+        "at": "2026-04-13T13:43:25.123459+05:30"
+      },
+      {
+        "id": 31,
+        "at": "2026-05-20T14:54:30.123460+05:30"
+      }
+    ],
+    "encoded": "[5]\nid+=3,7\tat@2026-0#-##T1#:##:##.1234##+05:30\n1100101056\n2171211557\n3242322058\n4133432559\n5204543060"
+  },
+  {
+    "name": "iso packing date only",
+    "input": [
+      {
+        "id": 3,
+        "at": "2010-01-10"
+      },
+      {
+        "id": 10,
+        "at": "2011-02-11"
+      },
+      {
+        "id": 17,
+        "at": "2012-03-12"
+      },
+      {
+        "id": 24,
+        "at": "2013-04-13"
+      },
+      {
+        "id": 31,
+        "at": "2014-05-14"
+      }
+    ],
+    "encoded": "[5]\nid+=3,7\tat@201#-0#-1#\n010\n121\n232\n343\n454"
+  },
+  {
+    "name": "iso packing with absent cells",
+    "input": [
+      {
+        "id": 0,
+        "n": "q0"
+      },
+      {
+        "id": 1,
+        "n": "q1",
+        "at": "2026-02-17T11:21:15-08:00"
+      },
+      {
+        "id": 2,
+        "n": "q2",
+        "at": "2026-03-24T12:32:20-08:00"
+      },
+      {
+        "id": 3,
+        "n": "q3"
+      },
+      {
+        "id": 4,
+        "n": "q4",
+        "at": "2026-05-20T14:54:30-08:00"
+      },
+      {
+        "id": 5,
+        "n": "q5",
+        "at": "2026-06-27T15:16:35-08:00"
+      }
+    ],
+    "encoded": "[6]\nid+=0\tn+=q0\tat@2026-0#-##T1#:##:##-08:00\n\n21712115\n32423220\n\n52045430\n62751635"
+  },
+  {
+    "name": "iso packing keeps shared digits",
+    "input": [
+      {
+        "id": 3,
+        "at": "2026-04-01T08:00:00Z"
+      },
+      {
+        "id": 10,
+        "at": "2026-04-02T09:30:00Z"
+      },
+      {
+        "id": 17,
+        "at": "2026-04-03T11:15:00Z"
+      },
+      {
+        "id": 24,
+        "at": "2026-04-07T17:45:00Z"
+      }
+    ],
+    "encoded": "[4]\nid+=3,7\tat@2026-04-0#T##:##:00Z\n10800\n20930\n31115\n71745"
+  },
+  {
+    "name": "iso mixed shapes fall back to template",
+    "input": [
+      {
+        "at": "2026-03-05T12:34:56.123456789",
+        "city": "c0"
+      },
+      {
+        "at": "2026-01-15T12:34:56.987+05:30",
+        "city": "c3"
+      },
+      {
+        "at": "2026-06-21T12:34:56.345+05:30",
+        "city": "c6"
+      },
+      {
+        "at": "2026-03-05T12:34:56.123456789",
+        "city": "c9"
+      },
+      {
+        "at": "2026-01-15T12:34:56.987+05:30",
+        "city": "c12"
+      },
+      {
+        "at": "2026-06-21T12:34:56.345+05:30",
+        "city": "c15"
+      }
+    ],
+    "encoded": "[6]\nat~2026-0*T12:34:56.*\tcity+=c0,3\n3-05|123456789\n1-15|987+05:30\n6-21|345+05:30\n3-05|123456789\n1-15|987+05:30\n6-21|345+05:30"
+  },
+  {
+    "name": "iso needs three rows",
+    "input": [
+      {
+        "id": 3,
+        "at": "2026-02-17T11:21:15Z"
+      },
+      {
+        "id": 10,
+        "at": "2026-03-24T12:32:20Z"
+      }
+    ],
+    "encoded": "[2]\n\"id\"\tat\n3\t2026-02-17T11:21:15Z\n10\t2026-03-24T12:32:20Z"
+  },
+  {
+    "name": "short iso column stays plain",
+    "input": [
+      {
+        "id": 3,
+        "at": "2026-02-17T11:21:15Z"
+      },
+      {
+        "id": 10,
+        "at": "2026-03-24T12:32:20Z"
+      },
+      {
+        "id": 17,
+        "at": "2026-04-13T13:43:25Z"
+      }
+    ],
+    "encoded": "[3]\n\"id\"\tat\n3\t2026-02-17T11:21:15Z\n10\t2026-03-24T12:32:20Z\n17\t2026-04-13T13:43:25Z"
+  },
+  {
+    "name": "dictionary of path roots",
+    "input": [
+      {
+        "path": "packages/dashboard-widgets/src/handlers/file0.ts",
+        "owner": "services/authentication-gateway maintainers",
+        "size": 0
+      },
+      {
+        "path": "services/authentication-gateway/src/components/file7.ts",
+        "owner": "libraries/observability-tracing maintainers",
+        "size": 131
+      },
+      {
+        "path": "libraries/observability-tracing/src/handlers/file14.ts",
+        "owner": "packages/dashboard-widgets maintainers",
+        "size": 262
+      },
+      {
+        "path": "packages/dashboard-widgets/src/components/file21.ts",
+        "owner": "services/authentication-gateway maintainers",
+        "size": 393
+      },
+      {
+        "path": "services/authentication-gateway/src/handlers/file28.ts",
+        "owner": "libraries/observability-tracing maintainers",
+        "size": 524
+      },
+      {
+        "path": "libraries/observability-tracing/src/components/file35.ts",
+        "owner": "packages/dashboard-widgets maintainers",
+        "size": 655
+      }
+    ],
+    "encoded": "@dict [\"packages/dashboard-widgets\",\"services/authentication-gateway\",\"libraries/observability-tracing\"]\n[6]\npath~*s/file*.ts\towner~* maintainers\tsize+=0,131\n^0/src/handler|0\t^1\n^1/src/component|7\t^2\n^2/src/handler|14\t^0\n^0/src/component|21\t^1\n^1/src/handler|28\t^2\n^2/src/component|35\t^0"
+  },
+  {
+    "name": "dictionary escapes carets",
+    "input": [
+      {
+        "path": "packages/dashboard-widgets/src/handlers/file0.ts",
+        "owner": "services/authentication-gateway maintainers",
+        "size": 0
+      },
+      {
+        "path": "services/authentication-gateway/src/components/file7.ts",
+        "owner": "libraries/observability-tracing maintainers",
+        "size": 131
+      },
+      {
+        "path": "libraries/observability-tracing/src/handlers/file14.ts",
+        "owner": "packages/dashboard-widgets maintainers",
+        "size": 262
+      },
+      {
+        "path": "packages/dashboard-widgets/src/components/file21.ts",
+        "owner": "services/authentication-gateway maintainers",
+        "size": 393
+      },
+      {
+        "path": "services/authentication-gateway/src/handlers/file28.ts",
+        "owner": "libraries/observability-tracing maintainers",
+        "size": 524
+      },
+      {
+        "path": "libraries/observability-tracing/src/components/file35.ts",
+        "owner": "packages/dashboard-widgets maintainers",
+        "size": 655
+      },
+      {
+        "path": "^0 and ^^ and @dict",
+        "owner": "x^y",
+        "size": 1
+      }
+    ],
+    "encoded": "@dict [\"packages/dashboard-widgets\",\"services/authentication-gateway\",\"libraries/observability-tracing\"]\n[7]\npath\towner\tsize\n^0/src/handlers/file0.ts\t^1 maintainers\t0\n^1/src/components/file7.ts\t^2 maintainers\t131\n^2/src/handlers/file14.ts\t^0 maintainers\t262\n^0/src/components/file21.ts\t^1 maintainers\t393\n^1/src/handlers/file28.ts\t^2 maintainers\t524\n^2/src/components/file35.ts\t^0 maintainers\t655\n^^0 and ^^^^ and @dict\tx^^y\t1"
+  },
+  {
+    "name": "dictionary in object lines",
+    "input": {
+      "k0": "see https://docs.example.com/reference/configuration page 0",
+      "k1": "see https://docs.example.com/reference/configuration page 1",
+      "k2": "see https://docs.example.com/reference/configuration page 2",
+      "k3": "see https://docs.example.com/reference/configuration page 3"
+    },
+    "encoded": "@dict [\"docs.example.com/reference/configuration\"]\nk0: see https://^0 page 0\nk1: see https://^0 page 1\nk2: see https://^0 page 2\nk3: see https://^0 page 3"
+  },
+  {
+    "name": "dictionary with twelve entries",
+    "input": [
+      {
+        "primary": "billing.northwind/invoices",
+        "backup": "accounts.harbor/profiles",
+        "mirror": "returns.hillcrest/refunds"
+      },
+      {
+        "primary": "catalog.eastgate/products",
+        "backup": "reporting.uptown/dashboards",
+        "mirror": "loyalty.seaview/rewards"
+      },
+      {
+        "primary": "shipping.southbank/parcels",
+        "backup": "search.lakeside/indexes",
+        "mirror": "reviews.parkway/ratings"
+      },
+      {
+        "primary": "inventory.westfield/stockroom",
+        "backup": "pricing.riverside/quotations",
+        "mirror": "billing.northwind/invoices"
+      },
+      {
+        "primary": "payments.midtown/transfers",
+        "backup": "returns.hillcrest/refunds",
+        "mirror": "catalog.eastgate/products"
+      },
+      {
+        "primary": "accounts.harbor/profiles",
+        "backup": "loyalty.seaview/rewards",
+        "mirror": "shipping.southbank/parcels"
+      },
+      {
+        "primary": "reporting.uptown/dashboards",
+        "backup": "reviews.parkway/ratings",
+        "mirror": "inventory.westfield/stockroom"
+      },
+      {
+        "primary": "search.lakeside/indexes",
+        "backup": "billing.northwind/invoices",
+        "mirror": "payments.midtown/transfers"
+      },
+      {
+        "primary": "pricing.riverside/quotations",
+        "backup": "catalog.eastgate/products",
+        "mirror": "accounts.harbor/profiles"
+      },
+      {
+        "primary": "returns.hillcrest/refunds",
+        "backup": "shipping.southbank/parcels",
+        "mirror": "reporting.uptown/dashboards"
+      },
+      {
+        "primary": "loyalty.seaview/rewards",
+        "backup": "inventory.westfield/stockroom",
+        "mirror": "search.lakeside/indexes"
+      },
+      {
+        "primary": "reviews.parkway/ratings",
+        "backup": "payments.midtown/transfers",
+        "mirror": "pricing.riverside/quotations"
+      }
+    ],
+    "encoded": "@dict [\"billing.northwind/invoices\",\"accounts.harbor/profiles\",\"returns.hillcrest/refunds\",\"catalog.eastgate/products\",\"reporting.uptown/dashboards\",\"loyalty.seaview/rewards\",\"shipping.southbank/parcels\",\"search.lakeside/indexes\",\"reviews.parkway/ratings\",\"inventory.westfield/stockroom\",\"pricing.riverside/quotations\",\"payments.midtown/transfers\"]\n[12]\nprimary\tbackup\tmirror\n^0\t^1\t^2\n^3\t^4\t^5\n^6\t^7\t^8\n^9\t^a\t^0\n^b\t^2\t^3\n^1\t^5\t^6\n^4\t^8\t^9\n^7\t^0\t^b\n^a\t^3\t^1\n^2\t^6\t^4\n^5\t^9\t^7\n^8\t^b\t^a"
+  },
+  {
+    "name": "templates without minority default",
+    "input": [
+      {
+        "a": "observability",
+        "b": "authentication",
+        "c": "internationalization",
+        "d": "synchronization"
+      },
+      {
+        "a": "configuration",
+        "b": "orchestration",
+        "c": "visualization",
+        "d": "notification"
+      },
+      {
+        "a": "transformation",
+        "b": "reconciliation",
+        "c": "authorization",
+        "d": "serialization"
+      },
+      {
+        "a": "observability",
+        "b": "authentication",
+        "c": "internationalization",
+        "d": "synchronization"
+      },
+      {
+        "a": "configuration",
+        "b": "orchestration",
+        "c": "visualization",
+        "d": "notification"
+      },
+      {
+        "a": "transformation",
+        "b": "reconciliation",
+        "c": "authorization",
+        "d": "serialization"
+      },
+      {
+        "a": "observability",
+        "b": "authentication",
+        "c": "internationalization",
+        "d": "synchronization"
+      },
+      {
+        "a": "configuration",
+        "b": "orchestration",
+        "c": "visualization",
+        "d": "notification"
+      },
+      {
+        "a": "transformation",
+        "b": "reconciliation",
+        "c": "authorization",
+        "d": "serialization"
+      }
+    ],
+    "encoded": "[9]\na\tb~*ation\tc~*ization\td~*ation\nobservability\tauthentic\tinternational\tsynchroniz\nconfiguration\torchestr\tvisual\tnotific\ntransformation\treconcili\tauthor\tserializ\nobservability\tauthentic\tinternational\tsynchroniz\nconfiguration\torchestr\tvisual\tnotific\ntransformation\treconcili\tauthor\tserializ\nobservability\tauthentic\tinternational\tsynchroniz\nconfiguration\torchestr\tvisual\tnotific\ntransformation\treconcili\tauthor\tserializ"
+  },
+  {
+    "name": "default at sixty percent",
+    "input": [
+      {
+        "name": "repo0x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo7x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo14x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo1x",
+        "branch": "feature-3"
+      },
+      {
+        "name": "repo8x",
+        "branch": "feature-4"
+      },
+      {
+        "name": "repo15x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo2x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo9x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo16x",
+        "branch": "feature-8"
+      },
+      {
+        "name": "repo3x",
+        "branch": "feature-9"
+      }
+    ],
+    "encoded": "[10]\nname~repo*x\tbranch=main-development-branch\n0\n7\n14\n1\tfeature-3\n8\tfeature-4\n15\n2\n9\n16\tfeature-8\n3\tfeature-9"
+  },
+  {
+    "name": "fifty percent stays explicit",
+    "input": [
+      {
+        "name": "repo0x",
+        "branch": "feature-0"
+      },
+      {
+        "name": "repo7x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo14x",
+        "branch": "feature-2"
+      },
+      {
+        "name": "repo1x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo8x",
+        "branch": "feature-4"
+      },
+      {
+        "name": "repo15x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo2x",
+        "branch": "feature-6"
+      },
+      {
+        "name": "repo9x",
+        "branch": "main-development-branch"
+      },
+      {
+        "name": "repo16x",
+        "branch": "feature-8"
+      },
+      {
+        "name": "repo3x",
+        "branch": "main-development-branch"
+      }
+    ],
+    "encoded": "[10]\nname~repo*x\tbranch\n0\tfeature-0\n7\tmain-development-branch\n14\tfeature-2\n1\tmain-development-branch\n8\tfeature-4\n15\tmain-development-branch\n2\tfeature-6\n9\tmain-development-branch\n16\tfeature-8\n3\tmain-development-branch"
+  },
+  {
+    "name": "two of three stays explicit",
+    "input": [
+      {
+        "name": "repo0x",
+        "branch": "a-very-long-shared-default-branch-name"
+      },
+      {
+        "name": "repo7x",
+        "branch": "a-very-long-shared-default-branch-name"
+      },
+      {
+        "name": "repo14x",
+        "branch": "feature-2"
+      }
+    ],
+    "encoded": "[3]\nname\tbranch\nrepo0x\ta-very-long-shared-default-branch-name\nrepo7x\ta-very-long-shared-default-branch-name\nrepo14x\tfeature-2"
+  },
+  {
+    "name": "three of four uses default",
+    "input": [
+      {
+        "name": "repo0x",
+        "branch": "a-very-long-shared-default-branch-name"
+      },
+      {
+        "name": "repo7x",
+        "branch": "a-very-long-shared-default-branch-name"
+      },
+      {
+        "name": "repo14x",
+        "branch": "a-very-long-shared-default-branch-name"
+      },
+      {
+        "name": "repo1x",
+        "branch": "feature-3"
+      }
+    ],
+    "encoded": "[4]\nname~repo*x\tbranch=a-very-long-shared-default-branch-name\n0\n7\n14\n1\tfeature-3"
+  },
+  {
+    "name": "majority default with absent cells",
+    "input": [
+      {
+        "id": "u0k",
+        "status": "s0"
+      },
+      {
+        "id": "u7k",
+        "status": "active",
+        "note": "n1"
+      },
+      {
+        "id": "u14k",
+        "status": "active",
+        "note": "n2"
+      },
+      {
+        "id": "u1k",
+        "status": "active",
+        "note": "n3"
+      },
+      {
+        "id": "u8k",
+        "status": "active"
+      },
+      {
+        "id": "u15k",
+        "status": "active",
+        "note": "n5"
+      },
+      {
+        "id": "u2k",
+        "status": "active",
+        "note": "n6"
+      },
+      {
+        "id": "u9k",
+        "status": "s7",
+        "note": "n7"
+      },
+      {
+        "id": "u16k",
+        "status": "active"
+      },
+      {
+        "id": "u3k",
+        "status": "active",
+        "note": "n9"
+      }
+    ],
+    "encoded": "[10]\nid~u*k\tstatus=active\tnote~n*\n0\ts0\n7\t\t1\n14\t\t2\n1\t\t3\n8\n15\t\t5\n2\t\t6\n9\ts7\t7\n16\n3\t\t9"
+  },
+  {
+    "name": "iso with default and blanks",
+    "input": [
+      {
+        "at": "2026-04-01T00:10:00Z",
+        "state": "running"
+      },
+      {
+        "at": "2026-04-02T01:15:00Z",
+        "state": "running",
+        "note": "n3"
+      },
+      {
+        "at": "2026-04-03T02:20:00Z",
+        "state": "running",
+        "note": "n6"
+      },
+      {
+        "at": "2026-04-04T03:25:00Z",
+        "state": "paused"
+      },
+      {
+        "at": "2026-04-05T04:30:00Z",
+        "state": "running",
+        "note": "n12"
+      },
+      {
+        "at": "2026-04-06T05:35:00Z",
+        "state": "running",
+        "note": "n15"
+      },
+      {
+        "at": "2026-04-07T06:40:00Z",
+        "state": "running"
+      },
+      {
+        "at": "2026-04-08T07:45:00Z",
+        "state": "paused",
+        "note": "n21"
+      }
+    ],
+    "encoded": "[8]\nat@2026-04-0#T0#:##:00Z\tstate=running\tnote~n*\n1010\n2115\t\t3\n3220\t\t6\n4325\tpaused\n5430\t\t12\n6535\t\t15\n7640\n8745\tpaused\t21"
+  },
+  {
+    "name": "child table majority default",
+    "input": [
+      {
+        "order": "o0",
+        "items": [
+          {
+            "sku": "sku-000",
+            "unit": "each"
+          },
+          {
+            "sku": "sku-010",
+            "unit": "box"
+          },
+          {
+            "sku": "sku-020",
+            "unit": "each"
+          },
+          {
+            "sku": "sku-030",
+            "unit": "each"
+          }
+        ]
+      },
+      {
+        "order": "o11",
+        "items": [
+          {
+            "sku": "sku-100",
+            "unit": "each"
+          },
+          {
+            "sku": "sku-111",
+            "unit": "box"
+          },
+          {
+            "sku": "sku-122",
+            "unit": "each"
+          },
+          {
+            "sku": "sku-133",
+            "unit": "each"
+          }
+        ]
+      },
+      {
+        "order": "o22",
+        "items": [
+          {
+            "sku": "sku-200",
+            "unit": "each"
+          },
+          {
+            "sku": "sku-212",
+            "unit": "box"
+          },
+          {
+            "sku": "sku-224",
+            "unit": "each"
+          },
+          {
+            "sku": "sku-236",
+            "unit": "each"
+          }
+        ]
+      }
+    ],
+    "encoded": "[3]\norder+=o0,11\titems[]\n sku~sku-*\tunit=each\n\n 000\n 010\tbox\n 020\n 030\n\n 100\n 111\tbox\n 122\n 133\n\n 200\n 212\tbox\n 224\n 236"
+  },
+  {
+    "name": "child table minority stays explicit",
+    "input": [
+      {
+        "order": "o0",
+        "items": [
+          {
+            "index": 0,
+            "fulfillment_method_for_current_order": "main",
+            "customer_identifier_for_shipping": "b0"
+          },
+          {
+            "index": 1,
+            "fulfillment_method_for_current_order": "u1",
+            "customer_identifier_for_shipping": "b1"
+          },
+          {
+            "index": 2,
+            "fulfillment_method_for_current_order": "u2",
+            "customer_identifier_for_shipping": "b4"
+          },
+          {
+            "index": 3,
+            "fulfillment_method_for_current_order": "main",
+            "customer_identifier_for_shipping": "b9"
+          },
+          {
+            "index": 4,
+            "fulfillment_method_for_current_order": "u4",
+            "customer_identifier_for_shipping": "b16"
+          }
+        ]
+      },
+      {
+        "order": "o11",
+        "items": [
+          {
+            "index": 2,
+            "fulfillment_method_for_current_order": "u25",
+            "customer_identifier_for_shipping": "b15"
+          },
+          {
+            "index": 3,
+            "fulfillment_method_for_current_order": "u26",
+            "customer_identifier_for_shipping": "b16"
+          },
+          {
+            "index": 4,
+            "fulfillment_method_for_current_order": "main",
+            "customer_identifier_for_shipping": "b19"
+          },
+          {
+            "index": 5,
+            "fulfillment_method_for_current_order": "u28",
+            "customer_identifier_for_shipping": "b24"
+          },
+          {
+            "index": 6,
+            "fulfillment_method_for_current_order": "u29",
+            "customer_identifier_for_shipping": "b31"
+          }
+        ]
+      },
+      {
+        "order": "o22",
+        "items": [
+          {
+            "index": 4,
+            "fulfillment_method_for_current_order": "u50",
+            "customer_identifier_for_shipping": "b30"
+          },
+          {
+            "index": 5,
+            "fulfillment_method_for_current_order": "main",
+            "customer_identifier_for_shipping": "b31"
+          },
+          {
+            "index": 6,
+            "fulfillment_method_for_current_order": "u52",
+            "customer_identifier_for_shipping": "b34"
+          },
+          {
+            "index": 7,
+            "fulfillment_method_for_current_order": "u53",
+            "customer_identifier_for_shipping": "b39"
+          },
+          {
+            "index": 8,
+            "fulfillment_method_for_current_order": "main",
+            "customer_identifier_for_shipping": "b46"
+          }
+        ]
+      },
+      {
+        "order": "o2",
+        "items": [
+          {
+            "index": 6,
+            "fulfillment_method_for_current_order": "main",
+            "customer_identifier_for_shipping": "b45"
+          },
+          {
+            "index": 7,
+            "fulfillment_method_for_current_order": "u76",
+            "customer_identifier_for_shipping": "b46"
+          },
+          {
+            "index": 8,
+            "fulfillment_method_for_current_order": "u77",
+            "customer_identifier_for_shipping": "b49"
+          },
+          {
+            "index": 9,
+            "fulfillment_method_for_current_order": "main",
+            "customer_identifier_for_shipping": "b3"
+          },
+          {
+            "index": 10,
+            "fulfillment_method_for_current_order": "u79",
+            "customer_identifier_for_shipping": "b10"
+          }
+        ]
+      }
+    ],
+    "encoded": "[4]\norder\titems[]\n index\tfulfillment_method_for_current_order\tcustomer_identifier_for_shipping\no0\n 0\tmain\tb0\n 1\tu1\tb1\n 2\tu2\tb4\n 3\tmain\tb9\n 4\tu4\tb16\no11\n 2\tu25\tb15\n 3\tu26\tb16\n 4\tmain\tb19\n 5\tu28\tb24\n 6\tu29\tb31\no22\n 4\tu50\tb30\n 5\tmain\tb31\n 6\tu52\tb34\n 7\tu53\tb39\n 8\tmain\tb46\no2\n 6\tmain\tb45\n 7\tu76\tb46\n 8\tu77\tb49\n 9\tmain\tb3\n 10\tu79\tb10"
+  },
+  {
+    "name": "compact savings boundary 64 rows",
+    "input": [
+      {
+        "value": "0"
+      },
+      {
+        "value": "1"
+      },
+      {
+        "value": "c14"
+      },
+      {
+        "value": "d21"
+      },
+      {
+        "value": "e28"
+      },
+      {
+        "value": "f35"
+      },
+      {
+        "value": "g42"
+      },
+      {
+        "value": "h49"
+      },
+      {
+        "value": "i56"
+      },
+      {
+        "value": "j63"
+      },
+      {
+        "value": "k3"
+      },
+      {
+        "value": "l10"
+      },
+      {
+        "value": "m17"
+      },
+      {
+        "value": "n24"
+      },
+      {
+        "value": "o31"
+      },
+      {
+        "value": "p38"
+      },
+      {
+        "value": "q45"
+      },
+      {
+        "value": "r52"
+      },
+      {
+        "value": "s59"
+      },
+      {
+        "value": "t66"
+      },
+      {
+        "value": "u6"
+      },
+      {
+        "value": "v13"
+      },
+      {
+        "value": "w20"
+      },
+      {
+        "value": "x27"
+      },
+      {
+        "value": "y34"
+      },
+      {
+        "value": "z41"
+      },
+      {
+        "value": "a48"
+      },
+      {
+        "value": "b55"
+      },
+      {
+        "value": "c62"
+      },
+      {
+        "value": "d2"
+      },
+      {
+        "value": "e9"
+      },
+      {
+        "value": "f16"
+      },
+      {
+        "value": "g23"
+      },
+      {
+        "value": "h30"
+      },
+      {
+        "value": "i37"
+      },
+      {
+        "value": "j44"
+      },
+      {
+        "value": "k51"
+      },
+      {
+        "value": "l58"
+      },
+      {
+        "value": "m65"
+      },
+      {
+        "value": "n5"
+      },
+      {
+        "value": "o12"
+      },
+      {
+        "value": "p19"
+      },
+      {
+        "value": "q26"
+      },
+      {
+        "value": "r33"
+      },
+      {
+        "value": "s40"
+      },
+      {
+        "value": "t47"
+      },
+      {
+        "value": "u54"
+      },
+      {
+        "value": "v61"
+      },
+      {
+        "value": "w1"
+      },
+      {
+        "value": "x8"
+      },
+      {
+        "value": "y15"
+      },
+      {
+        "value": "z22"
+      },
+      {
+        "value": "a29"
+      },
+      {
+        "value": "b36"
+      },
+      {
+        "value": "c43"
+      },
+      {
+        "value": "d50"
+      },
+      {
+        "value": "e57"
+      },
+      {
+        "value": "f64"
+      },
+      {
+        "value": "g4"
+      },
+      {
+        "value": "h11"
+      },
+      {
+        "value": "i18"
+      },
+      {
+        "value": "j25"
+      },
+      {
+        "value": "k32"
+      },
+      {
+        "value": "l39"
+      }
+    ],
+    "encoded": "[64]\nvalue~*\n0\n1\nc14\nd21\ne28\nf35\ng42\nh49\ni56\nj63\nk3\nl10\nm17\nn24\no31\np38\nq45\nr52\ns59\nt66\nu6\nv13\nw20\nx27\ny34\nz41\na48\nb55\nc62\nd2\ne9\nf16\ng23\nh30\ni37\nj44\nk51\nl58\nm65\nn5\no12\np19\nq26\nr33\ns40\nt47\nu54\nv61\nw1\nx8\ny15\nz22\na29\nb36\nc43\nd50\ne57\nf64\ng4\nh11\ni18\nj25\nk32\nl39"
+  },
+  {
+    "name": "compact savings boundary 63 rows",
+    "input": [
+      {
+        "value": "0"
+      },
+      {
+        "value": "1"
+      },
+      {
+        "value": "c14"
+      },
+      {
+        "value": "d21"
+      },
+      {
+        "value": "e28"
+      },
+      {
+        "value": "f35"
+      },
+      {
+        "value": "g42"
+      },
+      {
+        "value": "h49"
+      },
+      {
+        "value": "i56"
+      },
+      {
+        "value": "j63"
+      },
+      {
+        "value": "k3"
+      },
+      {
+        "value": "l10"
+      },
+      {
+        "value": "m17"
+      },
+      {
+        "value": "n24"
+      },
+      {
+        "value": "o31"
+      },
+      {
+        "value": "p38"
+      },
+      {
+        "value": "q45"
+      },
+      {
+        "value": "r52"
+      },
+      {
+        "value": "s59"
+      },
+      {
+        "value": "t66"
+      },
+      {
+        "value": "u6"
+      },
+      {
+        "value": "v13"
+      },
+      {
+        "value": "w20"
+      },
+      {
+        "value": "x27"
+      },
+      {
+        "value": "y34"
+      },
+      {
+        "value": "z41"
+      },
+      {
+        "value": "a48"
+      },
+      {
+        "value": "b55"
+      },
+      {
+        "value": "c62"
+      },
+      {
+        "value": "d2"
+      },
+      {
+        "value": "e9"
+      },
+      {
+        "value": "f16"
+      },
+      {
+        "value": "g23"
+      },
+      {
+        "value": "h30"
+      },
+      {
+        "value": "i37"
+      },
+      {
+        "value": "j44"
+      },
+      {
+        "value": "k51"
+      },
+      {
+        "value": "l58"
+      },
+      {
+        "value": "m65"
+      },
+      {
+        "value": "n5"
+      },
+      {
+        "value": "o12"
+      },
+      {
+        "value": "p19"
+      },
+      {
+        "value": "q26"
+      },
+      {
+        "value": "r33"
+      },
+      {
+        "value": "s40"
+      },
+      {
+        "value": "t47"
+      },
+      {
+        "value": "u54"
+      },
+      {
+        "value": "v61"
+      },
+      {
+        "value": "w1"
+      },
+      {
+        "value": "x8"
+      },
+      {
+        "value": "y15"
+      },
+      {
+        "value": "z22"
+      },
+      {
+        "value": "a29"
+      },
+      {
+        "value": "b36"
+      },
+      {
+        "value": "c43"
+      },
+      {
+        "value": "d50"
+      },
+      {
+        "value": "e57"
+      },
+      {
+        "value": "f64"
+      },
+      {
+        "value": "g4"
+      },
+      {
+        "value": "h11"
+      },
+      {
+        "value": "i18"
+      },
+      {
+        "value": "j25"
+      },
+      {
+        "value": "k32"
+      }
+    ],
+    "encoded": "[63]\nvalue\n\"0\"\n\"1\"\nc14\nd21\ne28\nf35\ng42\nh49\ni56\nj63\nk3\nl10\nm17\nn24\no31\np38\nq45\nr52\ns59\nt66\nu6\nv13\nw20\nx27\ny34\nz41\na48\nb55\nc62\nd2\ne9\nf16\ng23\nh30\ni37\nj44\nk51\nl58\nm65\nn5\no12\np19\nq26\nr33\ns40\nt47\nu54\nv61\nw1\nx8\ny15\nz22\na29\nb36\nc43\nd50\ne57\nf64\ng4\nh11\ni18\nj25\nk32"
+  },
+  {
+    "name": "inline named-only table",
+    "input": {
+      "rows": [
+        {
+          "x0": [
+            0,
+            "bird0",
+            "ship0",
+            "train0"
+          ]
+        },
+        {
+          "x1": [
+            1,
+            "bird1",
+            "ship1",
+            "train1"
+          ]
+        },
+        {
+          "x2": [
+            2,
+            "bird2",
+            "ship2",
+            "train2"
+          ]
+        },
+        {
+          "x3": [
+            3,
+            "bird3",
+            "ship3",
+            "train3"
+          ]
+        },
+        {
+          "x4": [
+            4,
+            "bird4",
+            "ship4",
+            "train4"
+          ]
+        },
+        {
+          "x5": [
+            5,
+            "bird5",
+            "ship5",
+            "train5"
+          ]
+        },
+        {
+          "x6": [
+            6,
+            "bird6",
+            "ship6",
+            "train6"
+          ]
+        },
+        {
+          "x7": [
+            7,
+            "bird7",
+            "ship7",
+            "train7"
+          ]
+        },
+        {
+          "x8": [
+            8,
+            "bird8",
+            "ship8",
+            "train8"
+          ]
+        },
+        {
+          "x9": [
+            9,
+            "bird9",
+            "ship9",
+            "train9"
+          ]
+        }
+      ],
+      "other": [
+        {
+          "a": 0,
+          "b": "C0"
+        },
+        {
+          "a": 1,
+          "b": "C1"
+        },
+        {
+          "a": 2,
+          "b": "C2"
+        },
+        {
+          "a": 3,
+          "b": "C3"
+        },
+        {
+          "a": 4,
+          "b": "C4"
+        },
+        {
+          "a": 5,
+          "b": "C5"
+        },
+        {
+          "a": 6,
+          "b": "C6"
+        },
+        {
+          "a": 7,
+          "b": "C7"
+        },
+        {
+          "a": 8,
+          "b": "C8"
+        },
+        {
+          "a": 9,
+          "b": "C9"
+        },
+        {
+          "a": 10,
+          "b": "C10"
+        },
+        {
+          "a": 11,
+          "b": "C11"
+        },
+        {
+          "a": 12,
+          "b": "C12"
+        },
+        {
+          "a": 13,
+          "b": "C13"
+        },
+        {
+          "a": 14,
+          "b": "C14"
+        },
+        {
+          "a": 15,
+          "b": "C15"
+        },
+        {
+          "a": 16,
+          "b": "C16"
+        },
+        {
+          "a": 17,
+          "b": "C17"
+        },
+        {
+          "a": 18,
+          "b": "C18"
+        },
+        {
+          "a": 19,
+          "b": "C19"
+        },
+        {
+          "a": 20,
+          "b": "C20"
+        },
+        {
+          "a": 21,
+          "b": "C21"
+        },
+        {
+          "a": 22,
+          "b": "C22"
+        },
+        {
+          "a": 23,
+          "b": "C23"
+        },
+        {
+          "a": 24,
+          "b": "C24"
+        },
+        {
+          "a": 25,
+          "b": "C25"
+        },
+        {
+          "a": 26,
+          "b": "C26"
+        },
+        {
+          "a": 27,
+          "b": "C27"
+        },
+        {
+          "a": 28,
+          "b": "C28"
+        },
+        {
+          "a": 29,
+          "b": "C29"
+        },
+        {
+          "a": 30,
+          "b": "C30"
+        },
+        {
+          "a": 31,
+          "b": "C31"
+        },
+        {
+          "a": 32,
+          "b": "C32"
+        },
+        {
+          "a": 33,
+          "b": "C33"
+        },
+        {
+          "a": 34,
+          "b": "C34"
+        },
+        {
+          "a": 35,
+          "b": "C35"
+        },
+        {
+          "a": 36,
+          "b": "C36"
+        },
+        {
+          "a": 37,
+          "b": "C37"
+        },
+        {
+          "a": 38,
+          "b": "C38"
+        },
+        {
+          "a": 39,
+          "b": "C39"
+        },
+        {
+          "a": 40,
+          "b": "C40"
+        },
+        {
+          "a": 41,
+          "b": "C41"
+        },
+        {
+          "a": 42,
+          "b": "C42"
+        },
+        {
+          "a": 43,
+          "b": "C43"
+        },
+        {
+          "a": 44,
+          "b": "C44"
+        },
+        {
+          "a": 45,
+          "b": "C45"
+        },
+        {
+          "a": 46,
+          "b": "C46"
+        },
+        {
+          "a": 47,
+          "b": "C47"
+        },
+        {
+          "a": 48,
+          "b": "C48"
+        },
+        {
+          "a": 49,
+          "b": "C49"
+        }
+      ]
+    },
+    "encoded": "rows[10]:\nname=value\nx0=[0,bird0,ship0,train0]\nx1=[1,bird1,ship1,train1]\nx2=[2,bird2,ship2,train2]\nx3=[3,bird3,ship3,train3]\nx4=[4,bird4,ship4,train4]\nx5=[5,bird5,ship5,train5]\nx6=[6,bird6,ship6,train6]\nx7=[7,bird7,ship7,train7]\nx8=[8,bird8,ship8,train8]\nx9=[9,bird9,ship9,train9]\nother[50]:\na+=0\tb+=C0\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  },
+  {
+    "name": "iso with default and no absent cells",
+    "input": [
+      {
+        "state": "running",
+        "at": "2026-04-01T00:10:00Z"
+      },
+      {
+        "state": "running",
+        "at": "2026-04-02T01:15:00Z"
+      },
+      {
+        "state": "running",
+        "at": "2026-04-03T02:20:00Z"
+      },
+      {
+        "state": "paused",
+        "at": "2026-04-04T03:25:00Z"
+      },
+      {
+        "state": "running",
+        "at": "2026-04-05T04:30:00Z"
+      },
+      {
+        "state": "running",
+        "at": "2026-04-06T05:35:00Z"
+      },
+      {
+        "state": "running",
+        "at": "2026-04-07T06:40:00Z"
+      },
+      {
+        "state": "paused",
+        "at": "2026-04-08T07:45:00Z"
+      }
+    ],
+    "encoded": "[8]\nstate=running\tat@2026-04-0#T0#:##:00Z\n\t1010\n\t2115\n\t3220\npaused\t4325\n\t5430\n\t6535\n\t7640\npaused\t8745"
+  },
+  {
+    "name": "dictionary entry of 256 utf-16 units",
+    "input": {
+      "k0": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 0",
+      "k1": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 1",
+      "k2": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 2",
+      "k3": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 3",
+      "k4": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 4",
+      "k5": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 5",
+      "k6": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 6",
+      "k7": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀 page 7"
+    },
+    "encoded": "@dict [\"𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀\"]\nk0: see ^0 page 0\nk1: see ^0 page 1\nk2: see ^0 page 2\nk3: see ^0 page 3\nk4: see ^0 page 4\nk5: see ^0 page 5\nk6: see ^0 page 6\nk7: see ^0 page 7"
+  },
+  {
+    "name": "dictionary skips a 257 unit entry",
+    "input": {
+      "k0": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 0",
+      "k1": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 1",
+      "k2": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 2",
+      "k3": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 3",
+      "k4": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 4",
+      "k5": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 5",
+      "k6": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 6",
+      "k7": "see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 7"
+    },
+    "encoded": "k0: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 0\nk1: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 1\nk2: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 2\nk3: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 3\nk4: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 4\nk5: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 5\nk6: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 6\nk7: see 𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀𐐀a page 7"
+  },
+  {
+    "name": "mixed json and inline cells",
+    "input": {
+      "rows": [
+        {
+          "index": 0,
+          "a": [
+            0,
+            0,
+            true
+          ],
+          "b": [
+            "longWord0",
+            "mediumWord0",
+            "anotherWord1"
+          ]
+        },
+        {
+          "index": 1,
+          "a": [
+            1,
+            1,
+            true
+          ],
+          "b": [
+            "longWord1",
+            "mediumWord1",
+            "anotherWord2"
+          ]
+        },
+        {
+          "index": 2,
+          "a": [
+            2,
+            4,
+            true
+          ],
+          "b": [
+            "longWord2",
+            "mediumWord4",
+            "anotherWord3"
+          ]
+        },
+        {
+          "index": 3,
+          "a": [
+            3,
+            9,
+            true
+          ],
+          "b": [
+            "longWord3",
+            "mediumWord9",
+            "anotherWord4"
+          ]
+        },
+        {
+          "index": 4,
+          "a": [
+            4,
+            16,
+            true
+          ],
+          "b": [
+            "longWord4",
+            "mediumWord16",
+            "anotherWord5"
+          ]
+        },
+        {
+          "index": 5,
+          "a": [
+            5,
+            25,
+            true
+          ],
+          "b": [
+            "longWord5",
+            "mediumWord25",
+            "anotherWord6"
+          ]
+        },
+        {
+          "index": 6,
+          "a": [
+            6,
+            36,
+            true
+          ],
+          "b": [
+            "longWord6",
+            "mediumWord36",
+            "anotherWord7"
+          ]
+        },
+        {
+          "index": 7,
+          "a": [
+            7,
+            49,
+            true
+          ],
+          "b": [
+            "longWord7",
+            "mediumWord49",
+            "anotherWord8"
+          ]
+        },
+        {
+          "index": 8,
+          "a": [
+            8,
+            64,
+            true
+          ],
+          "b": [
+            "longWord8",
+            "mediumWord64",
+            "anotherWord9"
+          ]
+        },
+        {
+          "index": 9,
+          "a": [
+            9,
+            81,
+            true
+          ],
+          "b": [
+            "longWord9",
+            "mediumWord81",
+            "anotherWord10"
+          ]
+        },
+        {
+          "index": 10,
+          "a": [
+            10,
+            100,
+            true
+          ],
+          "b": [
+            "longWord10",
+            "mediumWord100",
+            "anotherWord11"
+          ]
+        },
+        {
+          "index": 11,
+          "a": [
+            11,
+            121,
+            true
+          ],
+          "b": [
+            "longWord11",
+            "mediumWord121",
+            "anotherWord12"
+          ]
+        },
+        {
+          "index": 12,
+          "a": [
+            12,
+            144,
+            true
+          ],
+          "b": [
+            "longWord12",
+            "mediumWord144",
+            "anotherWord13"
+          ]
+        },
+        {
+          "index": 13,
+          "a": [
+            13,
+            169,
+            true
+          ],
+          "b": [
+            "longWord13",
+            "mediumWord169",
+            "anotherWord14"
+          ]
+        },
+        {
+          "index": 14,
+          "a": [
+            14,
+            196,
+            true
+          ],
+          "b": [
+            "longWord14",
+            "mediumWord196",
+            "anotherWord15"
+          ]
+        },
+        {
+          "index": 15,
+          "a": [
+            15,
+            225,
+            true
+          ],
+          "b": [
+            "longWord15",
+            "mediumWord225",
+            "anotherWord16"
+          ]
+        },
+        {
+          "index": 16,
+          "a": [
+            16,
+            256,
+            true
+          ],
+          "b": [
+            "longWord16",
+            "mediumWord256",
+            "anotherWord17"
+          ]
+        },
+        {
+          "index": 17,
+          "a": [
+            17,
+            289,
+            true
+          ],
+          "b": [
+            "longWord17",
+            "mediumWord289",
+            "anotherWord18"
+          ]
+        },
+        {
+          "index": 18,
+          "a": [
+            18,
+            324,
+            true
+          ],
+          "b": [
+            "longWord18",
+            "mediumWord324",
+            "anotherWord19"
+          ]
+        },
+        {
+          "index": 19,
+          "a": [
+            19,
+            361,
+            true
+          ],
+          "b": [
+            "longWord19",
+            "mediumWord361",
+            "anotherWord20"
+          ]
+        },
+        {
+          "index": 20,
+          "a": [
+            20,
+            400,
+            true
+          ],
+          "b": [
+            "longWord20",
+            "mediumWord400",
+            "anotherWord21"
+          ]
+        },
+        {
+          "index": 21,
+          "a": [
+            21,
+            441,
+            true
+          ],
+          "b": [
+            "longWord21",
+            "mediumWord441",
+            "anotherWord22"
+          ]
+        },
+        {
+          "index": 22,
+          "a": [
+            22,
+            484,
+            true
+          ],
+          "b": [
+            "longWord22",
+            "mediumWord484",
+            "anotherWord23"
+          ]
+        },
+        {
+          "index": 23,
+          "a": [
+            23,
+            529,
+            true
+          ],
+          "b": [
+            "longWord23",
+            "mediumWord529",
+            "anotherWord24"
+          ]
+        },
+        {
+          "index": 24,
+          "a": [
+            24,
+            576,
+            true
+          ],
+          "b": [
+            "longWord24",
+            "mediumWord576",
+            "anotherWord25"
+          ]
+        },
+        {
+          "index": 25,
+          "a": [
+            25,
+            625,
+            true
+          ],
+          "b": [
+            "longWord25",
+            "mediumWord625",
+            "anotherWord26"
+          ]
+        },
+        {
+          "index": 26,
+          "a": [
+            26,
+            676,
+            true
+          ],
+          "b": [
+            "longWord26",
+            "mediumWord676",
+            "anotherWord27"
+          ]
+        },
+        {
+          "index": 27,
+          "a": [
+            27,
+            729,
+            true
+          ],
+          "b": [
+            "longWord27",
+            "mediumWord729",
+            "anotherWord28"
+          ]
+        },
+        {
+          "index": 28,
+          "a": [
+            28,
+            784,
+            true
+          ],
+          "b": [
+            "longWord28",
+            "mediumWord784",
+            "anotherWord29"
+          ]
+        },
+        {
+          "index": 29,
+          "a": [
+            29,
+            841,
+            true
+          ],
+          "b": [
+            "longWord29",
+            "mediumWord841",
+            "anotherWord30"
+          ]
+        }
+      ]
+    },
+    "encoded": "rows[30]:\nindex+=0\ta\tb\n[0,0,true]\t[longWord0,mediumWord0,anotherWord1]\n[1,1,true]\t[longWord1,mediumWord1,anotherWord2]\n[2,4,true]\t[longWord2,mediumWord4,anotherWord3]\n[3,9,true]\t[longWord3,mediumWord9,anotherWord4]\n[4,16,true]\t[longWord4,mediumWord16,anotherWord5]\n[5,25,true]\t[longWord5,mediumWord25,anotherWord6]\n[6,36,true]\t[longWord6,mediumWord36,anotherWord7]\n[7,49,true]\t[longWord7,mediumWord49,anotherWord8]\n[8,64,true]\t[longWord8,mediumWord64,anotherWord9]\n[9,81,true]\t[longWord9,mediumWord81,anotherWord10]\n[10,100,true]\t[longWord10,mediumWord100,anotherWord11]\n[11,121,true]\t[longWord11,mediumWord121,anotherWord12]\n[12,144,true]\t[longWord12,mediumWord144,anotherWord13]\n[13,169,true]\t[longWord13,mediumWord169,anotherWord14]\n[14,196,true]\t[longWord14,mediumWord196,anotherWord15]\n[15,225,true]\t[longWord15,mediumWord225,anotherWord16]\n[16,256,true]\t[longWord16,mediumWord256,anotherWord17]\n[17,289,true]\t[longWord17,mediumWord289,anotherWord18]\n[18,324,true]\t[longWord18,mediumWord324,anotherWord19]\n[19,361,true]\t[longWord19,mediumWord361,anotherWord20]\n[20,400,true]\t[longWord20,mediumWord400,anotherWord21]\n[21,441,true]\t[longWord21,mediumWord441,anotherWord22]\n[22,484,true]\t[longWord22,mediumWord484,anotherWord23]\n[23,529,true]\t[longWord23,mediumWord529,anotherWord24]\n[24,576,true]\t[longWord24,mediumWord576,anotherWord25]\n[25,625,true]\t[longWord25,mediumWord625,anotherWord26]\n[26,676,true]\t[longWord26,mediumWord676,anotherWord27]\n[27,729,true]\t[longWord27,mediumWord729,anotherWord28]\n[28,784,true]\t[longWord28,mediumWord784,anotherWord29]\n[29,841,true]\t[longWord29,mediumWord841,anotherWord30]"
+  }
+]

@@ -3,12 +3,14 @@
 This is the language-neutral suite for the [Terset format](../packages/terset/SPEC.md).
 This folder holds the Format 1.0 suite. The versioned folders hold the
 suites for [Format 1.1](#format-11), [Format 1.2](#format-12),
-[Format 1.3](#format-13), [Format 1.4](#format-14) and [Format 1.5](#format-15).
+[Format 1.3](#format-13), [Format 1.4](#format-14), [Format 1.5](#format-15),
+[Format 1.6](#format-16) and [Format 1.7](#format-17).
 The [write profile](#write-profile) has its own suite. JavaScript and
 Python are two separate implementations, each with its own encoder and
 decoder. Both run every format and write profile encode, decode and
-rejection case here in CI. The tests use only their language's standard
-library.
+rejection case here in CI, from 1.0 through 1.6. Format 1.7 is opt-in,
+and each implementation runs its suite once it supports 1.7. The tests use
+only their language's standard library.
 
 The [Log](#log) suite in `log/` is frozen ahead of the package runtimes.
 No package exports a Log API yet. In CI, the JavaScript package test runs
@@ -212,6 +214,62 @@ limit and the document byte margin. Run the same checks in `1.5/` with
 format `"1.5"`. When a case has an `encoded14` string, check it against
 the 1.4 encoder and decode both texts to the same value. Keep running all
 earlier suites, including their rejections, against the 1.5 decoder.
+
+## Format 1.6
+
+Format 1.6 is the default. It adds column constants, sequences, string
+templates, defaults, nullable nested columns and trailing empty cell
+trimming. "Document choice (format 1.6)" in SPEC.md says when that text
+replaces the 1.5 text. The first test is a column count times a row
+count, not a byte difference.
+Run the same checks in `1.6/` with format `"1.6"`. Keep running all
+earlier suites, including their rejections, against the 1.6 decoder.
+
+## Format 1.7
+
+Format 1.7 is opt-in. It adds inline framing (`{key:word,...}` and
+`[word,...]` with unquoted words), packed ISO-8601 columns (`col@mask`),
+a document dictionary (`@dict [...]` with `^0` to `^z` markers and `^^`
+for a literal caret), and defaults that need at least three rows and 60
+percent of the table. The encoder keeps the cheapest candidate by the
+token estimate in SPEC.md, so many small values keep their 1.6 or earlier
+text. The files in `1.7/` have the same shapes as those in `1.6/`.
+
+The cases cover inline objects, root arrays and special keys, strings that
+must stay quoted, small values that keep strict JSON, ISO masks with
+millisecond, offset, date-only and absent cells, the three-row minimum,
+dictionaries with path roots, carets, object lines and twelve entries,
+the 60 percent default threshold in root and child tables, defaults
+next to ISO columns, and a default with no absent cell. They also pin
+the 64-row and 63-row edge of the 1.6 document choice, inline values in
+a table with only named cells, a table with mixed nested cells, and a
+dictionary entry of exactly 256 UTF-16 code units of astral text next
+to a 257-unit term that stays ordinary text. The rejections cover inline
+syntax errors, the depth limit (including an inline leaf at depth 501),
+noncanonical inline spellings, invalid dictionary lists and references
+(including a 257-unit astral entry), invalid ISO headers and cells, and a
+minority default in 1.7-only text, in a root table and in a child table
+next to an ISO column.
+
+An inline leaf at depth 500 is valid. The cases file cannot hold that
+input, because inside the file it would sit at JSON depth 502. The
+JavaScript package checks it in its own tests.
+
+```text
+assert loadJSON("1.7/manifest.json").formatVersion == "1.7"
+for case in loadJSON("1.7/cases.json", numbers=binary64, keepObjectOrder=true):
+    assert utf8(encode(case.input, format="1.7")) == utf8(case.encoded)
+    decoded = decode(case.encoded)
+    assert sameValuesAndKeyOrder(decoded, case.input)
+    assert utf8(encode(decoded, format="1.7")) == utf8(case.encoded)
+for text in loadJSON("1.7/rejections.json"):
+    assert decodeRefuses(text)
+```
+
+Keep running all earlier suites, including their rejections, against the
+1.7 decoder. The rules line is outside the freeze, so the cases carry no
+rules. The JavaScript package checks the 1.7 rules sentences in its own
+tests.
 
 ## Write profile
 
