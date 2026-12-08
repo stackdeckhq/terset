@@ -51,12 +51,15 @@ describe('Terset package integration', () => {
 
   it('fits rules to the valid text before structural damage', () => {
     const tasks = plan([modelSchema.parse(fakeModel)], QUESTIONS, ['terset']);
+    const expected = new Map(DATASETS.map(dataset => [dataset.name, {
+      rules: rulesFor(encodeTerset(dataset.data)),
+      data: encodeDataset('terset', dataset),
+    }]));
     for (const task of tasks) {
-      const dataset = DATASETS.find(dataset => dataset.name === task.question.dataset);
-      if (dataset === undefined) throw new Error('Missing dataset');
-      const valid = encodeTerset(dataset.data);
-      expect(task.prompt.system).toBe(`Read the supplied data.\n\n${rulesFor(valid)}`);
-      expect(task.prompt.user).toContain(encodeDataset('terset', dataset));
+      const fixture = expected.get(task.question.dataset);
+      if (fixture === undefined) throw new Error('Missing dataset');
+      expect(task.prompt.system).toBe(`Read the supplied data.\n\n${fixture.rules}`);
+      expect(task.prompt.user).toContain(fixture.data);
     }
   });
 
@@ -72,18 +75,18 @@ describe('Terset package integration', () => {
     const data = { orders: [{ lines }, { lines: [] }] };
     const text = encode('terset', data);
     expect(text).toContain('lines[]');
-    expect(text).toBe(encode('terset', data, '1.5'));
+    expect(text).toBe(encode('terset', data, '1.7'));
     expect(encode('terset', data, '1.4')).not.toContain('lines[]');
   });
 
-  it('defaults to 1.6 from the CLI and accepts a 1.5 override', async () => {
+  it('defaults to 1.7 from the CLI and accepts a 1.6 override', async () => {
     const args = ['--dry-run', '--formats', 'terset', '--suite', 'budgets', '--datasets', 'budget-uniform-80', '--limit', '1'];
     const defaultOutput: string[] = [];
     const currentOutput: string[] = [];
     const previousOutput: string[] = [];
     await main(args, text => defaultOutput.push(text));
-    await main([...args, '--terset-format', '1.6'], text => currentOutput.push(text));
-    await main([...args, '--terset-format', '1.5'], text => previousOutput.push(text));
+    await main([...args, '--terset-format', '1.7'], text => currentOutput.push(text));
+    await main([...args, '--terset-format', '1.6'], text => previousOutput.push(text));
     expect(defaultOutput).toEqual(currentOutput);
     expect(defaultOutput).not.toEqual(previousOutput);
   });

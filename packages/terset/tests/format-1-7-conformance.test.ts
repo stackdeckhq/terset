@@ -116,10 +116,10 @@ it("writes the fitted rules for each 1.7 feature", () => {
   }
 });
 
-it("keeps 1.6 as the default format and changes only the listed cases", () => {
+it("writes 1.7 by default and changes only the listed cases from 1.6", () => {
   for (const { name, input, encoded } of sharedCases) {
     const legacy = encode(input, { format: "1.6" });
-    assert.equal(encode(input), legacy, `${name}: default is 1.6`);
+    assert.equal(encode(input), encoded, `${name}: default is 1.7`);
     assert.equal(legacy !== encoded, differsFrom16.includes(name), `${name}: differs from 1.6`);
   }
   for (const name of differsFrom16) findCase(name);
@@ -140,13 +140,11 @@ it("pins the 64-row and 63-row compact savings boundary", () => {
 // cases.json cannot carry this input: inside the case file it sits at JSON depth
 // 502, past the 500 limit that conforming JSON readers may apply to fixtures.
 it("accepts inline framing with a leaf at depth 500 and rejects depth 501", () => {
-  const colors = ["red", "green", "blue", "cyan", "magenta", "yellow", "black", "white", "orange", "purple", "pink",
-    "brown", "gray", "navy", "teal", "olive", "maroon", "lime", "aqua", "silver", "gold", "coral"];
-  let deep: JsonRoot = [...colors, ...colors.map(color => `${color}1`)];
+  let deep: JsonRoot = Array.from({ length: 100 }, (_, i) => `w${i}`);
   for (let depth = 0; depth < 498; depth++) deep = [deep];
   const input = { a: deep };
   const text = encode(input, { format: "1.7" });
-  assert.ok(text.startsWith(`a: ${"[".repeat(499)}red,green,`), text.slice(0, 20));
+  assert.ok(text.startsWith(`a: ${"[".repeat(499)}w0,w1,`), text.slice(0, 20));
   assert.equal(JSON.stringify(decode(text)), JSON.stringify(input));
   assert.equal(rulesFor(text), INLINE);
   const deeper = `${text.replace("a: [", "a: [[")}]`;

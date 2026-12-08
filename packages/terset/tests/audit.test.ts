@@ -1,10 +1,10 @@
 // Regressions and spec rules found by the pre-release audit.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { decode, encode, type JsonRoot, type JsonValue } from "../src/index.ts";
+import { decode, encode, type EncodeOptions, type JsonRoot, type JsonValue } from "../src/index.ts";
 
-function roundTrip(value: JsonRoot): string {
-  const text = encode(value);
+function roundTrip(value: JsonRoot, options?: EncodeOptions): string {
+  const text = encode(value, options);
   assert.deepEqual(decode(text), value);
   assert.equal(JSON.stringify(decode(text)), JSON.stringify(value), "key order");
   return text;
@@ -22,22 +22,26 @@ const LOOKALIKES = ['"\\q": x', '"\\u12": x', '"a\tb": x', '"a\nb": x', '"a\rb":
 describe("audit regressions", () => {
   it("encodes one-column cells that look like a root field with bad escapes", () => {
     for (const text of LOOKALIKES) {
-      const rootTable = roundTrip([{ long_field: text }, { long_field: "ok" }]);
+      const rows = [{ long_field: text }, { long_field: "ok" }];
+      const document = { rows, next: "end" };
+      roundTrip(rows);
+      roundTrip(document);
+      const rootTable = roundTrip(rows, { format: "1.6" });
       assert.ok(rootTable.startsWith("[2]\n"), `root table for ${JSON.stringify(text)}`);
-      const nested = roundTrip({ rows: [{ long_field: text }, { long_field: "ok" }], next: "end" });
+      const nested = roundTrip(document, { format: "1.6" });
       assert.ok(nested.startsWith("rows[2]:\n"), `nested table for ${JSON.stringify(text)}`);
     }
   });
 
   it("encodes one-column id tables whose ids look like a root field", () => {
     for (const id of [...LOOKALIKES, "-0", "1e3", "true", "{x}", "[]", "c2"]) {
-      roundTrip([{ id }, { id: "ok" }]);
-      roundTrip({ rows: [{ id }, { id: "ok" }], next: "end" });
-      roundTrip({ rows: [{ id: "ok" }, { id }], next: "end" });
+      for (const input of [[{ id }, { id: "ok" }], { rows: [{ id }, { id: "ok" }], next: "end" }, { rows: [{ id: "ok" }, { id }], next: "end" }]) {
+        roundTrip(input);
+        roundTrip(input, { format: "1.6" });
+      }
     }
-    // Plain ids still use the table form, so the cases above do exercise it.
-    assert.equal(encode({ rows: [{ id: "c2" }, { id: "c3" }], next: "end" }), "rows[2]:\nid\nc2\nc3\nnext: end");
-    assert.equal(encode({ rows: [{ id: "foo:" }, { id: "c3" }], next: "end" }), 'rows[2]:\n"id"\n"foo:"\nc3\nnext: end');
+    assert.equal(encode({ rows: [{ id: "c2" }, { id: "c3" }], next: "end" }, { format: "1.6" }), "rows[2]:\nid\nc2\nc3\nnext: end");
+    assert.equal(encode({ rows: [{ id: "foo:" }, { id: "c3" }], next: "end" }, { format: "1.6" }), 'rows[2]:\n"id"\n"foo:"\nc3\nnext: end');
   });
 
   it("reads long digit runs in linear time", () => {

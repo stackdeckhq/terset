@@ -42,10 +42,10 @@ pub enum FormatVersion {
     V1_4,
     /// Format 1.5: shared child tables (`field[]`) with 256-byte margin.
     V1_5,
-    /// Format 1.6 (default): column constants, sequences, templates, defaults, nullable/sparse nesting, trailing trim.
-    #[default]
+    /// Format 1.6: column constants, sequences, templates, defaults, nullable/sparse nesting, trailing trim.
     V1_6,
-    /// Format 1.7 (opt-in): inline framing, ISO packing, dictionaries, and majority defaults.
+    /// Format 1.7 (default): inline framing, ISO packing, dictionaries, and majority defaults.
+    #[default]
     V1_7,
 }
 
@@ -100,7 +100,7 @@ impl EncodeOptions {
     }
 }
 
-/// Encodes a JSON object or array as Terset text using the default format (`1.6`).
+/// Encodes a JSON object or array as Terset text using the default format (`1.7`).
 pub fn encode(value: &JsonValue) -> Result<String, Error> {
     encode_with(value, EncodeOptions::default())
 }

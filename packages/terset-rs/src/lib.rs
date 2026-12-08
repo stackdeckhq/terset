@@ -1,4 +1,4 @@
-//! Official Rust implementation of Terset (Format 1.6 default, reading 1.0 through 1.7).
+//! Official Rust implementation of Terset (Format 1.7 default, reading 1.0 through 1.7).
 //!
 //! Terset is a compact text format for JSON records in LLM prompts. It has zero
 //! runtime dependencies in its default configuration and an optional `serde` feature

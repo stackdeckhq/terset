@@ -17,7 +17,7 @@ describe('plain-text bytes', () => {
 
   it('gives the published totals for each format', () => {
     expect(buildBytes(DATASETS).totals).toEqual({
-      terset: { raw: 48261, gzip: 24911 },
+      terset: { raw: 46895, gzip: 24432 },
       toon: { raw: 75238, gzip: 26488 },
       'json-compact': { raw: 104007, gzip: 28142 },
     });
@@ -30,7 +30,7 @@ describe('plain-text bytes', () => {
 
   it('writes the site line from the data file', () => {
     expect(bytesLine(BYTES)).toBe(
-      'In plain bytes, with no tokenizer, the 8 data sets of the accuracy runs (flat tables, nested orders, analytics, GitHub repos, event logs, nested config, keyed objects and nested groups) take **48,261** as Terset, 75,238 as TOON and 104,007 as compact JSON. Gzipped: **24,911**, 26,488 and 28,142.',
+      'In plain bytes, with no tokenizer, the 8 data sets of the accuracy runs (flat tables, nested orders, analytics, GitHub repos, event logs, nested config, keyed objects and nested groups) take **46,895** as Terset 1.7, 75,238 as TOON and 104,007 as compact JSON. Gzipped: **24,432**, 26,488 and 28,142.',
     );
   });
 });

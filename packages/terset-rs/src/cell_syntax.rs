@@ -78,7 +78,7 @@ pub(crate) const FITTED_RULES: &[(u32, &str)] = &[
     (RuleFeatures::NULLABLE_NESTED, "a?.b=null sets a to null."),
 ];
 
-/// The full rules for the legacy default format. Use [`crate::rules_for`] for child tables and 1.6 modifiers.
+/// The full rules for the legacy baseline format. Use [`crate::rules_for`] for child tables, 1.6 modifiers and 1.7 syntax.
 pub const RULES: &str = "Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.";
 
 /// Encodes a single `JsonValue` as an ordinary Terset cell.

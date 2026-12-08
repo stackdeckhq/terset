@@ -11,7 +11,7 @@ Use Terset when a prompt holds lists of JSON records. In total it sends fewer to
 
 ## Install
 
-Terset 0.9.0 is licensed under MIT. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
+Terset 0.10.0 is licensed under MIT. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
 
 The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. Use `pnpm add @stackdeck/terset` for JavaScript, `pip install terset` for Python or `cargo add terset` for Rust. Packages with similar names are not Terset.
 
@@ -44,7 +44,7 @@ Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(te
 Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 ```
 
-The encoder writes format version 1.6 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.5. For readers on decoders older than 0.9.0, use `encode(value, { format: "1.5" })` in JavaScript, `encode(value, format="1.5")` in Python, or `FormatVersion::V1_5` in Rust.
+The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.6. For readers on decoders older than 0.10.0, use `encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, or `FormatVersion::V1_6` in Rust.
 
 ## How to read it
 
@@ -54,11 +54,7 @@ A list starts with `key[N]:` and a keyed table with `key{N}:`. `N` counts rows. 
 
 ```terset
 team: core
-users[3]:
-id	name	role	tags
-u1	Ada	null	
-u2		ops	
-u3	"42"		["new"]
+users: [{id:u1,name:Ada,role:null},{id:u2,role:ops},{id:u3,name:"42",tags:[new]}]
 ```
 
 The same data as JSON:
@@ -70,11 +66,7 @@ The same data as JSON:
 A root array starts with `[N]`. Here the quoted `"id"` header keeps the numbers typed, and quotes keep `"007"` and `"true"` as text:
 
 ```terset
-[3]
-"id"	code	ok
-7	"007"	true
-8	B12	false
-9	"true"	
+[{id:7,code:"007",ok:true},{id:8,code:B12,ok:false},{id:9,code:"true"}]
 ```
 
 The same data as JSON:
@@ -89,6 +81,12 @@ When a model must write records, use the write profile. Pass the columns your co
 
 The profile covers flat records and one level of nested objects, such as `address.city`. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.
 
+## Append-only logs and streaming
+
+For prompt-cached event logs or streaming rows without buffering every record in memory, use Terset Log. `createLog(columns)` writes an uncounted header ending in `@log`. `appendLog(log, rows)` appends validated rows without touching the prefix. `sliceLog(log, start, end)` takes a row range that stays valid on its own, and `readLog(text)` decodes back to typed records. `formatLogRow(row, columns)` and `encodeRowsStream(rows, columns)` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in a single pass. `rulesFor(text)` and `logRulesFor(header)` emit the fitted log rules from the header line alone. In Python and Rust, use the snake_case names (`create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`).
+
+When targeting ultra-small non-reasoning models, pass `format: "1.5"` to skip column modifiers.
+
 ## Short handles
 
 When ids are long, your code can swap them for 1, 2, 3 before the prompt and map them back after. Flag any handle the input never had. This is a technique, not a package feature. It helped JSON as much as Terset in one small measured task.
@@ -96,11 +94,11 @@ When ids are long, your code can swap them for 1, 2, 3 before the prompt and map
 ## When to keep something else
 
 - Compact JSON can be smaller for config with no lists and for tiny data.
-- Decoders older than 0.9.0 reject format 1.6 syntax. For them, pass format "1.5" to encode.
+- Decoders older than 0.10.0 reject format 1.7 syntax. For them, pass format "1.6" to encode.
 
 ## The numbers
 
-- Over 11 sample cases, rules included: 30.4% fewer tokens than TOON's best and 45.5% fewer tokens than compact JSON.
+- Over 11 sample cases, rules included: 39.8% fewer tokens than TOON's best and 52.8% fewer tokens than compact JSON.
 - Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON. Scores were 176 to 180 of 180 for every format. The gaps could be chance.
 
 ## Limits

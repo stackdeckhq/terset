@@ -35,7 +35,7 @@ describe('tokenize', () => {
 
   it('reads keyed entry keys as text and excludes the marker from key tallies', () => {
     const value = { people: { '007': { '@key': 'one', address: { city: 'Paris' } }, '[key]': { '@key': 'two', address: { city: 'Rome' } } } };
-    const text = encode(value);
+    const text = encode(value, { format: '1.6' });
     expect(tokenize(text).map(line => line.tokens.map(token => token.text).join('')).join('\n')).toBe(text);
     expect(tables(text)).toEqual([{ key: 'people', fields: ['@key', '"@key"', 'address.city'], named: false, rows: [['007', 'one', 'Paris'], ['[key]', 'two', 'Rome']] }]);
     expect(classes(text, 'row')).toEqual([['id', 'st', 'st'], ['id', 'st', 'st']]);
@@ -108,6 +108,11 @@ describe('tokenize', () => {
   it('tallies named cell names once per row that writes them', () => {
     const text = encode(UNEVEN_USERS, { format: '1.2' });
     expect(Object.fromEntries(tersetKeyTally(text))).toEqual({ users: 1, id: 1, name: 1, tags: 1 });
+  });
+
+  it('tallies keys in inline cells, including spaces, and ignores colons in quoted values', () => {
+    const text = 'order: {ship to:{city:Osaka},"unit:number":"desk: east",items:[{sku:C-310},{sku:A-100}]}';
+    expect(Object.fromEntries(tersetKeyTally(text))).toEqual({ order: 1, 'ship to': 1, city: 1, 'unit:number': 1, items: 1, sku: 2 });
   });
 
   it('tallies keys the same way for JSON and for Terset', () => {

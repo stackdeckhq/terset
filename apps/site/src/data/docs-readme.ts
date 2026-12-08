@@ -14,7 +14,7 @@ import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotal
 import type { BenchFile } from './bench.ts';
 import { benchmarkKeepElse, benchmarkMethod } from './benchmark-doc.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
-import { BOTH_COUNTS_FORMAT, COST_TABLE_HEAD, buildCounters, costMethod, costTableRows, costTotalsRow, counterLosses, priceLine } from './counters.ts';
+import { COST_TABLE_HEAD, bothCountsFormat, buildCounters, costMethod, costTableRows, costTotalsRow, counterLosses, priceLine } from './counters.ts';
 import type { Counter } from './counters.ts';
 import {
   BADGES,
@@ -295,7 +295,7 @@ function benchSummary(): string {
     `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its rules line. ${TOON_BEST_NOTE}`,
     [`| Format | ${o200k.name} | ${claude.label} |`, '| --- | --- | --- |', ...rows.map(([name, key]) => `| ${name} | ${formatCount(open[key])} | ${formatCount(own[key])} |`)].join('\n'),
     [o200k, claude].map((counter) => `- ${counterLosses(counter)}`).join('\n'),
-    `${BOTH_COUNTS_FORMAT} Open the section below for every case, the input cost and the method.`,
+    `${bothCountsFormat(claude)} Open the section below for every case, the input cost and the method.`,
   ].join('\n\n');
 }
 

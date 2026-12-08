@@ -4,6 +4,7 @@
 import { PACKAGE_NAME, SITE_URL } from './site.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
 import { RUST_API, RUST_PUBLIC_EXPORTS } from './docs-rust.ts';
+import { DEFAULT_FORMAT, FORMAT_VERSIONS } from './versions.ts';
 
 /** The write profile section of the spec on /format. A test checks the anchor exists. */
 export const WRITE_PROFILE_URL = `${SITE_URL}/format#write-profile`;
@@ -41,6 +42,9 @@ export interface ApiEntry {
 
 const IMPORT = (names: string): string => `import { ${names} } from "${PACKAGE_NAME}";`;
 const TABLE_TEXT = '"[2]\\nid\\tname\\na1\\tAda\\nb2\\tBen"';
+const FORMAT_LITERALS = FORMAT_VERSIONS.map((version) => JSON.stringify(version));
+const FORMAT_OPTION = `Defaults to \`"${DEFAULT_FORMAT}"\`. Pass ${new Intl.ListFormat('en', { type: 'disjunction' }).format(FORMAT_VERSIONS.filter((version) => version !== DEFAULT_FORMAT).reverse().map((version) => `\`"${version}"\``))} to write an earlier format.`;
+const INLINE_RULE = 'Unquoted words in {} and [] are strings; true, false, null and numbers keep their types.';
 
 const TEXT_ERRORS: Readonly<Record<'js' | 'py', readonly ApiError[]>> = {
   js: [
@@ -72,19 +76,19 @@ const CORE_API: readonly JsPyApiEntry[] = [
   {
     id: 'encode',
     name: { js: 'encode', py: 'encode' },
-    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Slash-separated paths must save at least 256 UTF-8 bytes over writing the document without paths. Format 1.4 measures table and path choices before writing break rows, removing unused columns or adding column labels. Format 1.5 then tries shared child tables when they save at least 256 UTF-8 bytes over 1.4. Format 1.6 adds constant column hoisting, sequences, string templates, dominant defaults, nullable and sparse nested flattening, and trailing-tab trimming.',
-    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: 'encode(value: JsonInputRoot, *, format: FormatVersion = "1.6") -> str' },
+    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Slash-separated paths must save at least 256 UTF-8 bytes over writing the document without paths. Format 1.4 checks these choices before writing break rows and column labels. Format 1.5 tries shared child tables when they save at least 256 UTF-8 bytes over 1.4. Format 1.6 adds compact column modifiers, nested flattening and trailing-tab trimming. Format 1.7 tests inline framing, ISO timestamp packing and dictionaries. It compares candidate token estimates with the fitted rules included.',
+    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: `encode(value: JsonInputRoot, *, format: FormatVersion = "${DEFAULT_FORMAT}") -> str` },
     params: {
       js: [
         { name: 'value', type: 'JsonRoot', about: 'A plain JSON object or array.' },
-        { name: 'options.format', type: 'FormatVersion', about: 'Defaults to `"1.6"`. Pass `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
+        { name: 'options.format', type: 'FormatVersion', about: FORMAT_OPTION },
       ],
       py: [
         { name: 'value', type: 'JsonInputRoot', about: 'A built-in `dict` or `list` of JSON values. Every container inside it must also be a built-in `dict` or `list`.' },
-        { name: 'format', type: 'FormatVersion', about: 'Keyword only. Defaults to `"1.6"`. Pass `"1.5"`, `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier format.' },
+        { name: 'format', type: 'FormatVersion', about: `Keyword only. ${FORMAT_OPTION}` },
       ],
     },
-    returns: { js: '`string`: Terset text. A root array that cannot be a table is written as JSON.', py: '`str`: Terset text. A root list that cannot be a table is written as JSON.' },
+    returns: { js: '`string`: canonical Terset text.', py: '`str`: canonical Terset text.' },
     errors: {
       js: [
         { type: 'TypeError', when: 'The root is not an object or array, or a value is not JSON: a class instance, a symbol key, a sparse array or a cycle.' },
@@ -126,7 +130,7 @@ print(encode([
   {
     id: 'decode',
     name: { js: 'decode', py: 'decode' },
-    summary: 'Turns Terset text back into the same value, key order included. It reads the canonical text from formats 1.0 through 1.6.',
+    summary: `Turns Terset text back into the same value, key order included. It reads the canonical text from formats ${FORMAT_VERSIONS[0]} through ${FORMAT_VERSIONS.at(-1) ?? DEFAULT_FORMAT}.`,
     signature: { js: 'decode(text: string): JsonRoot', py: 'decode(text: str) -> JsonRoot' },
     params: { js: TEXT_PARAM('string'), py: TEXT_PARAM('str') },
     returns: { js: '`JsonRoot`: the object or array.', py: '`JsonRoot`: the `dict` or `list`.' },
@@ -174,7 +178,7 @@ const text = encode({
   },
 });
 console.log(rulesFor(text));`,
-        output: "Tables use tab-separated headers and rows. name{N} has N entries; the @key column holds each entry's key and is not a field.",
+        output: INLINE_RULE,
       },
       py: {
         code: `from terset import encode, rules_for
@@ -187,7 +191,7 @@ text = encode({
     },
 })
 print(rules_for(text))`,
-        output: "Tables use tab-separated headers and rows. name{N} has N entries; the @key column holds each entry's key and is not a field.",
+        output: INLINE_RULE,
       },
     },
     differs: {
@@ -329,7 +333,7 @@ print(read_rows("a1\\t2\\nb2\\t\\nEND_ROWS", columns))`,
       js: `type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
 type JsonObject = { [key: string]: JsonValue };
 type JsonRoot = JsonObject | JsonValue[];
-type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6";
+type FormatVersion = ${FORMAT_LITERALS.join(' | ')};
 type EncodeOptions = { format?: FormatVersion };
 type WriteColumn = { readonly path: string; readonly type: "string" | "number" | "boolean" };`,
       py: `JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
@@ -337,7 +341,7 @@ JsonObject = dict[str, JsonValue]
 JsonRoot = JsonObject | list[JsonValue]
 JsonInputValue = None | bool | int | float | str | Sequence[JsonInputValue] | Mapping[str, JsonInputValue]
 JsonInputRoot = Mapping[str, JsonInputValue] | Sequence[JsonInputValue]
-FormatVersion = Literal["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]
+FormatVersion = Literal[${FORMAT_LITERALS.join(', ')}]
 class WriteColumn(TypedDict):
     path: str
     type: Literal["string", "number", "boolean"]`,

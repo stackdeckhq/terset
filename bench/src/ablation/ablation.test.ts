@@ -169,7 +169,7 @@ describe('Format 1.7 ablation', () => {
 
 describe('Format 1.7 primer variants', () => {
   it('keeps inline bare-string and scalar-type instructions for 1.7 rules', () => {
-    const mixed = [true, false, null, 42, ...Array.from({ length: 40 }, (_, i) => `word${i}`)];
+    const mixed = [true, false, null, 42, ...Array.from({ length: 100 }, (_, i) => `w${i}`)];
     const rules = rulesFor(encode(mixed, { format: '1.7' }));
     expect(rules).toContain('Unquoted words');
     expect(rules).toContain('true, false, null and numbers');

@@ -23,7 +23,7 @@
       "toon": 518,
       "csv": 471,
       "csvExact": true,
-      "terset": 456,
+      "terset": 451,
       "tsv": 468
     },
     {
@@ -34,7 +34,7 @@
       "toon": 1110,
       "csv": null,
       "csvExact": null,
-      "terset": 800,
+      "terset": 845,
       "tsv": null
     },
     {
@@ -45,7 +45,7 @@
       "toon": 10315,
       "csv": null,
       "csvExact": null,
-      "terset": 7189,
+      "terset": 5052,
       "tsv": null
     },
     {
@@ -56,7 +56,7 @@
       "toon": 15502,
       "csv": null,
       "csvExact": null,
-      "terset": 11398,
+      "terset": 9484,
       "tsv": null
     },
     {
@@ -67,7 +67,7 @@
       "toon": 5589,
       "csv": 5482,
       "csvExact": true,
-      "terset": 4105,
+      "terset": 3594,
       "tsv": 5383
     },
     {
@@ -78,7 +78,7 @@
       "toon": 3181,
       "csv": 3004,
       "csvExact": true,
-      "terset": 1512,
+      "terset": 1647,
       "tsv": 2928
     },
     {
@@ -111,7 +111,7 @@
       "toon": 3662,
       "csv": 3612,
       "csvExact": true,
-      "terset": 3454,
+      "terset": 3460,
       "tsv": 3679
     },
     {
@@ -122,7 +122,7 @@
       "toon": 4982,
       "csv": 4769,
       "csvExact": false,
-      "terset": 2355,
+      "terset": 2403,
       "tsv": 4850
     }
   ],
@@ -130,12 +130,12 @@
     "orders": {
       "json": 356,
       "toon": 405,
-      "terset": 338
+      "terset": 332
     },
     "servers": {
       "json": 420,
       "toon": 541,
-      "terset": 303
+      "terset": 306
     },
     "config": {
       "json": 99,

@@ -58,6 +58,12 @@ When a model must write records, use the write profile. Pass the columns your co
 
 The profile covers flat records and one level of nested objects, such as `address.city`. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.
 
+## Append-only logs and streaming
+
+For prompt-cached event logs or streaming rows without buffering every record in memory, use Terset Log. `createLog(columns)` writes an uncounted header ending in `@log`. `appendLog(log, rows)` appends validated rows without touching the prefix. `sliceLog(log, start, end)` takes a row range that stays valid on its own, and `readLog(text)` decodes back to typed records. `formatLogRow(row, columns)` and `encodeRowsStream(rows, columns)` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in a single pass. `rulesFor(text)` and `logRulesFor(header)` emit the fitted log rules from the header line alone. In Python and Rust, use the snake_case names (`create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`).
+
+When targeting ultra-small non-reasoning models, pass `format: "1.5"` to skip column modifiers.
+
 ## Short handles
 
 When ids are long, your code can swap them for 1, 2, 3 before the prompt and map them back after. Flag any handle the input never had. This is a technique, not a package feature. It helped JSON as much as Terset in one small measured task.

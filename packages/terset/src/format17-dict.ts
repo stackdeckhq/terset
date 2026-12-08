@@ -13,14 +13,14 @@ const MAX_TERM = 256;
 const MIN_USES = 3;
 const MARKER_TOKENS = 2;
 
-/** A tokenizer-free token estimate: words by length, digit triples, symbol pairs. */
+/** A tokenizer-free token estimate: words by length, digit triples, symbol runs. */
 export function estimateTokens(text: string): number {
-  let tokens = 0;
+  let quarters = 0;
   for (const [piece] of text.matchAll(PIECE)) {
     const length = piece.trim().length;
-    tokens += WORD.test(piece) ? Math.ceil(length / 7) : SYMBOL.test(piece) ? Math.ceil(length / 2) : 1;
+    quarters += WORD.test(piece) ? 4 * Math.ceil(length / 7) : SYMBOL.test(piece) ? (length <= 2 ? 4 : length + 2) : 4;
   }
-  return tokens;
+  return Math.ceil(quarters / 4);
 }
 
 function addSegments(cell: string, found: Set<string>): void {
@@ -66,6 +66,7 @@ function substitute(text: string, terms: readonly string[]): string {
     used.set(match, index);
     return "^" + INDEX.charAt(index);
   });
+  if (!used.size) return "";
   return DICT_PREFIX + JSON.stringify(Array.from(used.keys())) + "\n" + body;
 }
 
@@ -73,7 +74,7 @@ function substitute(text: string, terms: readonly string[]): string {
 export function dictCandidates(text: string): string[] {
   const terms = candidateTerms(text);
   const sizes = new Set([1, 4, 8, 16, INDEX.length].map(size => Math.min(size, terms.length)));
-  return [...sizes].filter(size => size > 0).map(size => substitute(text, terms.slice(0, size)));
+  return [...sizes].filter(size => size > 0).map(size => substitute(text, terms.slice(0, size))).filter(Boolean);
 }
 
 /** Expand a dictionary document into its body text. */

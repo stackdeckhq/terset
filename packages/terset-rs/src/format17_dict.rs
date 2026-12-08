@@ -36,7 +36,7 @@ fn piece(ch: char) -> Piece {
 
 pub(crate) fn estimate_tokens(text: &str) -> usize {
     let mut chars = text.chars().peekable();
-    let mut total = 0;
+    let mut quarters = 0;
     while let Some(mut ch) = chars.next() {
         let mut kind = piece(ch);
         // The first three regex alternatives can absorb one leading ASCII space.
@@ -52,13 +52,19 @@ pub(crate) fn estimate_tokens(text: &str) -> usize {
             length += chars.next().unwrap().len_utf16();
             count += 1;
         }
-        total += match kind {
-            Piece::Word => length.div_ceil(7),
-            Piece::Symbol => length.div_ceil(2),
-            Piece::Number | Piece::Space => 1,
+        quarters += match kind {
+            Piece::Word => 4 * length.div_ceil(7),
+            Piece::Symbol => {
+                if length <= 2 {
+                    4
+                } else {
+                    length + 2
+                }
+            }
+            Piece::Number | Piece::Space => 4,
         };
     }
-    total
+    quarters.div_ceil(4)
 }
 
 fn component(ch: char) -> bool {
@@ -261,7 +267,7 @@ mod tests {
             ("hello world", 2),
             ("from  there\t3.14!?", 8),
             ("a\u{0085}b\u{feff}c\u{0085}d", 7),
-            ("🐬🐬! !\r\nx", 6),
+            ("🐬🐬! !\r\nx", 5),
             ("𐐀𐐀𐐀𐐀", 2),
             ("𝟎𝟏𝟐𝟑Ⅻ௧", 2),
             ("α\u{0345}βa\u{0301}_δ", 5),

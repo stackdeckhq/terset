@@ -95,11 +95,17 @@ it("round-trips 30,000 seeded JSON object and array roots weighted toward genera
   }
   assert.ok(tables > 5000, `seed ${SEED}: only ${tables} tables`);
   assert.ok(paths > 3000, `seed ${SEED}: only ${paths} path documents`);
-  const python = spawnSync("python3", ["-B", fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url))], {
-    input: JSON.stringify(texts), encoding: "utf8", maxBuffer: 32 * 1024 * 1024, timeout: 120_000,
-  });
-  assert.equal(python.status, 0, python.stderr);
-  assert.deepEqual(JSON.parse(python.stdout), fitted);
+  const parityScript = fileURLToPath(new URL("../../terset-py/tests/rules_parity.py", import.meta.url));
+  const batchSize = 5_000;
+  for (let start = 0; start < texts.length; start += batchSize) {
+    const end = start + batchSize;
+    const python = spawnSync("python3", ["-B", parityScript], {
+      input: JSON.stringify(texts.slice(start, end)), encoding: "utf8", maxBuffer: 32 * 1024 * 1024, timeout: 120_000,
+    });
+    if (python.error !== undefined) throw new Error(`Python parity failed at case ${start}`, { cause: python.error });
+    assert.equal(python.status, 0, `Python parity at case ${start}: ${python.stderr}`);
+    assert.deepEqual(JSON.parse(python.stdout), fitted.slice(start, end), `Fitted rules at case ${start}`);
+  }
 });
 
 it("round-trips seeded nested rows in format 1.5 with key order intact", () => {
@@ -120,7 +126,7 @@ it("round-trips seeded nested rows in format 1.5 with key order intact", () => {
     ];
     const input = index % 3 === 0 ? parents : index % 3 === 1 ? { parents } : { a: { b: { parents } } };
     const old = encode(input, { format: "1.4" });
-    const text = encode(input);
+    const text = encode(input, { format: "1.5" });
     if (text !== old) {
       childTables++;
       assert.ok(Buffer.byteLength(old) - Buffer.byteLength(text) >= 256);

@@ -19,7 +19,7 @@ describe('step 4 Terset rows', () => {
       expect(cells.length).toBe(tabs.length + 1);
       expect(row).not.toMatch(/<span class="cell">(?:(?!<\/span>).)*<wbr/u);
     }
-    expect(html).toContain('<span class="cell">[{&quot;sku&quot;:&quot;C-310&quot;');
+    expect(html).toContain('<span class="cell">[{&quot;sku&quot;:&quot;C-310&quot;,&quot;qty&quot;:2,&quot;price&quot;:15}]</span>');
   });
 
   it('points at the cell and distinguishes an absent value from null', () => {

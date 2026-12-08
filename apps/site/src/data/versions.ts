@@ -136,7 +136,7 @@ export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
 })();
 
 /** The first package version that reads the default format. versions.test.ts checks it against CHANGELOG.md. */
-export const DEFAULT_FORMAT_SINCE = '0.9.0';
+export const DEFAULT_FORMAT_SINCE = '0.10.0';
 
 /** The tag on a result from an earlier format. Throws for the default format, which is not earlier. */
 export function earlierRunsTag(version: FormatVersion): string {
@@ -160,8 +160,8 @@ const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>>
   '1.3': 'Keeps sparse fields in columns when that saves space.',
   '1.4': 'Writes short break rows as name=value cells in wide tables, and labels some columns.',
   '1.5': `Adds child tables for lists inside rows when they save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`,
-  '1.6': 'The default. Adds column constants, sequences, string templates, defaults, nullable and sparse nested flattening, and trailing-tab trimming.',
-  '1.7': 'Opt-in. Adds inline framing, ISO timestamp digit packing, a document dictionary, majority-only defaults and token-aware candidate selection.',
+  '1.6': 'Adds column constants, sequences, string templates, defaults, nullable and sparse nested flattening, and trailing-tab trimming.',
+  '1.7': 'The default. Adds inline framing, ISO timestamp digit packing, a document dictionary, majority-only defaults and token-aware candidate selection.',
 };
 
 function suiteFor(version: FormatVersion): ConformanceSuite {

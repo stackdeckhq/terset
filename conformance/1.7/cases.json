@@ -98,32 +98,108 @@
       "1e5",
       "Infinity",
       "say \"hi\"",
-      "alpha",
-      "beta",
-      "gamma",
-      "delta",
-      "omega",
-      "sigma",
-      "kappa",
-      "theta",
-      "alpha",
-      "beta",
-      "gamma",
-      "delta",
-      "omega",
-      "sigma",
-      "kappa",
-      "theta",
-      "alpha",
-      "beta",
-      "gamma",
-      "delta",
-      "omega",
-      "sigma",
-      "kappa",
-      "theta"
+      "w0",
+      "w1",
+      "w2",
+      "w3",
+      "w4",
+      "w5",
+      "w6",
+      "w7",
+      "w8",
+      "w9",
+      "w10",
+      "w11",
+      "w12",
+      "w13",
+      "w14",
+      "w15",
+      "w16",
+      "w17",
+      "w18",
+      "w19",
+      "w20",
+      "w21",
+      "w22",
+      "w23",
+      "w24",
+      "w25",
+      "w26",
+      "w27",
+      "w28",
+      "w29",
+      "w30",
+      "w31",
+      "w32",
+      "w33",
+      "w34",
+      "w35",
+      "w36",
+      "w37",
+      "w38",
+      "w39",
+      "w40",
+      "w41",
+      "w42",
+      "w43",
+      "w44",
+      "w45",
+      "w46",
+      "w47",
+      "w48",
+      "w49",
+      "w50",
+      "w51",
+      "w52",
+      "w53",
+      "w54",
+      "w55",
+      "w56",
+      "w57",
+      "w58",
+      "w59",
+      "w60",
+      "w61",
+      "w62",
+      "w63",
+      "w64",
+      "w65",
+      "w66",
+      "w67",
+      "w68",
+      "w69",
+      "w70",
+      "w71",
+      "w72",
+      "w73",
+      "w74",
+      "w75",
+      "w76",
+      "w77",
+      "w78",
+      "w79",
+      "w80",
+      "w81",
+      "w82",
+      "w83",
+      "w84",
+      "w85",
+      "w86",
+      "w87",
+      "w88",
+      "w89",
+      "w90",
+      "w91",
+      "w92",
+      "w93",
+      "w94",
+      "w95",
+      "w96",
+      "w97",
+      "w98",
+      "w99"
     ],
-    "encoded": "[89,alpha,true,null,2.5,\"true\",\"01\",\"null\",\"a,b\",\"a:b\",\"\",[],{},{\"\":1,x y:p q},\" pad\",\"{x}\",\"[y]\",\"-0\",\"1e5\",\"Infinity\",\"say \\\"hi\\\"\",alpha,beta,gamma,delta,omega,sigma,kappa,theta,alpha,beta,gamma,delta,omega,sigma,kappa,theta,alpha,beta,gamma,delta,omega,sigma,kappa,theta]"
+    "encoded": "[89,alpha,true,null,2.5,\"true\",\"01\",\"null\",\"a,b\",\"a:b\",\"\",[],{},{\"\":1,x y:p q},\" pad\",\"{x}\",\"[y]\",\"-0\",\"1e5\",\"Infinity\",\"say \\\"hi\\\"\",w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w16,w17,w18,w19,w20,w21,w22,w23,w24,w25,w26,w27,w28,w29,w30,w31,w32,w33,w34,w35,w36,w37,w38,w39,w40,w41,w42,w43,w44,w45,w46,w47,w48,w49,w50,w51,w52,w53,w54,w55,w56,w57,w58,w59,w60,w61,w62,w63,w64,w65,w66,w67,w68,w69,w70,w71,w72,w73,w74,w75,w76,w77,w78,w79,w80,w81,w82,w83,w84,w85,w86,w87,w88,w89,w90,w91,w92,w93,w94,w95,w96,w97,w98,w99]"
   },
   {
     "name": "inline special keys and escapes",
@@ -161,10 +237,100 @@
         "x.y",
         "a b",
         "end",
-        "zone"
+        "zone",
+        "w0",
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+        "w5",
+        "w6",
+        "w7",
+        "w8",
+        "w9",
+        "w10",
+        "w11",
+        "w12",
+        "w13",
+        "w14",
+        "w15",
+        "w16",
+        "w17",
+        "w18",
+        "w19",
+        "w20",
+        "w21",
+        "w22",
+        "w23",
+        "w24",
+        "w25",
+        "w26",
+        "w27",
+        "w28",
+        "w29",
+        "w30",
+        "w31",
+        "w32",
+        "w33",
+        "w34",
+        "w35",
+        "w36",
+        "w37",
+        "w38",
+        "w39",
+        "w40",
+        "w41",
+        "w42",
+        "w43",
+        "w44",
+        "w45",
+        "w46",
+        "w47",
+        "w48",
+        "w49",
+        "w50",
+        "w51",
+        "w52",
+        "w53",
+        "w54",
+        "w55",
+        "w56",
+        "w57",
+        "w58",
+        "w59",
+        "w60",
+        "w61",
+        "w62",
+        "w63",
+        "w64",
+        "w65",
+        "w66",
+        "w67",
+        "w68",
+        "w69",
+        "w70",
+        "w71",
+        "w72",
+        "w73",
+        "w74",
+        "w75",
+        "w76",
+        "w77",
+        "w78",
+        "w79",
+        "w80",
+        "w81",
+        "w82",
+        "w83",
+        "w84",
+        "w85",
+        "w86",
+        "w87",
+        "w88",
+        "w89"
       ]
     },
-    "encoded": "__proto__: {constructor:x,prototype:[yes,zed,north,south,east,west,up,down]}\nconstructor: {toString:a,valueOf:[left,right,middle,top,bottom]}\nt: [\"a\\tb\",\"c\\nd\",\"e\\rf\",g,café,ok-ok,x.y,a b,end,zone]"
+    "encoded": "__proto__: {constructor:x,prototype:[yes,zed,north,south,east,west,up,down]}\nconstructor: {toString:a,valueOf:[left,right,middle,top,bottom]}\nt: [\"a\\tb\",\"c\\nd\",\"e\\rf\",g,café,ok-ok,x.y,a b,end,zone,w0,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14,w15,w16,w17,w18,w19,w20,w21,w22,w23,w24,w25,w26,w27,w28,w29,w30,w31,w32,w33,w34,w35,w36,w37,w38,w39,w40,w41,w42,w43,w44,w45,w46,w47,w48,w49,w50,w51,w52,w53,w54,w55,w56,w57,w58,w59,w60,w61,w62,w63,w64,w65,w66,w67,w68,w69,w70,w71,w72,w73,w74,w75,w76,w77,w78,w79,w80,w81,w82,w83,w84,w85,w86,w87,w88,w89]"
   },
   {
     "name": "small object stays strict JSON",
@@ -1749,81 +1915,281 @@
         {
           "x0": [
             0,
-            "bird0",
-            "ship0",
-            "train0"
+            "b0",
+            "s0",
+            "t0"
           ]
         },
         {
           "x1": [
             1,
-            "bird1",
-            "ship1",
-            "train1"
+            "b1",
+            "s1",
+            "t1"
           ]
         },
         {
           "x2": [
             2,
-            "bird2",
-            "ship2",
-            "train2"
+            "b2",
+            "s2",
+            "t2"
           ]
         },
         {
           "x3": [
             3,
-            "bird3",
-            "ship3",
-            "train3"
+            "b3",
+            "s3",
+            "t3"
           ]
         },
         {
           "x4": [
             4,
-            "bird4",
-            "ship4",
-            "train4"
+            "b4",
+            "s4",
+            "t4"
           ]
         },
         {
           "x5": [
             5,
-            "bird5",
-            "ship5",
-            "train5"
+            "b5",
+            "s5",
+            "t5"
           ]
         },
         {
           "x6": [
             6,
-            "bird6",
-            "ship6",
-            "train6"
+            "b6",
+            "s6",
+            "t6"
           ]
         },
         {
           "x7": [
             7,
-            "bird7",
-            "ship7",
-            "train7"
+            "b7",
+            "s7",
+            "t7"
           ]
         },
         {
           "x8": [
             8,
-            "bird8",
-            "ship8",
-            "train8"
+            "b8",
+            "s8",
+            "t8"
           ]
         },
         {
           "x9": [
             9,
-            "bird9",
-            "ship9",
-            "train9"
+            "b9",
+            "s9",
+            "t9"
+          ]
+        },
+        {
+          "x10": [
+            10,
+            "b10",
+            "s10",
+            "t10"
+          ]
+        },
+        {
+          "x11": [
+            11,
+            "b11",
+            "s11",
+            "t11"
+          ]
+        },
+        {
+          "x12": [
+            12,
+            "b12",
+            "s12",
+            "t12"
+          ]
+        },
+        {
+          "x13": [
+            13,
+            "b13",
+            "s13",
+            "t13"
+          ]
+        },
+        {
+          "x14": [
+            14,
+            "b14",
+            "s14",
+            "t14"
+          ]
+        },
+        {
+          "x15": [
+            15,
+            "b15",
+            "s15",
+            "t15"
+          ]
+        },
+        {
+          "x16": [
+            16,
+            "b16",
+            "s16",
+            "t16"
+          ]
+        },
+        {
+          "x17": [
+            17,
+            "b17",
+            "s17",
+            "t17"
+          ]
+        },
+        {
+          "x18": [
+            18,
+            "b18",
+            "s18",
+            "t18"
+          ]
+        },
+        {
+          "x19": [
+            19,
+            "b19",
+            "s19",
+            "t19"
+          ]
+        },
+        {
+          "x20": [
+            20,
+            "b20",
+            "s20",
+            "t20"
+          ]
+        },
+        {
+          "x21": [
+            21,
+            "b21",
+            "s21",
+            "t21"
+          ]
+        },
+        {
+          "x22": [
+            22,
+            "b22",
+            "s22",
+            "t22"
+          ]
+        },
+        {
+          "x23": [
+            23,
+            "b23",
+            "s23",
+            "t23"
+          ]
+        },
+        {
+          "x24": [
+            24,
+            "b24",
+            "s24",
+            "t24"
+          ]
+        },
+        {
+          "x25": [
+            25,
+            "b25",
+            "s25",
+            "t25"
+          ]
+        },
+        {
+          "x26": [
+            26,
+            "b26",
+            "s26",
+            "t26"
+          ]
+        },
+        {
+          "x27": [
+            27,
+            "b27",
+            "s27",
+            "t27"
+          ]
+        },
+        {
+          "x28": [
+            28,
+            "b28",
+            "s28",
+            "t28"
+          ]
+        },
+        {
+          "x29": [
+            29,
+            "b29",
+            "s29",
+            "t29"
+          ]
+        },
+        {
+          "x30": [
+            30,
+            "b30",
+            "s30",
+            "t30"
+          ]
+        },
+        {
+          "x31": [
+            31,
+            "b31",
+            "s31",
+            "t31"
+          ]
+        },
+        {
+          "x32": [
+            32,
+            "b32",
+            "s32",
+            "t32"
+          ]
+        },
+        {
+          "x33": [
+            33,
+            "b33",
+            "s33",
+            "t33"
+          ]
+        },
+        {
+          "x34": [
+            34,
+            "b34",
+            "s34",
+            "t34"
           ]
         }
       ],
@@ -2030,7 +2396,7 @@
         }
       ]
     },
-    "encoded": "rows[10]:\nname=value\nx0=[0,bird0,ship0,train0]\nx1=[1,bird1,ship1,train1]\nx2=[2,bird2,ship2,train2]\nx3=[3,bird3,ship3,train3]\nx4=[4,bird4,ship4,train4]\nx5=[5,bird5,ship5,train5]\nx6=[6,bird6,ship6,train6]\nx7=[7,bird7,ship7,train7]\nx8=[8,bird8,ship8,train8]\nx9=[9,bird9,ship9,train9]\nother[50]:\na+=0\tb+=C0\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+    "encoded": "rows[35]:\nname=value\nx0=[0,b0,s0,t0]\nx1=[1,b1,s1,t1]\nx2=[2,b2,s2,t2]\nx3=[3,b3,s3,t3]\nx4=[4,b4,s4,t4]\nx5=[5,b5,s5,t5]\nx6=[6,b6,s6,t6]\nx7=[7,b7,s7,t7]\nx8=[8,b8,s8,t8]\nx9=[9,b9,s9,t9]\nx10=[10,b10,s10,t10]\nx11=[11,b11,s11,t11]\nx12=[12,b12,s12,t12]\nx13=[13,b13,s13,t13]\nx14=[14,b14,s14,t14]\nx15=[15,b15,s15,t15]\nx16=[16,b16,s16,t16]\nx17=[17,b17,s17,t17]\nx18=[18,b18,s18,t18]\nx19=[19,b19,s19,t19]\nx20=[20,b20,s20,t20]\nx21=[21,b21,s21,t21]\nx22=[22,b22,s22,t22]\nx23=[23,b23,s23,t23]\nx24=[24,b24,s24,t24]\nx25=[25,b25,s25,t25]\nx26=[26,b26,s26,t26]\nx27=[27,b27,s27,t27]\nx28=[28,b28,s28,t28]\nx29=[29,b29,s29,t29]\nx30=[30,b30,s30,t30]\nx31=[31,b31,s31,t31]\nx32=[32,b32,s32,t32]\nx33=[33,b33,s33,t33]\nx34=[34,b34,s34,t34]\nother[50]:\na+=0\tb+=C0\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
   },
   {
     "name": "iso with default and no absent cells",
@@ -2110,9 +2476,10 @@
             true
           ],
           "b": [
-            "longWord0",
-            "mediumWord0",
-            "anotherWord1"
+            "a0",
+            "b0",
+            "c0",
+            "d0"
           ]
         },
         {
@@ -2123,9 +2490,10 @@
             true
           ],
           "b": [
-            "longWord1",
-            "mediumWord1",
-            "anotherWord2"
+            "a1",
+            "b1",
+            "c1",
+            "d1"
           ]
         },
         {
@@ -2136,9 +2504,10 @@
             true
           ],
           "b": [
-            "longWord2",
-            "mediumWord4",
-            "anotherWord3"
+            "a2",
+            "b2",
+            "c2",
+            "d2"
           ]
         },
         {
@@ -2149,9 +2518,10 @@
             true
           ],
           "b": [
-            "longWord3",
-            "mediumWord9",
-            "anotherWord4"
+            "a3",
+            "b3",
+            "c3",
+            "d3"
           ]
         },
         {
@@ -2162,9 +2532,10 @@
             true
           ],
           "b": [
-            "longWord4",
-            "mediumWord16",
-            "anotherWord5"
+            "a4",
+            "b4",
+            "c4",
+            "d4"
           ]
         },
         {
@@ -2175,9 +2546,10 @@
             true
           ],
           "b": [
-            "longWord5",
-            "mediumWord25",
-            "anotherWord6"
+            "a5",
+            "b5",
+            "c5",
+            "d5"
           ]
         },
         {
@@ -2188,9 +2560,10 @@
             true
           ],
           "b": [
-            "longWord6",
-            "mediumWord36",
-            "anotherWord7"
+            "a6",
+            "b6",
+            "c6",
+            "d6"
           ]
         },
         {
@@ -2201,9 +2574,10 @@
             true
           ],
           "b": [
-            "longWord7",
-            "mediumWord49",
-            "anotherWord8"
+            "a7",
+            "b7",
+            "c7",
+            "d7"
           ]
         },
         {
@@ -2214,9 +2588,10 @@
             true
           ],
           "b": [
-            "longWord8",
-            "mediumWord64",
-            "anotherWord9"
+            "a8",
+            "b8",
+            "c8",
+            "d8"
           ]
         },
         {
@@ -2227,9 +2602,10 @@
             true
           ],
           "b": [
-            "longWord9",
-            "mediumWord81",
-            "anotherWord10"
+            "a9",
+            "b9",
+            "c9",
+            "d9"
           ]
         },
         {
@@ -2240,9 +2616,10 @@
             true
           ],
           "b": [
-            "longWord10",
-            "mediumWord100",
-            "anotherWord11"
+            "a10",
+            "b10",
+            "c10",
+            "d10"
           ]
         },
         {
@@ -2253,9 +2630,10 @@
             true
           ],
           "b": [
-            "longWord11",
-            "mediumWord121",
-            "anotherWord12"
+            "a11",
+            "b11",
+            "c11",
+            "d11"
           ]
         },
         {
@@ -2266,9 +2644,10 @@
             true
           ],
           "b": [
-            "longWord12",
-            "mediumWord144",
-            "anotherWord13"
+            "a12",
+            "b12",
+            "c12",
+            "d12"
           ]
         },
         {
@@ -2279,9 +2658,10 @@
             true
           ],
           "b": [
-            "longWord13",
-            "mediumWord169",
-            "anotherWord14"
+            "a13",
+            "b13",
+            "c13",
+            "d13"
           ]
         },
         {
@@ -2292,9 +2672,10 @@
             true
           ],
           "b": [
-            "longWord14",
-            "mediumWord196",
-            "anotherWord15"
+            "a14",
+            "b14",
+            "c14",
+            "d14"
           ]
         },
         {
@@ -2305,9 +2686,10 @@
             true
           ],
           "b": [
-            "longWord15",
-            "mediumWord225",
-            "anotherWord16"
+            "a15",
+            "b15",
+            "c15",
+            "d15"
           ]
         },
         {
@@ -2318,9 +2700,10 @@
             true
           ],
           "b": [
-            "longWord16",
-            "mediumWord256",
-            "anotherWord17"
+            "a16",
+            "b16",
+            "c16",
+            "d16"
           ]
         },
         {
@@ -2331,9 +2714,10 @@
             true
           ],
           "b": [
-            "longWord17",
-            "mediumWord289",
-            "anotherWord18"
+            "a17",
+            "b17",
+            "c17",
+            "d17"
           ]
         },
         {
@@ -2344,9 +2728,10 @@
             true
           ],
           "b": [
-            "longWord18",
-            "mediumWord324",
-            "anotherWord19"
+            "a18",
+            "b18",
+            "c18",
+            "d18"
           ]
         },
         {
@@ -2357,9 +2742,10 @@
             true
           ],
           "b": [
-            "longWord19",
-            "mediumWord361",
-            "anotherWord20"
+            "a19",
+            "b19",
+            "c19",
+            "d19"
           ]
         },
         {
@@ -2370,9 +2756,10 @@
             true
           ],
           "b": [
-            "longWord20",
-            "mediumWord400",
-            "anotherWord21"
+            "a20",
+            "b20",
+            "c20",
+            "d20"
           ]
         },
         {
@@ -2383,9 +2770,10 @@
             true
           ],
           "b": [
-            "longWord21",
-            "mediumWord441",
-            "anotherWord22"
+            "a21",
+            "b21",
+            "c21",
+            "d21"
           ]
         },
         {
@@ -2396,9 +2784,10 @@
             true
           ],
           "b": [
-            "longWord22",
-            "mediumWord484",
-            "anotherWord23"
+            "a22",
+            "b22",
+            "c22",
+            "d22"
           ]
         },
         {
@@ -2409,9 +2798,10 @@
             true
           ],
           "b": [
-            "longWord23",
-            "mediumWord529",
-            "anotherWord24"
+            "a23",
+            "b23",
+            "c23",
+            "d23"
           ]
         },
         {
@@ -2422,9 +2812,10 @@
             true
           ],
           "b": [
-            "longWord24",
-            "mediumWord576",
-            "anotherWord25"
+            "a24",
+            "b24",
+            "c24",
+            "d24"
           ]
         },
         {
@@ -2435,9 +2826,10 @@
             true
           ],
           "b": [
-            "longWord25",
-            "mediumWord625",
-            "anotherWord26"
+            "a25",
+            "b25",
+            "c25",
+            "d25"
           ]
         },
         {
@@ -2448,9 +2840,10 @@
             true
           ],
           "b": [
-            "longWord26",
-            "mediumWord676",
-            "anotherWord27"
+            "a26",
+            "b26",
+            "c26",
+            "d26"
           ]
         },
         {
@@ -2461,9 +2854,10 @@
             true
           ],
           "b": [
-            "longWord27",
-            "mediumWord729",
-            "anotherWord28"
+            "a27",
+            "b27",
+            "c27",
+            "d27"
           ]
         },
         {
@@ -2474,9 +2868,10 @@
             true
           ],
           "b": [
-            "longWord28",
-            "mediumWord784",
-            "anotherWord29"
+            "a28",
+            "b28",
+            "c28",
+            "d28"
           ]
         },
         {
@@ -2487,13 +2882,224 @@
             true
           ],
           "b": [
-            "longWord29",
-            "mediumWord841",
-            "anotherWord30"
+            "a29",
+            "b29",
+            "c29",
+            "d29"
+          ]
+        },
+        {
+          "index": 30,
+          "a": [
+            30,
+            900,
+            true
+          ],
+          "b": [
+            "a30",
+            "b30",
+            "c30",
+            "d30"
+          ]
+        },
+        {
+          "index": 31,
+          "a": [
+            31,
+            961,
+            true
+          ],
+          "b": [
+            "a31",
+            "b31",
+            "c31",
+            "d31"
+          ]
+        },
+        {
+          "index": 32,
+          "a": [
+            32,
+            1024,
+            true
+          ],
+          "b": [
+            "a32",
+            "b32",
+            "c32",
+            "d32"
+          ]
+        },
+        {
+          "index": 33,
+          "a": [
+            33,
+            1089,
+            true
+          ],
+          "b": [
+            "a33",
+            "b33",
+            "c33",
+            "d33"
+          ]
+        },
+        {
+          "index": 34,
+          "a": [
+            34,
+            1156,
+            true
+          ],
+          "b": [
+            "a34",
+            "b34",
+            "c34",
+            "d34"
+          ]
+        },
+        {
+          "index": 35,
+          "a": [
+            35,
+            1225,
+            true
+          ],
+          "b": [
+            "a35",
+            "b35",
+            "c35",
+            "d35"
+          ]
+        },
+        {
+          "index": 36,
+          "a": [
+            36,
+            1296,
+            true
+          ],
+          "b": [
+            "a36",
+            "b36",
+            "c36",
+            "d36"
+          ]
+        },
+        {
+          "index": 37,
+          "a": [
+            37,
+            1369,
+            true
+          ],
+          "b": [
+            "a37",
+            "b37",
+            "c37",
+            "d37"
+          ]
+        },
+        {
+          "index": 38,
+          "a": [
+            38,
+            1444,
+            true
+          ],
+          "b": [
+            "a38",
+            "b38",
+            "c38",
+            "d38"
+          ]
+        },
+        {
+          "index": 39,
+          "a": [
+            39,
+            1521,
+            true
+          ],
+          "b": [
+            "a39",
+            "b39",
+            "c39",
+            "d39"
+          ]
+        },
+        {
+          "index": 40,
+          "a": [
+            40,
+            1600,
+            true
+          ],
+          "b": [
+            "a40",
+            "b40",
+            "c40",
+            "d40"
+          ]
+        },
+        {
+          "index": 41,
+          "a": [
+            41,
+            1681,
+            true
+          ],
+          "b": [
+            "a41",
+            "b41",
+            "c41",
+            "d41"
+          ]
+        },
+        {
+          "index": 42,
+          "a": [
+            42,
+            1764,
+            true
+          ],
+          "b": [
+            "a42",
+            "b42",
+            "c42",
+            "d42"
+          ]
+        },
+        {
+          "index": 43,
+          "a": [
+            43,
+            1849,
+            true
+          ],
+          "b": [
+            "a43",
+            "b43",
+            "c43",
+            "d43"
+          ]
+        },
+        {
+          "index": 44,
+          "a": [
+            44,
+            1936,
+            true
+          ],
+          "b": [
+            "a44",
+            "b44",
+            "c44",
+            "d44"
           ]
         }
       ]
     },
-    "encoded": "rows[30]:\nindex+=0\ta\tb\n[0,0,true]\t[longWord0,mediumWord0,anotherWord1]\n[1,1,true]\t[longWord1,mediumWord1,anotherWord2]\n[2,4,true]\t[longWord2,mediumWord4,anotherWord3]\n[3,9,true]\t[longWord3,mediumWord9,anotherWord4]\n[4,16,true]\t[longWord4,mediumWord16,anotherWord5]\n[5,25,true]\t[longWord5,mediumWord25,anotherWord6]\n[6,36,true]\t[longWord6,mediumWord36,anotherWord7]\n[7,49,true]\t[longWord7,mediumWord49,anotherWord8]\n[8,64,true]\t[longWord8,mediumWord64,anotherWord9]\n[9,81,true]\t[longWord9,mediumWord81,anotherWord10]\n[10,100,true]\t[longWord10,mediumWord100,anotherWord11]\n[11,121,true]\t[longWord11,mediumWord121,anotherWord12]\n[12,144,true]\t[longWord12,mediumWord144,anotherWord13]\n[13,169,true]\t[longWord13,mediumWord169,anotherWord14]\n[14,196,true]\t[longWord14,mediumWord196,anotherWord15]\n[15,225,true]\t[longWord15,mediumWord225,anotherWord16]\n[16,256,true]\t[longWord16,mediumWord256,anotherWord17]\n[17,289,true]\t[longWord17,mediumWord289,anotherWord18]\n[18,324,true]\t[longWord18,mediumWord324,anotherWord19]\n[19,361,true]\t[longWord19,mediumWord361,anotherWord20]\n[20,400,true]\t[longWord20,mediumWord400,anotherWord21]\n[21,441,true]\t[longWord21,mediumWord441,anotherWord22]\n[22,484,true]\t[longWord22,mediumWord484,anotherWord23]\n[23,529,true]\t[longWord23,mediumWord529,anotherWord24]\n[24,576,true]\t[longWord24,mediumWord576,anotherWord25]\n[25,625,true]\t[longWord25,mediumWord625,anotherWord26]\n[26,676,true]\t[longWord26,mediumWord676,anotherWord27]\n[27,729,true]\t[longWord27,mediumWord729,anotherWord28]\n[28,784,true]\t[longWord28,mediumWord784,anotherWord29]\n[29,841,true]\t[longWord29,mediumWord841,anotherWord30]"
+    "encoded": "rows[45]:\nindex+=0\ta\tb\n[0,0,true]\t[a0,b0,c0,d0]\n[1,1,true]\t[a1,b1,c1,d1]\n[2,4,true]\t[a2,b2,c2,d2]\n[3,9,true]\t[a3,b3,c3,d3]\n[4,16,true]\t[a4,b4,c4,d4]\n[5,25,true]\t[a5,b5,c5,d5]\n[6,36,true]\t[a6,b6,c6,d6]\n[7,49,true]\t[a7,b7,c7,d7]\n[8,64,true]\t[a8,b8,c8,d8]\n[9,81,true]\t[a9,b9,c9,d9]\n[10,100,true]\t[a10,b10,c10,d10]\n[11,121,true]\t[a11,b11,c11,d11]\n[12,144,true]\t[a12,b12,c12,d12]\n[13,169,true]\t[a13,b13,c13,d13]\n[14,196,true]\t[a14,b14,c14,d14]\n[15,225,true]\t[a15,b15,c15,d15]\n[16,256,true]\t[a16,b16,c16,d16]\n[17,289,true]\t[a17,b17,c17,d17]\n[18,324,true]\t[a18,b18,c18,d18]\n[19,361,true]\t[a19,b19,c19,d19]\n[20,400,true]\t[a20,b20,c20,d20]\n[21,441,true]\t[a21,b21,c21,d21]\n[22,484,true]\t[a22,b22,c22,d22]\n[23,529,true]\t[a23,b23,c23,d23]\n[24,576,true]\t[a24,b24,c24,d24]\n[25,625,true]\t[a25,b25,c25,d25]\n[26,676,true]\t[a26,b26,c26,d26]\n[27,729,true]\t[a27,b27,c27,d27]\n[28,784,true]\t[a28,b28,c28,d28]\n[29,841,true]\t[a29,b29,c29,d29]\n[30,900,true]\t[a30,b30,c30,d30]\n[31,961,true]\t[a31,b31,c31,d31]\n[32,1024,true]\t[a32,b32,c32,d32]\n[33,1089,true]\t[a33,b33,c33,d33]\n[34,1156,true]\t[a34,b34,c34,d34]\n[35,1225,true]\t[a35,b35,c35,d35]\n[36,1296,true]\t[a36,b36,c36,d36]\n[37,1369,true]\t[a37,b37,c37,d37]\n[38,1444,true]\t[a38,b38,c38,d38]\n[39,1521,true]\t[a39,b39,c39,d39]\n[40,1600,true]\t[a40,b40,c40,d40]\n[41,1681,true]\t[a41,b41,c41,d41]\n[42,1764,true]\t[a42,b42,c42,d42]\n[43,1849,true]\t[a43,b43,c43,d43]\n[44,1936,true]\t[a44,b44,c44,d44]"
   }
 ]

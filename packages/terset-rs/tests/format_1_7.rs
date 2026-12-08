@@ -38,33 +38,24 @@ fn reject(text: &str) {
 
 #[test]
 fn inline_root_array_uses_the_opt_in_format() {
-    let value = JsonValue::Array(
-        WORDS
-            .into_iter()
-            .cycle()
-            .take(24)
-            .map(JsonValue::from)
-            .collect(),
-    );
+    let words: Vec<String> = (0..100).map(|i| format!("w{i}")).collect();
+    let value = JsonValue::Array(words.iter().cloned().map(JsonValue::from).collect());
     let format = "1.7".parse::<FormatVersion>().unwrap();
     let text = encode_with(&value, EncodeOptions::with_format(format)).unwrap();
-    assert_eq!(
-        text,
-        format!("[{}]", [WORDS.join(",").as_str(); 3].join(","))
-    );
+    assert_eq!(text, format!("[{}]", words.join(",")));
     assert_eq!(decode(&text).unwrap(), value);
     assert!(rules_for(&text).unwrap().contains("Unquoted words"));
 }
 
 #[test]
-fn keeps_format_1_6_as_the_default() {
+fn writes_format_1_7_as_the_default() {
     let rows = input(json!([{"a": 1, "b": "x"}, {"a": 2, "b": "y"}]));
-    assert_eq!(FormatVersion::default().as_str(), "1.6");
-    assert_eq!(FormatVersion::V1_7.as_str(), "1.7");
+    assert_eq!(FormatVersion::default().as_str(), "1.7");
+    assert_eq!(FormatVersion::V1_6.as_str(), "1.6");
     assert!("1.8".parse::<FormatVersion>().is_err());
     assert_eq!(
         encode(&rows).unwrap(),
-        encode_with(&rows, EncodeOptions::with_format(FormatVersion::V1_6)).unwrap()
+        encode_with(&rows, EncodeOptions::with_format(FormatVersion::V1_7)).unwrap()
     );
     round_trip(&rows);
 }
@@ -98,7 +89,7 @@ fn mixed_root() -> JsonValue {
     values
         .as_array_mut()
         .unwrap()
-        .extend(WORDS.into_iter().cycle().take(24).map(Value::from));
+        .extend((0..100).map(|i| Value::from(format!("w{i}"))));
     input(values)
 }
 
@@ -128,8 +119,9 @@ fn preserves_special_keys_control_characters_and_lone_surrogates() {
 
 #[test]
 fn rejects_noncanonical_inline_text() {
+    let pad: Vec<String> = (0..100).map(|i| format!("w{i}")).collect();
     let (text, _) = round_trip(&input(json!({"a": {
-        "b": ["x", "y"], "c": 1, "d": WORDS, "e": {"f": "fast", "g": "gold", "h": WORDS[3..]}
+        "b": ["x", "y"], "c": 1, "d": WORDS, "e": {"f": "fast", "g": "gold", "h": pad}
     }})));
     for (from, to) in [
         ("[x,y]", r#"["x",y]"#),
@@ -452,23 +444,23 @@ fn keeps_a_compact_table_for_different_iso_shapes() {
 }
 
 fn mixed_nested() -> JsonValue {
-    input(json!({"rows": (0..30).map(|i| json!({
+    input(json!({"rows": (0..45).map(|i| json!({
         "index": i,
         "a": [i, i * i, true],
-        "b": [format!("longWord{i}"), format!("mediumWord{}", i * i), format!("anotherWord{}", i + 1)]
+        "b": [format!("a{i}"), format!("b{i}"), format!("c{i}"), format!("d{i}")]
     })).collect::<Vec<_>>() }))
 }
 
 #[test]
 fn inline_rule_covers_tables_with_inline_and_json_cells() {
-    let pure = input(Value::Array((0..12).map(|i| json!({
+    let pure = input(Value::Array((0..45).map(|i| json!({
         "salary": 1800 + i * 73 % 109,
-        "meta": if i % 2 == 1 { json!([true, "foo", "bar", "baz"]) } else { json!(["abc", "def", "ghi"]) },
+        "meta": if i % 2 == 1 { json!([true, format!("f{i}"), format!("b{i}"), format!("z{i}")]) } else { json!([format!("a{i}"), format!("d{i}"), format!("g{i}"), format!("h{i}")]) },
         "where": if i % 3 == 0 { "uk" } else { "us" }
     })).collect()));
     let (text, rules) = round_trip(&pure);
     assert!(
-        text.contains("[abc,def,ghi]") || text.starts_with("@dict "),
+        text.contains("[a0,d0,g0,h0]") || text.starts_with("@dict "),
         "{text}"
     );
     assert!(!rules.contains("Nested cells use JSON."));
@@ -476,7 +468,7 @@ fn inline_rule_covers_tables_with_inline_and_json_cells() {
 
     let (text, rules) = round_trip(&mixed_nested());
     assert!(
-        text.contains("[0,0,true]") && text.contains("[longWord0,mediumWord0,anotherWord1]"),
+        text.contains("[0,0,true]") && text.contains("[a0,b0,c0,d0]"),
         "{text}"
     );
     assert!(!rules.contains("Nested cells use JSON."));
@@ -511,7 +503,7 @@ fn prices_two_astral_characters_as_four_template_units() {
     let (text, rules) = round_trip(&value);
     assert!(text.starts_with("[20]\nqty\tword~*🤖🙂*\n"), "{text}");
     assert!(rules.contains("or col~p*m*s with left|right"), "{rules}");
-    let legacy = encode(&value).unwrap();
+    let legacy = encode_with(&value, EncodeOptions::with_format(FormatVersion::V1_6)).unwrap();
     assert!(legacy.starts_with("[20]\nqty\tword\n"), "{legacy}");
     assert_eq!(
         decode(&legacy).unwrap().to_compact_json(),
@@ -559,7 +551,7 @@ fn keeps_lone_surrogates_escaped_inside_string_sequences() {
         text.starts_with("[16]\nid+=\"job_\\ud800_000\"\tname~name*\n"),
         "{text}"
     );
-    let legacy = encode(&value).unwrap();
+    let legacy = encode_with(&value, EncodeOptions::with_format(FormatVersion::V1_6)).unwrap();
     assert!(!legacy.contains("id+="), "{legacy}");
     assert_eq!(
         decode(&legacy).unwrap().to_compact_json(),

@@ -12,7 +12,7 @@ const Usd = z.number().nonnegative();
 
 export const AccuracyFormatSchema = z.enum(ACCURACY_FORMATS);
 
-const TersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6']);
+const TersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7']);
 
 /** One format on one model, from that model's run. */
 export const AccuracyRowSchema = z.strictObject({

@@ -66,8 +66,8 @@ def _group(ch: str) -> str:
 
 
 def estimate_tokens(text: str) -> int:
-    """Estimate tokens by letter runs, number triples, symbol pairs and whitespace."""
-    tokens = 0
+    """Estimate tokens by letter runs, number triples, symbol runs and whitespace."""
+    quarters = 0
     start = 0
     size = len(text)
     while start < size:
@@ -79,13 +79,15 @@ def estimate_tokens(text: str) -> int:
         end = start + 1
         while end < limit and _group(text[end]) == group:
             end += 1
-        if group in ("L", "symbol"):
-            width = 7 if group == "L" else 2
-            tokens += (utf16_len(text[start:end]) + width - 1) // width
+        if group == "L":
+            quarters += 4 * ((utf16_len(text[start:end]) + 6) // 7)
+        elif group == "symbol":
+            length = utf16_len(text[start:end])
+            quarters += 4 if length <= 2 else length + 2
         else:
-            tokens += 1
+            quarters += 4
         start = end
-    return tokens
+    return (quarters + 3) // 4
 
 
 def _segment_terms(cell: str) -> Iterator[str]:

@@ -49,22 +49,20 @@ Format 1.5 adds shared child tables for lists inside table rows. A 1.4
 decoder rejects text with child tables. Text without child tables is
 byte-identical to 1.4. The 1.5 suite lives in `conformance/1.5/`.
 
-Format 1.6 is the default in both packages. It adds column constants
-(`col==val`), arithmetic and ISO-8601 timestamp sequences
-(`col+=start[,step]`), string templates (`col~pre*suf` and
-`col~pre*suf=def`), dominant-value defaults (`col=val`), nullable nested
-object flattening (`a?.b`), and trailing empty cell trimming. "Document
-choice (format 1.6)" says when this text replaces the 1.5 text. Both
-packages read canonical text from all seven versions. The 1.6 suite lives
-in `conformance/1.6/`.
+Format 1.6 adds column constants (`col==val`), arithmetic and ISO-8601
+timestamp sequences (`col+=start[,step]`), string templates (`col~pre*suf`
+and `col~pre*suf=def`), dominant-value defaults (`col=val`), nullable
+nested object flattening (`a?.b`), and trailing empty cell trimming.
+"Document choice (format 1.6)" says when this text replaces the 1.5 text.
+The 1.6 suite lives in `conformance/1.6/`.
 
-Format 1.7 is opt-in via `{ format: "1.7" }` in JavaScript. It adds inline
-framing for nested objects and lists, packed ISO-8601 columns, a document
-dictionary, and column defaults that need a clear majority of rows. The
-encoder writes several canonical candidates and keeps the one with the
-lowest fixed token estimate (see "Format 1.7"). A 1.6 decoder rejects the
-new syntax. An implementation that supports 1.7 reads canonical text from
-all eight versions. The 1.7 suite lives in `conformance/1.7/`.
+Format 1.7 is the default across JavaScript, Python and Rust. It adds
+inline framing for nested objects and lists, packed ISO-8601 columns, a
+document dictionary, and column defaults that need a clear majority of
+rows. The encoder writes several canonical candidates and keeps the one
+with the lowest fixed token estimate (see "Format 1.7"). A 1.6 decoder
+rejects the new syntax. All three packages read canonical text from all
+eight versions. The 1.7 suite lives in `conformance/1.7/`.
 
 The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
@@ -773,17 +771,18 @@ the used terms, in index order.
 ### Candidate selection (format 1.7)
 
 The token estimate splits text into pieces with
-`/ ?\p{L}+| ?\p{N}{1,3}| ?[^\s\p{L}\p{N}]+|\s+/gu`. A piece with a letter
-costs its length without the leading space divided by 7, rounded up. A
-piece with a symbol, neither letter, digit nor space, costs that length
-divided by 2, rounded up. Every other piece costs one. A candidate costs
-the estimate of its text plus the estimate of its rules line. The rules
-line is the legacy fitted line when the text has no dictionary, no inline
-bare word and no ISO column, and is the canonical text of an earlier
+`/ ?\p{L}+| ?\p{N}{1,3}| ?[^\s\p{L}\p{N}]+|\s+/gu` and totals quarter-tokens
+before dividing by 4 and rounding up. Leading and trailing whitespace is
+trimmed from each piece before taking its UTF-16 code-unit length. A piece
+with a letter costs 4 times that length divided by 7, rounded up. A piece
+with a symbol, neither letter, digit nor space, costs 4 when its length is
+at most 2, and its length plus 2 otherwise. Every other piece costs 4. A
+candidate costs the estimate of its text plus the estimate of its rules line.
+The rules line is the legacy fitted line when the text has no dictionary, no
+inline bare word and no ISO column, and is the canonical text of an earlier
 version. Otherwise it is the 1.7 line from "Format 1.7 rules guidance,
-2026-12-08". A candidate costs infinity when it fails to read, or when
-its value written as compact JSON differs from the input written as
-compact JSON.
+2026-12-08". A candidate costs infinity when it fails to read, or when its
+value written as compact JSON differs from the input written as compact JSON.
 
 First take the distinct texts among the compact, inline and flat
 candidates, in that order, and keep the cheapest as the base text. Then

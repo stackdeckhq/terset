@@ -40,7 +40,7 @@ const MIN_COMPACT_SAVINGS_BYTES = 32;
 export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6" | "1.7";
 export type LegacyFormat = Exclude<FormatVersion, "1.5" | "1.6" | "1.7">;
 export interface EncodeOptions {
-  /** "1.6" (default) adds column constants, sequences, templates, defaults, nullable and sparse nested flattening. "1.7" (opt-in) adds inline framing, ISO packing, a dictionary and majority-only defaults. "1.5" adds child tables. "1.4" adds break rows and column labels. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
+  /** "1.7" (default) adds inline framing, ISO packing, a dictionary and majority-only defaults. "1.6" adds column constants, sequences, templates, defaults, nullable and sparse nested flattening. "1.5" adds child tables. "1.4" adds break rows and column labels. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
   format?: FormatVersion;
 }
 const FORMATS: readonly unknown[] = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"] satisfies FormatVersion[];
@@ -63,15 +63,16 @@ const legacyRules = (features: ReadonlySet<RuleFeature>): string =>
 // text that is also canonical legacy output, as readAnyVersion() decides.
 const steps17: Encode17Steps = {
   compact: value => encodeCompact(value, true),
-  read: text => {
-    const features = new Set<RuleFeature>();
-    const dict = text.startsWith(DICT_PREFIX);
-    const { value } = readDocument(dict ? expandDict(text) : text, features, false);
-    if (dict) features.add("dict");
-    const only17 = dict || features.has("inline") || features.has("iso");
-    return { value, rules: () => only17 || !readDocument(text, undefined, true).legacy ? rules17(features) : legacyRules(features) };
-  },
+  isLegacy: (value, text, extensions) => !isNoncanonicalLegacy(value, text, extensions),
 };
+
+function isNoncanonicalLegacy(result: JsonRoot, text: string, extensions: DocExtensions): boolean {
+  return extensions.compact16 ? encodeValidated(result, "1.6") !== text
+    : extensions.children ? encodeValidated(result, "1.5") !== text && encodeValidated(result, "1.6") !== text
+    : encodeValidated(result, "1.4") !== text && encodeValidated(result, "1.6") !== text && encodeValidated(result, "1.3") !== text
+    && (extensions.paths ? encodeValidated(result, "1.2") !== text
+    : encodeValidated(result, "1.1") !== text && encodeValidated(result, "1.0") !== text);
+}
 
 function listTable(value: JsonValue, format: LegacyFormat, bytes?: number, writeCell = cell, compact16 = false, stats?: Compact16Stats) {
   if (!Array.isArray(value) || !value.every(object)) return null;
@@ -161,7 +162,7 @@ function encodeCompact(value: JsonRoot, profile17: boolean): string {
 export function encode(value: JsonRoot, options: EncodeOptions = {}): string {
   const given: unknown = options;
   if (typeof given !== "object" || given === null || Array.isArray(given)) throw new TypeError("Expected an options object.");
-  const { format = "1.6" } = given as { format?: unknown };
+  const { format = "1.7" } = given as { format?: unknown };
   if (!FORMATS.includes(format)) {
     throw new TypeError('format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6" or "1.7".');
   }
@@ -389,12 +390,7 @@ function readDocument(text: string, features?: Set<RuleFeature>, check = true): 
     }
   }
   if (!check) return { value: result, legacy: false };
-  const noncanonical = extensions.compact16 ? encodeValidated(result, "1.6") !== text
-    : extensions.children ? encodeValidated(result, "1.5") !== text && encodeValidated(result, "1.6") !== text
-    : encodeValidated(result, "1.4") !== text && encodeValidated(result, "1.6") !== text && encodeValidated(result, "1.3") !== text
-    && (extensions.paths ? encodeValidated(result, "1.2") !== text
-    : encodeValidated(result, "1.1") !== text && encodeValidated(result, "1.0") !== text);
-  return { value: result, legacy: !noncanonical };
+  return { value: result, legacy: !isNoncanonicalLegacy(result, text, extensions) };
 }
 
 /** Strict canonical decoder. Rejected text always raises SyntaxError. */

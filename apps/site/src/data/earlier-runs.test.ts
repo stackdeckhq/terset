@@ -57,9 +57,10 @@ describe('earlier runs tag', () => {
     for (const format of [STRESS_TERSET_FORMAT, WORKLOAD_TERSET_FORMAT, WEATHER_12_ACCURACY.tersetFormat]) expect(format).not.toBe(DEFAULT_FORMAT);
   });
 
-  it('shows the 244-question accuracy runs as current on the default format, with the 1.5 and 1.1 runs linked', () => {
-    expect(ACCURACY_TERSET_FORMAT).toBe(DEFAULT_FORMAT);
-    expect(accuracyTag(ACCURACY)).toBeNull();
+  it('tags the 244-question accuracy runs as Format 1.6 and links the 1.5 and 1.1 runs', () => {
+    expect(ACCURACY_TERSET_FORMAT).toBe('1.6');
+    expect(accuracyTag(ACCURACY)).toBe('Earlier runs, Terset 1.6');
+    expect(accuracyTag({ ...ACCURACY, tersetFormat: DEFAULT_FORMAT })).toBeNull();
     expect(BENCHMARK_ROUTE).toContain('accuracyTag(ACCURACY)');
     expect(ACCURACY.earlierRuns.map((run) => run.tersetFormat)).toEqual(['1.5', '1.5', '1.1', '1.1']);
     expect(accuracyMethod(ACCURACY).at(-1)).toBe(accuracyEarlierRunsLine(ACCURACY));
@@ -77,9 +78,9 @@ describe('earlier results open with the tag', () => {
     expect(firstParagraph(README, '### Stress accuracy')).toBe(`${earlierRunsTag(STRESS_TERSET_FORMAT)}.`);
   });
 
-  it('omits the earlier-runs tag from the accuracy section when saved runs use the default format', () => {
-    expect(firstParagraph(text, '## Answer accuracy')).not.toContain('Earlier runs');
-    expect(firstParagraph(README, '### Answer accuracy')).not.toContain('Earlier runs');
+  it('opens the accuracy section with the saved Format 1.6 runs tag', () => {
+    expect(firstParagraph(text, '## Answer accuracy')).toBe('Earlier runs, Terset 1.6.');
+    expect(firstParagraph(README, '### Answer accuracy')).toBe('Earlier runs, Terset 1.6.');
   });
 
   it('tags every earlier /workload run heading', () => {

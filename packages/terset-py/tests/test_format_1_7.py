@@ -43,8 +43,8 @@ ORDERS = [
 ]
 MIXED = {
     "rows": [
-        {"index": i, "a": [i, i * i, True], "b": [f"longWord{i}", f"mediumWord{i * i}", f"anotherWord{i + 1}"]}
-        for i in range(30)
+        {"index": i, "a": [i, i * i, True], "b": [f"a{i}", f"b{i}", f"c{i}", f"d{i}"]}
+        for i in range(45)
     ],
 }
 PRICING_ROWS = [{"user": {"name": "u0"}, "city": "c0"}, {"user": {"name": "u1"}, "city": "c1"}]
@@ -77,7 +77,8 @@ class Format17Tests(unittest.TestCase):
 
     def test_version_option_and_default(self):
         rows = [{"a": 1, "b": "x"}, {"a": 2, "b": "y"}]
-        self.assertEqual(encode(rows), encode(rows, format="1.6"))
+        self.assertEqual(encode(rows), encode(rows, format="1.7"))
+        self.assertEqual(len(decode(encode(rows, format="1.6"))), 2)
         with self.assertRaises(TypeError):
             encode(rows, format="1.8")
         self.round_trip(rows)
@@ -98,9 +99,10 @@ class Format17Tests(unittest.TestCase):
         self.assertNotIn("Unquoted", rules_for(text))
 
     def test_inline_root_array(self):
+        pad = [f"w{i}" for i in range(100)]
         value = [89, "alpha", True, None, 2.5, "true", "01", "null", "a,b", "a:b", "", [], {},
                  {"": 1, "x y": "p q"}, " pad", "{x}", "[y]", "-0", "1e5", "Infinity", 'say "hi"',
-                 *WORDS, *WORDS, *WORDS]
+                 *pad]
         text = self.round_trip(value)
         self.assertTrue(text.startswith('[89,alpha,true,null,2.5,"true","01","null","a,b","a:b","",[],{}'), text)
         self.assertEqual(decode(text), value)
@@ -114,8 +116,9 @@ class Format17Tests(unittest.TestCase):
         self.assertIs(type(back), dict)
 
     def test_reject_noncanonical_inline(self):
+        pad = [f"w{i}" for i in range(100)]
         text = self.round_trip({"a": {"b": ["x", "y"], "c": 1, "d": WORDS,
-                                      "e": {"f": "fast", "g": "gold", "h": WORDS[3:]}}})
+                                      "e": {"f": "fast", "g": "gold", "h": pad}}})
         for source, target in (
             ("[x,y]", '["x",y]'), ("c:1", "c:1.0"), ("c:1", "c:01"), ("{b:", "{ b:"),
             ("[x,y]", "[x,y,]"), ("c:1,", "c:1,c:2,"), ("f:fast", 'f:"fast"'),
@@ -247,15 +250,16 @@ class Format17Tests(unittest.TestCase):
 
     def test_inline_rule_covers_pure_and_mixed_nested_cells(self):
         pure = [
-            {"salary": 1800 + i * 73 % 109, "meta": [True, "foo", "bar", "baz"] if i % 2 else ["abc", "def", "ghi"],
+            {"salary": 1800 + i * 73 % 109,
+             "meta": [True, f"f{i}", f"b{i}", f"z{i}"] if i % 2 else [f"a{i}", f"d{i}", f"g{i}", f"h{i}"],
              "where": "us" if i % 3 else "uk"}
-            for i in range(12)
+            for i in range(45)
         ]
         pure_text = self.round_trip(pure)
-        self.assertTrue("[abc,def,ghi]" in pure_text or pure_text.startswith("@dict"), pure_text)
+        self.assertTrue("[a0,d0,g0,h0]" in pure_text or pure_text.startswith("@dict"), pure_text)
         mixed_text = self.round_trip(MIXED)
         self.assertIn("[0,0,true]", mixed_text)
-        self.assertIn("[longWord0,mediumWord0,anotherWord1]", mixed_text)
+        self.assertIn("[a0,b0,c0,d0]", mixed_text)
         for text in (pure_text, mixed_text):
             rules = rules_for(text)
             self.assertNotIn("Nested cells use JSON", rules)
@@ -281,12 +285,12 @@ class Format17Tests(unittest.TestCase):
 
     def test_inline_words_starting_with_json_constants(self):
         rows = [
-            {"id": i, "tags": [["NaNoWriMo", "draft", f"ch{i}"], ["InfinityLoop", "edit", f"ch{i}"]]}
-            for i in range(6)
+            {"id": i, "tags": [["NaNoWriMo", f"d{i}", f"c{i}"], ["InfinityLoop", f"e{i}", f"k{i}"]]}
+            for i in range(25)
         ]
         text = self.round_trip(rows)
-        self.assertIn("[NaNoWriMo,draft,ch0]", text)
-        self.assertIn("[InfinityLoop,edit,ch0]", text)
+        self.assertIn("[NaNoWriMo,d0,c0]", text)
+        self.assertIn("[InfinityLoop,e0,k0]", text)
         self.assertIn("true, false, null and numbers", rules_for(text))
         for bad in ("NaN", "Infinity", "-Infinity"):
             self.reject(f"[2]\na\tb\n1\t{bad}\n2\tx")

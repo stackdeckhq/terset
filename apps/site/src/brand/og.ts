@@ -1,6 +1,6 @@
 // The share image (og:image and twitter:image): one text constant, one layout and the
 // SVG built from both. scripts/build-brand.ts writes public/brand/og.svg from ogSvg(),
-// and a browser renders that file to the PNG named by OG_IMAGE_PATH, at 1200x630.
+// and the PNG named by OG_IMAGE_PATH is rendered from that file at 1200x630.
 // The numbers repeat figures the site states, so og.test.ts fails when they drift from the data.
 import raw from '../data/bench-results.json' with { type: 'json' };
 import { benchTotals, pct, underToon } from '../data/bench.ts';
@@ -28,7 +28,7 @@ export const OG_TEXT = {
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v15.png';
+export const OG_IMAGE_PATH = '/og-v16.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,

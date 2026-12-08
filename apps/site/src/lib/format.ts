@@ -30,6 +30,7 @@ export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. A sha
 // Syntax
 
 const ENTRY_KEY = /"(?:[^"\\]|\\.)*"|[A-Za-z_$][A-Za-z0-9_$.-]*/gu;
+const FRAMED_WORD = /("(?:[^"\\]|\\.)*"|[^"{}[\],:]+)(\s*:)?/gu;
 const ENTRY_SEGMENT = String.raw`(?:${ENTRY_KEY.source})`;
 const ENTRY = new RegExp(String.raw`^(${ENTRY_SEGMENT}(?:/${ENTRY_SEGMENT})*)(?:\[(\d+)\]|\{(\d+)\})?:([\s\S]*)$`, 'u');
 export const CELL_SEPARATOR = '\t';
@@ -264,7 +265,7 @@ export const MARKS: readonly Mark[] = [
   { id: 'rk', n: 1, sample: 'orders[6]:', sampleClass: 'rk', about: 'The list name and how many records it holds. The records follow, one per row.' },
   { id: 'hd', n: 2, sample: 'id  customer  ...', sampleClass: 'fd', about: 'The header: each field name once, split by tabs.' },
   { id: 'id', n: 3, sample: 'ORD-20001', sampleClass: 'id', about: 'When the first header is a plain id, each id is text, even 1 or 007, and needs no quotes.' },
-  { id: 'js', n: 4, sample: '{"city":"Lisbon"}', sampleClass: 'json', about: 'A nested value stays JSON inside its cell, unless its fields split into columns such as ship.city.' },
+  { id: 'js', n: 4, sample: '{city:Lisbon}', sampleClass: 'json', about: 'A nested value can stay inside its cell, or its fields can split into columns such as ship.city.' },
   { id: 'nm', n: 5, sample: 'note=Gift wrap', sampleClass: 'fd', about: 'A field can follow the columns as name=value. A mostly empty row writes all its fields this way. Some columns repeat their name in each cell the same way.' },
   { id: 'qt', n: 6, sample: '"42"', sampleClass: 'qt', about: 'Text that looks like a number, true, false or null gets JSON quotes, so it stays text.' },
 ];
@@ -424,7 +425,7 @@ export function jsonKeyTally(value: JsonValue): Map<string, number> {
   return counts;
 }
 
-/** How many times each key name is written in Terset text, including column labels and keys inside JSON cells. */
+/** How many times each key name is written, including column labels and keys inside nested cells. */
 export function tersetKeyTally(text: string): Map<string, number> {
   const counts = new Map<string, number>();
   const add = (key: string): void => {
@@ -455,8 +456,11 @@ export function tersetKeyTally(text: string): Map<string, number> {
     }
     if (line.kind === 'row' && keyed && line.cells[0] !== undefined) add(line.cells[0]);
     for (const token of line.tokens) {
-      if (token.cls === 'json') tallyValue(JSON.parse(token.text), counts);
-      else if (token.cls === 'fd' && line.kind === 'row') addField(token.text);
+      if (token.cls === 'json') {
+        for (const [, word = '', colon] of token.text.matchAll(FRAMED_WORD)) {
+          if (colon !== undefined) add(fieldName(word.trim()));
+        }
+      } else if (token.cls === 'fd' && line.kind === 'row') addField(token.text);
     }
   }
   return counts;

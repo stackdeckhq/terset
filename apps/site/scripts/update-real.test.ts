@@ -45,8 +45,8 @@ describe('real data token counts', () => {
     const counts = buildReal().files.map((file): readonly [string, readonly number[]] =>
       [file.path.split('/').at(-1) ?? '', [file.tersetByFormat['1.1'], file.tersetByFormat['1.2'], file.terset]]);
     expect([...counts].sort(([a], [b]) => a.localeCompare(b))).toEqual([
-      ['nws-gridpoint-lwx-97-71.json', [34_068, 28_797, 13_103]],
-      ['usgs-earthquakes-all-day.geojson', [38_397, 38_397, 24_994]],
+      ['nws-gridpoint-lwx-97-71.json', [34_068, 28_797, 11_626]],
+      ['usgs-earthquakes-all-day.geojson', [38_397, 38_397, 24_687]],
     ]);
   });
 

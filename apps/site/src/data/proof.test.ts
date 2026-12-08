@@ -251,7 +251,7 @@ describe('benchmark.md lines', () => {
     expect(proofLines(FIXTURE, COUNTERS)).toEqual([
       'Fewer input tokens than compact JSON: 33.3% on Opus and 27.3% on Sol. Each model counts with its own tokenizer.',
       'Lower cost than compact JSON: 29.4% on Opus and 25.0% on Sol.',
-      'Smaller than TOON on 11 of 11 sample cases with Terset 1.6, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.5 (OpenAI tokenizer). The sample cases use o200k_base. The benchmark data sets are as GPT 6.2 Sol reported them.',
+      'Smaller than TOON on 11 of 11 sample cases with Terset 1.7, and on 3 of 3 benchmark data sets in earlier runs with Terset 1.5 (OpenAI tokenizer). The sample cases use o200k_base. The benchmark data sets are as GPT 6.2 Sol reported them.',
       'Claude Opus 5.5 (Claude tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
       'GPT 6.2 Sol (OpenAI tokenizer): Fewer tokens than TOON on 3 of 3. Fewer than compact JSON on 3 of 3.',
     ]);

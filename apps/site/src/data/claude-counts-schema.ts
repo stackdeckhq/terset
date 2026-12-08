@@ -33,7 +33,7 @@ export const ClaudeReadySchema = z.strictObject({
   /** Earlier measurements sent the full rules line. New runs fit it to the text. */
   rulesMode: z.enum(['full', 'fitted']).optional(),
   /** The Terset format the counted text used. Files from before the field lack it. New runs always write it. */
-  tersetFormat: z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6']).optional(),
+  tersetFormat: z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7']).optional(),
   requests: Count.min(1),
   rows: z.array(ClaudeRowSchema).min(1).refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length, 'Duplicate row ids'),
 });

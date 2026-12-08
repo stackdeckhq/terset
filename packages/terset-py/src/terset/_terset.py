@@ -962,7 +962,7 @@ def _encode_compact(root: JsonRoot, *, profile17: bool = False, javascript: bool
     return text16 if utf8_bytes(text15) - utf8_bytes(text16) >= _MIN_COMPACT_SAVINGS_BYTES else text15
 
 
-def encode(value: JsonInputRoot, *, format: FormatVersion = "1.6") -> str:
+def encode(value: JsonInputRoot, *, format: FormatVersion = "1.7") -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
     The read-only sequence and mapping types let type checkers accept narrower
@@ -970,7 +970,9 @@ def encode(value: JsonInputRoot, *, format: FormatVersion = "1.6") -> str:
     Tuples, other sequences, other mappings and container subclasses raise TypeError.
 
     Format "1.7" adds inline framing, ISO packing, a dictionary and majority-only
-    defaults. Format "1.6" (default) adds column constants, sequences, templates, defaults and
+    defaults. Format "1.7" (default) adds inline bare framing, ISO-8601 digit packing,
+    a document dictionary, majority-only defaults and token-aware candidate selection.
+    Format "1.6" adds column constants, sequences, templates, defaults and
     nullable flattening. Format "1.5" adds child tables. Format "1.4" adds break rows
     and labels shared and numeric columns after the first. Format "1.3" adds sparse
     positional columns. Format "1.2" adds path entries. Format "1.1" uses named cells.

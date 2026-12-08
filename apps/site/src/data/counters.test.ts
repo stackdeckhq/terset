@@ -59,15 +59,17 @@ function withRows(change: (rows: ClaudeReady['rows']) => ClaudeReady['rows']): C
 const benchRows = (rows: ClaudeReady['rows']): ClaudeReady['rows'] => rows.filter((row) => row.source === 'benchmark');
 
 describe('Claude counts paired with the bench file', () => {
-  it('names the default format once for both counters', () => {
+  it('names the measured format for each counter', () => {
     const counters = buildCounters(bench(), claude(), PRICES);
     if (counters === null || counters.claude === null) throw new Error('should pair');
-    const both = `o200k_base counts use Terset ${DEFAULT_FORMAT}; saved Claude counts use Terset 1.5.`;
+    const both = 'o200k_base counts use Terset 1.7. Saved Claude counts use Terset 1.6.';
     expect(countersNote(bench(), counters)).toContain(both);
     expect(countersPageNote(bench(), counters)).toMatch(new RegExp(`^${both.replaceAll('.', '\\.')} `, 'u'));
     expect(claudeMethod(claude())[0]).toContain(`with Terset ${claude().tersetFormat ?? DEFAULT_FORMAT}.`);
-    expect(['1.5', DEFAULT_FORMAT]).toContain(claude().tersetFormat);
-    expect(() => claudeMethod({ ...claude(), tersetFormat: '1.1' })).toThrow(`The Claude counts used Terset 1.1, not Terset 1.5 or the default Terset ${DEFAULT_FORMAT}`);
+    expect(claude().tersetFormat).toBe('1.6');
+    const refreshed = buildCounters(bench(), { ...claude(), tersetFormat: DEFAULT_FORMAT }, PRICES);
+    expect(countersPageNote(bench(), refreshed)).toContain('Saved Claude counts use Terset 1.7.');
+    expect(() => claudeMethod({ ...claude(), tersetFormat: '1.1' })).toThrow(`The Claude counts used Terset 1.1, not Terset 1.5, 1.6 or the default Terset ${DEFAULT_FORMAT}`);
     expect(() => claudeMethod({ ...claude(), tersetFormat: undefined })).toThrow('The Claude counts record no Terset format');
   });
 
@@ -153,7 +155,7 @@ describe('Claude counts paired with the bench file', () => {
 
   it('names both counters in plain words, and says nothing while the Claude counts are pending', () => {
     const counters = buildCounters(bench(), claude(), PRICES);
-    expect(countersNamed(counters)).toBe('The two counters are o200k_base, an open tokenizer, and the token count Claude Opus 5.5 reports for the same text.');
+    expect(countersNamed(counters)).toBe('The two counters are o200k_base, an open tokenizer, and the token count Claude Opus 5.5 reports for the same source data.');
     expect(countersNamed(null)).toBe('');
     expect(countersNamed(counters === null ? null : { o200k: counters.o200k, claude: null })).toBe('');
   });
@@ -205,10 +207,10 @@ describe('/benchmark lines under the sample cases card', () => {
     const counters = buildCounters(bench(), claude(), PRICES);
     if (counters === null || counters.claude === null) throw new Error('should pair');
     const line = sampleTotalsLine(bench(), counters);
-    expect(line).toBe("Over all 11 cases, Terset totals 45.5% fewer tokens than compact JSON and 30.4% fewer than TOON's best on o200k_base, and 50.3% and 30.3% fewer on Claude.");
+    expect(line).toBe("Over all 11 cases, Terset totals 52.8% fewer tokens than compact JSON and 39.8% fewer than TOON's best on o200k_base, and 50.3% and 30.3% fewer on Claude.");
     // The same rounding as the full totals in the fold.
-    expect(counterTotals(counters.o200k)).toContain('45.5% fewer than compact JSON');
-    expect(counterTotals(counters.o200k)).toContain("30.4% fewer than TOON's best");
+    expect(counterTotals(counters.o200k)).toContain('52.8% fewer than compact JSON');
+    expect(counterTotals(counters.o200k)).toContain("39.8% fewer than TOON's best");
     expect(counterTotals(counters.claude)).toContain('50.3% fewer than compact JSON');
     expect(counterTotals(counters.claude)).toContain("30.3% fewer than TOON's best");
     expect(sampleTotalsLine({ status: 'pending', reason: 'Not run yet.' }, null)).toBe('');
@@ -288,6 +290,6 @@ describe('input cost at list price', () => {
       }
     }
     expect(costTotalsRow(counters.claude)).toEqual(['Total', '$171.13', '$344.41', '$173.28 less']);
-    expect(costTotalsRow(counters.o200k)).toEqual(['Total', '$64.15', '$117.62', '$53.47 less']);
+    expect(costTotalsRow(counters.o200k)).toEqual(['Total', '$55.48', '$117.62', '$62.14 less']);
   });
 });

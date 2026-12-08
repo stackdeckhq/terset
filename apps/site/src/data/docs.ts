@@ -55,7 +55,7 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.5. For readers on decoders older than 0.9.0, use \`encode(value, { format: "1.5" })\` in JavaScript, \`encode(value, format="1.5")\` in Python, or \`FormatVersion::V1_5\` in Rust.`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.6. For readers on decoders older than 0.10.0, use \`encode(value, { format: "1.6" })\` in JavaScript, \`encode(value, format="1.6")\` in Python, or \`FormatVersion::V1_6\` in Rust.`;
 export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript, Python and Rust. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
@@ -432,6 +432,7 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
   { title: 'Channels that rewrite whitespace.', text: 'Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.' },
   { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.' },
+  { title: 'Very small non-reasoning models.', text: 'Column modifiers such as packed timestamps can hurt accuracy on tiny non-reasoning models. Pass `format: "1.5"` (`format="1.5"` in Python, `FormatVersion::V1_5` in Rust) to skip column modifiers while keeping tables and child tables.' },
 ];
 
 // README pitch, comparison and FAQ. docs-readme.ts adds the numbers from the data files.
@@ -487,4 +488,5 @@ export const README_REFERENCE = [
   FORMAT_LINE,
   'In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.',
   'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',
+  'For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust). When targeting tiny non-reasoning models, pass `format: "1.5"` to avoid column modifiers.',
 ].join('\n\n');

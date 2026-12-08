@@ -59,7 +59,7 @@ export const fittedRules: typeof legacyRules = [
   ["nullableNested", "a?.b=null sets a to null."],
 ];
 
-/** The full rules for the default format. Use rulesFor for child tables and 1.6 modifiers. */
+/** The full rules for the legacy baseline. Use rulesFor for child tables, 1.6 modifiers and 1.7 syntax. */
 export const RULES = legacyRules.map(([, sentence]) => sentence).join(" ");
 
 const NUMBER_LIKE = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/;

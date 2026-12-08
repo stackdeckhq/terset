@@ -16,7 +16,9 @@ it("round trips eight-segment header paths and rejects one past the cap before r
     const keyed = prefix.includes("{");
     const header = Array<string>(8).fill("a").join(".");
     const text = `${prefix}\n${keyed ? "@key\t" : ""}${header}\n${keyed ? "one\t" : ""}1\n${keyed ? "two\t" : ""}2`;
-    assert.equal(encode(decode(text)), text);
+    const value = decode(text);
+    assert.equal(encode(value, { format: "1.6" }), text);
+    assert.deepEqual(decode(encode(value)), value);
     assert.throws(() => decode(text.replace(header, `a.${header}`)), { name: "SyntaxError", message: "Maximum header path is 8 segments." });
     assert.throws(() => decode(`${prefix}\n${keyed ? "@key\t" : ""}a.${header}`), { name: "SyntaxError", message: "Maximum header path is 8 segments." });
   }

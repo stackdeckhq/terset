@@ -16,9 +16,10 @@ function roundTrip(value: JsonRoot): string {
 }
 
 describe("format 1.7 options", () => {
-  it("keeps 1.6 as the default and accepts 1.7 explicitly", () => {
+  it("writes 1.7 by default and accepts 1.6 explicitly", () => {
     const rows = [{ a: 1, b: "x" }, { a: 2, b: "y" }];
-    assert.equal(encode(rows), encode(rows, { format: "1.6" }));
+    assert.equal(encode(rows), encode(rows, { format: "1.7" }));
+    assert.equal(decode(encode(rows, { format: "1.6" })).length, 2);
     assert.throws(() => encode(rows, { format: "1.8" as "1.7" }), TypeError);
     roundTrip(rows);
   });
@@ -41,7 +42,8 @@ describe("format 1.7 inline framing", () => {
   });
 
   it("writes mixed root arrays inline and keeps scalar lookalikes quoted", () => {
-    const value: JsonRoot = [89, "alpha", true, null, 2.5, "true", "01", "null", "a,b", "a:b", "", [], {}, { "": 1, "x y": "p q" }, " pad", "{x}", "[y]", "-0", "1e5", "Infinity", "say \"hi\"", ...words, ...words, ...words];
+    const pad = Array.from({ length: 100 }, (_, i) => `w${i}`);
+    const value: JsonRoot = [89, "alpha", true, null, 2.5, "true", "01", "null", "a,b", "a:b", "", [], {}, { "": 1, "x y": "p q" }, " pad", "{x}", "[y]", "-0", "1e5", "Infinity", "say \"hi\"", ...pad];
     const text = roundTrip(value);
     assert.ok(text.startsWith("[89,alpha,true,null,2.5,\"true\",\"01\",\"null\",\"a,b\",\"a:b\",\"\",[],{}"), text);
   });
@@ -55,7 +57,8 @@ describe("format 1.7 inline framing", () => {
   });
 
   it("rejects noncanonical inline text", () => {
-    const text = roundTrip({ a: { b: ["x", "y"], c: 1, d: words, e: { f: "fast", g: "gold", h: words.slice(3) } } });
+    const pad = Array.from({ length: 100 }, (_, i) => `w${i}`);
+    const text = roundTrip({ a: { b: ["x", "y"], c: 1, d: words, e: { f: "fast", g: "gold", h: pad } } });
     for (const bad of [
       text.replace("[x,y]", '["x",y]'),
       text.replace("c:1", "c:1.0"),
@@ -188,7 +191,7 @@ describe("format 1.7 review regressions", () => {
   });
 
   it("does not spread child-table blocks into one call", () => {
-    for (const file of ["dict", "encode", "inline", "iso", "rules"]) {
+    for (const file of ["dict", "encode", "inline", "iso", "rules", "scan"]) {
       const source = readFileSync(new URL(`../src/format17-${file}.ts`, import.meta.url), "utf8");
       assert.ok(!/\.push\(\.\.\./u.test(source), file);
     }
@@ -203,27 +206,27 @@ describe("format 1.7 review regressions", () => {
   });
 
   it("does not call inline-framed or mixed nested table cells JSON", () => {
-    const pureInline = Array.from({ length: 12 }, (_, i) => ({
+    const pureInline = Array.from({ length: 45 }, (_, i) => ({
       salary: 1800 + ((i * 73) % 109),
-      meta: i % 2 ? [true, "foo", "bar", "baz"] : ["abc", "def", "ghi"],
+      meta: i % 2 ? [true, `f${i}`, `b${i}`, `z${i}`] : [`a${i}`, `d${i}`, `g${i}`, `h${i}`],
       where: i % 3 ? "us" : "uk",
     }));
     const pureText = roundTrip(pureInline);
     const pureRules = rulesFor(pureText);
-    assert.ok(pureText.includes("[abc,def,ghi]") || pureText.includes("@dict"), pureText);
+    assert.ok(pureText.includes("[a0,d0,g0,h0]") || pureText.includes("@dict"), pureText);
     assert.doesNotMatch(pureRules, /Nested cells use JSON/u, pureRules);
     assert.match(pureRules, /true, false, null and numbers/u, pureRules);
 
     const mixed = {
-      rows: Array.from({ length: 30 }, (_, i) => ({
+      rows: Array.from({ length: 45 }, (_, i) => ({
         index: i,
         a: [i, i * i, true],
-        b: [`longWord${i}`, `mediumWord${i * i}`, `anotherWord${i + 1}`],
+        b: [`a${i}`, `b${i}`, `c${i}`, `d${i}`],
       })),
     };
     const mixedText = roundTrip(mixed);
     const mixedRules = rulesFor(mixedText);
-    assert.ok(mixedText.includes("[0,0,true]") && mixedText.includes("[longWord0,mediumWord0,anotherWord1]"), mixedText);
+    assert.ok(mixedText.includes("[0,0,true]") && mixedText.includes("[a0,b0,c0,d0]"), mixedText);
     assert.doesNotMatch(mixedRules, /Nested cells use JSON/u, mixedRules);
     assert.match(mixedRules, /true, false, null and numbers/u, mixedRules);
   });

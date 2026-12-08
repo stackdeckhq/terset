@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { QUESTIONS } from '../data.ts';
-import { decode, encode, encodeDataset, estimateInputTokens, makePrompt, primerFor } from '../formats.ts';
+import { decode, encode, encodeDataset, estimateInputTokens, expandTersetDictionary, makePrompt, primerFor } from '../formats.ts';
 import { datasetSchema, FORMATS, questionSchema } from '../schema.ts';
 import type { Dataset } from '../schema.ts';
 import { score } from '../scoring.ts';
@@ -137,7 +137,7 @@ it('covers depth boundaries, sparsity, mixed shapes, exact text and distinct cle
     expect(row.text).toEqual(expect.stringContaining('東京'));
   }
   for (const depth of [7, 8, 9]) {
-    const encoded = encode('terset', get(`deep-records-${depth}`).data);
+    const encoded = expandTersetDictionary(encode('terset', get(`deep-records-${depth}`).data));
     const path = `branch${'.child'.repeat(depth - 2)}.value`;
     if (depth <= 8) expect(encoded.split('\n')[1]?.split('\t')).toContain(path);
     else {

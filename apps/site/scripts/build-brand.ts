@@ -2,7 +2,7 @@
 // and the share image source, src/brand/og.ts.
 // SVG files only. The PNG files (apple-touch-icon.png and the share image named by
 // OG_IMAGE_PATH) are rendered from public/brand/terset-mark.svg and public/brand/og.svg
-// by a browser outside the repo, the share image at exactly 1200x630.
+// separately, with the share image at exactly 1200x630.
 // Usage: node scripts/build-brand.ts
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

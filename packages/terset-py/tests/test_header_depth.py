@@ -28,7 +28,9 @@ class HeaderDepthTests(unittest.TestCase):
             keyed = "{" in prefix
             header = ".".join(["a"] * 8)
             text = prefix + "\n" + ("@key\t" if keyed else "") + header + "\n" + ("one\t" if keyed else "") + "1\n" + ("two\t" if keyed else "") + "2"
-            self.assertEqual(encode(decode(text)), text)
+            value = decode(text)
+            self.assertEqual(encode(value, format="1.6"), text)
+            self.assertEqual(decode(encode(value)), value)
             with self.assertRaisesRegex(ValueError, "^Maximum header path is 8 segments\\.$"):
                 decode(text.replace(header, "a." + header))
             with self.assertRaisesRegex(ValueError, "^Maximum header path is 8 segments\\.$"):

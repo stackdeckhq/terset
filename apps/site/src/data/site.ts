@@ -107,7 +107,7 @@ export function rawUrl(path: RawPath): string {
 export const PACKAGE_NAME = '@stackdeck/terset';
 export const PYPI_NAME = 'terset';
 export const CRATE_NAME = 'terset';
-export const PACKAGE_VERSION = '0.9.0';
+export const PACKAGE_VERSION = '0.10.0';
 export const PACKAGE_LICENSE = 'MIT';
 /** The languages the official packages target, as /docs names them. */
 export const PACKAGE_LANGUAGES = ['JavaScript', 'Python', 'Rust'] as const;
