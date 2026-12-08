@@ -89,7 +89,7 @@ impl FromStr for FormatVersion {
 /// Options for [`encode_with`].
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EncodeOptions {
-    /// Target format version. Defaults to [`FormatVersion::V1_6`].
+    /// Target format version. Defaults to [`FormatVersion::V1_7`].
     pub format: FormatVersion,
 }
 
