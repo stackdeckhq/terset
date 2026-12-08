@@ -96,7 +96,7 @@ export const encodersSchema = z.object({
 }).strict();
 export type Encoders = z.infer<typeof encodersSchema>;
 /** The Terset format version a run encoded with. Runs without the field predate 1.1 and used 1.0. */
-export const tersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6']);
+export const tersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7']);
 export type TersetFormat = z.infer<typeof tersetFormatSchema>;
 // New runs encode with this format. A saved run with no format field resumes with 1.0 (see cli.ts).
 export const DEFAULT_TERSET_FORMAT = '1.6' satisfies TersetFormat;
