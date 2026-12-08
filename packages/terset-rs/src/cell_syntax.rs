@@ -2,7 +2,8 @@ use crate::entry_syntax::{
     is_bare, is_bare_json, is_number_like, is_simple_segment, quoted_end, read_key, set_unique,
     MAX_JSON_DEPTH,
 };
-use crate::error::Error;
+use crate::error::{Error, ErrorKind};
+use crate::format17_inline::read_inline;
 use crate::json::{format_js_number, parse_json_at_depth, stringify_json, stringify_json_string};
 use crate::value::{JsonObject, JsonString, JsonValue};
 
@@ -29,6 +30,11 @@ impl RuleFeatures {
     pub const TEMPLATE_COL: u32 = 1 << 15;
     pub const DEFAULT_COL: u32 = 1 << 16;
     pub const NULLABLE_NESTED: u32 = 1 << 17;
+    pub const TEMPLATE_ONE: u32 = 1 << 18;
+    pub const TEMPLATE_MID: u32 = 1 << 19;
+    pub const INLINE: u32 = 1 << 20;
+    pub const ISO: u32 = 1 << 21;
+    pub const DICT: u32 = 1 << 22;
 
     #[inline]
     pub fn add(&mut self, flag: u32) {
@@ -130,7 +136,11 @@ pub(crate) fn validate_value(
 }
 
 /// Decodes a single non-empty ordinary Terset cell.
-pub(crate) fn read_cell(text: &str, depth: usize) -> Result<JsonValue, Error> {
+pub(crate) fn read_cell(
+    text: &str,
+    depth: usize,
+    features: Option<&mut RuleFeatures>,
+) -> Result<JsonValue, Error> {
     if text.is_empty() {
         return Err(Error::syntax(
             "Empty values are allowed only as absent table cells.",
@@ -154,7 +164,24 @@ pub(crate) fn read_cell(text: &str, depth: usize) -> Result<JsonValue, Error> {
             return Ok(JsonValue::Number(n));
         }
     }
-    if matches!(first, b'"' | b'{' | b'[')
+    if matches!(first, b'{' | b'[') {
+        let value = match parse_json_at_depth(text, depth) {
+            Ok(value) => value,
+            Err(error) if error.kind() == ErrorKind::Syntax => {
+                let (value, bare_words) = read_inline(text, depth)?;
+                if bare_words {
+                    if let Some(features) = features {
+                        features.add(RuleFeatures::INLINE);
+                    }
+                }
+                value
+            }
+            Err(error) => return Err(error),
+        };
+        validate_value(&value, depth, true)?;
+        return Ok(value);
+    }
+    if first == b'"'
         || matches!(text, "true" | "false" | "null")
         || ((first.is_ascii_digit() || matches!(first, b'-' | b'+' | b'.')) && is_number_like(text))
     {
@@ -213,7 +240,7 @@ pub(crate) fn read_named_fields(
     for &raw_cell in cells.iter().skip(start) {
         let (key, raw) = read_named_cell(raw_cell)?;
         note_cell(raw, features.as_deref_mut());
-        let val = read_cell(raw, row_depth + 1)?;
+        let val = read_cell(raw, row_depth + 1, features.as_deref_mut())?;
         set_unique(row, key, val)?;
     }
     Ok(())

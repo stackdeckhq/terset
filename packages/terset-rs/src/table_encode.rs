@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::compact::{
-    choose_column_modifier, encode_modified_cell, format_modifier, ColumnModifier,
+    choose_column_modifier, encode_modified_cell, format_modifier, ColumnModifier, CompactProfile,
 };
 use crate::entry_syntax::{
     is_entry_lookalike, is_simple_segment_json, key_text, safe_id_json, MAX_HEADER_SEGMENTS,
@@ -26,6 +26,7 @@ pub(crate) enum LegacyFormat {
 pub(crate) struct Compact16Stats {
     pub used16: bool,
     pub saved_bytes: usize,
+    pub profile: CompactProfile,
 }
 
 pub(crate) struct TableText {
@@ -533,6 +534,9 @@ pub(crate) fn plan_table(
         }
     }
 
+    let profile = stats
+        .as_ref()
+        .map_or(CompactProfile::Rust16, |stats| stats.profile);
     let mut modifiers: Vec<ColumnModifier> = columns
         .iter()
         .enumerate()
@@ -556,6 +560,7 @@ pub(crate) fn plan_table(
                 is_raw_id,
                 true,
                 None,
+                profile,
             )
         })
         .collect();
@@ -575,6 +580,7 @@ pub(crate) fn plan_table(
                     is_raw_id,
                     true,
                     Some(&lone_fn),
+                    profile,
                 );
             }
         }

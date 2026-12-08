@@ -67,8 +67,7 @@ describe('format versions', () => {
     const js = /^export type FormatVersion = ([^;]+);$/mu.exec(JS_SOURCE)?.[1] ?? '';
     const py = /^FormatVersion: TypeAlias = Literal\[([^\]]+)\]$/mu.exec(PY_SOURCE)?.[1] ?? '';
     const versions = (union: string): string[] => [...union.matchAll(/"(\d+\.\d+)"/gu)].map((match) => match[1] ?? '');
-    // Format 1.7 is opt-in in JS until Python, Rust and conformance/1.7 land.
-    expect(versions(js)).toEqual([...FORMAT_VERSIONS, '1.7']);
+    expect(versions(js)).toEqual(FORMAT_VERSIONS);
     expect(versions(py)).toEqual(FORMAT_VERSIONS);
   });
 
@@ -193,7 +192,7 @@ describe('implementations list', () => {
     expect(read('packages/terset-py/pyproject.toml')).toContain(`name = "${IMPLEMENTATIONS[1]?.packageName ?? ''}"`);
     expect(read('packages/terset-rs/Cargo.toml')).toContain(`name = "${IMPLEMENTATIONS[2]?.packageName ?? ''}"`);
     expect(IMPLEMENTATIONS[2]?.install).toBe('cargo add terset');
-    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6');
+    expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7');
     expect(implementationsMarkdown()).toContain(`Passes the ${VERSIONS_TEXT} suites`);
   });
 

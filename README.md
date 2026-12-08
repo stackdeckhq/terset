@@ -643,11 +643,11 @@ Wide list tables can write short break rows entirely as `name=value`. A column u
 <!-- docs:implementations -->
 | Language | Package | Install | Conformance |
 | --- | --- | --- | --- |
-| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
-| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
-| Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, and 1.6 suites |
+| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
+| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
+| Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
 
-All three packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5, and [conformance/1.6/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.6) for 1.6.
+All three packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5, [conformance/1.6/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.6) for 1.6, and [conformance/1.7/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.7) for 1.7.
 <!-- /docs:implementations -->
 
 ## For agents

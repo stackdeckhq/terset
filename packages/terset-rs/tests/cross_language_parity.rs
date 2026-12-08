@@ -286,7 +286,7 @@ import { encode, rulesFor } from "./packages/terset/src/index.ts";
 let data = "";
 for await (const chunk of process.stdin) data += chunk;
 const req = JSON.parse(data);
-const formats = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"];
+const formats = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"];
 const out = req.map((val) => {
   const perFmt = {};
   for (const fmt of formats) {
@@ -330,7 +330,7 @@ import json, sys
 sys.path.insert(0, "packages/terset-py/src")
 import terset
 req = json.loads(sys.stdin.read())
-formats = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"]
+formats = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"]
 out = []
 for val in req:
     per_fmt = {}
@@ -380,6 +380,7 @@ fn assert_parity_batch(label: &str, cases: &[JsonValue]) {
         FormatVersion::V1_4,
         FormatVersion::V1_5,
         FormatVersion::V1_6,
+        FormatVersion::V1_7,
     ];
 
     for (idx, val) in cases.iter().enumerate() {

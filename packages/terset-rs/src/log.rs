@@ -340,7 +340,7 @@ fn header_line(schema: &Schema<'_>) -> String {
     text
 }
 
-fn parse_header_value<'a>(rest: &mut &'a str, stop: Option<char>) -> Option<String> {
+fn parse_header_value(rest: &mut &str, stop: Option<char>) -> Option<String> {
     if rest.starts_with('"') {
         let end = quoted_end(rest, 0)?;
         let value = parse_json_string_literal(&rest[..end], false).ok()?;

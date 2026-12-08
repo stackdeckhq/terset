@@ -222,6 +222,11 @@ fn conformance_1_6() {
 }
 
 #[test]
+fn conformance_1_7() {
+    run_suite("conformance/1.7", FormatVersion::V1_7);
+}
+
+#[test]
 fn rules_cases_parity() {
     assert!(!RULES.is_empty());
     let path = repo_root().join("packages/terset/tests/rules-cases.json");
