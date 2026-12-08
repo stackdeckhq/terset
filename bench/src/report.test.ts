@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fakeModel from '../fixtures/fake-model.json' with { type: 'json' };
 import { QUESTIONS } from './data.ts';
 import { plan } from './plan.ts';
-import { markdown, pairedAccuracy, summaries } from './report.ts';
+import { markdown, pairedAccuracy, questionTypeSummaries, summaries } from './report.ts';
 import { configSchema, modelSchema } from './schema.ts';
 import type { Result, Row } from './schema.ts';
 
@@ -58,6 +58,72 @@ describe('API-equivalent dollar reports', () => {
     expect(report).toContain('Input cost (USD)');
     expect(report).toContain('$0.003000');
     expect(report).toContain('Saving vs compact JSON (USD)');
+  });
+});
+
+describe('accuracy by question type', () => {
+  it('reports matched totals, costs and dropped questions across datasets', () => {
+    const model = modelSchema.parse(fakeModel);
+    const questions = [
+      { id: 'shared', dataset: 'first-dataset', type: 'aggregation' },
+      { id: 'shared', dataset: 'second-dataset', type: 'filtering' },
+      { id: 'partial', dataset: 'second-dataset', type: 'filtering' },
+      { id: 'unstarted', dataset: 'second-dataset', type: 'filtering' },
+    ];
+    const template = plan([model], QUESTIONS.slice(0, 1), ['json-compact', 'terset']);
+    const tasks = questions.flatMap(question => template.map(task => ({ ...task, question: { ...task.question, ...question } })));
+    const rows: Row[] = tasks.slice(0, 5).map(({ question, format }) => ({
+      model: model.id, format, dataset: question.dataset, questionId: question.id,
+      expected: question.groundTruth, text: 'fixture', correct: question.type === 'aggregation' || format === 'terset',
+      inputTokens: format === 'terset' ? 500 : 1_000, outputTokens: 100,
+    }));
+    const result: Result = { version: 1, runId: 'by-type', fingerprint: 'fixture', mode: 'fake', status: 'partial',
+      reason: null, plannedCalls: tasks.length, rows, failures: [],
+      budgetUsed: { calls: rows.length, inputTokens: 4000, outputTokens: 500 },
+      budgets: { maxCalls: tasks.length, maxInputTokens: 10_000, maxOutputTokens: 1024, perCallMaxOutputTokens: 128 } };
+
+    const report = markdown(result, tasks);
+    expect(report).toContain('## Accuracy by question type');
+    expect(report).toContain(`| ${model.id} | terset | aggregation | 1 | 1 | 100.00% | 20.65% to 100.00% | 500 | 100 | $0.001000 | $0.001000 | $0.002000 | 0 | $0.001000 |`);
+    expect(report).toContain(`| ${model.id} | json-compact | filtering | 0 | 1 | 0.00% | 0.00% to 79.35% | 1000 | 100 | $0.002000 | $0.001000 | $0.003000 | 1 | $0.000000 |`);
+    const summary = questionTypeSummaries(rows, tasks);
+    expect(summary).toHaveLength(4);
+    expect(summary.find(entry => entry.questionType === 'filtering' && entry.format === 'terset')).toMatchObject({
+      model: model.id,
+      metrics: { correct: 1, total: 1, accuracy: 1, wilson95: { upper: 1 }, inputTokens: 500, outputTokens: 100,
+        inputCost: 0.001, outputCost: 0.001, totalCost: 0.002, savingVsCompactJson: 0.001, droppedIncompleteQuestions: 1 },
+    });
+    const allTerset = summaries(rows, tasks).find(entry => entry.dataset === 'ALL' && entry.format === 'terset')?.metrics;
+    expect(allTerset).toBeDefined();
+    const byTypeTerset = summary.filter(entry => entry.format === 'terset');
+    expect(byTypeTerset.reduce((sum, entry) => sum + entry.metrics.total, 0)).toBe(allTerset?.total);
+    expect(byTypeTerset.reduce((sum, entry) => sum + entry.metrics.inputTokens, 0)).toBe(allTerset?.inputTokens);
+    expect(byTypeTerset.reduce((sum, entry) => sum + entry.metrics.droppedIncompleteQuestions, 0)).toBe(allTerset?.droppedIncompleteQuestions);
+  });
+
+  it('leaves savings blank without compact JSON and throws on unknown result rows', () => {
+    const model = modelSchema.parse(fakeModel);
+    const [question] = QUESTIONS;
+    if (!question) throw new Error('Expected at least one fixture question');
+    const tasks = plan([model], [question], ['toon', 'terset']);
+    const rows: Row[] = tasks.map(({ question: taskQuestion, format }) => ({
+      model: model.id, format, dataset: taskQuestion.dataset, questionId: taskQuestion.id,
+      expected: taskQuestion.groundTruth, text: 'fixture', correct: true, inputTokens: 100, outputTokens: 20,
+    }));
+    const [firstRow] = rows;
+    if (!firstRow) throw new Error('Expected at least one result row');
+    const result: Result = { version: 1, runId: 'no-baseline', fingerprint: 'fixture', mode: 'fake', status: 'complete',
+      reason: null, plannedCalls: tasks.length, rows, failures: [],
+      budgetUsed: { calls: rows.length, inputTokens: 200, outputTokens: 40 },
+      budgets: { maxCalls: tasks.length, maxInputTokens: 1000, maxOutputTokens: 256, perCallMaxOutputTokens: 128 } };
+
+    const report = markdown(result, tasks);
+    expect(report).toContain('Dropped incomplete questions are counted once per model and question type');
+    expect(report).toContain(`| ${model.id} | terset | ${question.type} | 1 | 1 | 100.00% | 20.65% to 100.00% | 100 | 20 | $0.000200 | $0.000200 | $0.000400 | 0 |  |`);
+    expect(() => questionTypeSummaries([
+      ...rows,
+      { ...firstRow, questionId: 'unknown-question' },
+    ], tasks)).toThrow('Missing question type for result row');
   });
 });
 
