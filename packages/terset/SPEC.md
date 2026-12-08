@@ -656,6 +656,224 @@ and quotes are visible. `s`, `n` and `b` after a path stand for `string`,
 | A parent name cannot also be a field. | `address.city:s, zone:n` | `address.city:s, address:s` |
 | Property names are own fields. | `__proto__.flag:b, constructor:s` | `__proto__.flag:b, __proto__:s` |
 
+## Log
+
+A Terset Log is an append-only list of records for prompts that grow over
+time. It is one header line that fixes the columns, then zero or more rows
+in the write profile cell syntax. It has no `[N]` count, so adding a row
+never rewrites earlier bytes. Every valid log is a byte prefix of the log
+after any append. A prompt that starts with the log keeps its cached
+prefix as the log grows.
+
+The Log has its own version, Log version 1, written as the `@log` marker.
+It is separate from format versions and from package versions. Format 1.0
+through 1.6 text and the write profile keep their meaning. Log text is not
+a format document, and `decode` does not read it. Log version 1 freezes
+the header grammar, the canonical rows, the append and slice results and
+the error codes below. Error message wording, package APIs and the log
+rules in "Log rules guidance" are outside the freeze. The Log suite lives
+in `conformance/log/`.
+
+### Log header
+
+```text
+log         = header LF (row LF)*
+header      = column (TAB column)* TAB marker
+marker      = "@log" [":" flags]
+flags       = "trim" ["," "bool01"] | "bool01"
+column      = path ":" type ["?"] [template] [default]
+path        = segment ["." segment]
+segment     = (letter | "_" | "$") (letter | digit | "_" | "$" | "-")*
+type        = "string" | "number" | "boolean"
+template    = "~" [value] "*" [value]
+default     = "=" (value | number-value | "true" | "false")
+value       = bare-value | json-string
+```
+
+`TAB` is a literal tab and `LF` is U+000A. `letter` is an ASCII letter and
+`digit` is an ASCII digit. `number-value` is a canonical number spelling.
+`bare-value` and `json-string` are defined after the modifier table. A
+default uses the form for its column type. The marker is always the last header cell, so
+column `i` of the header describes cell `i` of each row. Paths follow the
+write profile column rules: at least one column, one or two segments,
+unique paths, and no name that is both a field and a parent.
+
+Modifiers follow the type in this fixed order:
+
+| Modifier | Meaning | Allowed on |
+| --- | --- | --- |
+| `?` | The column accepts `null`, written as the bare cell `null`. | Every type |
+| `~p*s` | Prefix `p` and suffix `s` wrap every non-default text value in the column (a blank cell returns any `=v` default unchanged, even without `p` or `s`). At least one side is nonempty. An empty side is written as nothing. | `string` |
+| `=v` | A blank cell means the value `v`. The record must not omit the field. | Every type |
+| `@log:trim` | Rows omit trailing empty cells. | Marker |
+| `@log:bool01` | Boolean cells are `1` and `0`. | Marker |
+
+A `number` default uses the canonical number spelling from "Lines and
+cells", so `-0`, `1.50` and `1e3` are invalid defaults. A `boolean`
+default is `true` or `false`, even with `bool01`. A `string` default or
+affix is a value. A bare value is nonempty text without troublesome
+characters or edge whitespace, does not start with a double quote, and
+contains no `*` or `=`. Any other text is written as a compact JSON string
+and is valid only when it is not a bare value. Empty text is `""` as a
+default and nothing as an affix. A header value cannot contain lone
+surrogates. So each column list has exactly one header line, and a
+writer derives it from the columns alone.
+
+### Log framing
+
+Every line ends with LF, including the last one. A log with no rows is the
+header line and its LF. CR is invalid anywhere in a log, and empty text is
+not a log. Every line after the header is a row, including an empty line.
+There is no byte order mark.
+
+### Log rows
+
+A canonical row has one cell per column, in column order. The cell for a
+field is:
+
+1. Empty when the field is absent.
+2. Empty when the value equals the column default. The full value is
+   compared, before the prefix and suffix are removed. A value equal to
+   the default needs no prefix or suffix, so a `~id-*=none` column writes
+   `none` as an empty cell. The type checks in rules 3 to 6 come first, so
+   a negative zero is invalid even under a default of `0`.
+3. `null` for null in a nullable column.
+4. For a `number`, the canonical number spelling. Negative zero, NaN and
+   infinities cannot be written.
+5. For a `boolean`, `true` or `false`, or `1` or `0` with `bool01`.
+6. For a `string`, the value with its prefix and suffix removed. Any value
+   other than the default must start with the prefix and end with the
+   suffix without overlap.
+   The rest is written bare when it is nonempty, does not start with a
+   double quote, has no troublesome characters, and is not `null` in a
+   nullable column. Otherwise it is a compact JSON string. Edge whitespace
+   stays bare.
+
+With `trim`, trailing empty cells and their tabs are dropped, so a record
+with no fields is an empty line. Last, when the whole row would be
+`END_ROWS`, `---`, or a fence line of three backticks followed by zero or
+more ASCII letters, digits, underscores or hyphens, its first cell is
+written as a compact JSON string. A row that is not canonical is invalid,
+even when it reads to the same record.
+
+A reader reads each cell with the write profile cell rules. An empty cell
+gives the column default or leaves the field absent. A `null` cell in a
+nullable column is null. A text cell gets its prefix and suffix back,
+including `""`, so `""` in a `~id-*` column is `id-`. Records build objects
+as the write profile does.
+
+### Log errors
+
+A log reader checks in this order and reports the first failure:
+
+| Order | Code | Failure |
+| --- | --- | --- |
+| 1 | `empty` | The text is empty. |
+| 2 | `line-ending` | The text contains CR. |
+| 3 | `unterminated` | The text does not end with LF. |
+| 4 | `header` | A header cell breaks the grammar or is not in canonical spelling, or the marker is missing or not last. |
+| 5 | `schema` | Two columns share a path, or a name is both a field and a parent. |
+| 6 | `width` | A row has the wrong number of cells, or more cells than columns with `trim`. |
+| 7 | `cell` | A cell is invalid for its column under the write profile rules. |
+| 8 | `canonical` | A row reads, but writing its record gives different bytes. |
+
+Checks 1 through 5 cover the whole text and the header line, and they
+run first. Then rows are checked first to last. Each row runs checks 6, 7
+and 8, reading its cells left to right, before the next row starts. So
+the first failing row decides the code. In a one-column `number` log with
+the rows `1.0` and then `1`, a tab and `2`, the first row fails with
+`canonical` before the second row is checked for `width`.
+
+Appending adds `record` for a record that cannot be written and `answer`
+for a model answer the write profile reader rejects. Slicing adds
+`argument` for invalid slice parameters. Creating a log from a column list
+reports `schema` for any invalid column or options, including a negative
+zero default and a lone surrogate in a default, prefix or suffix. Each entry point first
+reads the whole existing log, so an invalid log fails with its own code
+before any other check.
+
+### Log append
+
+To create a log, write the header line for the columns and the `trim` and
+`bool01` options, then LF. Appending records writes one canonical row and
+LF per record after the existing text. The result is the old text
+followed by the new lines, byte for byte. If any record cannot be written,
+the append fails as a whole with `record`. A record cannot be written
+when it is not an object, has a field with no column, has an empty nested
+object, has a value of the wrong type, has negative zero, NaN or an
+infinity, has null in a column that is not nullable, omits a field that
+has a default, or has text other than the default without the column
+prefix and suffix. Own keys are matched exactly: a top-level key must be
+a one-segment path or the parent of a two-segment path, and a literal
+key `a.b` has no column even when the nested path `a.b` exists. The
+default is always writable, as an empty cell, even when it lacks the
+prefix or suffix. So with `id:string~id-*=none`, appending
+`{ "id": "none" }` or the blank answer row both add an empty row.
+Appending zero records returns the log unchanged.
+
+Appending a model answer reads it with `readRows` using the log columns,
+the log `trim` and `bool01` options and the end line `END_ROWS`. Then it
+appends each record as above. So an answer may use CRLF, a code fence,
+`1.50`, an explicit default, or a trailing space after a JSON string, and
+the log still gets canonical rows. A prompt for that answer can come
+from `writePrompt(columns, { trimTrailingTabs, shortBooleans })` with
+the log options.
+
+### Log slices
+
+A slice keeps the header line byte for byte and selects whole rows in
+order:
+
+| Slice | Rows kept |
+| --- | --- |
+| `{ "kind": "head", "count": n }` | The first `n` rows, or all rows when there are fewer. |
+| `{ "kind": "tail", "count": n }` | The last `n` rows, or all rows when there are fewer. |
+| `{ "kind": "range", "start": a, "end": b }` | Rows `a` through `b - 1`, counted from 0, after clamping `a` and `b` to the row count. |
+
+`n`, `a` and `b` are nonnegative safe integers, and `a` is at most `b`. A
+slice object with another kind, a missing or extra field, or any other
+value fails with `argument`. Each kept row keeps its LF, so a slice is a
+valid log and an empty slice is the header line alone.
+
+### Log rules guidance, 2026-12-08
+
+This section is outside the Log freeze. Log rules depend only on the
+header line. Appends never change them, so a prompt framed as rules, then
+the log, then the instruction keeps one stable prefix. Put the log after
+the rules and any fixed system text, and put the changing instruction or
+the new answer request after the log.
+
+`rulesFor(text)` in JavaScript and `rules_for(text)` in Python are the
+entry point for Log rules too. When the last tab-separated cell of the
+first line starts with `@log`, the text is a log. The helper then reads
+only the header line with the Log header and schema checks, raises the
+same error type as for invalid format text when they fail, and returns
+the Log rules below instead of the format rules. Rows and later lines do
+not change the result. Any other text follows "Rules guidance".
+
+The Log rules join these sentences in order with single spaces. Each
+sentence appears only when its trigger holds:
+
+| Order | Trigger | Sentence |
+| --- | --- | --- |
+| 1 | Every log | The first line is the header; each later line is one record whose tab-separated cells follow the header columns in order. The last header cell, @log with any flags after a colon, is a marker, not a column. Header cells are path:type. |
+| 2 | Every column lacks `=v` | Empty cells mean absent. |
+| 3 | Some columns have `=v` and some do not | An empty cell means absent, unless its column has a default. |
+| 4 | Any `string` column | A text cell that starts with a double quote is a JSON string. |
+| 5 | Any dotted path | Header a.b is field b in object a. |
+| 6 | Any `?` column | path:type? accepts null. |
+| 7 | Any `~p*s` column | path:string~p*s adds p before and s after each text cell, except a blank cell that takes a default. |
+| 8 | Any `=v` column | path:type=v means a blank cell is v. |
+| 9 | The `trim` flag | With trim in the marker flags, rows omit trailing empty cells, and a missing cell reads as a blank one. |
+| 10 | The `bool01` flag | With bool01 in the marker flags, boolean cells are 1 for true and 0 for false. |
+
+Sentences 2 and 3 never appear together, and neither appears when every
+column has a default. So a blank or missing cell always has one meaning:
+the column default when the column has one, and absent otherwise. The
+flag sentences hold for `@log:trim`, `@log:bool01` and
+`@log:trim,bool01` alike. Log rules fixtures belong with the package
+tests and stay out of `conformance/log/`.
+
 ## Limits
 
 Header paths have at most 8 segments. Deeper object values stay JSON cells
@@ -708,7 +926,9 @@ trigger them either. Quoted header names and quoted names in named cells do
 not trigger sentence 5. Entry names with a slash inside a quoted key do
 not trigger sentence 10. JSON entries and root JSON arrays do not trigger
 sentence 6. Text with no trigger returns
-the empty string `""`. Invalid text raises the same error as `decode`.
+the empty string `""`. Invalid format text raises the same error as
+`decode`. Text whose first line ends with a Log marker follows "Log rules
+guidance" instead.
 A sender may use `RULES` for default output or send the fitted line
 returned for any encoded text. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
 and are separate from the frozen conformance suite.
