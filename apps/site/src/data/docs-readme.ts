@@ -160,7 +160,7 @@ function use(lang: DocLang): string {
   const name = NAMES[lang];
   const sample = QUICK_START[lang];
   return [
-    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\`, \`${name.rulesFor}\`, \`${name.writePrompt}\` and \`${name.readRows}\`.\n\`${name.rulesFor}(text)\` gives only the rules sentences that text needs. \`${name.rules}\` covers every table except child tables.`,
+    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\`, \`${name.rulesFor}\`, \`${name.writePrompt}\` and \`${name.readRows}\`.\n\`${name.rulesFor}(text)\` gives the exact rules sentences that text needs across all versions (1.0 through ${DEFAULT_FORMAT}). \`${name.rules}\` covers only the legacy 1.0 to 1.4 baseline.`,
     `Save this as \`${sample.filename}\`.`,
     fence(LANG_FENCE[lang], sample.code),
     fence('sh', quickStartCommand(lang)),
@@ -260,7 +260,7 @@ function pitch(): string {
   const { o200k, claude } = readmeCounters();
   const open = benchTotals(o200k);
   const own = benchTotals(claude);
-  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than the best form of TOON, another table format for prompts. These counts use the open \`${o200k.name}\` tokenizer. The saved ${claude.label} counts show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
+  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than the best form of TOON, another table format for prompts. These counts use the open \`${o200k.name}\` tokenizer. The saved ${claude.label} counts (measured on Terset ${claude.format}) show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
   return [PITCH_INTRO, [tokens, ...PITCH_HIGHLIGHTS.map((item) => `- **${item.title}** ${item.text}`)].join('\n')].join('\n\n');
 }
 
@@ -342,7 +342,7 @@ function benchDetails(): string {
 /** Short answers to the questions a new reader asks first. */
 function faq(): string {
   // The budgets scores first, then their tokens; the larger 244-question run follows, with its format named.
-  const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In a second test with Terset ${ACCURACY.tersetFormat}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [Answer accuracy](#answer-accuracy).`;
+  const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In a second test with Terset ${ACCURACY.tersetFormat}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} Published API-metered accuracy runs currently measure Terset ${ACCURACY.tersetFormat} and 1.5; pin \`format: "${ACCURACY.tersetFormat}"\` (or \`"1.5"\` for tiny non-reasoning models) when you need a published accuracy run. See [Answer accuracy](#answer-accuracy).`;
   const tsv = `**What does it add over TSV?** ${tsvSizeNote(benchRaw as BenchFile, true)} ${TSV_ADDS}`;
   const structured = `${FAQ_STRUCTURED} ${writeProfileFewerLine(WRITE_PROFILE_RUN)} See [Writing records](${SITE_URL}/benchmark#${WRITE_PROFILE_ANCHOR}).`;
   return [FAQ_STABLE, accuracy, tsv, structured, FAQ_RULES, FAQ_NAME].join('\n\n');

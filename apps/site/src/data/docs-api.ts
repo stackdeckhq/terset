@@ -202,7 +202,7 @@ print(rules_for(text))`,
   {
     id: 'rules-constant',
     name: { js: 'RULES', py: 'RULES' },
-    summary: 'The rules text for a shared or cached system prompt that serves many texts. It covers every table except child tables. A text with child tables still needs its own rules line. It is a constant, not a function.',
+    summary: 'The static rules text for the legacy 1.0 to 1.4 baseline. Use it alone in a shared or cached system prompt only when pinning format 1.4 or earlier; default 1.7 text (plus 1.5 child tables and 1.6 modifiers) needs rulesFor(text). It is a constant, not a function.',
     signature: { js: 'const RULES: string', py: 'RULES: str' },
     params: { js: [], py: [] },
     returns: { js: '`string`: every rules sentence except the two for child tables, the same in all three packages.', py: '`str`: every rules sentence except the two for child tables, the same in all three packages.' },

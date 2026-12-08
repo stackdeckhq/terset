@@ -25,7 +25,7 @@ export const RS_IMPORT_LINE = `use ${CRATE_NAME}::{decode, encode, rules_for};`;
 export const RS_USAGE_LINES: readonly string[] = ['let text = encode(&data)?; // the data, in the user message', 'let rules = rules_for(&text)?; // right before the data'];
 
 /** Where the rules go, in one line. */
-export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. A shared or cached system prompt for many texts takes RULES instead, except for text with child tables.';
+export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. For a static cached system prompt using RULES alone, pin format: "1.4" (RULES covers only the 1.0 to 1.4 baseline).';
 
 // Syntax
 

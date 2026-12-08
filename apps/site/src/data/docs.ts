@@ -245,7 +245,7 @@ export function quickStartSteps(lang: DocLang): readonly string[] {
   const name = NAMES[lang];
   return [
     `\`${name.encode}(value)\` turns a JSON object or array into Terset text.`,
-    `Send \`${name.rulesFor}(text)\` right before the data. A shared or cached system prompt for many texts takes \`${name.rules}\` instead. \`${name.rules}\` does not cover child tables, so a text with child tables still needs \`${name.rulesFor}(text)\`.`,
+    `Send \`${name.rulesFor}(text)\` right before the data. It holds the exact rules that text needs across all versions including 1.5 child tables, 1.6 modifiers and 1.7 syntax. The static \`${name.rules}\` constant covers only the 1.0 to 1.4 baseline (pin format 1.4 when using \`${name.rules}\` alone in a static cached prompt).`,
     `\`${name.decode}(text)\` gives back the same value. For records a model writes, use \`${name.writePrompt}\` and \`${name.readRows}\`.`,
   ];
 }
@@ -370,7 +370,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
 export const RULES_INTRO: readonly string[] = [
   'For one text, send `rulesFor(text)` right before the data. The data itself carries no legend.',
   '`rulesFor(text)` returns only the sentences that text needs. In Python and Rust it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
-  '`RULES` holds every sentence except the two for child tables. It is for a shared or cached system prompt that serves many texts. A text with child tables still needs `rulesFor(text)`. `RULES` is the same string in all three packages.',
+  '`RULES` holds the legacy 1.0 to 1.4 baseline sentences only. Use it alone in a shared or cached system prompt only when encoding with `format: "1.4"` (or earlier). For default 1.7 text (as well as 1.5 child tables and 1.6 modifiers), always use `rulesFor(text)`. `RULES` is the same string in all three packages.',
 ];
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
@@ -457,7 +457,7 @@ export const COMPARE_CSV = 'It has no types and cannot tell null, a missing fiel
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
 export const FAQ_STABLE = `**Is it stable?** It is a young format, first published in ${FIRST_PUBLISHED}. Text written in format ${FROZEN_FORMAT} still decodes, and so does text in every later format up to ${DEFAULT_FORMAT}. Each newer format needs a decoder at least as new. When some readers run an older package, pin \`format\` when you encode. The encoder writes format ${DEFAULT_FORMAT} by default. The rules text sent to the model may still change. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
-export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.';
+export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a static cached system prompt using the `RULES` constant alone, pin `format: "1.4"` because `RULES` covers only the legacy 1.0 to 1.4 baseline and omits 1.5 child tables, 1.6 modifiers and 1.7 syntax.';
 
 /** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
 export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';

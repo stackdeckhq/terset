@@ -19,7 +19,7 @@
 <!-- docs:pitch -->
 Terset is a compact text format for sending lists of JSON records to a language model. JSON repeats every key in every record, and the model reads each repeat as input tokens. Terset writes the list as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.
 
-- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.7 used 52.8% fewer tokens than compact JSON and 39.8% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. The saved Claude Opus 5.5 counts show 50.3% and 30.3% fewer tokens. [See the benchmark](#benchmark).
+- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.7 used 52.8% fewer tokens than compact JSON and 39.8% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. The saved Claude Opus 5.5 counts (measured on Terset 1.6) show 50.3% and 30.3% fewer tokens. [See the benchmark](#benchmark).
 - **Lossless.** `decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.
 - **Uneven records keep their table.** A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.
 - **Same text from JavaScript, Python and Rust.** All three packages pass the same format tests.
@@ -170,7 +170,7 @@ Zero dependencies. Node 20 and up. Types are included.
 
 <!-- docs:use -->
 The API exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`.
-`rulesFor(text)` gives only the rules sentences that text needs. `RULES` covers every table except child tables.
+`rulesFor(text)` gives the exact rules sentences that text needs across all versions (1.0 through 1.7). `RULES` covers only the legacy 1.0 to 1.4 baseline.
 
 Save this as `example.mjs`.
 
@@ -216,7 +216,7 @@ true
 ```
 
 1. `encode(value)` turns a JSON object or array into Terset text.
-2. Send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes `RULES` instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
+2. Send `rulesFor(text)` right before the data. It holds the exact rules that text needs across all versions including 1.5 child tables, 1.6 modifiers and 1.7 syntax. The static `RULES` constant covers only the 1.0 to 1.4 baseline (pin format 1.4 when using `RULES` alone in a static cached prompt).
 3. `decode(text)` gives back the same value. For records a model writes, use `writePrompt` and `readRows`.
 
 Never write Terset by hand. Always use `encode`.
@@ -278,7 +278,7 @@ Zero dependencies. Python 3.10 and up. Type hints are included.
 
 <!-- docs:use-py -->
 The API exports `encode`, `decode`, `RULES`, `rules_for`, `write_prompt` and `read_rows`.
-`rules_for(text)` gives only the rules sentences that text needs. `RULES` covers every table except child tables.
+`rules_for(text)` gives the exact rules sentences that text needs across all versions (1.0 through 1.7). `RULES` covers only the legacy 1.0 to 1.4 baseline.
 
 Save this as `example.py`.
 
@@ -323,7 +323,7 @@ True
 ```
 
 1. `encode(value)` turns a JSON object or array into Terset text.
-2. Send `rules_for(text)` right before the data. A shared or cached system prompt for many texts takes `RULES` instead. `RULES` does not cover child tables, so a text with child tables still needs `rules_for(text)`.
+2. Send `rules_for(text)` right before the data. It holds the exact rules that text needs across all versions including 1.5 child tables, 1.6 modifiers and 1.7 syntax. The static `RULES` constant covers only the 1.0 to 1.4 baseline (pin format 1.4 when using `RULES` alone in a static cached prompt).
 3. `decode(text)` gives back the same value. For records a model writes, use `write_prompt` and `read_rows`.
 
 Never write Terset by hand. Always use `encode`.
@@ -405,7 +405,7 @@ JavaScript, `format="1.6"` in Python, or `FormatVersion::V1_6` in Rust.
 - **Dotted columns.** Objects with the same ordered keys can become columns such as `address.city`. At least two rows must contain the object. Rows without it leave those cells empty. A literal dotted field name is quoted.
 - **Path entries.** A slash separates nested keys, as in `a/b: 1`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.
 - **Child tables.** Lists of records inside table rows can share a header. A column such as `items[]` marks a child table. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4.
-- **Counts are checked.** The decoder rejects missing or extra rows. It reads the canonical text for formats 1.0 through 1.5.
+- **Counts are checked.** The decoder rejects missing or extra rows. It reads the canonical text for formats 1.0 through 1.7.
 - **Where tables go.** Tables can appear at the root, under a field or under a path such as `a/b[3]:`. The encoder keeps key and column order.
 
 Full rules: [SPEC.md](./packages/terset/SPEC.md).
@@ -619,13 +619,13 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 <!-- docs:faq -->
 **Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.7. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.7 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In a second test with Terset 1.6, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. See [Answer accuracy](#answer-accuracy).
+**Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In a second test with Terset 1.6, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. Published API-metered accuracy runs currently measure Terset 1.6 and 1.5; pin `format: "1.6"` (or `"1.5"` for tiny non-reasoning models) when you need a published accuracy run. See [Answer accuracy](#answer-accuracy).
 
 **What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
-**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For one cached system prompt that serves many texts, send `RULES` there instead. `RULES` does not cover child tables, so a text with child tables still needs `rulesFor(text)`.
+**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a static cached system prompt using the `RULES` constant alone, pin `format: "1.4"` because `RULES` covers only the legacy 1.0 to 1.4 baseline and omits 1.5 child tables, 1.6 modifiers and 1.7 syntax.
 
 **Where does the name come from?** TERse SETs: a set of records, written tersely.
 <!-- /docs:faq -->

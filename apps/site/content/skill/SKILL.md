@@ -32,7 +32,7 @@ The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `
 {{RSUSAGE}}
 ```
 
-Never write Terset by hand. Always use `encode`. For one text, send `rulesFor(text)` right before the data. A shared or cached system prompt for many texts takes `RULES`, which covers every table except `field[]` child tables:
+Never write Terset by hand. Always use `encode`. Send `rulesFor(text)` right before the data; it covers every feature the text uses, including 1.5 child tables, 1.6 column modifiers, and 1.7 syntax. The static `RULES` constant covers only the legacy 1.0 to 1.4 baseline (pin `format: "1.4"` when putting `RULES` alone in a static cached system prompt):
 
 ```text
 {{RULES}}
@@ -48,7 +48,7 @@ A list starts with `key[N]:` and a keyed table with `key{N}:`. `N` counts rows. 
 
 {{EXAMPLE:users}}
 
-A root array starts with `[N]`. Here the quoted `"id"` header keeps the numbers typed, and quotes keep `"007"` and `"true"` as text:
+A larger root array starts with `[N]`, where a quoted `"id"` header keeps numeric ids typed; a tiny three-row root list can stay inline or JSON when that beats the table rules, while quotes keep `"007"` and `"true"` as text:
 
 {{EXAMPLE:rows}}
 
@@ -60,7 +60,7 @@ The profile covers flat records and one level of nested objects, such as `addres
 
 ## Append-only logs and streaming
 
-For prompt-cached event logs or streaming rows without buffering every record in memory, use Terset Log. `createLog(columns)` writes an uncounted header ending in `@log`. `appendLog(log, rows)` appends validated rows without touching the prefix. `sliceLog(log, start, end)` takes a row range that stays valid on its own, and `readLog(text)` decodes back to typed records. `formatLogRow(row, columns)` and `encodeRowsStream(rows, columns)` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in a single pass. `rulesFor(text)` and `logRulesFor(header)` emit the fitted log rules from the header line alone. In Python and Rust, use the snake_case names (`create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`).
+For prompt-cached event logs or streaming rows without buffering every record in memory, use Terset Log. `createLog(columns, options)` writes an uncounted header ending in `@log`. `appendLog(log, rows)` appends validated rows without touching the prefix. `sliceLog(log, { kind: "range", start, end })` (or `kind: "head"` / `"tail"` with `count`) takes a row range that stays valid on its own, and `readLog(text)` decodes back to typed records. `formatLogRow(columns, row, options)` and `encodeRowsStream(columns, rows, options)` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in a single pass. `rulesFor(text)` and `logRulesFor(header)` emit the fitted log rules from the header line alone. In Python and Rust, use the snake_case names (`create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`).
 
 When targeting ultra-small non-reasoning models, pass `format: "1.5"` to skip column modifiers.
 
