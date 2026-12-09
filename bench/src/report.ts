@@ -215,17 +215,29 @@ function pairedMarkdown(rows: Row[], tasks: Task[]): string[] {
 
 export function markdown(result: Result, tasks: Task[]): string {
   const summary = summaries(result.rows, tasks);
+  const codex = result.collection;
+  const collection = codex ? [
+    `Answers were collected through a ChatGPT subscription using Codex CLI ${codex.version} with ${codex.reasoningEffort} reasoning effort.`,
+    'Input tokens count the exact submitted text with o200k_base, including the format primer, question, and shared no-tools instruction. Codex harness context is excluded.',
+    'Output tokens come from Codex turn usage and include any reasoning tokens reported there. The CLI does not expose a per-call output cap, so the cap is used as a budget reservation.',
+    `Tool invocations in accepted turns: ${result.rows.reduce((sum, row) => sum + (row.toolInvocations ?? 0), 0)}. Turns with tool activity or unknown events are rejected.`,
+    `Failed calls: ${result.failures.filter(attempt => attempt.status === 'failed').length}. Unresolved reservations: ${result.failures.filter(attempt => attempt.status === 'reserved').length}.`,
+    ...[...new Map(tasks.map(task => [task.model.id, task.model])).values()].map(({ id, price }) =>
+      `${cell(id)} list prices are $${price.inputPerMillion} per million input tokens and $${price.outputPerMillion} per million output tokens as of ${price.dateRead}. [Pricing](${price.sourceUrl})`),
+    'USD totals are API-equivalent estimates for completed calls. The subscription collects the answers and the list prices provide a common cost basis.',
+  ] : [];
   const lines = [`# Accuracy benchmark: ${result.runId}`, '',
     `Status: ${result.status}. Mode: ${result.mode}. Recorded ${result.rows.length}/${result.plannedCalls} calls.`,
     ...(result.tersetFormat === undefined ? [] : [`Terset format: ${result.tersetFormat}.`]),
     ...(result.tersetRules === undefined ? [] : [`Terset rules: ${result.tersetRules}.`]),
     result.mode === 'fake' ? 'Fake responses exercise the harness. These are not model measurements.' : 'Results are published as measured.',
     `Stop reason: ${result.reason ?? 'none'}.`, '',
+    ...(collection.length ? [...collection, ''] : []),
     `Input reservation exceeded: ${result.rows.filter(row => row.reservedInputTokens !== undefined && row.inputTokens > row.reservedInputTokens).length} calls.`, '',
     'Comparisons include only questions complete in every selected format for each model. Unstarted questions are not counted as dropped.',
     ...[...new Map(summary.filter(group => group.dataset === 'ALL').map(group => [group.model, group])).values()]
       .map(group => `Dropped incomplete questions: ${group.metrics.droppedIncompleteQuestions} (model ${cell(group.model)}).`), '',
-    'API-equivalent USD uses configured list prices and reported tokens for completed calls. Failed requests may have unreported charges. Reservations are budget accounting, not measured spend.', '',
+    ...(codex ? [] : ['API-equivalent USD uses configured list prices and reported tokens for completed calls. Failed requests may have unreported charges. Reservations are budget accounting, not measured spend.', '']),
     'Wilson 95% intervals describe each observed proportion. Questions share datasets, so intervals are descriptive and do not prove differences between formats.', '',
     ...summaryTable('Dataset', summary.map(({ dataset, ...entry }) => ({ ...entry, label: dataset }))),
     '', '## Accuracy by question type', '',

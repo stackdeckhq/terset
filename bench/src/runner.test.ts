@@ -8,9 +8,9 @@ import { fakeClient, httpClient } from './clients.ts';
 import { QUESTIONS } from './data.ts';
 import { describePlan, plan, reserveInput } from './plan.ts';
 import { summaries } from './report.ts';
-import { budgetStop, run } from './runner.ts';
+import { budgetStop, readSavedRun, run } from './runner.ts';
 import { inputReservationSchema, modelSchema, resultSchema } from './schema.ts';
-import type { Budgets } from './schema.ts';
+import type { Budgets, Response as BenchResponse } from './schema.ts';
 
 const model = modelSchema.parse({ ...fakeModel, id: 'fake-test' });
 const tasks = plan([model], QUESTIONS.slice(0, 2));
@@ -27,7 +27,53 @@ afterEach(async () => {
 });
 const client = (): ReturnType<typeof fakeClient> => fakeClient(prompt => tasks.find(t => t.prompt.user === prompt.user)?.question.groundTruth ?? 'FAKE');
 
+function deferredAnswer() {
+  let resolve: (answer: BenchResponse) => void = () => {};
+  let reject: (error: Error) => void = () => {};
+  const promise = new Promise<BenchResponse>((resolveAnswer, rejectAnswer) => {
+    resolve = resolveAnswer;
+    reject = rejectAnswer;
+  });
+  return { promise, resolve, reject };
+}
+
 describe('budget guards and saved results', () => {
+  it('checkpoints parallel reservations, drains successful calls after a failure, and resumes only missing rows', async () => {
+    const path = await directory();
+    const first = deferredAnswer();
+    const second = deferredAnswer();
+    const fake = client();
+    const original = fake.ask.bind(fake);
+    const ask = vi.spyOn(fake, 'ask')
+      .mockImplementationOnce(() => first.promise)
+      .mockImplementationOnce(() => second.promise);
+    const options = { runId: 'parallel', directory: path, tasks, client: fake, mode: 'fake' as const, budgets, concurrency: 2 };
+    const running = run(options);
+    const answer = { text: '42', inputTokens: 17, outputTokens: 3 };
+    try {
+      await vi.waitFor(() => { expect(ask).toHaveBeenCalledTimes(2); });
+      expect((await readSavedRun(path, 'parallel'))?.failures.map(attempt => attempt.status)).toEqual(['reserved', 'reserved']);
+      first.reject(new Error('fixture failure'));
+      await vi.waitFor(async () => {
+        expect((await readSavedRun(path, 'parallel'))?.failures.map(attempt => attempt.status)).toEqual(['failed', 'reserved']);
+      });
+      second.resolve(answer);
+      const partial = await running;
+      expect(partial.rows).toHaveLength(1);
+      expect(partial.failures).toHaveLength(1);
+      expect(ask).toHaveBeenCalledTimes(2);
+      const resumed = await run({ ...options, client: { ...fake, ask: original } });
+      expect(resumed.status).toBe('complete');
+      expect(resumed.rows).toHaveLength(tasks.length);
+      expect(resumed.rows.filter(row => row.inputTokens === answer.inputTokens)).toHaveLength(1);
+      expect(resumed.budgetUsed.calls).toBe(tasks.length + 1);
+    } finally {
+      first.resolve(answer);
+      second.resolve(answer);
+      await running;
+    }
+  });
+
   it('records the rules setting and resumes only with the same setting', async () => {
     const path = await directory();
     const args = ['--limit', '1', '--datasets', 'tabular', '--formats', 'terset'];

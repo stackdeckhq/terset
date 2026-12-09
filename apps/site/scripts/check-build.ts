@@ -25,6 +25,7 @@ import { PAGE_PATHS, RAW_FILES } from '../src/data/site.ts';
 import { TOKENIZER_DOWNLOAD_MB } from '../src/lib/live-tokenizer.ts';
 import { THEME_COLORS } from '../src/theme.ts';
 import { BANNED_NOTE, RANK_TABLE_MARKER, bannedIn } from './banned.ts';
+import { currentFormatProblems } from './check-current-format.ts';
 import { pageHeadProblems } from './check-pages.ts';
 import type { BuiltPage } from './check-pages.ts';
 
@@ -90,6 +91,8 @@ for (const page of PAGE_PATHS) {
   }
 }
 failures.push(...pageHeadProblems(builtPages));
+// Pages show the default format only, and data from another format stays off them.
+failures.push(...currentFormatProblems(builtPages));
 // The raw agent files stay with the worker, which sets their content type and cache.
 for (const { path } of RAW_FILES) {
   if (existsSync(join(CLIENT, path.slice(1)))) failures.push(`dist/client${path}: a static copy would bypass the worker`);

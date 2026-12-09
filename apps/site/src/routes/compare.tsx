@@ -3,9 +3,7 @@ import type { ReactNode } from 'react';
 import { BenchChart } from '../components/BenchChart.tsx';
 import { CodeBlock, colorize } from '../components/CodeBlock.tsx';
 import { DocPage, docHead } from '../components/DocPage.tsx';
-import { ACCURACY, accuracyIntro, accuracyOverlapLine } from '../data/accuracy.ts';
-import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
-import { budgetsScoreLine } from '../data/budgets.ts';
+import { ACCURACY } from '../data/accuracy.ts';
 import {
   COMPARE_FORMATS,
   COMPARE_KICKER,
@@ -13,6 +11,8 @@ import {
   COMPARE_SHAPE_LINE,
   COMPARE_TITLE,
   compareInputLine,
+  compareIntroLine,
+  compareOverlapLine,
   compareKeepLines,
   compareLabels,
   compareSampleLines,
@@ -23,6 +23,7 @@ import {
 import { COMPARE } from '../data/generated.ts';
 import { BENCH, COUNTERS, TOON_BEST_NOTE } from '../data/numbers.ts';
 import type { Counters } from '../data/numbers.ts';
+import { isCurrentFormat } from '../data/versions.ts';
 import { inline } from '../lib/markdown.ts';
 
 export const Route = createFileRoute('/compare')({
@@ -104,23 +105,25 @@ function ComparePage() {
             </Text>
           )}
         </section>
-        <section className="doc-section bench-sec" id="accuracy" aria-labelledby="accuracy-h">
-          <h2 id="accuracy-h">Answer accuracy</h2>
-          <Text>
-            <p>{accuracyIntro(ACCURACY)}</p>
-            <p>{compareScoresLine(ACCURACY)}</p>
-            <p>{accuracyOverlapLine(ACCURACY)}</p>
-            <p>{compareInputLine(ACCURACY)}</p>
-            <p>{budgetsScoreLine(BUDGETS_ACCURACY)}</p>
-            <p>
-              Every table, interval and answer:{' '}
-              <Link to="/benchmark" hash={ACCURACY_ANCHOR}>
-                the benchmark
-              </Link>
-              .
-            </p>
-          </Text>
-        </section>
+        {/* Shown only while the accuracy run uses the default format. A rerun turns it back on. */}
+        {isCurrentFormat(ACCURACY.tersetFormat) && (
+          <section className="doc-section bench-sec" id="accuracy" aria-labelledby="accuracy-h">
+            <h2 id="accuracy-h">Answer accuracy</h2>
+            <Text>
+              <p>{compareIntroLine(ACCURACY)}</p>
+              <p>{compareScoresLine(ACCURACY)}</p>
+              <p>{compareOverlapLine(ACCURACY)}</p>
+              <p>{compareInputLine(ACCURACY)}</p>
+              <p>
+                Every table, interval and answer:{' '}
+                <Link to="/benchmark" hash={ACCURACY_ANCHOR}>
+                  the benchmark
+                </Link>
+                .
+              </p>
+            </Text>
+          </section>
+        )}
         <section className="doc-section bench-sec" id="keep" aria-labelledby="keep-h">
           <h2 id="keep-h">When to keep JSON, and when TOON is smaller</h2>
           <Text>

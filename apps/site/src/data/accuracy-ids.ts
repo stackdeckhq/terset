@@ -28,3 +28,6 @@ export const BUDGETS_FORMATS = ['json-compact', 'toon', 'terset-rules', 'terset-
 
 /** The answer forms of the write profile run, in the order the site shows them. */
 export const WRITE_PROFILE_FORMS = ['json', 'toon', 'profile'] as const;
+
+/** The health accuracy formats, Terset first, in the order the site shows them. */
+export const HEALTH_ACCURACY_FORMATS = ['terset', 'json-compact', 'toon'] as const;

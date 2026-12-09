@@ -8,7 +8,7 @@ import { BENCH_FIXTURE } from './bench-fixture.dev.ts';
 import { selectBench } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
-import { buildCounters } from './counters.ts';
+import { buildCounters, currentClaude } from './counters.ts';
 import type { Counters } from './counters.ts';
 import { PRICES } from './prices.ts';
 
@@ -30,8 +30,11 @@ const USE_FIXTURE = import.meta.env.DEV && import.meta.env.VITE_BENCH_FIXTURE ==
 /** What every page shows. */
 export const BENCH: BenchFile = selectBench(BENCH_FILE, BENCH_FIXTURE, USE_FIXTURE);
 
-/** The Claude counts every page shows. The fake fixture has no Claude counts. */
-export const CLAUDE: ClaudeCounts = BENCH === BENCH_FILE ? CLAUDE_FILE : { status: 'pending' };
+/**
+ * The Claude counts every page shows. The fake fixture has no Claude counts, and counts made with
+ * an older format stay off the pages until they are recounted with the default format.
+ */
+export const CLAUDE: ClaudeCounts = BENCH === BENCH_FILE ? currentClaude(CLAUDE_FILE) : { status: 'pending' };
 
 /** Both counters, or null while the bench is pending. Throws when the two files disagree. */
 export const COUNTERS: Counters | null = buildCounters(BENCH, CLAUDE, PRICES);

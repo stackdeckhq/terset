@@ -17,6 +17,7 @@ export const REAL_PUBLISHED_RUNS = [
 ] as const;
 const RealRunFile = RunFile.omit({ upstreamSha: true }).extend({
   suite: z.literal('real'),
+  mode: z.literal('http'),
   rows: z.array(RunFile.shape.rows.element.extend({ text: z.string(), expected: z.string() })).length(120),
   failures: z.array(RunFile.shape.failures.element).length(0),
 });

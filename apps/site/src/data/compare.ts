@@ -2,7 +2,7 @@
 // answer accuracy and when to keep JSON or TOON. Every number is read from a data file, and a
 // claim the data stops backing throws instead of printing. The page counts with o200k_base only
 // and names no model, so it holds no product name beyond the three formats.
-import { ACCURACY, formatRow } from './accuracy.ts';
+import { ACCURACY, accuracyIntro, accuracyOverlapLine, formatRow, modelsPhrase, tokenSource } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
 import type { AccuracyFormat } from './accuracy-schema.ts';
 import { benchTotals, compareTokens, formatCount, jsonKeepNote, toonKeepNote } from './bench.ts';
@@ -13,7 +13,7 @@ import { SAMPLE_LABELS } from './samples.ts';
 
 export const COMPARE_TITLE = 'Terset, TOON and JSON';
 export const COMPARE_KICKER = 'Compare';
-export const COMPARE_LEAD = 'Three ways to put a list of JSON records in a prompt. Here is the same data in each, what each costs in tokens, and how well models answered from each.';
+export const COMPARE_LEAD = 'Terset, TOON and compact JSON are three ways to put a list of JSON records in a prompt. Here is the same data in each and what each costs in tokens.';
 
 /** What each format is, in plain words. No line here holds a number. */
 export const COMPARE_FORMATS: readonly { readonly name: string; readonly about: string }[] = [
@@ -92,8 +92,17 @@ export function compareScoresLine(file: AccuracyFile = ACCURACY): string {
   const [total] = totals;
   if (totals.size !== 1 || total === undefined || total !== file.questions) throw new Error('The scores line says every format answered the same questions, and the data no longer supports it');
   const parts = ACCURACY_NAMES.map(([format, name]) => `${name} ${scores(file, format)}`);
-  const models = file.models.length === 1 ? 'the model' : file.models.length === 2 ? 'both models' : `all ${formatCount(file.models.length)} models`;
-  return `Right answers out of ${formatCount(total)} on ${models}: ${parts.join(', ')}.`;
+  return `Right answers out of ${formatCount(total)} on ${modelsPhrase(file, 'unnamed')}: ${parts.join(', ')}.`;
+}
+
+/** The accuracy intro with no model named. */
+export function compareIntroLine(file: AccuracyFile = ACCURACY): string {
+  return accuracyIntro(file, 'unnamed');
+}
+
+/** The overlap sentence with no model named. */
+export function compareOverlapLine(file: AccuracyFile = ACCURACY): string {
+  return accuracyOverlapLine(file, 'unnamed');
 }
 
 /** "19.4% and 22.6%", the share of input tokens Terset saved on each model, lowest first. Throws on a loss. */
@@ -108,9 +117,10 @@ function inputSavings(file: AccuracyFile, base: AccuracyFormat): string {
   return values.length === 1 ? (values[0] ?? '') : `${values.slice(0, -1).join(', ')} and ${values.at(-1) ?? ''}`;
 }
 
-/** What the same runs cost in input tokens, as each model reported them. */
+/** What the same runs cost in input tokens, counted the way the runs counted them. */
 export function compareInputLine(file: AccuracyFile = ACCURACY): string {
-  return `On the same runs, Terset sent ${inputSavings(file, 'toon')} fewer input tokens than TOON and ${inputSavings(file, 'json-compact')} fewer than compact JSON, by each model's own count.`;
+  const count = tokenSource(file) === 'o200k_base' ? 'counted with o200k_base on the submitted prompt' : "by each model's own count";
+  return `On the same ${file.publishedRuns.length === 1 ? 'run' : 'runs'}, Terset sent ${inputSavings(file, 'toon')} fewer input tokens than TOON and ${inputSavings(file, 'json-compact')} fewer than compact JSON, ${count}.`;
 }
 
 /** When to keep compact JSON or TOON, from the sample cases on one counter, then the lines that need no number. */

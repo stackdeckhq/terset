@@ -1,7 +1,7 @@
 // The /compare copy: every count comes from the data, a claim the data stops backing throws,
 // and the page names no model vendor and no product beyond the three formats.
 import { describe, expect, it } from 'vitest';
-import { ACCURACY, accuracyIntro, accuracyOverlapLine } from './accuracy.ts';
+import { ACCURACY } from './accuracy.ts';
 import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
 import { budgetsScoreLine } from './budgets.ts';
 import {
@@ -10,6 +10,8 @@ import {
   COMPARE_SHAPE_LINE,
   COMPARE_TITLE,
   compareInputLine,
+  compareIntroLine,
+  compareOverlapLine,
   compareKeepLines,
   compareLabels,
   compareSampleLines,
@@ -37,9 +39,9 @@ function pageCopy(): readonly string[] {
     ...compareSampleLines(COMPARE),
     compareUnevenLine(counter),
     compareTotalsLine(counter),
-    accuracyIntro(ACCURACY),
+    compareIntroLine(ACCURACY),
     compareScoresLine(ACCURACY),
-    accuracyOverlapLine(ACCURACY),
+    compareOverlapLine(ACCURACY),
     compareInputLine(ACCURACY),
     budgetsScoreLine(BUDGETS_ACCURACY),
     ...compareKeepLines(counter),

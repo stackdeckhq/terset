@@ -2,7 +2,7 @@
 // and every number comes from the bench file and the Claude counts passed in.
 // A pending bench file gives a marked pending document with no counts in it.
 // A pending Claude file gives the o200k_base document alone.
-import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, PUBLISHED_RUNS_NOTE, accuracyIntro, accuracyTag, accuracyLines, accuracyOverlapLine, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, publishedRunsMarkdownTable } from './accuracy.ts';
+import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, accuracyIntro, accuracyTag, accuracyLines, accuracyOverlapLine, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, publishedRunsMarkdownTable, publishedRunsNote } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
 import { BENCH_TABLE_HEAD, BENCH_TABLE_NOTE, CASE_SOURCE_NOTE, CSV_LIMITS_LINE, PENDING_NOTE, TOKENS_NOTE, TOON_BEST_NOTE, TOON_VERSION, PENDING_TITLE, QUALITY_NOTE, benchSummary, benchTableRows, benchTotals, benchTotalsRow, csvSizeNote, formatCount, jsonKeepNote, lossesLine, toonKeepNote, totalsNote, tsvSizeNote } from './bench.ts';
 import type { BenchFile } from './bench.ts';
@@ -11,20 +11,15 @@ import { COST_TABLE_HEAD, buildCounters, claudeMethod, costCaption, costMethod, 
 import type { Counter, Counters } from './counters.ts';
 import { BYTES, bytesLine } from './bytes.ts';
 import { HEALTH, HEALTH_ACCURACY_NOTE, HEALTH_TABLE_HEAD, healthIntro, healthLines, healthMethod, healthTableRows, healthTotalsRow } from './health.ts';
-import { MIXED_ROWS_ACCURACY } from './mixed-rows-accuracy.ts';
-import { mixedRowsMarkdown } from './mixed-rows.ts';
-import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
-import { budgetsMarkdown } from './budgets.ts';
+import { HEALTH_ACCURACY, HEALTH_ACCURACY_TABLE_HEAD, healthAccuracyLines, healthAccuracyMethod, healthAccuracyRows } from './health-accuracy.ts';
 import { PRICES } from './prices.ts';
 import { proofLines } from './proof.ts';
 import { REAL, REAL_TABLE_HEAD, realIntro, realKeepElse, realLines, realMethod, realTableRows } from './real.ts';
 import type { RealData } from './real-data-schema.ts';
 import { SIZE_LINE } from './size.ts';
-import { STRESS, stressKeepElse, stressMarkdown } from './stress.ts';
-import type { StressAccuracyFile } from './stress.ts';
 import { SWEEP, SWEEP_TABLE_HEAD, SWEEP_TABLE_NOTE, sweepIntro, sweepLines, sweepMethod, sweepTableRows, sweepTitle } from './sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from './tuning.ts';
-import { REAL_RUNS_LINE } from './workload-now.ts';
+import { ARCHIVE_NOTE, isCurrentFormat } from './versions.ts';
 import { workedExampleMarkdown } from './worked-example.ts';
 import { writeProfileMarkdown } from './write-profile.ts';
 import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
@@ -136,10 +131,22 @@ export function benchmarkKeepElse(bench: BenchFile, counters: Counters | null = 
   return [...perCounter(counters, jsonKeepNote), ...perCounter(counters, toonKeepNote), ...csv, ...(tsv === '' ? [] : [tsv]), ...(csv.length > 0 ? [CSV_LIMITS_LINE] : [])];
 }
 
-/** The full "When to keep something else" list for /benchmark and benchmark.md: the sample cases, then the real files and the stress test. */
-export function benchmarkKeepElseAll(bench: BenchFile, counters: Counters | null = benchCounters(bench), real: RealData = REAL, stress: StressAccuracyFile = STRESS): readonly string[] {
+/** The full "When to keep something else" list for /benchmark and benchmark.md: the sample cases, then the real files. */
+export function benchmarkKeepElseAll(bench: BenchFile, counters: Counters | null = benchCounters(bench), real: RealData = REAL): readonly string[] {
   if (counters === null) return [];
-  return [...benchmarkKeepElse(bench, counters), ...realKeepElse(real), stressKeepElse(stress)];
+  return [...benchmarkKeepElse(bench, counters), ...realKeepElse(real)];
+}
+
+/** The /benchmark method and limits in five lines. /benchmark.md keeps the full lists. */
+export function benchmarkMethodShort(bench: BenchFile): readonly string[] {
+  const tokenizer = bench.status === 'ready' ? `\`${bench.tokenizer}\`` : 'one named tokenizer';
+  return [
+    `Counts use ${tokenizer}, run locally. Each Terset count includes \`rulesFor(text)\` once per prompt.`,
+    `Compact JSON is \`JSON.stringify(value)\`, the baseline for every percentage. TOON is \`@toon-format/toon\` ${TOON_VERSION}, the smaller of its comma and tab forms.`,
+    'Each Terset output is decoded and compared with its input before it is counted.',
+    QUALITY_NOTE,
+    'Other tokenizers give other counts, and fewer tokens is not proof of lower cost or faster replies on every model.',
+  ];
 }
 
 export function benchmarkLimits(counters: Counters | null): readonly string[] {
@@ -174,7 +181,7 @@ function sweepSection(bench: BenchFile): readonly string[] {
 /** The real files: a title, the intro, one line per file, one table and the method. The same order as the page. */
 function realSection(): readonly string[] {
   const head = markdownRow(REAL_TABLE_HEAD);
-  return [`## Real data, ${REAL.tokenizer}`, realIntro(REAL), REAL_RUNS_LINE, bullets(realLines(REAL)), `${TOKENS_NOTE} ${TOON_BEST_NOTE}`, [head, markdownRow(REAL_TABLE_HEAD.map(() => '---')), ...realTableRows(REAL).map(markdownRow)].join('\n'), realMethod(REAL)];
+  return [`## Real data, ${REAL.tokenizer}`, realIntro(REAL), bullets(realLines(REAL)), `${TOKENS_NOTE} ${TOON_BEST_NOTE}`, [head, markdownRow(REAL_TABLE_HEAD.map(() => '---')), ...realTableRows(REAL).map(markdownRow)].join('\n'), realMethod(REAL)];
 }
 
 /** The synthetic health time-series payloads: title, intro, per-payload bullets, one table with totals, and the freeze note. */
@@ -188,6 +195,18 @@ function healthSection(): readonly string[] {
     `${TOKENS_NOTE} ${TOON_BEST_NOTE}`,
     [head, markdownRow(HEALTH_TABLE_HEAD.map(() => '---')), ...healthTableRows(HEALTH).map(markdownRow), markdownRow(healthTotalsRow(HEALTH))].join('\n'),
     healthMethod(HEALTH),
+    ...healthAccuracySection(),
+  ];
+}
+
+/** The live answers on the health payloads, shown only while the run uses the default format. */
+function healthAccuracySection(): readonly string[] {
+  if (!isCurrentFormat(HEALTH_ACCURACY.tersetFormat)) return [];
+  return [
+    `### Health answer accuracy, Terset ${HEALTH_ACCURACY.tersetFormat}`,
+    [markdownRow(HEALTH_ACCURACY_TABLE_HEAD), markdownRow(HEALTH_ACCURACY_TABLE_HEAD.map(() => '---')), ...healthAccuracyRows(HEALTH_ACCURACY).map(markdownRow)].join('\n'),
+    bullets(healthAccuracyLines(HEALTH_ACCURACY)),
+    healthAccuracyMethod(HEALTH_ACCURACY),
   ];
 }
 
@@ -214,20 +233,21 @@ function accuracyMarkdown(file: AccuracyFile, counters: Counters | null): readon
     ACCURACY_KIND_NOTE,
     bullets(accuracyLines(file)),
     '## Accuracy method',
-    bullets(accuracyMethod(file)),
+    // Earlier runs used older formats; the archive note at the end points to them.
+    bullets(accuracyMethod(file, 'without-earlier')),
     TUNING_DETAIL,
     '### Published runs',
     publishedRunsMarkdownTable(file),
-    PUBLISHED_RUNS_NOTE,
+    publishedRunsNote(file),
   ];
 }
 
 /** The benchmark as Markdown, for /benchmark.md and llms-full.txt. Terset comes first in every comparison. */
-export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CLAUDE, accuracy: AccuracyFile = ACCURACY, stress: StressAccuracyFile = STRESS): string {
+export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CLAUDE, accuracy: AccuracyFile = ACCURACY): string {
   const counters = benchCounters(bench, claude);
   const counts = counters === null ? ['**Numbers pending.** No token counts are published yet.'] : [...countSections(counters), ...sweepSection(bench), ...realSection(), ...healthSection()];
   const cost = counters === null ? [] : ['## Input cost at list price', ...counterList(counters).map(costTable)];
-  const keepElse = benchmarkKeepElseAll(bench, counters, REAL, stress);
+  const keepElse = benchmarkKeepElseAll(bench, counters, REAL);
   const costLines = benchmarkCostMethod(counters);
   return [
     `# ${BENCHMARK_TITLE}`,
@@ -237,15 +257,13 @@ export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CL
     ...counts,
     ...cost,
     ...(keepElse.length > 0 ? ['## When to keep something else', bullets(keepElse)] : []),
-    ...accuracyMarkdown(accuracy, counters),
-    ...stressMarkdown(stress),
-    ...mixedRowsMarkdown(MIXED_ROWS_ACCURACY),
-    ...budgetsMarkdown(BUDGETS_ACCURACY),
+    ...(isCurrentFormat(accuracy.tersetFormat) ? accuracyMarkdown(accuracy, counters) : []),
     ...writeProfileMarkdown(WRITE_PROFILE_RUN),
     '## Method',
     bullets(benchmarkMethod(bench, claude)),
     ...(costLines.length > 0 ? ['## Cost method', bullets(costLines)] : []),
     '## Limits',
     bullets(benchmarkLimits(counters)),
+    ARCHIVE_NOTE,
   ].join('\n\n');
 }

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { docHead } from '../components/DocPage.tsx';
 import { DOCS_TITLE } from './docs.ts';
+import { HOME_FAQ } from './home-faq.ts';
 import { DESCRIPTION_MAX, homeJsonLd, homeMeta, jsonLdScript, PAGE_SEO, seoMeta, TITLE_MAX } from './seo.ts';
 import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGES, PACKAGE_LICENSE, PACKAGE_VERSION, PAGE_PATHS, RAW_FILES, rawUrl, REPO_URL, SITE_NAME, SITE_URL, TAGLINE, textTwinLinks } from './site.ts';
 import type { PagePath } from './site.ts';
@@ -129,6 +130,14 @@ describe('structured data', () => {
             programmingLanguage: PACKAGE_LANGUAGES,
             version: PACKAGE_VERSION,
             url: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: HOME_FAQ.map(({ question, answer }) => ({
+              '@type': 'Question',
+              name: question,
+              acceptedAnswer: { '@type': 'Answer', text: answer },
+            })),
           },
         ],
       },

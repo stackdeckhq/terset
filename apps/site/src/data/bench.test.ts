@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BENCH_FIXTURE } from './bench-fixture.dev.ts';
 import type { CaseRow } from './bench-schema.ts';
 import { lossesLine } from './bench.ts';
-import { BENCH_FILE, COUNTERS } from './numbers.ts';
+import { BENCH_FILE, CLAUDE_FILE, PRICES, buildCounters } from './numbers.ts';
 
 function row(name: string, terset: number, json: number, toon: number): CaseRow {
   return { name, terset, json, jsonPretty: json * 2, yaml: json, toon, csv: null, csvExact: null };
@@ -23,7 +23,8 @@ describe('the losses line', () => {
   });
 
   it('names the one Claude loss in the singular', () => {
-    const claude = COUNTERS?.claude;
+    // Built from the committed files, so the Claude counts are ready even while the site shows o200k_base only.
+    const claude = buildCounters(BENCH_FILE, CLAUDE_FILE, PRICES)?.claude;
     if (claude === null || claude === undefined) throw new Error('the committed Claude counts should be ready');
     const line = lossesLine(claude);
     expect(line).toMatch(/^TOON's best is smaller than Terset on 1 case: Deep nested config\. /u);

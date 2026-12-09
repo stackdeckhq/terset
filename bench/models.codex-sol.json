@@ -1,0 +1,19 @@
+{
+  "models": [
+    {
+      "id": "gpt-6.2-sol",
+      "api": "openai",
+      "temperature": "omit",
+      "price": {
+        "inputPerMillion": 2,
+        "outputPerMillion": 10,
+        "sourceUrl": "https://developers.openai.com/api/docs/pricing",
+        "dateRead": "2026-12-09"
+      }
+    }
+  ],
+  "inputReservation": {
+    "margin": 1,
+    "allowance": 0
+  }
+}

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { EndBand } from '../components/home/EndBand.tsx';
 import { Hero } from '../components/home/Hero.tsx';
+import { HomeFaq } from '../components/home/HomeFaq.tsx';
 import { JourneyRail } from '../components/home/JourneyRail.tsx';
 import { KeepJson } from '../components/home/KeepJson.tsx';
 import { StepAgent } from '../components/home/StepAgent.tsx';
@@ -41,6 +42,7 @@ function Home() {
         </div>
       </div>
       <KeepJson />
+      <HomeFaq />
       <EndBand />
     </>
   );

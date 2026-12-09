@@ -5,7 +5,7 @@
 // checked against the data when it is built, and a claim the data no longer supports throws.
 import { ACCURACY_FORMATS } from './accuracy-ids.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from './accuracy-schema.ts';
-import { FORMAT_LABELS, INPUT_TOKENS_LINE, KIND_LABELS, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
+import { FORMAT_LABELS, KIND_LABELS, inputTokensLine, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
 import { benchHeadline, formatCount, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { CounterId, Counters } from './numbers.ts';
@@ -125,7 +125,7 @@ export function bigNumbers(file: AccuracyFile): readonly BigNumber[] {
 
 /** Which tokenizer the token numbers use, in one line. */
 export function bigNumbersNote(file: AccuracyFile): string {
-  return `Input tokens: ${file.models.map((model) => `${model.name} on the ${modelTokenizer(model)}`).join(', ')}. ${INPUT_TOKENS_LINE}`;
+  return `Input tokens: ${file.models.map((model) => `${model.name} on the ${modelTokenizer(model)}`).join(', ')}. ${inputTokensLine(file)}`;
 }
 
 // Data sets
@@ -229,6 +229,12 @@ export function datasetScale(file: AccuracyFile): { readonly save: number; reado
   return { save: up(Math.max(0, ...changes.map((change) => -change))), lose: up(Math.max(0, ...changes)) };
 }
 
+/** Which tokenizer counted the token line: the one tokenizer, or one per model. */
+function tokenizerNote(file: AccuracyFile): string {
+  const [only] = file.models;
+  return file.models.length === 1 && only !== undefined ? `Counted with the ${modelTokenizer(only)}.` : 'Each model counts with its own tokenizer.';
+}
+
 /** The chart claims as plain lines for /benchmark.md, each naming its tokenizer. */
 export function proofLines(file: AccuracyFile, counters: Counters | null): readonly string[] {
   const [tokens, cost] = bigNumbers(file);
@@ -236,7 +242,7 @@ export function proofLines(file: AccuracyFile, counters: Counters | null): reado
   const line = (item: BigNumber): string => `${item.label.charAt(0).toUpperCase()}${item.label.slice(1)}: ${item.values.map((value) => `${value.text} on ${value.model}`).join(' and ')}.`;
   const toon = smallerThanToon(file, counters);
   return [
-    `${line(tokens)} Each model counts with its own tokenizer.`,
+    `${line(tokens)} ${tokenizerNote(file)}`,
     // The overlap line follows these lines in /benchmark.md, as it follows the cards on the page.
     line(cost),
     ...(toon === null ? [] : [smallerThanToonLine(toon)]),

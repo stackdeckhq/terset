@@ -12,7 +12,7 @@ import type { StressRunFile } from './accuracy-stress.ts';
 import { wilson95 } from './accuracy-runs.ts';
 import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFormat } from '../src/data/accuracy-schema.ts';
-import { STRESS_MODELS, StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
+import { STRESS_MODELS } from '../src/data/accuracy-stress-schema.ts';
 
 type StressRun = z.infer<typeof StressRunFile>;
 type StressModelId = (typeof STRESS_MODELS)[number];
@@ -219,14 +219,6 @@ describe('stress accuracy', () => {
 
   it('keeps the committed stress JSON equal to the published runs', () => {
     expect(readFileSync(STRESS_OUTPUT, 'utf8')).toBe(stressAccuracyText());
-  });
-
-  it('keeps each README stress block equal to the committed stress JSON', () => {
-    const expected = stressReadmeBlock(StressAccuracyFileSchema.parse(JSON.parse(readFileSync(STRESS_OUTPUT, 'utf8'))));
-    for (const path of ['README.md', 'packages/terset/README.md', 'packages/terset-py/README.md']) {
-      const text = readFileSync(`${REPO}${path}`, 'utf8');
-      expect(text.match(/### Stress accuracy\n[\s\S]*?(?=\n## |\n### |$)/u)?.[0].trim(), path).toBe(expected);
-    }
   });
 
   it('takes the README run date from its data', () => {

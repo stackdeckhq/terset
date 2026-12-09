@@ -13,6 +13,8 @@ import { MIXED_ROWS_PUBLISHED_RUNS } from './accuracy-mixed-rows.ts';
 import { BUDGETS_PUBLISHED_RUNS } from './accuracy-budgets.ts';
 import { WRITE_PROFILE_PUBLISHED_RUN } from './write-profile.ts';
 import { READ_BACK_PUBLISHED_RUN } from './read-back.ts';
+import { HEALTH_PUBLISHED_RUNS } from './accuracy-health.ts';
+import { HEALTH_ACCURACY } from '../src/data/health-accuracy.ts';
 import type { RunFile } from './accuracy-runs.ts';
 import type { TersetFormat } from '../../../bench/src/schema.ts';
 import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
@@ -68,17 +70,19 @@ function fixtureRun(source: PublishedSource | EarlierSource, tersetFormat: Terse
   };
 }
 
-const SOURCES: readonly PublishedSource[] = [
-  { path: 'bench/published/2099-01-01/fixture-opus.json', model: OPUS },
-  { path: 'bench/published/2099-01-01/fixture-sol.json', model: SOL },
-];
+const SOURCE: PublishedSource = { path: 'bench/published/2099-01-01/fixture-sol.json', model: SOL };
+const SOURCES: readonly PublishedSource[] = [SOURCE];
 
 const EARLIER_SOL: EarlierSource = { path: 'bench/published/2098-01-01/fixture-old-sol.json', model: OLD_SOL };
 
-function freshRuns(): [FixtureRun, FixtureRun] {
-  const [opus, sol] = SOURCES;
-  if (opus === undefined || sol === undefined) throw new Error('no sources');
-  return [fixtureRun(opus), fixtureRun(sol)];
+function freshRuns(): [FixtureRun] {
+  return [fixtureRun(SOURCE)];
+}
+
+/** The same run answered through the Codex CLI: every row records zero tool invocations. */
+function codexRun(): FixtureRun {
+  const run = fixtureRun(SOURCE, '1.7');
+  return { ...run, mode: 'codex', rows: run.rows.map((row) => ({ ...row, toolInvocations: 0 as const })) };
 }
 
 function build(runs: readonly FixtureRun[]): AccuracyFile {
@@ -100,12 +104,12 @@ describe('every published run', () => {
     .sort();
 
   it('lists one main run and one stress run per model', () => {
-    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, SOL]);
+    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([SOL]);
     expect(STRESS_PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL, 'claude-haiku-5-5']);
   });
 
   it('keeps the earlier main runs as history, two per earlier format', () => {
-    expect(EARLIER_RUNS.map((source) => source.model)).toEqual([OPUS, SOL, OPUS, OLD_SOL]);
+    expect(EARLIER_RUNS.map((source) => source.model)).toEqual([OPUS, SOL, OPUS, SOL, OPUS, OLD_SOL]);
   });
 
   it('lists every run file in bench/published in the script, so none is left out', () => {
@@ -113,7 +117,7 @@ describe('every published run', () => {
       ...PUBLISHED_RUNS, ...EARLIER_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
       ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
       ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS), WRITE_PROFILE_PUBLISHED_RUN,
-      READ_BACK_PUBLISHED_RUN,
+      READ_BACK_PUBLISHED_RUN, ...HEALTH_PUBLISHED_RUNS,
     ];
     expect(sources.map((source) => source.path).sort()).toEqual(runFiles);
   });
@@ -130,6 +134,7 @@ describe('every published run', () => {
       ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
       sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns), WRITE_PROFILE_RUN, READ_BACK_RUN,
+      HEALTH_ACCURACY.publishedRun,
     ];
     expect(runs.map((run) => `${run.publishedPath}/${run.runId}.json`).sort()).toEqual(runFiles);
   });
@@ -144,14 +149,12 @@ describe('accuracy results', () => {
     const file = build(freshRuns());
     expect(file.questions).toBe(13);
     expect(file.datasets).toBe(13);
-    expect(file.calls).toBe(13 * 4 * 2);
+    expect(file.calls).toBe(13 * 4);
     expect(file.failedCalls).toBe(0);
     expect(file.publishedRuns).toEqual([
-      { runId: 'fixture-opus', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', model: OPUS, failedRequests: 0 },
       { runId: 'fixture-sol', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', model: SOL, failedRequests: 0 },
     ]);
     expect(file.models.map((model) => [model.id, model.inputTokensFrom, model.inputPerMillion, model.outputPerMillion])).toEqual([
-      [OPUS, 'model-report', 4, 20],
       [SOL, 'model-report', 2, 10],
     ]);
     // Input tokens per format: 13 questions at 100 + 10f + d, d from 0 to 12.
@@ -172,7 +175,7 @@ describe('accuracy results', () => {
     const file = build(freshRuns());
     expect(file.kinds.map((item) => [item.kind, item.datasets, item.questions])).toEqual(Object.entries(KIND_DATASETS).map(([kind, datasets]) => [kind, datasets, 1]));
     const keyed = file.kinds.find((item) => item.kind === 'keyed');
-    expect(keyed?.models.map((model) => [model.id, model.inputTokens.terset, model.inputTokens['json-compact']])).toEqual([[OPUS, 106, 116], [SOL, 106, 116]]);
+    expect(keyed?.models.map((model) => [model.id, model.inputTokens.terset, model.inputTokens['json-compact']])).toEqual([[SOL, 106, 116]]);
     for (const model of file.models) {
       for (const row of model.rows) {
         const summed = file.kinds.reduce((sum, item) => sum + (item.models.find((entry) => entry.id === model.id)?.inputTokens[row.format] ?? 0), 0);
@@ -183,23 +186,30 @@ describe('accuracy results', () => {
 
   it('keeps every failed request that was retried, and counts them', () => {
     const runs = freshRuns();
-    const row = firstRow(runs[1]);
-    runs[1].failures.push({ model: row.model, format: row.format, dataset: row.dataset, questionId: row.questionId, status: 'failed' });
+    const row = firstRow(runs[0]);
+    runs[0].failures.push({ model: row.model, format: row.format, dataset: row.dataset, questionId: row.questionId, status: 'failed' });
     const file = build(runs);
     expect(file.failedCalls).toBe(1);
-    expect(file.publishedRuns.map((run) => run.failedRequests)).toEqual([0, 1]);
+    expect(file.publishedRuns.map((run) => run.failedRequests)).toEqual([1]);
   });
 
   it('refuses a failed request that was never answered', () => {
     const runs = freshRuns();
-    runs[1].failures.push({ model: SOL, format: 'toon', dataset: 'keyed', questionId: 'not-asked', status: 'failed' });
+    runs[0].failures.push({ model: SOL, format: 'toon', dataset: 'keyed', questionId: 'not-asked', status: 'failed' });
     expect(() => build(runs)).toThrow(/a failed request was never answered/u);
   });
 
   it('refuses a run that holds another model too', () => {
     const runs = freshRuns();
-    runs[1].models.push(...structuredClone(runs[0].models));
-    expect(() => build(runs)).toThrow(/the run must hold only gpt-6.2-sol/u);
+    runs[0].models.push(...fixtureRun({ path: 'bench/published/2099-01-01/fixture-opus.json', model: OPUS }).models);
+    expect(() => build(runs)).toThrow(/no display name for a model in the run/u);
+  });
+
+  it('counts a codex run with o200k_base, and refuses one that does not record zero tool invocations', () => {
+    expect(build([codexRun()]).models.map((model) => model.inputTokensFrom)).toEqual(['o200k_base']);
+    const untracked = codexRun();
+    delete untracked.rows[0]?.toolInvocations;
+    expect(() => build([untracked])).toThrow(/every codex answer must record zero tool invocations/u);
   });
 
   it('keeps the format of the runs, and a link to each earlier run of the same questions', () => {
@@ -219,60 +229,50 @@ describe('accuracy results', () => {
   });
 
   it('refuses an earlier run with the same or a later format, or other questions', () => {
-    const [opus, sol] = freshRuns();
-    opus.tersetFormat = '1.4';
+    const [sol] = freshRuns();
     sol.tersetFormat = '1.4';
-    expect(() => buildAccuracy([opus, sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.4') }])).toThrow(/must use an earlier format than 1.4/u);
-    expect(() => buildAccuracy([opus, sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.5') }])).toThrow(/must use an earlier format than 1.4/u);
-    const other = fixtureRun(EARLIER_SOL, '1.1');
-    other.dataHashes['questions.json'] = 'different';
-    expect(() => buildAccuracy(freshRuns(), SOURCES, [{ source: EARLIER_SOL, raw: other }])).toThrow(/Published runs differ in data hashes/u);
-  });
-
-  it('refuses models out of order, a missing run and a file that holds another run', () => {
-    const [opus, sol] = freshRuns();
-    expect(() => buildAccuracy([sol, opus], [...SOURCES].reverse())).toThrow(/model list/u);
-    expect(() => buildAccuracy([opus], SOURCES)).toThrow(/Expected every published run/u);
-    sol.runId = 'other';
-    expect(() => build([opus, sol])).toThrow(/fixture-sol.json holds run other, not fixture-sol/u);
-  });
-
-  it('refuses a run published twice', () => {
-    const twice = SOURCES.map((source) => ({ ...source, path: source.path.replace(/fixture-\w+/u, 'fixture-same') }));
-    const runs = freshRuns();
-    for (const run of runs) run.runId = 'fixture-same';
-    expect(() => buildAccuracy(runs, twice)).toThrow(/A run is published twice/u);
+    expect(() => buildAccuracy([sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.4') }])).toThrow(/must use an earlier format than 1.4/u);
+    expect(() => buildAccuracy([sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.5') }])).toThrow(/must use an earlier format than 1.4/u);
   });
 
   it.each([
-    ['data hash', (run: RunFile) => { run.dataHashes['datasets.json'] = 'different'; }],
-    ['question hash', (run: RunFile) => { run.dataHashes['questions.json'] = 'different'; }],
+    ['data hashes', (run: RunFile) => { run.dataHashes['datasets.json'] = 'different'; }],
+    ['data hashes', (run: RunFile) => { run.dataHashes['questions.json'] = 'different'; }],
     ['upstream commit', (run: RunFile) => { run.upstreamSha = 'different'; }],
-    ['tokenizer', (run: RunFile) => { run.tokenizer = 'different'; }],
-    ['output cap', (run: RunFile) => { run.budgets.perCallMaxOutputTokens += 1; }],
-    ['input reservation', (run: RunFile) => { run.inputReservation.allowance += 1; }],
-    ['Terset format', (run: FixtureRun) => { run.tersetFormat = '1.4'; }],
+  ])('refuses an earlier run with differing %s', (field, change) => {
+    const earlier = fixtureRun(EARLIER_SOL, '1.1');
+    change(earlier);
+    expect(() => buildAccuracy(freshRuns(), SOURCES, [{ source: EARLIER_SOL, raw: earlier }])).toThrow(`Published runs differ in ${field}`);
+  });
+
+  it('refuses a model list that differs, a missing run and a file that holds another run', () => {
+    const [sol] = freshRuns();
+    expect(() => buildAccuracy([sol, sol], [SOURCE, SOURCE])).toThrow(/model list/u);
+    expect(() => buildAccuracy([], SOURCES)).toThrow(/Expected every published run/u);
+    sol.runId = 'other';
+    expect(() => build([sol])).toThrow(/fixture-sol.json holds run other, not fixture-sol/u);
+  });
+
+  it.each([
     ['question id', (run: RunFile) => { firstRow(run).questionId = 'different'; }],
     ['question dataset', (run: RunFile) => { firstRow(run).dataset = 'different'; }],
-  ])('refuses differing %s', (_field, change) => {
+  ])('refuses a format whose %s differs from the others', (_field, change) => {
     const runs = freshRuns();
-    change(runs[1]);
-    expect(() => build(runs)).toThrow(/Published runs differ/u);
+    change(runs[0]);
+    expect(() => build(runs)).toThrow(/Published runs differ in question set/u);
   });
 
   it('refuses a summary that differs from the raw rows', () => {
-    for (const index of [0, 1] as const) {
-      const runs = freshRuns();
-      const row = runs[index].summary.find((item) => item.format === 'terset' && item.dataset === 'ALL');
-      if (row === undefined) throw new Error('no summary row');
-      row.metrics.correct += 1;
-      expect(() => build(runs), String(index)).toThrow(/summary differs/u);
-    }
+    const runs = freshRuns();
+    const row = runs[0].summary.find((item) => item.format === 'terset' && item.dataset === 'ALL');
+    if (row === undefined) throw new Error('no summary row');
+    row.metrics.correct += 1;
+    expect(() => build(runs)).toThrow(/summary differs/u);
   });
 
   it('refuses missing calls', () => {
     const runs = freshRuns();
-    runs[1].plannedCalls += 1;
+    runs[0].plannedCalls += 1;
     expect(() => build(runs)).toThrow(/planned calls/u);
   });
 

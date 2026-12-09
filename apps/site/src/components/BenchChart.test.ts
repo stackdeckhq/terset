@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BENCH, COUNTERS, PRICES, buildCounters, counterSummary } from '../data/numbers.ts';
+import { BENCH, BENCH_FILE, CLAUDE_FILE, PRICES, buildCounters, counterSummary } from '../data/numbers.ts';
 import type { Counter, Counters } from '../data/numbers.ts';
 import { BenchChart } from './BenchChart.tsx';
 
@@ -14,9 +14,12 @@ function render(counters: Counters | null): string {
   return renderToStaticMarkup(createElement(BenchChart, { bench: BENCH, counters, headingId: 'h' }));
 }
 
+// Both committed counters, built from the files so the Claude view is ready even
+// while the site shows o200k_base only.
 function ready(): Counters {
-  if (COUNTERS === null) throw new Error('the bench file is pending');
-  return COUNTERS;
+  const counters = buildCounters(BENCH_FILE, CLAUDE_FILE, PRICES);
+  if (counters === null) throw new Error('the bench file is pending');
+  return counters;
 }
 
 describe('bench chart counter switch', () => {

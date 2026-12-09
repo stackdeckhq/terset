@@ -19,7 +19,7 @@ function FormatPage() {
     <DocPage
       kicker="The format spec"
       title={TITLE}
-      lead="Every rule for how Terset writes a list of JSON records as one table, with examples. The same text is at /spec.md as plain Markdown."
+      lead="Terset writes a list of JSON records as one table, with each key written once, and decodes it back to the same JSON. Here is every rule, with examples. The same text is at /spec.md as plain Markdown."
       headings={DOC.headings}
       actions={
         <a className="btn btn-line" href="/spec.md">

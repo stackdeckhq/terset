@@ -33,8 +33,11 @@ export const AccuracyModelSchema = z.strictObject({
   id: z.string().min(1),
   /** The model as the vendor names it. */
   name: z.string().min(1),
-  /** Input tokens are as the model reported them. */
-  inputTokensFrom: z.literal('model-report'),
+  /**
+   * How input tokens were counted: as the model API reported them, or as exact
+   * o200k_base counts of the submitted prompt (runs through the Codex CLI).
+   */
+  inputTokensFrom: z.enum(['model-report', 'o200k_base']),
   inputPerMillion: z.number().positive(),
   outputPerMillion: z.number().positive(),
   priceSource: z.url({ protocol: /^https$/u }),

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ACCURACY_FIXTURE } from './accuracy-fixtures.ts';
 import { accuracyOverlapLine } from './accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from './accuracy.ts';
-import { BENCH, COUNTERS, benchHeadline, counterSummary, underJson, underToon } from './numbers.ts';
+import { BENCH, BENCH_FILE, CLAUDE_FILE, COUNTERS, PRICES, benchHeadline, buildCounters, counterSummary, underJson, underToon } from './numbers.ts';
 import type { CaseRow, Counters } from './numbers.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
 import { bigNumbers, bigNumbersNote, compare, costBars, costNote, datasetRows, datasetScale, datasetSummary, homeHeadline, proofHeading, proofLines, smallerThanToon } from './proof.ts';
@@ -165,9 +165,12 @@ describe('smaller than TOON', () => {
 });
 
 describe('home headline', () => {
+  // Both committed counters, built from the files so the Claude tab is ready even
+  // while the site shows o200k_base only.
   function ready(): Counters {
-    if (COUNTERS === null) throw new Error('the bench file is pending');
-    return COUNTERS;
+    const counters = buildCounters(BENCH_FILE, CLAUDE_FILE, PRICES);
+    if (counters === null) throw new Error('the bench file is pending');
+    return counters;
   }
 
   /** The counters with one o200k_base case changed. */

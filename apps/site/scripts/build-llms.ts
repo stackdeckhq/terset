@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { parseBench } from '../src/data/bench-schema.ts';
 import { benchmarkMarkdown } from '../src/data/benchmark-doc.ts';
 import { ClaudeCountsSchema } from '../src/data/claude-counts-schema.ts';
+import { currentClaude } from '../src/data/counters.ts';
 import { docsMarkdown } from '../src/data/docs-md.ts';
 import { GeneratedSamplesSchema } from '../src/data/generated-schema.ts';
 import { AGENT_PROMPT, PACKAGE_NAME, REPO_URL } from '../src/data/site.ts';
@@ -35,7 +36,7 @@ const render = (name: string): string => renderContent(read(`${SITE}content/${na
 const agents = render('agents.md');
 const docs = docsMarkdown(generated.rules, generated.cheatSheet);
 const spec = readFileSync(new URL('../SPEC.md', import.meta.resolve('@stackdeck/terset')), 'utf8').trim();
-const benchmark = benchmarkMarkdown(bench, claude);
+const benchmark = benchmarkMarkdown(bench, currentClaude(claude));
 const llms = render('llms.txt');
 const skill = render('skill/SKILL.md');
 const full = [agents, docs, spec, benchmark].join('\n\n---\n\n');

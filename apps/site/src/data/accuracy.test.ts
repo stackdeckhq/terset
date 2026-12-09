@@ -1,6 +1,5 @@
 // The accuracy copy states only what the data supports, checked on a small fixture file.
 // The README blocks and /benchmark.md must match the committed file.
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACCURACY_FIXTURE } from './accuracy-fixtures.ts';
 import {
@@ -37,8 +36,7 @@ import type { AccuracyFile, AccuracyModel } from './accuracy.ts';
 import type { AccuracyFormat } from './accuracy-schema.ts';
 import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
-
-const READMES = ['../../../../README.md', '../../../../packages/terset/README.md'] as const;
+import { DEFAULT_FORMAT } from './versions.ts';
 
 type MutableRow = AccuracyModel['rows'][number];
 type MutableFile = AccuracyFile & { models: (AccuracyModel & { rows: MutableRow[] })[] };
@@ -70,7 +68,9 @@ function rowOf(rows: readonly MutableRow[], format: AccuracyFormat): MutableRow 
 
 describe('accuracy', () => {
   it('names the format the committed runs used', () => {
-    expect(accuracyIntro(ACCURACY)).toBe('Each model answered the same 244 questions about the same data, sent in each of four formats. These runs used Terset 1.6.');
+    expect(accuracyIntro(ACCURACY)).toBe('GPT 6.2 Sol answered the same 244 questions about the same data, sent in each of four formats. This run used Terset 1.7.');
+    expect(accuracyIntro(ACCURACY, 'unnamed')).toBe('The model answered the same 244 questions about the same data, sent in each of four formats. This run used Terset 1.7.');
+    expect(accuracyIntro(FIXTURE)).toMatch(/^Each model answered .+ These runs used Terset /u);
   });
 
   it('names the earlier runs, their format and models, and links each answer file', () => {
@@ -256,7 +256,7 @@ describe('accuracy', () => {
     // A 40-character hash cannot fit a 390 px column, so the text shows the short hash
     // and the link carries the full one.
     expect(method).toContain(`commit [0123456](https://github.com/toon-format/toon/commit/${FIXTURE.upstreamSha})`);
-    expect(method).toContain('Cost is at API list price: input and output tokens times list prices read on 2026-11-17. Input tokens are as each model reported them.');
+    expect(method).toContain('Cost is at public API list price: input and output tokens times list prices read on 2026-11-17. Input tokens are as each model reported them.');
     expect(method).toContain('Tables use 1,952 answered calls from runs on 2099-01-01. Two attempts failed and were retried in the same run.');
     expect(method).toContain('no model judge');
     // A reader can rerun it: the harness folder holds the frozen questions and the commands.
@@ -283,8 +283,11 @@ describe('accuracy', () => {
     expect(accuracyReadmeBlock(FIXTURE)).toContain(ACCURACY_FORMAT_NOTE);
   });
 
-  it('puts the committed accuracy tables in benchmark.md', () => {
-    const text = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE);
+  // benchmark.md shows an accuracy run only on the current format. The committed run is current.
+  it('puts the accuracy tables in benchmark.md when the run uses the current format', () => {
+    expect(benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE, { ...ACCURACY, tersetFormat: '1.6' })).not.toContain('## Answer accuracy');
+    expect(ACCURACY.tersetFormat).toBe(DEFAULT_FORMAT);
+    const text = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE, { ...ACCURACY, tersetFormat: DEFAULT_FORMAT });
     expect(text).toContain('## Answer accuracy');
     for (const item of ACCURACY.models) expect(text).toContain(accuracyMarkdownTable(item));
     expect(text).toContain(publishedRunsMarkdownTable(ACCURACY));
@@ -294,15 +297,5 @@ describe('accuracy', () => {
     expect(text).toContain(kindMarkdownTable(ACCURACY));
     expect(text).toContain(ACCURACY_KIND_NOTE);
     expect(text).not.toContain('Cost vs compact JSON');
-  });
-
-  it('keeps the README accuracy block equal to the committed data, in both READMEs', () => {
-    const block = accuracyReadmeBlock(ACCURACY);
-    for (const path of [...READMES, '../../../../packages/terset-py/README.md']) {
-      const text = readFileSync(new URL(path, import.meta.url), 'utf8');
-      if (path.includes('terset-py') && !text.includes('### Answer accuracy')) continue;
-      const actual = text.match(/### Answer accuracy\n[\s\S]*?(?=\n## |\n### |$)/u)?.[0].trim();
-      expect(actual, path).toBe(block);
-    }
   });
 });

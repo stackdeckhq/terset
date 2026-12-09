@@ -46,7 +46,7 @@ export const NAMES: PerLang<{
 
 export const DOCS_TITLE = 'Terset docs';
 export const DOCS_DESCRIPTION = 'Install Terset for JavaScript, Python or Rust, encode your first table, read records a model writes, and look up every function, error and limit.';
-export const DOCS_LEAD = 'Install, a quick start, a cheat sheet and the full API for JavaScript, Python and Rust.';
+export const DOCS_LEAD = 'Terset has packages for JavaScript, Python and Rust that encode JSON for an LLM prompt and decode it back. This page has the install steps, a quick start, a cheat sheet and the full API.';
 
 /** "0.x". The lines that use it say the API can still change, which holds only before 1.0. */
 const PACKAGE_SERIES = ((): string => {
@@ -432,7 +432,6 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
   { title: 'Channels that rewrite whitespace.', text: 'Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.' },
   { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.' },
-  { title: 'Very small non-reasoning models.', text: 'Column modifiers such as packed timestamps can hurt accuracy on tiny non-reasoning models. Pass `format: "1.5"` (`format="1.5"` in Python, `FormatVersion::V1_5` in Rust) to skip column modifiers while keeping tables and child tables.' },
 ];
 
 // README pitch, comparison and FAQ. docs-readme.ts adds the numbers from the data files.
@@ -471,10 +470,10 @@ export const FAQ_NAME = '**Where does the name come from?** TERse SETs: a set of
 
 export const DOC_LINKS: readonly { readonly label: string; readonly href: string; readonly about: string }[] = [
   { label: 'Format spec', href: '/format', about: 'Every rule of the format, with examples.' },
-  { label: 'Benchmark', href: '/benchmark', about: 'Token counts, answer accuracy, the method and the limits.' },
+  { label: 'Benchmark', href: '/benchmark', about: 'Token counts per case, a seed sweep, real files, the method and the limits.' },
   { label: 'Compare', href: '/compare', about: 'Terset, TOON and compact JSON on the same records, side by side.' },
   { label: 'Recipes', href: '/recipes', about: 'Copy-paste code for the AI SDK, LangChain JS, LangChain Python and FastMCP Python.' },
-  { label: 'Real files', href: '/workload', about: `Terset ${DEFAULT_FORMAT} input tokens on two real public files, its model answers on the weather file, and earlier runs.` },
+  { label: 'Real files', href: '/workload', about: `Terset ${DEFAULT_FORMAT} input tokens on two real public files, next to compact JSON and TOON.` },
   { label: 'Agents', href: '/agents', about: 'Plain files an agent can read, and a prompt to paste.' },
   { label: 'npm', href: NPM_URL, about: `The ${PACKAGE_NAME} package.` },
   { label: 'PyPI', href: PYPI_URL, about: `The ${PYPI_NAME} package.` },
@@ -488,5 +487,5 @@ export const README_REFERENCE = [
   FORMAT_LINE,
   'In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.',
   'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',
-  'For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust). When targeting tiny non-reasoning models, pass `format: "1.5"` to avoid column modifiers.',
+  'For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust).',
 ].join('\n\n');

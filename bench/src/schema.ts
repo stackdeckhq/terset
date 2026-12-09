@@ -69,6 +69,7 @@ export const configSchema = z.object({
 export const responseSchema = z.object({
   text: z.string(), inputTokens: count, outputTokens: count,
   cacheCreationInputTokens: count.optional(), cacheReadInputTokens: count.optional(),
+  toolInvocations: z.literal(0).optional(),
 });
 export type Response = z.infer<typeof responseSchema>;
 export const rowSchema = responseSchema.extend({
@@ -88,7 +89,9 @@ export const runIdSchema = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/);
 export const failureSchema = z.object({
   model: z.string(), format: formatSchema, dataset: z.string(), questionId: z.string(),
   status: z.enum(['reserved', 'failed']), inputTokens: count, outputTokens: count,
+  diagnostic: z.string().optional(),
 });
+export type Failure = z.infer<typeof failureSchema>;
 // Versions of the encoders that built the prompts, read from the installed
 // packages. Optional so run files written before this field still parse.
 export const encodersSchema = z.object({
@@ -102,13 +105,23 @@ export type TersetFormat = z.infer<typeof tersetFormatSchema>;
 export const DEFAULT_TERSET_FORMAT = '1.7' satisfies TersetFormat;
 export const tersetRulesSchema = z.enum(['on', 'off']);
 export type TersetRules = z.infer<typeof tersetRulesSchema>;
+export const codexCollectionSchema = z.object({
+  transport: z.literal('codex-cli-subscription'),
+  version: z.string().regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/),
+  reasoningEffort: z.literal('low'),
+  inputTokens: z.literal('o200k_base-submitted-prompt'),
+  outputTokens: z.literal('codex-turn-usage'),
+  toolPolicy: z.literal('reject-any-tool-event'),
+}).strict();
+export type CodexCollection = z.infer<typeof codexCollectionSchema>;
 export const resultSchema = z.object({
   version: z.literal(1), runId: runIdSchema, fingerprint: z.string(),
   suite: suiteNameSchema.optional(),
   encoders: encodersSchema.optional(),
   tersetFormat: tersetFormatSchema.optional(),
   tersetRules: tersetRulesSchema.optional(), // Older runs used rules on.
-  mode: z.enum(['fake', 'http']), status: z.enum(['partial', 'complete']),
+  mode: z.enum(['fake', 'http', 'codex']), status: z.enum(['partial', 'complete']),
+  collection: codexCollectionSchema.optional(),
   reason: z.string().nullable(), plannedCalls: count, budgets: budgetsSchema,
   budgetUsed: usageSchema, rows: z.array(rowSchema), failures: z.array(failureSchema).default([]),
   inputReservation: inputReservationSchema.optional(),

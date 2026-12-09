@@ -1,6 +1,6 @@
 # Terset for agents
 
-Terset writes a list of JSON records as one table, so a prompt or MCP tool response carries the same data in fewer tokens across every turn. `decode` gives the exact JSON back. {{VERDICT}}
+Terset writes a list of JSON records as one table, so a prompt or MCP tool response carries the same data in fewer tokens. `decode` gives the exact JSON back. {{VERDICT}}
 
 ## Install and use
 
@@ -21,6 +21,8 @@ Send the rules right before the data. A shared system prompt takes `RULES`, whic
 ```
 
 Model-written records: `writePrompt`, `readRows`. Other answers: JSON.
+
+Growing logs: `createLog`, `appendLog`, `readLog`, `sliceLog`. Appends keep the cached prefix.
 
 ## How to read it
 

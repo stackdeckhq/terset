@@ -72,16 +72,12 @@ export function KeepJson() {
           </li>
         ))}
       </ul>
-      <details className="more">
-        <summary>
-          <h3 className="limits-h">Limits</h3>
-        </summary>
-        <ul className="limits">
-          {LIMITS.map((limit) => (
-            <li key={limit}>{limit}</li>
-          ))}
-        </ul>
-      </details>
+      <h3 className="limits-h">Limits</h3>
+      <ul className="limits">
+        {LIMITS.map((limit) => (
+          <li key={limit}>{limit}</li>
+        ))}
+      </ul>
     </section>
   );
 }

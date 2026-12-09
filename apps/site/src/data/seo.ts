@@ -6,6 +6,7 @@
 // The JSON-LD holds only facts the page itself shows, read from site.ts.
 import { GOOGLE_SITE_VERIFICATION, MORE_NAV, NAV, PACKAGE_LANGUAGES, PACKAGE_LICENSE, PACKAGE_VERSION, pageUrl, REPO_URL, SITE_NAME, TAGLINE } from './site.ts';
 import type { DocPagePath, PagePath } from './site.ts';
+import { HOME_FAQ } from './home-faq.ts';
 
 /** Longest title a results page shows in full. */
 export const TITLE_MAX = 60;
@@ -19,32 +20,32 @@ export interface PageSeo {
 
 export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   '/': {
-    title: 'Terset: encode JSON for LLM prompts in fewer tokens',
-    description: 'Terset writes JSON records as one compact table, so an LLM reads the same data in fewer tokens. Try the converter, or install for JS, Python or Rust.',
+    title: 'Terset: JSON for LLM prompts in fewer tokens',
+    description: 'Terset writes JSON records as one compact table, so an LLM reads the same data in fewer tokens. Try the converter, or install it for JS, Python or Rust.',
   },
   '/docs': {
-    title: 'Terset docs: encode JSON records as token-saving tables',
-    description: 'Install Terset for JavaScript, Python or Rust, encode JSON records for an LLM prompt, read records a model writes, and look up every function and limit.',
+    title: 'Terset docs: encode JSON for LLM prompts, install and API',
+    description: 'Install Terset for JavaScript, Python or Rust, encode JSON for an LLM prompt, read records a model writes, and look up every function and limit.',
   },
   '/format': {
-    title: 'Terset format spec: a compact table format for JSON data',
-    description: 'Every Terset format rule: the root object or array, counted and keyed tables, dotted columns, cells, quoting, nested values, decoding and the write profile.',
+    title: 'Terset format spec: compact tables for JSON data',
+    description: 'Every Terset format rule: root objects and arrays, counted and keyed tables, dotted columns, cells, quoting, nesting, decoding and the write profile.',
   },
   '/benchmark': {
-    title: 'Terset benchmark: LLM prompt tokens and accuracy vs JSON',
-    description: 'How many tokens Terset saves over JSON in LLM prompts: token counts per case, input cost at list price, answer accuracy, the method and the limits.',
+    title: 'Terset benchmark: LLM prompt tokens vs JSON',
+    description: 'Token counts for Terset, TOON and compact JSON on every sample case and on real files, a seed sweep per case, input cost, the write profile and the method.',
   },
   '/workload': {
-    title: 'Terset on real JSON files: input tokens and LLM accuracy',
-    description: 'Input tokens for Terset, compact JSON and TOON on two real files, current Terset accuracy on the weather file, and earlier runs with every wrong answer.',
+    title: 'Terset on real JSON files: input tokens per format',
+    description: 'Input tokens for Terset, compact JSON and TOON on two real JSON files, counted with the same tokenizers as the benchmark.',
   },
   '/agents': {
     title: 'Terset for coding agents: LLM prompt, skill and llms.txt',
     description: 'What a coding agent needs to send JSON data to an LLM with Terset: a prompt to paste, the agent guide, a skill file, the spec and llms.txt.',
   },
   '/compare': {
-    title: 'Terset vs TOON vs JSON: tokens and accuracy in LLM prompts',
-    description: 'The same records in Terset, TOON and compact JSON, side by side. Token totals, answer accuracy, and when JSON or TOON is the better pick.',
+    title: 'Terset vs TOON vs JSON: tokens in LLM prompts',
+    description: 'The same records in Terset, TOON and compact JSON, side by side, with token totals and when JSON or TOON is the better pick.',
   },
   '/recipes': {
     title: 'JSON records in LLM prompts with AI SDK and LangChain',
@@ -89,7 +90,7 @@ function graph(nodes: readonly JsonLd[]): JsonLd {
   return { '@context': 'https://schema.org', '@graph': nodes };
 }
 
-/** The home page: the site itself and the source code it ships. */
+/** The home page: the site itself, the source code it ships and the FAQ it shows. */
 export function homeJsonLd(): JsonLdScript[] {
   const url = pageUrl('/');
   return [
@@ -106,9 +107,32 @@ export function homeJsonLd(): JsonLdScript[] {
           version: PACKAGE_VERSION,
           url,
         },
+        {
+          '@type': 'FAQPage',
+          mainEntity: HOME_FAQ.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: { '@type': 'Answer', text: item.answer },
+          })),
+        },
       ]),
     ),
   ];
+}
+
+/** The pages whose tables are a published dataset: token counts anyone can rerun. */
+export const DATASET_PAGES: readonly DocPagePath[] = ['/benchmark', '/workload'];
+
+function datasetNode(path: DocPagePath, headline: string): JsonLd {
+  return {
+    '@type': 'Dataset',
+    name: headline,
+    description: PAGE_SEO[path].description,
+    url: pageUrl(path),
+    license: PACKAGE_LICENSE,
+    isAccessibleForFree: true,
+    isBasedOn: REPO_URL,
+  };
 }
 
 /** The nav label of a doc page, in the header or the footer, which its breadcrumb repeats. */
@@ -125,6 +149,7 @@ export function docJsonLd(path: DocPagePath, headline: string): JsonLdScript[] {
     jsonLdScript(
       graph([
         { '@type': 'TechArticle', headline, description: PAGE_SEO[path].description, url, inLanguage: 'en' },
+        ...(DATASET_PAGES.includes(path) ? [datasetNode(path, headline)] : []),
         {
           '@type': 'BreadcrumbList',
           itemListElement: [
