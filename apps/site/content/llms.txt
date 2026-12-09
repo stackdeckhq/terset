@@ -66,5 +66,6 @@ When to keep something else:
 
 - [Skill](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.
 - [Full text](https://terset.dev/llms-full.txt): The agent guide, the docs, the specification and the benchmark in one file.
-- [Compare](https://terset.dev/compare): Terset, TOON and compact JSON on the same records, with token totals.
+- [Try it](https://terset.dev/try): Paste JSON records in a browser and see the Terset table, its rules line and its size next to compact JSON and TOON.
+- [Compare](https://terset.dev/compare):Terset, TOON and compact JSON on the same records, with token totals.
 - [Recipes](https://terset.dev/recipes): Copy-paste code that sends records as Terset with the AI SDK, LangChain JS, LangChain Python and FastMCP Python, and reads model-written records back.

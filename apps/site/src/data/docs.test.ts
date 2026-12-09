@@ -41,8 +41,8 @@ describe('README blocks', () => {
       const text = read(README_FILES[id]);
       const [top] = text.split('<!-- docs:pitch -->', 1);
       const seeIt = sections(text).get('See it');
-      expect(top, README_FILES[id]).toContain('<a href="https://terset.dev/#b2">Try it with your JSON</a>');
-      expect(seeIt, README_FILES[id]).toContain('[Try it with your JSON](https://terset.dev/#b2)');
+      expect(top, README_FILES[id]).toContain('<a href="https://terset.dev/try">Try it with your JSON</a>');
+      expect(seeIt, README_FILES[id]).toContain('[Try it with your JSON](https://terset.dev/try)');
     }
   });
 

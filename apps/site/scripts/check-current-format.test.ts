@@ -1,7 +1,7 @@
 // The current-format gate fails on stale format data, on pages that show an older format as
 // current, and on pages that hide their content in folds. It passes on the committed data.
 import { describe, expect, it } from 'vitest';
-import { DETAILS_MAX, committedDataInputs, staleDataProblems, stalePageProblems } from './check-current-format.ts';
+import { DETAILS_MAX, committedDataInputs, committedReadmes, staleDataProblems, stalePageProblems, staleReadmeProblems } from './check-current-format.ts';
 import type { DataInputs } from './check-current-format.ts';
 import type { BuiltPage } from './check-pages.ts';
 import type { PagePath } from '../src/data/site.ts';
@@ -60,6 +60,20 @@ describe('stalePageProblems', () => {
     expect(stalePageProblems([page('/format', '<h2>Child tables, new in 1.5</h2>')], '1.7')).toEqual(['/format: shows "new in 1.5", an older format framed as new']);
   });
 
+  it('fails on "New in 0.8.0", a package release framed as new that is not the current one', () => {
+    const stale = page('/', '<p>New in 0.8.0: the write profile, for records a model writes back.</p>');
+    expect(stalePageProblems([stale], '1.7', '0.10.0')).toEqual(['/: shows "new in 0.8.0", an older package release framed as new']);
+  });
+
+  it('passes once the stale release line is gone, and on "new in" the current release', () => {
+    expect(stalePageProblems([page('/', '<p>The write profile, for records a model writes back.</p>')], '1.7', '0.10.0')).toEqual([]);
+    expect(stalePageProblems([page('/', '<p>New in 0.10.0: the Terset Log.</p>')], '1.7', '0.10.0')).toEqual([]);
+  });
+
+  it('checks "new in" in any letter case, for formats too', () => {
+    expect(stalePageProblems([page('/docs', '<p>New in 1.6: dotted columns.</p>')], '1.7', '0.10.0')).toEqual(['/docs: shows "new in 1.6", an older format framed as new']);
+  });
+
   it('fails on results labeled with Terset 1.6 or Terset 1.5', () => {
     const problems = stalePageProblems(
       [page('/compare', '<p>These runs used Terset 1.6.</p>'), page('/', '<p>Counted offline, Terset 1.5 with its rules had fewer tokens.</p>')],
@@ -87,5 +101,29 @@ describe('stalePageProblems', () => {
 
   it('fails on a page with no main element', () => {
     expect(stalePageProblems([{ path: '/recipes', html: '<!DOCTYPE html><p>Hi</p>' }], '1.7')).toEqual(['/recipes: has no <main> element to check']);
+  });
+});
+
+describe('staleReadmeProblems', () => {
+  it('fails on Added in 0.8.0, stale /#b2 links, and broad <0.10.0 pin advice', () => {
+    const problems = staleReadmeProblems(
+      [
+        {
+          path: 'README.md',
+          text: 'Added in 0.8.0. Try https://terset.dev/#b2. For decoders older than 0.10.0, pass format 1.6.',
+        },
+      ],
+      '1.7',
+      '0.10.0',
+    );
+    expect(problems).toEqual([
+      'README.md: shows "new/added in 0.8.0", an older package release framed as new',
+      'README.md: links to https://terset.dev/#b2 instead of https://terset.dev/try',
+      'README.md: recommends format 1.6 to all decoders older than 0.10.0; scope to 0.9.x readers',
+    ]);
+  });
+
+  it('passes on all committed READMEs', () => {
+    expect(staleReadmeProblems(committedReadmes())).toEqual([]);
   });
 });

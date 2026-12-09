@@ -4,7 +4,6 @@ import { NAMES, sectionTitle } from './docs.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
 import { RUST_WRITE_SAMPLE } from './docs-rust.ts';
 import { PACKAGE_NAME } from './site.ts';
-import { WRITE_PROFILE_SINCE } from './write-profile.ts';
 
 /** The heading of the write profile section on /docs and in each README's usage block. */
 export const WRITE_HEADING = sectionTitle('write');
@@ -54,7 +53,7 @@ print(read_rows(answer, columns))`,
 /** What the write profile is and how to call it, before the example. */
 export function writeIntro(lang: DocLang): string {
   const name = NAMES[lang];
-  return `Terset is for a model to read. When a model must write records, use the write profile. \`${name.writePrompt}(columns)\` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an \`END_ROWS\` line. \`${name.readRows}(answer, columns)\` checks the answer and gives back typed records. Added in ${WRITE_PROFILE_SINCE}.`;
+  return `Terset is for a model to read. When a model must write records, use the write profile. \`${name.writePrompt}(columns)\` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an \`END_ROWS\` line. \`${name.readRows}(answer, columns)\` checks the answer and gives back typed records.`;
 }
 
 /**

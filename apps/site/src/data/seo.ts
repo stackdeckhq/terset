@@ -23,6 +23,10 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
     title: 'Terset: JSON for LLM prompts in fewer tokens',
     description: 'Terset writes JSON records as one compact table, so an LLM reads the same data in fewer tokens. Try the converter, or install it for JS, Python or Rust.',
   },
+  '/try': {
+    title: 'Try Terset: convert JSON for LLM prompts',
+    description: 'Paste JSON records and get Terset from the real encoder, with its rules line, a round-trip check and sizes next to compact JSON and TOON.',
+  },
   '/docs': {
     title: 'Terset docs: encode JSON for LLM prompts, install and API',
     description: 'Install Terset for JavaScript, Python or Rust, encode JSON for an LLM prompt, read records a model writes, and look up every function and limit.',
@@ -142,13 +146,26 @@ function navLabel(path: DocPagePath): string {
   return link.label;
 }
 
-/** A doc page: an article under its visible h1, and its place under home. */
+/** The pages that are a tool in the browser, not an article. */
+export const APP_PAGES: readonly DocPagePath[] = ['/try'];
+
+/** The main node of a doc page: a web application for a tool page, else an article. */
+function pageNode(path: DocPagePath, headline: string): JsonLd {
+  const url = pageUrl(path);
+  const description = PAGE_SEO[path].description;
+  if (APP_PAGES.includes(path)) {
+    return { '@type': 'WebApplication', name: headline, description, url, applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, inLanguage: 'en' };
+  }
+  return { '@type': 'TechArticle', headline, description, url, inLanguage: 'en' };
+}
+
+/** A doc page: an article or a tool under its visible h1, and its place under home. */
 export function docJsonLd(path: DocPagePath, headline: string): JsonLdScript[] {
   const url = pageUrl(path);
   return [
     jsonLdScript(
       graph([
-        { '@type': 'TechArticle', headline, description: PAGE_SEO[path].description, url, inLanguage: 'en' },
+        pageNode(path, headline),
         ...(DATASET_PAGES.includes(path) ? [datasetNode(path, headline)] : []),
         {
           '@type': 'BreadcrumbList',

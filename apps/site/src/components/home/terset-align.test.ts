@@ -2,13 +2,19 @@
 // exactly the encoder's output, tabs included, so copying it changes nothing.
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GENERATED } from '../../data/generated.ts';
 import { convert } from '../../lib/convert.ts';
 import { ORDERS_HL, ORDERS_TERSET } from '../../lib/orders.ts';
 import { ANATOMY_HTML, USERS_HTML, USERS_TERSET } from './StepAnatomy.tsx';
 import { StepConvert } from './StepConvert.tsx';
+
+// Step 2 links to /try, which needs a router; a plain anchor is enough for its markup.
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { readonly to: string; readonly children: ReactNode }) => createElement('a', { href: to }, children),
+}));
 
 const HOME_CSS = readFileSync(new URL('../../styles/home.css', import.meta.url), 'utf8');
 const UNESCAPE: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };

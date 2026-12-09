@@ -3,14 +3,15 @@
 // It fails when:
 // 1. a site data file a live page shows uses a format other than the default: Claude counts
 //    on a built page, the health series, or an accuracy file whose section is on a built page,
-// 2. a built page shows "Earlier runs, Terset 1.x", "new in 1.x", a "Terset 1.x" label for an
-//    older format (the /format spec keeps its history), or calls an older format current or default,
+// 2. a built page shows "Earlier runs, Terset 1.x", "new in 1.x" for an older format, "new in 0.x.y"
+//    for an older package release, a "Terset 1.x" label for an older format (the /format spec keeps
+//    its history), or calls an older format current or default,
 // 3. a built page hides its content in more than DETAILS_MAX <details> folds inside <main>.
 // check-build.ts runs it on dist/client. Run it alone with `node scripts/check-current-format.ts`.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGE_PATHS } from '../src/data/site.ts';
+import { PACKAGE_VERSION, PAGE_PATHS } from '../src/data/site.ts';
 import { DEFAULT_FORMAT } from '../src/data/versions.ts';
 import type { BuiltPage } from './check-pages.ts';
 
@@ -63,7 +64,11 @@ function visibleText(html: string): string {
 }
 
 const EARLIER_RUNS = /Earlier runs, Terset 1\.\d+/gu;
-const NEW_IN = /\bnew in (1\.\d+)/gu;
+// "new in" or "added in" a format (1.7) or a package release (0.10.0), in any letter case.
+const NEW_IN = /\b(?:new|added) in (\d+\.\d+(?:\.\d+)?)(?![\d.]*\d)/giu;
+const STALE_CONVERTER_LINK = /https:\/\/terset\.dev\/#b2\b/gu;
+const BROAD_OLD_PIN = /decoders older than 0\.10\.0,\s*pass/iu;
+const RELEASE = /^\d+\.\d+\.\d+$/u;
 const OLD_LABEL = /\bTerset (1\.[0-6])(?![\d])/gu;
 // An older format named in the same sentence after "current", "latest" or "default", or before "is the default".
 const CALLED_CURRENT = /\b(?:current|latest|default)\b[^.]{0,40}?\b(?:format|version|Terset|is)\s+(1\.[0-6])(?![\d])/giu;
@@ -76,8 +81,14 @@ function distinct(values: Iterable<string>): string[] {
   return [...new Set(values)];
 }
 
-/** Every built page that shows an older format as current, or hides content in folds. */
-export function stalePageProblems(pages: readonly BuiltPage[], defaultFormat: string): string[] {
+/** Why "new in <version>" is stale, or null when it names the current format or package release. */
+function staleNewIn(version: string, defaultFormat: string, packageVersion: string): string | null {
+  if (RELEASE.test(version)) return version === packageVersion ? null : 'an older package release framed as new';
+  return version === defaultFormat ? null : 'an older format framed as new';
+}
+
+/** Every built page that shows an older format or release as current or new, or hides content in folds. */
+export function stalePageProblems(pages: readonly BuiltPage[], defaultFormat: string, packageVersion: string = PACKAGE_VERSION): string[] {
   const problems: string[] = [];
   for (const { path, html } of pages) {
     const main = mainOf(html);
@@ -89,7 +100,8 @@ export function stalePageProblems(pages: readonly BuiltPage[], defaultFormat: st
     if (EARLIER_RUNS.test(text)) problems.push(`${path}: shows "Earlier runs, Terset 1.", an older format on a live page`);
     text = text.replace(EARLIER_RUNS, ' ');
     for (const version of distinct([...text.matchAll(NEW_IN)].map((match) => match[1] ?? ''))) {
-      if (version !== defaultFormat) problems.push(`${path}: shows "new in ${version}", an older format framed as new`);
+      const why = staleNewIn(version, defaultFormat, packageVersion);
+      if (why !== null) problems.push(`${path}: shows "new in ${version}", ${why}`);
     }
     if (!HISTORY_PAGES.has(path)) {
       for (const version of distinct([...text.matchAll(OLD_LABEL)].map((match) => match[1] ?? ''))) problems.push(`${path}: shows "Terset ${version}", an older format on a live page`);
@@ -158,9 +170,47 @@ export function builtPages(client: string): BuiltPage[] {
   });
 }
 
-/** Both checks on one build. */
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const README_PATHS = ['README.md', 'packages/terset/README.md', 'packages/terset-py/README.md', 'packages/terset-rs/README.md'] as const;
+
+export interface CheckedReadme {
+  readonly path: string;
+  readonly text: string;
+}
+
+/** Every committed README that shows a stale release tag, old converter hash, or broad old-decoder pin. */
+export function staleReadmeProblems(
+  readmes: readonly CheckedReadme[],
+  defaultFormat: string = DEFAULT_FORMAT,
+  packageVersion: string = PACKAGE_VERSION,
+): string[] {
+  const problems: string[] = [];
+  for (const { path, text } of readmes) {
+    if (EARLIER_RUNS.test(text)) problems.push(`${path}: shows "Earlier runs, Terset 1.", an older format in a README`);
+    for (const version of distinct([...text.matchAll(NEW_IN)].map((match) => match[1] ?? ''))) {
+      const why = staleNewIn(version, defaultFormat, packageVersion);
+      if (why !== null) problems.push(`${path}: shows "new/added in ${version}", ${why}`);
+    }
+    if (STALE_CONVERTER_LINK.test(text)) problems.push(`${path}: links to https://terset.dev/#b2 instead of https://terset.dev/try`);
+    if (BROAD_OLD_PIN.test(text)) problems.push(`${path}: recommends format 1.6 to all decoders older than 0.10.0; scope to 0.9.x readers`);
+  }
+  return problems;
+}
+
+export function committedReadmes(root: string = REPO_ROOT): CheckedReadme[] {
+  return README_PATHS.flatMap((path) => {
+    const full = join(root, path);
+    return existsSync(full) ? [{ path, text: readFileSync(full, 'utf8') }] : [];
+  });
+}
+
+/** All checks on one build and the committed READMEs. */
 export function currentFormatProblems(pages: readonly BuiltPage[]): string[] {
-  return [...staleDataProblems(committedDataInputs(pages)), ...stalePageProblems(pages, DEFAULT_FORMAT)];
+  return [
+    ...staleDataProblems(committedDataInputs(pages)),
+    ...stalePageProblems(pages, DEFAULT_FORMAT),
+    ...staleReadmeProblems(committedReadmes()),
+  ];
 }
 
 if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
