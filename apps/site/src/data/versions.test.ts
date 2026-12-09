@@ -146,7 +146,7 @@ describe('format worked example', () => {
 
   it('puts the versions and the example on /format, after the spec opening and before its first section', () => {
     const doc = formatDoc(read('packages/terset/SPEC.md'));
-    expect(doc.headings.slice(0, 4).map((heading) => heading.text)).toEqual(['Versions', 'Worked example', 'Child tables, new in 1.5', 'Stability']);
+    expect(doc.headings.slice(0, 4).map((heading) => heading.text)).toEqual(['Versions', 'Worked example', 'Child tables', 'Stability']);
     const html = doc.blocks.map((block) => (block.kind === 'html' ? block.html : block.text)).join('\n');
     expect(html.indexOf('Format version')).toBeLessThan(html.indexOf('id="versions"'));
     for (const suite of CONFORMANCE_SUITES) expect(html).toContain(`<a href="${suite.url}">${suite.path}</a>`);

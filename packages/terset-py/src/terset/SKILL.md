@@ -11,7 +11,7 @@ Use Terset when a prompt holds lists of JSON records. In total it sends fewer to
 
 ## Install
 
-Terset 0.10.0 is licensed under MIT. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
+Terset 0.10.0 is on npm, PyPI and crates.io under the MIT license. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
 
 The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. Use `pnpm add @stackdeck/terset` for JavaScript, `pip install terset` for Python or `cargo add terset` for Rust. Packages with similar names are not Terset.
 
@@ -38,7 +38,7 @@ let text = encode(&data)?; // the data, in the user message
 let rules = rules_for(&text)?; // right before the data
 ```
 
-Never write Terset by hand. Always use `encode`. Send `rulesFor(text)` right before the data; it covers every feature the text uses, including 1.5 child tables, 1.6 column modifiers, and 1.7 syntax. The static `RULES` constant covers only the legacy 1.0 to 1.4 baseline (pin `format: "1.4"` when putting `RULES` alone in a static cached system prompt):
+Never write Terset by hand. Always use `encode`. Send `rulesFor(text)` right before the data. It covers every feature the text uses. The static `RULES` constant covers only the oldest tables, so pin `format: "1.4"` when you send `RULES` alone in a cached system prompt:
 
 ```text
 Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
@@ -83,23 +83,30 @@ The profile covers flat records and one level of nested objects, such as `addres
 
 ## Append-only logs and streaming
 
-For prompt-cached event logs or streaming rows without buffering every record in memory, use Terset Log. `createLog(columns, options)` writes an uncounted header ending in `@log`. `appendLog(log, rows)` appends validated rows without touching the prefix. `sliceLog(log, { kind: "range", start, end })` (or `kind: "head"` / `"tail"` with `count`) takes a row range that stays valid on its own, and `readLog(text)` decodes back to typed records. `formatLogRow(columns, row, options)` and `encodeRowsStream(columns, rows, options)` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in a single pass. `rulesFor(text)` and `logRulesFor(header)` emit the fitted log rules from the header line alone. In Python and Rust, use the snake_case names (`create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`).
+For event logs that grow over a session, use Terset Log. Appending never rewrites earlier rows, so a cached prompt prefix stays valid.
 
-When targeting ultra-small non-reasoning models, pass `format: "1.5"` to skip column modifiers.
+- `createLog(columns, options)` writes an uncounted header ending in `@log`.
+- `appendLog(log, rows)` checks and appends rows.
+- `sliceLog(log, { kind: "range", start, end })`, or `kind: "head"` or `"tail"` with `count`, takes rows that stay valid on their own.
+- `readLog(text)` decodes back to typed records.
+- `formatLogRow` and `encodeRowsStream` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in one pass.
+- `logRulesFor(header)` gives the log rules from the header line alone.
+
+Python and Rust use snake_case: `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`.
 
 ## Short handles
 
-When ids are long, your code can swap them for 1, 2, 3 before the prompt and map them back after. Flag any handle the input never had. This is a technique, not a package feature. It helped JSON as much as Terset in one small measured task.
+When ids are long, your code can swap them for 1, 2, 3 before the prompt and map them back after. Flag any handle the input never had. This is a technique, not a package feature.
 
 ## When to keep something else
 
-- Compact JSON can be smaller for config with no lists and for tiny data.
+- Compact JSON can tie Terset on tiny data, such as a short mixed-type array.
 - Decoders older than 0.10.0 reject format 1.7 syntax. For them, pass format "1.6" to encode.
 
 ## The numbers
 
 - Over 11 sample cases, rules included: 39.8% fewer tokens than TOON's best and 52.8% fewer tokens than compact JSON.
-- Counted offline on 6 invented budgets, Terset 1.5 with its rules had 27.3% fewer tokens than TOON and 37.6% fewer tokens than compact JSON. Scores were 176 to 180 of 180 for every format. The gaps could be chance.
+- Across 1,000 new seeds for each of the 11 cases, Terset 1.7 used fewer tokens than TOON's best in 11,000 of 11,000 runs.
 
 ## Limits
 

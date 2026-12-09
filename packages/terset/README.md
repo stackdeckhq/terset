@@ -22,7 +22,7 @@
 <!-- docs:pitch -->
 Terset is a compact text format for sending lists of JSON records to a language model. JSON repeats every key in every record, and the model reads each repeat as input tokens. Terset writes the list as one table instead. The keys go in a header once, and each record becomes a row. `decode` turns the text back into the same JSON.
 
-- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.7 used 52.8% fewer tokens than compact JSON and 39.8% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. The saved Claude Opus 5.5 counts (measured on Terset 1.6) show 50.3% and 30.3% fewer tokens. [See the benchmark](#benchmark).
+- **Fewer tokens.** Over the 11 benchmark cases, Terset 1.7 used 52.8% fewer tokens than compact JSON and 39.8% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. [See the benchmark](#benchmark).
 - **Lossless.** `decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.
 - **Uneven records keep their table.** A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.
 - **Same text from JavaScript, Python and Rust.** All three packages pass the same format tests.
@@ -242,9 +242,9 @@ formats 1.0 through 1.7. For decoders older than 0.10.0, pass
 ## How it compares
 
 <!-- docs:compare -->
-- **Compact JSON** is the baseline here. Terset is smaller in 10 of 11 cases on both counters.
-- **TOON** is another table format for prompts. Terset is smaller in 11 of 11 cases on o200k_base and 10 on Claude. TOON's best form is smaller in 0 on o200k_base and 1 on Claude, all listed in the benchmark below. When records skip a field or hold a list, TOON drops its table and writes one line per field. Terset keeps the table.
-- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset in 0 of 11 cases on both counters. It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.
+- **Compact JSON** is the baseline here. Terset is smaller in 10 of 11 cases on o200k_base.
+- **TOON** is another table format for prompts. Terset is smaller in 11 of 11 cases on o200k_base. TOON's best form is smaller in 0 on o200k_base, all listed in the benchmark below. When records skip a field or hold a list, TOON drops its table and writes one line per field. Terset keeps the table.
+- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset in 0 of 11 cases on o200k_base. It has no types and cannot tell null, a missing field and empty text apart, so its text does not always read back to the same JSON. Nested values fit only as JSON inside a cell.
 - **YAML and pretty JSON** are easy for people to read and cost the most in total here. Over all 11 cases on o200k_base, Terset is 60.8% smaller than YAML and 68.1% smaller than pretty JSON.
 <!-- /docs:compare -->
 
@@ -269,18 +269,17 @@ Full rules: [terset.dev/format](https://terset.dev/format).
 <!-- docs:bench-summary -->
 Total tokens over all 11 cases. Lower is better. Terset counts include its rules line. TOON best is the smaller of TOON's comma and tab forms.
 
-| Format | o200k_base | Claude Opus 5.5 |
-| --- | --- | --- |
-| Terset | 27,742 | 42,783 |
-| TOON best | 46,068 | 61,360 |
-| Compact JSON | 58,808 | 86,102 |
-| YAML | 70,846 | 88,145 |
-| Pretty JSON | 87,020 | 113,574 |
+| Format | o200k_base |
+|---|---|
+| Terset | 27,742 |
+| TOON best | 46,068 |
+| Compact JSON | 58,808 |
+| YAML | 70,846 |
+| Pretty JSON | 87,020 |
 
 - o200k_base: TOON's best is smaller than Terset on none of the 11 cases. The 2 file-list cases hold 52% of Terset's total. Per case, the median saving is 41.6% against compact JSON and 36.4% against TOON's best.
-- Claude: TOON's best is smaller than Terset on 1 case: Deep nested config. The 2 file-list cases hold 58% of Terset's total. Per case, the median saving is 43.1% against compact JSON and 27.2% against TOON's best.
 
-o200k_base counts use Terset 1.7. Saved Claude counts use Terset 1.6. Open the section below for every case, the input cost and the method.
+Counts use Terset 1.7. Open the section below for every case, the input cost and the method.
 <!-- /docs:bench-summary -->
 
 <!-- docs:bench-details -->
@@ -308,47 +307,9 @@ Terset, rules line included, is under TOON's best in 11 of 11 cases and under co
 
 Over all 11 cases, Terset totals 27,742 tokens: 52.8% fewer than compact JSON (58,808), 68.1% fewer than pretty JSON (87,020), 60.8% fewer than YAML (70,846), and 39.8% fewer than TOON's best (46,068).
 
-### Claude Opus 5.5
-
-| Case | Terset | Compact JSON | YAML | TOON best | Terset vs compact JSON |
-|---|---|---|---|---|---|
-| UI text, uneven rows | 716 | 1,083 | 1,062 | 1,065 | -33.9% |
-| UI text, uniform rows | 719 | 1,253 | 1,160 | 774 | -42.6% |
-| Translation batch | 1,430 | 2,514 | 2,413 | 1,833 | -43.1% |
-| File list, short | 8,894 | 18,018 | 18,012 | 12,671 | -50.6% |
-| File list, long | 16,028 | 30,405 | 31,199 | 22,019 | -47.3% |
-| 200 users | 5,387 | 12,819 | 13,214 | 7,836 | -58.0% |
-| Metrics, numbers and booleans | 1,568 | 6,535 | 6,960 | 3,467 | -76.0% |
-| Deep nested config | 402 | 405 | 412 | 394 | -0.7% |
-| Mixed-type array | 89 | 89 | 101 | 118 | 0.0% |
-| Reviews, long text | 4,615 | 5,979 | 6,404 | 4,915 | -22.8% |
-| Orders with line items | 2,935 | 7,002 | 7,208 | 6,268 | -58.1% |
-| Total | 42,783 | 86,102 | 88,145 | 61,360 | -50.3% |
-
-Terset, rules line included, is under TOON's best in 10 of 11 cases and under compact JSON in 10 of 11.
-
-Over all 11 cases, Terset totals 42,783 tokens: 50.3% fewer than compact JSON (86,102), 62.3% fewer than pretty JSON (113,574), 51.5% fewer than YAML (88,145), and 30.3% fewer than TOON's best (61,360).
-
 ### Input cost at list price
 
 Input cost for 1,000 requests of each case, in US dollars. Input tokens only, at the list price on the day it was read. It is not a bill.
-
-Claude Opus 5.5 at $4 per million input tokens, on the Claude counts:
-
-| Case | Terset | Compact JSON | Terset vs compact JSON |
-|---|---|---|---|
-| UI text, uneven rows | $2.86 | $4.33 | $1.47 less |
-| UI text, uniform rows | $2.88 | $5.01 | $2.13 less |
-| Translation batch | $5.72 | $10.06 | $4.34 less |
-| File list, short | $35.58 | $72.07 | $36.49 less |
-| File list, long | $64.11 | $121.62 | $57.51 less |
-| 200 users | $21.55 | $51.28 | $29.73 less |
-| Metrics, numbers and booleans | $6.27 | $26.14 | $19.87 less |
-| Deep nested config | $1.61 | $1.62 | $0.01 less |
-| Mixed-type array | $0.36 | $0.36 | the same |
-| Reviews, long text | $18.46 | $23.92 | $5.46 less |
-| Orders with line items | $11.74 | $28.01 | $16.27 less |
-| Total | $171.13 | $344.41 | $173.28 less |
 
 GPT 6.2 Sol at $2 per million input tokens, context up to 272K, on the `o200k_base` counts:
 
@@ -370,12 +331,8 @@ GPT 6.2 Sol at $2 per million input tokens, context up to 272K, on the `o200k_ba
 How it was measured:
 
 - The `o200k_base` counts use Terset 1.7 and run locally.
-- The Claude counts come from Anthropic's token count endpoint for `claude-opus-5-5`, run on 2026-12-04 UTC with Terset 1.6.
-- Each text is sent as one user message. The same run also counts the one-letter text "a", which comes back as 9 tokens. Its 8 tokens of fixed message framing are taken off every count, assuming "a" itself is 1 token.
-- Terset is sent as rulesFor(text), a newline and the data, in one message, so its Claude counts include the rules line. When rulesFor(text) is empty, the text is sent as the data alone.
-- Every Claude case was made from the same input as the o200k_base case of the same name. The build checks this by comparing the compact JSON counted locally with o200k_base.
 - All 11 case inputs are made-up data in this repository: `apps/site/src/data/count-cases.json`, built by `pnpm cases` from seed 20261117. `pnpm numbers` recounts them with o200k_base.
-- The seed sweep is `pnpm sweep`. It draws each case shape from seeds 20261117 to 20262116 with the same generator, counts each draw with o200k_base as above, and writes `apps/site/src/data/seed-sweep.json`. A range is the 5th to the 95th percentile by nearest rank. A tie is not smaller. The Claude counts use seed 20261117 only.
+- The seed sweep is `pnpm sweep`. It draws each case shape from seeds 20261117 to 20262116 with the same generator, counts each draw with o200k_base as above, and writes `apps/site/src/data/seed-sweep.json`. A range is the 5th to the 95th percentile by nearest rank. A tie is not smaller.
 - Every format gets the same input, root arrays included.
 - Compact JSON is `JSON.stringify(value)`, with no spaces and no line breaks. It is the main baseline: every headline percentage is against it.
 - Pretty JSON is `JSON.stringify(value, null, 2)`, with a 2-space indent.
@@ -388,72 +345,45 @@ How it was measured:
 How the cost was worked out:
 
 - Cost is the input tokens of one request times the list price, shown per 1,000 requests of that case. It is input only: no output tokens, no caching and no discounts. It is not a bill.
-- Claude Opus 5.5 is $4 per million input tokens ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). It is applied to the Claude counts.
 - GPT 6.2 Sol is $2 per million input tokens, context up to 272K ([pricing](https://developers.openai.com/api/docs/pricing)). It is applied to the `o200k_base` counts. Those are tokenizer counts, not counts reported for that model, so the GPT 6.2 Sol figure assumes that tokenizer.
-- Both pricing pages were read on 2026-12-04.
+- The pricing page was read on 2026-12-04.
 
 Where Terset does not win:
 
-- o200k_base: Compact JSON ties Terset on mixed-type array (63 vs 63).
-- Claude: Compact JSON ties Terset on mixed-type array (89 vs 89).
-- Claude: TOON's best is smaller than Terset in 1 of 11 cases: Deep nested config (394 vs 402).
+- Compact JSON ties Terset on mixed-type array (63 vs 63).
 
 Across 1,000 seeds of the same 11 case shapes, counted with o200k_base, Terset wins, ties or loses against compact JSON and TOON the same way on every seed.
 
 Token counts say nothing about answer quality. Terset is about fewer tokens. Other tokenizers and models will give other counts. See the [full benchmark](https://terset.dev/benchmark) for pretty JSON and CSV counts.
 
 </details>
-<!-- /docs:bench-details -->
 
 ### Answer accuracy
 
-Earlier runs, Terset 1.6.
-
-On 244 questions and two models, Terset 1.6 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on both models.
-
-#### Claude Opus 5.5
-
-| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
-| --- | --- | --- | --- | --- | --- | --- |
-| Terset | 238 of 244 | 97.5% | 94.7% to 98.9% | 926,994 | $4.91 | - |
-| Compact JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,766,161 | $8.03 | 38.8% |
-| Pretty JSON | 239 of 244 | 98.0% | 95.3% to 99.1% | 2,303,845 | $10.17 | 51.7% |
-| TOON | 242 of 244 | 99.2% | 97.1% to 99.8% | 1,369,764 | $6.34 | 22.5% |
+On 244 questions with GPT 6.2 Sol, Terset 1.7 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol.
 
 #### GPT 6.2 Sol
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
 | --- | --- | --- | --- | --- | --- | --- |
-| Terset | 240 of 244 | 98.4% | 95.9% to 99.4% | 688,955 | $1.51 | - |
-| Compact JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,158,229 | $2.47 | 38.7% |
-| Pretty JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,696,152 | $3.54 | 57.4% |
-| TOON | 243 of 244 | 99.6% | 97.7% to 99.9% | 1,020,628 | $2.16 | 30.1% |
+| Terset | 240 of 244 | 98.4% | 95.9% to 99.4% | 623,850 | $1.37 | - |
+| Compact JSON | 239 of 244 | 98.0% | 95.3% to 99.1% | 1,160,425 | $2.44 | 43.9% |
+| Pretty JSON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,698,348 | $3.53 | 61.2% |
+| TOON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,022,824 | $2.16 | 36.6% |
 
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 
-Each model ran once, with every format, on 2026-12-04. Each table shows that one run.
+GPT 6.2 Sol ran once, with every format, on 2026-12-09. The table shows that one run.
 
-The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate.
-Against compact JSON, Terset cost 38.8% less on Claude Opus 5.5 and 38.7% less on GPT 6.2 Sol.
+The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol. That does not prove the formats are equally accurate.
+Against compact JSON, Terset cost 43.9% less on GPT 6.2 Sol.
 
-Cost is at API list price: input and output tokens times list prices read on 2026-12-04. Input tokens are as each model reported them. Temperature 0 where the model accepts it. These runs used Terset 1.6 with a rules line for each text.
+Cost is at public API list price: input and output tokens times list prices read on 2026-12-09. Input tokens are exact o200k_base counts of the submitted prompt, without the CLI harness context. Output tokens are as Codex reported them. Answers ran through the Codex CLI subscription with zero tool invocations, scored by fixed rules with no model judge. This run used Terset 1.7 with a rules line for each text.
 
-Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-12-04](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-04).
+Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-12-09](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-09).
 
-### Stress accuracy
-
-Earlier runs, Terset 1.1.
-
-Each model answered 120 harder questions in four groups, sent in each of four formats. Each model ran once, on 2026-11-19. Each cell is that one run. These runs used Terset 1.1.
-
-| Format | Claude Opus 5.5 | GPT 6.1 Sol | Claude Haiku 5.5 |
-| --- | --- | --- | --- |
-| Terset | 119 of 120 | 118 of 120 | 113 of 120 |
-| Compact JSON | 117 of 120 | 100 of 120 | 111 of 120 |
-| Pretty JSON | 117 of 120 | 113 of 120 | 113 of 120 |
-| TOON | 120 of 120 | 118 of 120 | 113 of 120 |
-
-Of Terset's 10 misses across the three models, 9 were on long lists. On Claude Haiku 5.5 it got 24 of 30 long-list questions, where pretty JSON got 27. Its one other miss was a field count on sparse records, on Claude Haiku 5.5. Results by group, every loss and the method: [terset.dev/benchmark](https://terset.dev/benchmark#stress). Every answer and its score: [Claude Opus 5.5](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-11-19/stress-opus-2026-11-19.md), [GPT 6.1 Sol](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-11-19/stress-sol-2026-11-19.md) and [Claude Haiku 5.5](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-11-19/stress-haiku-2026-11-19.md).
+Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
+<!-- /docs:bench-details -->
 
 ## When not to use it
 
@@ -465,7 +395,6 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 - **Hard limits.** The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.
 - **Channels that rewrite whitespace.** Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.
 - **Model answers in other shapes.** The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.
-- **Very small non-reasoning models.** Column modifiers such as packed timestamps can hurt accuracy on tiny non-reasoning models. Pass `format: "1.5"` (`format="1.5"` in Python, `FormatVersion::V1_5` in Rust) to skip column modifiers while keeping tables and child tables.
 <!-- /docs:when-not -->
 
 ## FAQ
@@ -473,7 +402,7 @@ Of Terset's 10 misses across the three models, 9 were on long lists. On Claude H
 <!-- docs:faq -->
 **Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.7. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.7 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON. See [the budgets test](https://terset.dev/benchmark#budgets). In a second test with Terset 1.6, each model answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate. Published API-metered accuracy runs currently measure Terset 1.6 and 1.5; pin `format: "1.6"` (or `"1.5"` for tiny non-reasoning models) when you need a published accuracy run. See [Answer accuracy](#answer-accuracy).
+**Does it change answer accuracy?** GPT 6.2 Sol answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol. That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
 
 **What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 
@@ -495,7 +424,7 @@ In a child table, `field[]` marks a list column. Its shared header and child row
 
 Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.
 
-For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust). When targeting tiny non-reasoning models, pass `format: "1.5"` to avoid column modifiers.
+For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust).
 <!-- /docs:reference -->
 
 <!-- docs:implementations -->

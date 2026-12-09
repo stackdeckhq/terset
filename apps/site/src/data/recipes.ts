@@ -28,7 +28,7 @@ export interface Recipe {
 
 export const RECIPES_TITLE = 'Recipes for LLM frameworks';
 export const RECIPES_KICKER = 'Recipes';
-export const RECIPES_LEAD = 'Copy-paste code that sends JSON records to a model as Terset with the AI SDK, LangChain or FastMCP, and reads records the model writes back into JSON.';
+export const RECIPES_LEAD = 'To send JSON records to an LLM as Terset, encode them and put the rules line right before the data. Here is copy-paste code for the AI SDK, LangChain and FastMCP, with records the model writes read back into JSON.';
 
 /** The system message for a prompt that holds Terset data, as in the quick start. */
 const READER_SYSTEM = 'You read Terset data.';

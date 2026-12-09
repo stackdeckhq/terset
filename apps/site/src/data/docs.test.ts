@@ -119,23 +119,22 @@ describe('README blocks', () => {
     }
   });
 
-  it('puts the losses line of each counter in the benchmark summary of every README', () => {
-    if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the committed counters should be ready');
+  // The Claude counts are on an older format, so every README shows the o200k_base counter only.
+  it('puts the o200k_base losses line, and no Claude line, in the benchmark summary of every README', () => {
+    if (COUNTERS === null) throw new Error('the committed counters should be ready');
+    expect(COUNTERS.claude).toBeNull();
     for (const id of README_IDS) {
       const summary = expectedBlocks(id, read(README_FILES[id]))['bench-summary'] ?? '';
-      expect(summary, README_FILES[id]).toContain(`- ${counterLosses(COUNTERS.o200k)}\n- ${counterLosses(COUNTERS.claude)}`);
+      expect(summary, README_FILES[id]).toContain(`- ${counterLosses(COUNTERS.o200k)}`);
+      expect(summary, README_FILES[id]).not.toContain('Claude');
     }
   });
 
   it('counts only CSV that reads back to the same data in the compare block, as the benchmark does', () => {
-    if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the committed counters should be ready');
-    const exactWins = (cases: NonNullable<typeof COUNTERS>['o200k']['cases']): number => cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
-    const openWins = exactWins(COUNTERS.o200k.cases);
-    const claudeWins = exactWins(COUNTERS.claude.cases);
-    const line = openWins === claudeWins
-      ? `Where it reads back to the same data, it is smaller than Terset in ${String(openWins)} of ${String(COUNTERS.o200k.cases.length)} cases on both counters.`
-      : `Where it reads back to the same data, it is smaller than Terset in ${String(openWins)} of ${String(COUNTERS.o200k.cases.length)} cases on ${COUNTERS.o200k.name} and ${String(claudeWins)} on Claude.`;
-    expect(line).toContain('in 0 of 11 cases on both counters');
+    if (COUNTERS === null) throw new Error('the committed counters should be ready');
+    const wins = COUNTERS.o200k.cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
+    const line = `Where it reads back to the same data, it is smaller than Terset in ${String(wins)} of ${String(COUNTERS.o200k.cases.length)} cases on ${COUNTERS.o200k.name}.`;
+    expect(line).toContain('in 0 of 11 cases on o200k_base');
     for (const id of README_IDS) expect(expectedBlocks(id, read(README_FILES[id])).compare, README_FILES[id]).toContain(line);
   });
 
@@ -193,7 +192,7 @@ describe('when not to use it', () => {
     const config = encode(SAMPLES.config);
     expect(config).toBe(encode(SAMPLES.config, { format: '1.1' }));
     expect(rulesFor(config)).toBe('');
-    if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the bench or the Claude counts are pending');
+    if (COUNTERS === null) throw new Error('the bench counts are pending');
     expect(COUNTERS.o200k.samples.config).toMatchObject({ json: 99, terset: 99 });
     expect(COUNTERS.o200k.cases.find((row) => row.name === 'Deep nested config')).toMatchObject({ json: 251, terset: 250 });
   });

@@ -11,7 +11,7 @@ import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFormat } from '../src/data/accuracy-schema.ts';
 
 const Count = z.number().int().nonnegative();
-const RunRow = z.object({ model: z.string(), format: z.enum(ACCURACY_FORMATS), dataset: z.string(), questionId: z.string(), correct: z.boolean(), inputTokens: Count, outputTokens: Count, reservedInputTokens: Count });
+const RunRow = z.object({ model: z.string(), format: z.enum(ACCURACY_FORMATS), dataset: z.string(), questionId: z.string(), correct: z.boolean(), inputTokens: Count, outputTokens: Count, reservedInputTokens: Count, toolInvocations: z.literal(0).optional() });
 const RunModel = z.object({
   id: z.string(),
   api: z.string(),
@@ -30,7 +30,8 @@ const RunFailure = z.object({ model: z.string(), format: z.enum(ACCURACY_FORMATS
 export const RunFile = z.object({
   runId: z.string(),
   fingerprint: z.string().min(1),
-  mode: z.literal('http'),
+  /** `http` calls the model API. `codex` answers through the Codex CLI subscription with no tools, and counts input tokens with o200k_base. */
+  mode: z.enum(['http', 'codex']),
   status: z.literal('complete'),
   plannedCalls: Count,
   rows: z.array(RunRow),
@@ -120,8 +121,15 @@ export function validateRun(
   }
 }
 
+/** A codex run backs the "zero tool invocations" line only when every answer recorded zero. */
+export function checkCodexTools(run: { readonly runId: string; readonly mode: RunFile['mode']; readonly rows: readonly { readonly toolInvocations?: 0 | undefined }[] }): void {
+  if (run.mode === 'codex' && run.rows.some((row) => row.toolInvocations !== 0)) {
+    throw new Error(`${run.runId}: every codex answer must record zero tool invocations`);
+  }
+}
+
 const FrozenRunFile = resultSchema.extend({
-  mode: z.literal('http'),
+  mode: RunFile.shape.mode,
   status: z.literal('complete'),
   models: z.array(modelSchema).min(1),
   rows: z.array(rowSchema.extend({ reservedInputTokens: Count })),
@@ -142,6 +150,10 @@ export interface FrozenRunSource {
   readonly formats: readonly AccuracyFormat[];
   readonly tersetFormat: TersetFormat;
   readonly tersetRules: TersetRules;
+  /** How the run reached the model. Defaults to `http`. */
+  readonly mode?: RunFile['mode'];
+  /** The per-call output cap. Defaults to FROZEN_RUN_OUTPUT_CAP. */
+  readonly outputCap?: number;
 }
 
 /** Checks every model, format and question against the frozen suite before using its rows. */
@@ -155,7 +167,9 @@ export function readFrozenRun(source: FrozenRunSource, suite: Suite, raw?: unkno
   equalField(run.tersetFormat, source.tersetFormat, `${run.runId} Terset format`);
   equalField(run.tersetRules ?? 'on', source.tersetRules, `${run.runId} Terset rules`);
   equalField(run.failures.length, 0, `${run.runId} failed calls`);
-  equalField(run.budgets.perCallMaxOutputTokens, FROZEN_RUN_OUTPUT_CAP, `${run.runId} output cap`);
+  equalField(run.mode, source.mode ?? 'http', `${run.runId} mode`);
+  checkCodexTools(run);
+  equalField(run.budgets.perCallMaxOutputTokens, source.outputCap ?? FROZEN_RUN_OUTPUT_CAP, `${run.runId} output cap`);
   equalField(run.budgetUsed.calls, run.rows.length, `${run.runId} charged calls`);
   equalField(Object.entries(run.dataHashes).sort(), Object.entries(suite.hashes).sort(), `${run.runId} input hashes`);
   if (!('seed' in suite.source)) throw new Error(`${suite.name}: expected a generated suite`);

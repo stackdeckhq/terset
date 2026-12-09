@@ -7,10 +7,8 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { Trio } from '../../data/bench-schema.ts';
-import { BUDGETS_ACCURACY } from '../../data/budgets-accuracy.ts';
-import { BUDGETS_ANCHOR, budgetsHomeLine } from '../../data/budgets.ts';
-import { BENCH, COUNTERS, formatCount, pct, underJson, underToon } from '../../data/numbers.ts';
-import type { Counter, CounterId, Counters } from '../../data/numbers.ts';
+import { BENCH, BENCH_FILE, CLAUDE, CLAUDE_FILE, COUNTERS, PRICES, buildCounters, formatCount, pct, underJson, underToon } from '../../data/numbers.ts';
+import type { Counter, Counters } from '../../data/numbers.ts';
 import { StepBench, benchViews } from './StepBench.tsx';
 
 // The step's one link needs a router; a plain anchor is enough for its markup.
@@ -20,9 +18,12 @@ vi.mock('@tanstack/react-router', () => ({
 
 const HOME_CSS = readFileSync(new URL('../../styles/home.css', import.meta.url), 'utf8');
 
+// Both committed counters, built from the files so the Claude tab is ready even
+// while the site shows o200k_base only.
 function ready(): Counters & { readonly claude: Counter } {
-  if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the bench or the Claude counts are pending');
-  return { ...COUNTERS, claude: COUNTERS.claude };
+  const counters = buildCounters(BENCH_FILE, CLAUDE_FILE, PRICES);
+  if (counters === null || counters.claude === null) throw new Error('the bench or the Claude counts are pending');
+  return { ...counters, claude: counters.claude };
 }
 
 describe('step 6 views', () => {
@@ -61,42 +62,24 @@ describe('step 6 views', () => {
 describe('step 6 markup', () => {
   const html = renderToStaticMarkup(createElement(StepBench)).replaceAll('&#x27;', "'");
 
-  /** The inner markup of every element that opens with `open`, in document order, nested spans counted. */
-  function inner(open: string): readonly string[] {
-    const found: string[] = [];
-    for (let start = html.indexOf(open); start >= 0; start = html.indexOf(open, start + 1)) {
-      const body = start + open.length;
-      const tags = /<span\b[^>]*>|<\/span>/gu;
-      tags.lastIndex = body;
-      let depth = 1;
-      for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
-        depth += tag[0] === '</span>' ? -1 : 1;
-        if (depth === 0) {
-          found.push(html.slice(body, tag.index));
-          break;
-        }
-      }
-    }
-    return found;
-  }
-  const on = (id: CounterId): readonly string[] => inner(`<span class="swap-on" data-counter="${id}">`);
-  const off = (id: CounterId): readonly string[] => inner(`<span class="swap-off" data-counter="${id}">`);
   const trio = (orders: Trio): readonly string[] => [formatCount(orders.terset), `${pct(orders.terset, orders.json)} against JSON`, formatCount(orders.json), formatCount(orders.toon)];
 
-  it('renders the o200k_base tab on the server and keeps the Claude tab hidden in the same cells', () => {
-    const counters = ready();
-    const [open, claude] = benchViews(BENCH, counters);
-    if (open === undefined || claude === undefined) throw new Error('Expected two views');
-    expect(on('o200k')).toEqual([`${open.headline.title} <span class="tok">OpenAI tokenizer</span>`, open.headline.line, ...trio(counters.o200k.samples.orders), open.foot]);
-    expect(off('claude')).toEqual([`${claude.headline.title} <span class="tok">Claude Opus 5.5, Terset 1.6</span>`, claude.headline.line, ...trio(counters.claude.samples.orders), claude.foot]);
-    expect(on('claude')).toEqual([]);
-    expect(off('o200k')).toEqual([]);
-    expect(trio(counters.o200k.samples.orders)).toEqual(['332', '−6.7% against JSON', '356', '405']);
+  it('renders only the o200k_base view, with no hidden Claude tab, while the Claude counts are not on the current format', () => {
+    expect(CLAUDE.status).toBe('pending');
+    const [open, ...rest] = benchViews(BENCH, COUNTERS);
+    if (open === undefined || COUNTERS === null) throw new Error('Expected the o200k_base view');
+    expect(rest).toEqual([]);
+    expect(html).not.toContain('class="swap');
+    expect(html).toContain(`${open.headline.title} <span class="tok">OpenAI tokenizer</span>`);
+    if (open.headline.line === null) throw new Error('Expected a headline line');
+    expect(html).toContain(open.headline.line);
+    for (const text of trio(COUNTERS.o200k.samples.orders)) expect(html).toContain(text);
+    expect(html).toContain(open.foot);
     expect(html).toContain('data-counter="o200k"><div class="chart-top">');
   });
 
   it('announces the heading and line politely when they change', () => {
-    expect(html).toMatch(/<div class="step-head" aria-live="polite" aria-atomic="true"><h2 id="h-b6"><span class="swap">.*?<\/h2><p class="line"><span class="swap">.*?<\/p><\/div>/u);
+    expect(html).toMatch(/<div class="step-head" aria-live="polite" aria-atomic="true"><h2 id="h-b6">.*?<\/h2><p class="line">.*?<\/p><\/div>/u);
   });
 
   it('stacks every version in one cell and hides the others from eyes and screen readers', () => {
@@ -107,8 +90,8 @@ describe('step 6 markup', () => {
     expect(HOME_CSS).not.toMatch(/\.trio span \{/u);
   });
 
-  it('gives the Terset 1.5 budgets result under the chart, not the older 1.1 accuracy run', () => {
-    expect(html).toContain(`${budgetsHomeLine(BUDGETS_ACCURACY)} <a href="/benchmark#${BUDGETS_ANCHOR}">See the scores and cost</a>`);
+  it('links to the full benchmark under the chart, with no older accuracy run', () => {
+    expect(html).toContain('<p class="acc-home"><a href="/benchmark">See every case, the real files and the method</a></p>');
     expect(html).not.toContain('Terset 1.1 used fewer input tokens');
   });
 });

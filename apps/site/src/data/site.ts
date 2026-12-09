@@ -117,7 +117,7 @@ export const PYPI_URL = `https://pypi.org/project/${PYPI_NAME}/`;
 export const CRATES_URL = `https://crates.io/crates/${CRATE_NAME}`;
 export const DOCS_RS_URL = `https://docs.rs/${CRATE_NAME}`;
 /** One line that says what ships and where. */
-export const RELEASE_LINE = `${PACKAGE_NAME} ${PACKAGE_VERSION} on npm, ${PACKAGE_LICENSE}`;
+export const RELEASE_LINE = `Terset ${PACKAGE_VERSION} is on npm, PyPI and crates.io under the ${PACKAGE_LICENSE} license`;
 
 export const PACKAGE_MANAGERS = ['pnpm', 'npm', 'yarn', 'bun'] as const;
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
@@ -143,7 +143,7 @@ export const AGENT_PROMPT_FOR = 'For a coding agent that writes prompts. Paste i
 export const AGENT_PROMPT = [
   `Install ${PACKAGE_NAME} on npm for JavaScript, ${PYPI_NAME} on PyPI for Python, or ${CRATE_NAME} on crates.io for Rust. Packages with similar names are not Terset.`,
   `Before you write any prompt, read the SKILL.md that ships in the installed package. In JavaScript it is ${PACKAGED_SKILL.js}. In Python, find it with ${PACKAGED_SKILL.py}. In Rust, it ships as ${PACKAGED_SKILL.rs}.`,
-  'When a prompt carries a list of JSON records, encode it with Terset and send its rules line right before the data.',
-  'Keep JSON for config and tiny data.',
+  'When a prompt carries JSON data, encode it with Terset and send its rules line right before the data. The default format used fewer tokens than TOON on every benchmark case, small configs included, and never more than compact JSON.',
   'When the model must write records, use writePrompt and readRows (write_prompt and read_rows in Python and Rust). They cover flat records and one level of nested objects. Ask for JSON for other answers.',
+  'For a record log that grows over a session, use createLog, appendLog, readLog and sliceLog. Appending never rewrites earlier rows.',
 ].join('\n');

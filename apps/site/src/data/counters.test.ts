@@ -8,11 +8,9 @@ import { readFileSync } from 'node:fs';
 import { benchmarkLosses, benchmarkMarkdown, benchmarkSampleTotals, benchmarkSummary, sampleTotalsLine } from './benchmark-doc.ts';
 import type { BenchReady } from './bench-schema.ts';
 import type { ClaudeReady } from './claude-counts-schema.ts';
-import { STRESS, stressKeepElse } from './stress.ts';
 import {
   BENCH_FILE,
   CLAUDE_FILE,
-  COUNTERS,
   PRICES,
   buildCounters,
   claudeMethod,
@@ -36,7 +34,6 @@ import {
 } from './numbers.ts';
 import { PricesSchema } from './prices-schema.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
-import { REAL_RUNS_LINE } from './workload-now.ts';
 
 const BENCHMARK_ROUTE = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
 
@@ -78,8 +75,7 @@ describe('Claude counts paired with the bench file', () => {
     expect(claudeMethod({ ...claude(), rulesMode: 'full' }).join('\n')).toContain('full RULES line');
   });
   it('pairs the committed files: 11 Claude cases in bench order, and all three samples', () => {
-    expect(COUNTERS).not.toBeNull();
-    const claudeCounter = COUNTERS?.claude;
+    const claudeCounter = buildCounters(bench(), claude(), PRICES)?.claude;
     if (claudeCounter === null || claudeCounter === undefined) throw new Error('the committed Claude file should pair');
     expect(claudeCounter.cases.map((row) => row.name)).toEqual(bench().cases.map((row) => row.name));
     expect(claudeCounter.cases).toHaveLength(11);
@@ -92,18 +88,14 @@ describe('Claude counts paired with the bench file', () => {
     const counters = buildCounters(bench(), { status: 'pending' }, PRICES);
     expect(counters?.claude).toBeNull();
     expect(counters?.o200k.cases).toBe(bench().cases);
-    const full = benchmarkMarkdown(bench(), { status: 'pending' });
-    // Answer accuracy is a separate run that names its models, Claude included.
+    // Answer accuracy is a separate run that names its models, Claude included. Shown in the default format only.
+    const accuracy = { ...ACCURACY, tersetFormat: DEFAULT_FORMAT };
+    const full = benchmarkMarkdown(bench(), { status: 'pending' }, accuracy);
     const start = full.indexOf('## Answer accuracy');
     const end = full.indexOf('## Method');
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
-    // So is the stress test, whose lowest score is on Claude Haiku 5.5 and is listed under "When to keep something else".
-    const stressLine = stressKeepElse(STRESS);
-    expect(full).toContain(stressLine);
-    // So is the real data line, which gives each model's score on the weather run.
-    expect(full).toContain(REAL_RUNS_LINE);
-    const text = (full.slice(0, start) + full.slice(end)).replace(stressLine, '').replace(REAL_RUNS_LINE, '');
+    const text = full.slice(0, start) + full.slice(end);
     expect(text).not.toContain('Claude');
     expect(text.match(/^\| Case \| Terset \| Compact JSON \| Pretty JSON/gmu)).toHaveLength(1);
     expect(countersHeadline(bench(), counters)).toBe('Fewer tokens than TOON in 11 of 11 cases.');
@@ -243,18 +235,24 @@ describe('/benchmark lines under the sample cases card', () => {
 });
 
 describe('input cost at list price', () => {
-  it('prints the same price read date in the cost method and accuracy notes for the same input prices', () => {
-    if (COUNTERS === null) throw new Error('the committed counters should be ready');
-    for (const price of [PRICES.claude, PRICES.o200k]) {
-      const model = ACCURACY.models.find((item) => item.name === price.model);
-      if (model === undefined) throw new Error(`no accuracy price for ${price.model}`);
+  it('uses the counters input prices for the accuracy models, and each note prints its own price read date', () => {
+    // Both committed counters, so the cost method names both pricing pages.
+    const counters = buildCounters(bench(), claude(), PRICES);
+    if (counters === null) throw new Error('the committed counters should be ready');
+    // Every model in the accuracy run is priced by one of the counters' price entries.
+    expect(ACCURACY.models.length).toBeGreaterThan(0);
+    for (const model of ACCURACY.models) {
+      const price = [PRICES.claude, PRICES.o200k].find((item) => item.model === model.name);
+      if (price === undefined) throw new Error(`no counter price for ${model.name}`);
       expect(model.inputPerMillion).toBe(price.usdPerMillionInput);
       expect(model.priceSource).toBe(price.source);
-      expect(model.priceReadOn).toBe(PRICES.readOn);
     }
-    expect(costMethod(COUNTERS, PRICES.readOn)).toContain(`Both pricing pages were read on ${PRICES.readOn}.`);
+    // A run records the day its prices were read, which can be later than the counters' read.
+    expect(costMethod(counters, PRICES.readOn)).toContain(`Both pricing pages were read on ${PRICES.readOn}.`);
+    const readOn = [...new Set(ACCURACY.models.map((model) => model.priceReadOn))];
+    expect(readOn).toHaveLength(1);
     for (const note of [costLine(ACCURACY), costNote(ACCURACY)]) {
-      expect(note).toContain(`list prices read on ${PRICES.readOn}.`);
+      expect(note).toContain(`list prices read on ${readOn[0] ?? ''}.`);
     }
   });
 

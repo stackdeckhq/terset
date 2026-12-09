@@ -47,6 +47,7 @@ const STRESS_MODEL_NAMES: Readonly<Record<(typeof STRESS_MODELS)[number], string
 
 export const StressRunFile = RunFile.omit({ upstreamSha: true }).extend({
   suite: z.literal('stress'),
+  mode: z.literal('http'),
   rows: z.array(RunFile.shape.rows.element.extend({ text: z.string(), expected: z.string() })),
   ...StressSourceSchema.omit({ perCallMaxOutputTokens: true }).shape,
 });

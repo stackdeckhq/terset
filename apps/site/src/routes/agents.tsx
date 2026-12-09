@@ -6,8 +6,6 @@ import { HandlesTechnique } from '../components/HandlesTechnique.tsx';
 import { SkillIcon } from '../components/Icons.tsx';
 import { Markdown } from '../components/Markdown.tsx';
 import { PromptCard } from '../components/PromptCard.tsx';
-import { BUDGETS_ACCURACY } from '../data/budgets-accuracy.ts';
-import { BUDGETS_ANCHOR } from '../data/budgets.ts';
 import { sectionTitle } from '../data/docs.ts';
 import type { DocsSectionId } from '../data/docs.ts';
 import { BENCH, formatCount } from '../data/numbers.ts';
@@ -15,6 +13,7 @@ import { RECIPES, RECIPES_TITLE } from '../data/recipes.ts';
 import { PACKAGED_SKILL, RAW_FILES, rawUrl } from '../data/site.ts';
 import type { RawFile, RawPath } from '../data/site.ts';
 import { SIZES } from '../data/sizes.ts';
+import { SWEEP } from '../data/sweep.ts';
 import { verdictLine, verdictNotLines, verdictNumbers } from '../data/verdict.ts';
 import agentsGuide from '../generated/agents.md?raw';
 import { parseMarkdown } from '../lib/markdown.ts';
@@ -26,8 +25,8 @@ export const Route = createFileRoute('/agents')({
   component: AgentsPage,
 });
 
-const VERDICT = verdictLine(BENCH, BUDGETS_ACCURACY);
-const NUMBERS = verdictNumbers(BENCH, BUDGETS_ACCURACY);
+const VERDICT = verdictLine(BENCH);
+const NUMBERS = verdictNumbers(BENCH, SWEEP);
 const NOT = verdictNotLines(BENCH);
 const WRITE_SECTION: DocsSectionId = 'write';
 /** "AI SDK, LangChain JS and LangChain Python", from the recipes themselves. */
@@ -150,7 +149,7 @@ function AgentsPage() {
           {NUMBERS.map((line) => <li key={line}>{line}</li>)}
         </ul>
         <p>
-          <Link to="/benchmark" hash={BUDGETS_ANCHOR}>Method and every answer</Link>
+          <Link to="/benchmark" hash="method">Method and limits</Link>
         </p>
       </section>
       <HandlesTechnique />

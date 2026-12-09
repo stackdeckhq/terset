@@ -8,9 +8,8 @@ import { formatCount } from '../data/bench.ts';
 import { MIXED_ROWS_ACCURACY } from '../data/mixed-rows-accuracy.ts';
 import type { MixedRowsAccuracyFile } from '../data/mixed-rows-accuracy.ts';
 import { MIXED_ROWS_TITLE, mixedRowsLinks, mixedRowsResultLines, mixedRowsScoreRows } from '../data/mixed-rows.ts';
-import { MIXED_ROWS_ANCHOR, MixedRowsSection } from './MixedRows.tsx';
+import { MixedRowsSection } from './MixedRows.tsx';
 
-const ROUTE = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
 const VIEW = readFileSync(new URL('./MixedRows.tsx', import.meta.url), 'utf8');
 
 function render(file: MixedRowsAccuracyFile): string {
@@ -77,15 +76,5 @@ describe('/benchmark mixed-rows section', () => {
     expect(html).toContain('<th scope="row"');
     expect(html).toContain('<th scope="rowgroup"');
     expect(html).not.toContain(String.fromCodePoint(0x2014));
-  });
-
-  it('sits on /benchmark between the stress test and the real data', () => {
-    expect(ROUTE).toContain('<MixedRowsSection file={MIXED_ROWS_ACCURACY} />');
-    const stress = ROUTE.indexOf('id="stress"');
-    const mixed = ROUTE.indexOf('<MixedRowsSection');
-    expect(stress).toBeGreaterThan(-1);
-    expect(mixed).toBeGreaterThan(stress);
-    expect(mixed).toBeLessThan(ROUTE.indexOf('id="real-data"'));
-    expect(render(MIXED_ROWS_ACCURACY)).toContain(`id="${MIXED_ROWS_ANCHOR}"`);
   });
 });

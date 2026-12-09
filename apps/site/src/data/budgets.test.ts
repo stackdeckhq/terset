@@ -1,12 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BudgetsSection } from '../components/Budgets.tsx';
-import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
 import { budgetsHomeLine, budgetsLinks, budgetsMarkdown, budgetsResultLines, budgetsTokenBars } from './budgets.ts';
-import { BENCH_FILE, CLAUDE_FILE, compareTokens, formatCount } from './numbers.ts';
+import { compareTokens, formatCount } from './numbers.ts';
 
 describe('budgets benchmark', () => {
   it('gives the home page the scores first, then the tokens, from the budgets data', () => {
@@ -15,21 +13,7 @@ describe('budgets benchmark', () => {
     expect(budgetsHomeLine(BUDGETS_ACCURACY)).toBe('On 6 invented budgets, every format scored 176 to 180 of 180 on both models. The gaps could be chance. Counted offline, Terset 1.5 with its rules had 27.3% fewer tokens than TOON.');
   });
 
-  it('publishes the budgets scores and both sets of answers in the Markdown route', () => {
-    const markdown = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE);
-    const section = markdown.split('## Production budgets\n')[1]?.split('\n## ')[0];
-    expect(section).toBeDefined();
-    expect(section).toContain('The gaps could be chance.');
-    expect(section).toContain('| Opus 5.5 | Terset 1.5 with rules | 178 of 180 | 700,379 | 7,853 | $2.9586 |');
-    expect(section).toContain('| Sol 6.2 | Terset 1.5 without rules | 180 of 180 | 524,970 | 3,005 | $1.0800 |');
-    expect(section).toContain('budgets-15-rules-8k.json');
-    expect(section).toContain('budgets-15-norules-8k.json');
-    for (const block of budgetsMarkdown(BUDGETS_ACCURACY).slice(1)) expect(section).toContain(block);
-  });
-
-  it('renders the same budgets result and links on the benchmark page', () => {
-    const route = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
-    expect(route).toContain('<BudgetsSection file={BUDGETS_ACCURACY} first />');
+  it('renders the budgets result and links in its section', () => {
     const html = renderToStaticMarkup(createElement(BudgetsSection, { file: BUDGETS_ACCURACY }));
     expect(html).toContain('id="budgets"');
     for (const line of budgetsResultLines(BUDGETS_ACCURACY)) expect(html).toContain(line);
@@ -72,11 +56,7 @@ describe('budgets benchmark', () => {
     expect(markdown).toContain('| Opus 5.5 | Terset 1.5 without rules | 179 of 180 |');
   });
 
-  it('opens the page, before the older accuracy section', () => {
-    const route = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
-    const budgets = route.indexOf('<BudgetsSection');
-    expect(budgets).toBeGreaterThan(route.indexOf('<div className="bench-page">'));
-    expect(budgets).toBeLessThan(route.indexOf('id="accuracy"'));
+  it('marks the section as the first proof when asked', () => {
     const html = renderToStaticMarkup(createElement(BudgetsSection, { file: BUDGETS_ACCURACY, first: true }));
     expect(html).toContain('class="doc-section bench-sec proof-first" id="budgets"');
   });

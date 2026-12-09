@@ -1,4 +1,5 @@
-// Writes src/data/accuracy-results.json and README tables from published runs.
+// Writes src/data/accuracy-results.json and the other accuracy data files from published runs.
+// pnpm generate renders the README tables from these files.
 //
 //   pnpm accuracy
 //
@@ -8,7 +9,8 @@
 // Every number is recomputed here from the raw rows: correct answers, Wilson 95%
 // intervals, input tokens and list-price dollars, overall and per kind of data
 // for input tokens. Each run's own summary is checked against the recomputed figures,
-// and any difference stops the script. Input tokens are as each model reported them.
+// and any difference stops the script. Input tokens are as each model reported them on
+// an http run, or exact o200k_base counts of the submitted prompt on a codex run.
 // Importing this file writes nothing; only running it does.
 // STRESS_PUBLISHED_RUNS feeds a separate file and README block, one run per model.
 // The two real suites, the weather comparison and the mixed-rows comparison each write
@@ -19,16 +21,16 @@ import { basename, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ACCURACY_FORMATS, ACCURACY_KINDS, AccuracyFileSchema } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from '../src/data/accuracy-schema.ts';
-import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
+import { HEALTH_ACCURACY_OUTPUT, HEALTH_PUBLISHED_RUNS, healthAccuracyText } from './accuracy-health.ts';
 import { REAL_ACCURACY_OUTPUT, realAccuracyText } from './accuracy-real.ts';
 import { REAL_400_ACCURACY_OUTPUT, real400AccuracyText } from './accuracy-real-400.ts';
 import { tersetFormatSchema } from '../../../bench/src/schema.ts';
-import { RunFile, equalField, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
+import { RunFile, checkCodexTools, equalField, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
 import { WEATHER_RERUN_FORMATS } from '../src/data/weather-accuracy-schema.ts';
 import { WEATHER_ACCURACY_OUTPUTS, weatherAccuracyText } from './accuracy-weather.ts';
 import { MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsAccuracyText } from './accuracy-mixed-rows.ts';
 import { BUDGETS_ACCURACY_OUTPUT, budgetsAccuracyText } from './accuracy-budgets.ts';
-import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS, stressAccuracyText, updateStressReadme } from './accuracy-stress.ts';
+import { STRESS_OUTPUT, STRESS_PUBLISHED_RUNS, stressAccuracyText } from './accuracy-stress.ts';
 import { WRITE_PROFILE_OUTPUT, writeProfileText } from './write-profile.ts';
 import { READ_BACK_OUTPUT, readBackText } from './read-back.ts';
 
@@ -37,7 +39,7 @@ export { wilson95 };
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** Every model the published runs hold, in the order the site shows them. */
-export const MODELS = ['claude-opus-5-5', 'gpt-6.2-sol'] as const;
+export const MODELS = ['gpt-6.2-sol'] as const;
 export type ModelId = (typeof MODELS)[number];
 
 /** Every model the earlier runs hold. */
@@ -65,12 +67,13 @@ export interface EarlierSource {
 
 /** The one TOON-suite run per model, in MODELS order. */
 export const PUBLISHED_RUNS: readonly PublishedSource[] = [
-  { path: 'bench/published/2026-12-04/accuracy16-opus-2026-12-04.json', model: 'claude-opus-5-5' },
-  { path: 'bench/published/2026-12-04/accuracy16-sol-2026-12-04.json', model: 'gpt-6.2-sol' },
+  { path: 'bench/published/2026-12-09/accuracy17-sol-2026-12-09.json', model: 'gpt-6.2-sol' },
 ];
 
 /** Earlier runs of the same questions with an earlier format. The site links them and shows no table for them. */
 export const EARLIER_RUNS: readonly EarlierSource[] = [
+  { path: 'bench/published/2026-12-04/accuracy16-opus-2026-12-04.json', model: 'claude-opus-5-5' },
+  { path: 'bench/published/2026-12-04/accuracy16-sol-2026-12-04.json', model: 'gpt-6.2-sol' },
   { path: 'bench/published/2026-12-01/accuracy15-opus-2026-12-01.json', model: 'claude-opus-5-5' },
   { path: 'bench/published/2026-12-01/accuracy15-sol-2026-12-01.json', model: 'gpt-6.2-sol' },
   { path: 'bench/published/2026-11-19/accuracy-opus-2026-11-19.json', model: 'claude-opus-5-5' },
@@ -160,6 +163,7 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
     const runId = basename(source.path, '.json');
     if (run.runId !== runId) throw new Error(`${source.path} holds run ${run.runId}, not ${runId}`);
     validateRun(run, MODELS);
+    checkCodexTools(run);
     if (run.models.length !== 1 || run.models[0]?.id !== source.model) {
       throw new Error(`${run.runId}: the run must hold only ${source.model}, and it holds ${run.models.map((model) => model.id).join(', ')}`);
     }
@@ -194,7 +198,7 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
     const settings = modelIn(run, model);
     return {
       id: model, name: MODEL_NAMES[model],
-      inputTokensFrom: 'model-report',
+      inputTokensFrom: run.mode === 'codex' ? 'o200k_base' : 'model-report',
       inputPerMillion: settings.price.inputPerMillion,
       outputPerMillion: settings.price.outputPerMillion,
       priceSource: settings.price.sourceUrl,
@@ -238,6 +242,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const budgetsText = budgetsAccuracyText();
   const writeProfile = await writeProfileText();
   const readBack = readBackText();
+  const healthText = healthAccuracyText();
   writeFileSync(OUTPUT, accuracyText());
   const stressText = stressAccuracyText();
   writeFileSync(STRESS_OUTPUT, stressText);
@@ -248,15 +253,9 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   writeFileSync(BUDGETS_ACCURACY_OUTPUT, budgetsText);
   writeFileSync(WRITE_PROFILE_OUTPUT, writeProfile);
   writeFileSync(READ_BACK_OUTPUT, readBack);
-  const stress = StressAccuracyFileSchema.parse(JSON.parse(stressText));
-  const { ACCURACY, accuracyReadmeBlock } = await import('../src/data/accuracy.ts');
-  for (const path of ['README.md', 'packages/terset/README.md', 'packages/terset-py/README.md']) {
-    const text = readFileSync(`${REPO}${path}`, 'utf8');
-    if (!text.includes('### Answer accuracy')) continue;
-    const updated = text.replace(/### Answer accuracy\n[\s\S]*?(?=\n## |\n### |$)/u, `${accuracyReadmeBlock(ACCURACY)}\n`);
-    writeFileSync(`${REPO}${path}`, updateStressReadme(updated, stress));
-  }
-  console.log(`Updated accuracy data and README tables from ${String(PUBLISHED_RUNS.length)} TOON runs and ${String(STRESS_PUBLISHED_RUNS.length)} stress runs.`);
+  writeFileSync(HEALTH_ACCURACY_OUTPUT, healthText);
+  console.log(`Updated accuracy data from ${String(PUBLISHED_RUNS.length)} TOON runs and ${String(STRESS_PUBLISHED_RUNS.length)} stress runs. pnpm generate writes the README tables.`);
+  console.log(`Updated the Health MCP accuracy data from ${String(HEALTH_PUBLISHED_RUNS.length)} run.`);
   console.log('Updated real accuracy data for the 40-question and 400-question suites.');
   console.log(`Updated the weather accuracy comparisons for Terset ${WEATHER_RERUN_FORMATS.join(' and ')}.`);
   console.log('Updated the mixed-rows and budgets accuracy comparisons.');

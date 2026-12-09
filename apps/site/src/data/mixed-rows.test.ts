@@ -1,7 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
-import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { MIXED_ROWS_ACCURACY } from './mixed-rows-accuracy.ts';
 import {
   MIXED_ROWS_HEAD,
@@ -93,13 +91,6 @@ describe('mixed-rows benchmark text', () => {
     });
     expect(links[9]?.label).toBe('GPT 6.2 Sol, Terset 1.3 (older) report');
     expect(links[9]?.href).toContain('mixed-rows-13-sol-2026-11-29.md');
-  });
-
-  it('puts the section in benchmark.md after the stress test and before the method', () => {
-    const text = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE);
-    for (const block of mixedRowsMarkdown(MIXED_ROWS_ACCURACY)) expect(text).toContain(block);
-    expect(text.indexOf('## Stress test')).toBeLessThan(text.indexOf('## Lists where a few rows differ'));
-    expect(text.indexOf('## Lists where a few rows differ')).toBeLessThan(text.indexOf('## Method'));
   });
 
   it('names every published mixed-rows run in the bench README', () => {

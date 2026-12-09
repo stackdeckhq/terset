@@ -1,13 +1,14 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Client } from './clients.ts';
+import { CodexTurnError } from './codex-client.ts';
 import { loadSuite } from './data.ts';
 import type { SuiteRecord } from './data.ts';
 import { fingerprint, key, reserveInput } from './plan.ts';
 import type { Task } from './plan.ts';
 import { markdown, summaries } from './report.ts';
-import { budgetsSchema, DEFAULT_TERSET_FORMAT, encodersSchema, inputReservationSchema, modelSchema, responseSchema, resultSchema, runIdSchema } from './schema.ts';
-import type { Budgets, Encoders, InputReservation, Result, Row, TersetFormat, TersetRules, Usage } from './schema.ts';
+import { budgetsSchema, codexCollectionSchema, DEFAULT_TERSET_FORMAT, encodersSchema, inputReservationSchema, modelSchema, responseSchema, resultSchema, runIdSchema } from './schema.ts';
+import type { Budgets, CodexCollection, Encoders, Failure, InputReservation, Response, Result, Row, TersetFormat, TersetRules, Usage } from './schema.ts';
 import { score } from './scoring.ts';
 
 async function installedVersion(name: keyof Encoders): Promise<string> {
@@ -53,6 +54,8 @@ export async function readSavedRun(directory: string, runId: string): Promise<Re
 export async function run(options: {
   runId: string; directory: string; tasks: Task[]; client: Client; mode: Result['mode']; budgets: Budgets;
   inputReservation?: InputReservation; suite?: SuiteRecord;
+  collection?: CodexCollection; concurrency?: number; signal?: AbortSignal;
+  onProgress?: (recorded: number, planned: number) => void;
   /** The Terset format the tasks were planned with. The fingerprint already covers the prompts. */
   tersetFormat?: TersetFormat;
   tersetRules?: TersetRules;
@@ -61,6 +64,10 @@ export async function run(options: {
   for (const task of options.tasks) modelSchema.parse(task.model);
   const budgets = budgetsSchema.parse(options.budgets);
   const inputReservation = inputReservationSchema.parse(options.inputReservation ?? {});
+  const collection = codexCollectionSchema.optional().parse(options.collection);
+  if ((options.mode === 'codex') !== (collection !== undefined)) throw new Error('Codex mode requires collection metadata');
+  const concurrency = options.concurrency ?? 1;
+  if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new Error('Concurrency must be a positive integer');
   if (options.client.maxOutputTokens !== budgets.perCallMaxOutputTokens) throw new Error('Client output cap must equal the run per-call output limit');
   const suite = options.suite ?? loadSuite();
   const tersetRules = options.tersetRules ?? 'on';
@@ -89,6 +96,9 @@ export async function run(options: {
       }
       if ((result.tersetRules ?? 'on') !== tersetRules) throw new Error('Terset rules differ from the saved run');
       if (result.fingerprint !== digest || result.runId !== runId) throw new Error('Run id belongs to a different plan, model configuration, or mode');
+      if (JSON.stringify(result.collection) !== JSON.stringify(collection)) {
+        throw new Error('Collection settings changed since this run started; use a new run id');
+      }
       if (result.encoders && JSON.stringify(result.encoders) !== JSON.stringify(encoders)) {
         throw new Error('Encoder versions changed since this run started; use a new run id');
       }
@@ -101,6 +111,9 @@ export async function run(options: {
       const task = tasksByKey.get(id);
       if (!task || done.has(id) || task.question.groundTruth !== row.expected
         || score(row.text, task.question) !== row.correct) throw new Error('Result rows do not match the plan');
+      if (collection && (row.toolInvocations !== 0 || row.inputTokens !== task.estimatedInputTokens || row.outputTokens === 0)) {
+        throw new Error('Codex rows do not match the collection settings');
+      }
       done.add(id);
     }
     for (const failure of result.failures) {
@@ -112,15 +125,19 @@ export async function run(options: {
       || result.budgetUsed.outputTokens < recorded.reduce((n, row) => n + row.outputTokens, 0)) throw new Error('Invalid persisted budget accounting');
     if (budgets.maxCalls < result.budgetUsed.calls || budgets.maxInputTokens < result.budgetUsed.inputTokens
       || budgets.maxOutputTokens < result.budgetUsed.outputTokens) throw new Error('Cannot set run limits below recorded usage');
-    async function save(): Promise<void> {
+    const taskOrder = new Map(options.tasks.map((task, index) => [key(task), index]));
+    async function save(final = false): Promise<void> {
+      result.rows.sort((a, b) => (taskOrder.get(rowKey(a)) ?? 0) - (taskOrder.get(rowKey(b)) ?? 0));
       const document = { ...result,
         models: [...new Map(options.tasks.map(task => [task.model.id, task.model])).values()],
         ...suite.source, suite: suite.name, dataHashes: suite.hashes, tokenizer: 'o200k_base',
         summary: summaries(result.rows, options.tasks) };
       await writeFile(`${jsonPath}.tmp`, `${JSON.stringify(document, null, 2)}\n`);
       await rename(`${jsonPath}.tmp`, jsonPath);
-      await writeFile(`${markdownPath}.tmp`, markdown(result, options.tasks));
-      await rename(`${markdownPath}.tmp`, markdownPath);
+      if (final) {
+        await writeFile(`${markdownPath}.tmp`, markdown(result, options.tasks));
+        await rename(`${markdownPath}.tmp`, markdownPath);
+      }
     }
     result.status = 'partial';
     result.suite = suite.name;
@@ -129,6 +146,7 @@ export async function run(options: {
     result.tersetRules = tersetRules;
     result.reason = null;
     result.inputReservation = inputReservation;
+    if (collection) result.collection = collection;
     const questions = new Map<string, Task[]>();
     for (const task of options.tasks) {
       const id = JSON.stringify([task.question.dataset, task.question.id]);
@@ -137,39 +155,86 @@ export async function run(options: {
       questions.set(id, group);
     }
     const started = new Set([...result.rows, ...result.failures].map(row => JSON.stringify([row.dataset, row.questionId])));
-    const orderedQuestions = [...questions].sort(([a], [b]) => Number(started.has(b)) - Number(started.has(a)));
-    for (const [, group] of orderedQuestions) {
-      const pending = group.filter(task => !done.has(key(task))).map(task => ({
+    const groups = [...questions].sort(([a], [b]) => Number(started.has(b)) - Number(started.has(a)))
+      .map(([, group]) => group.filter(task => !done.has(key(task))).map(task => ({
         task, reservation: reserveInput(task.estimatedInputTokens, inputReservation),
-      }));
-      // Reserve the entire question across formats and models before its first
-      // request. Budget stops therefore never start an incomplete comparison.
+      }))).filter(group => group.length > 0);
+
+    type Pending = { task: Task; reservation: number };
+    type Settlement = { attempt: Failure; task: Task } & (
+      { answer: Response } | { error: unknown }
+    );
+    const active = new Map<Failure, Promise<Settlement>>();
+    let groupIndex = 0;
+    let pending: Pending[] = [];
+    let failureReason: string | null = null;
+    let budgetReason: string | null = null;
+    function questionBudgetStop(group: Pending[]): string | null {
       const projected = { ...result.budgetUsed };
-      for (const { reservation } of pending) {
+      for (const { reservation } of group) {
         const stop = budgetStop(projected, budgets, reservation);
-        if (stop) { result.reason = stop; await save(); return result; }
+        if (stop) return stop;
         projected.calls++;
         projected.inputTokens += reservation;
         projected.outputTokens += budgets.perCallMaxOutputTokens;
       }
-      for (const { task, reservation } of pending) {
-        const stop = budgetStop(result.budgetUsed, budgets, reservation);
-        if (stop) { result.reason = stop; await save(); return result; }
-        // Persist before the request so interruption cannot erase a potentially
-        // billed call. Explicit resume retains every failed attempt's charges.
+      return null;
+    }
+
+    async function ask(task: Task, attempt: Failure): Promise<Settlement> {
+      try {
+        const answer = responseSchema.parse(await options.client.ask(task.model, task.prompt));
+        if (collection && (answer.toolInvocations !== 0 || answer.inputTokens !== task.estimatedInputTokens || answer.outputTokens === 0)) {
+          throw new CodexTurnError('Codex answer does not match the collection settings');
+        }
+        return { attempt, task, answer };
+      } catch (error) { return { attempt, task, error }; }
+    }
+
+    const reservedReason = 'request failed or interrupted; usage reserved';
+    // Only this loop mutates the checkpoint. Each attempt is written before
+    // dispatch and each accepted answer is written as soon as it is collected.
+    while (active.size > 0 || pending.length > 0 || groupIndex < groups.length) {
+      while (active.size < concurrency && !failureReason && !options.signal?.aborted) {
+        if (pending.length === 0) {
+          const group = groups[groupIndex];
+          if (!group) break;
+          // Admit every missing format before starting a question. Active
+          // requests already count against the projected budget.
+          budgetReason = questionBudgetStop(group);
+          if (budgetReason) break;
+          pending = group;
+          groupIndex++;
+        }
+        const next = pending[0];
+        if (!next) break;
+        const { task, reservation } = next;
+        budgetReason = budgetStop(result.budgetUsed, budgets, reservation);
+        if (budgetReason) break;
+        pending.shift();
         result.budgetUsed.calls++;
         result.budgetUsed.inputTokens += reservation;
         result.budgetUsed.outputTokens += budgets.perCallMaxOutputTokens;
-        const attempt = { model: task.model.id, format: task.format, dataset: task.question.dataset,
-          questionId: task.question.id, status: 'reserved' as 'reserved' | 'failed',
+        const attempt: Failure = { model: task.model.id, format: task.format, dataset: task.question.dataset,
+          questionId: task.question.id, status: 'reserved',
           inputTokens: reservation, outputTokens: budgets.perCallMaxOutputTokens };
         result.failures.push(attempt);
-        result.reason = 'request failed or interrupted; usage reserved';
+        result.reason = reservedReason;
         await save();
-        let answer;
-        try { answer = responseSchema.parse(await options.client.ask(task.model, task.prompt)); }
-        catch { attempt.status = 'failed'; await save(); return result; }
-        result.failures.pop();
+        active.set(attempt, ask(task, attempt));
+      }
+      if (active.size === 0) break;
+      const settlement = await Promise.race(active.values());
+      const { attempt, task } = settlement;
+      active.delete(attempt);
+      if ('error' in settlement) {
+        attempt.status = 'failed';
+        if (settlement.error instanceof CodexTurnError) attempt.diagnostic = settlement.error.message;
+        failureReason ??= attempt.diagnostic ? `request failed: ${attempt.diagnostic}; usage reserved` : reservedReason;
+      } else {
+        const { answer } = settlement;
+        const reservation = attempt.inputTokens;
+        result.failures.splice(result.failures.indexOf(attempt), 1);
         result.rows.push({ ...answer, model: task.model.id, format: task.format, dataset: task.question.dataset,
           questionId: task.question.id, expected: task.question.groundTruth, correct: score(answer.text, task.question),
           reservedInputTokens: reservation });
@@ -179,12 +244,15 @@ export async function run(options: {
           await appendFile(join(options.directory, `${runId}.log`),
             `Warning: reported input ${answer.inputTokens} exceeds reservation ${reservation}; call ${result.budgetUsed.calls}.\n`);
         }
-        result.reason = null;
-        await save();
       }
+      result.reason = failureReason ?? (active.size > 0 ? reservedReason : null);
+      await save();
+      if ('answer' in settlement) options.onProgress?.(result.rows.length, result.plannedCalls);
     }
-    result.status = 'complete';
-    await save();
+    result.reason = failureReason ?? (options.signal?.aborted && result.rows.length !== result.plannedCalls
+      ? 'interrupted; checkpoint saved' : budgetReason);
+    if (result.reason === null) result.status = 'complete';
+    await save(true);
     return result;
   } finally {
     await lock.close();

@@ -1,8 +1,11 @@
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import fakeModel from '../fixtures/fake-model.json' with { type: 'json' };
 import { fakeClient, httpClient } from './clients.ts';
+import { codexClient, codexCollection, estimateCodexInputTokens } from './codex-client.ts';
 import { loadSuite, selectQuestions, suiteNameSchema, SuiteUnavailableError } from './data.ts';
 import { describePlan, plan } from './plan.ts';
 import { readSavedRun, run } from './runner.ts';
@@ -20,30 +23,37 @@ function integer(value: string | undefined, fallback: number, name: string, allo
 export async function main(args: string[], log: (text: string) => void = console.log,
   directory = fileURLToPath(new URL('../results/', import.meta.url))): Promise<void> {
   const { values } = parseArgs({ args, options: {
-    'dry-run': { type: 'boolean' }, fake: { type: 'boolean' }, http: { type: 'boolean' },
+    'dry-run': { type: 'boolean' }, fake: { type: 'boolean' }, http: { type: 'boolean' }, codex: { type: 'boolean' },
     config: { type: 'string' }, 'run-id': { type: 'string' }, limit: { type: 'string' },
     formats: { type: 'string' }, datasets: { type: 'string' }, suite: { type: 'string' }, 'terset-format': { type: 'string' },
     'terset-rules': { type: 'string' },
     'max-calls': { type: 'string' }, 'max-input-tokens': { type: 'string' },
     'max-output-tokens': { type: 'string' }, 'per-call-max-output-tokens': { type: 'string' },
+    concurrency: { type: 'string' }, 'time-limit-seconds': { type: 'string' },
     help: { type: 'boolean' },
   } });
   if (values.help) {
-    log('pnpm bench [--dry-run] [--fake | --http --config FILE] [--run-id ID] [--limit N]\n'
+    log('pnpm bench [--dry-run] [--fake | --http | --codex] [--config FILE] [--run-id ID] [--limit N]\n'
       + `  --suite ${suiteNameSchema.options.join('|')} --formats a,b,c --datasets a,b --terset-format ${tersetFormatSchema.options.join('|')}\n`
       + '  --terset-rules on|off (default on) controls the Terset prompt primer.\n'
       + '  --max-calls N --max-input-tokens N --max-output-tokens N --per-call-max-output-tokens N\n'
-      + 'Fake mode is the default. HTTP mode requires explicit config and all four budget flags.');
+      + '  --concurrency N (Codex default 8, other modes default 1)\n'
+      + '  --time-limit-seconds N stops Codex dispatch and saves in-flight results.\n'
+      + 'Fake mode is the default. HTTP and Codex modes require explicit config and all four budget flags.');
     return;
   }
-  if (values.fake && values.http) throw new Error('Choose either fake or HTTP mode');
-  if (values.http && (!values.config || values['max-calls'] === undefined || values['max-input-tokens'] === undefined
+  if ([values.fake, values.http, values.codex].filter(Boolean).length > 1) throw new Error('Choose one benchmark mode');
+  const mode = values.codex ? 'codex' : values.http ? 'http' : 'fake';
+  if (mode !== 'fake' && (!values.config || values['max-calls'] === undefined || values['max-input-tokens'] === undefined
     || values['max-output-tokens'] === undefined || values['per-call-max-output-tokens'] === undefined)) {
-    throw new Error('HTTP mode requires --config and all four explicit budget flags');
+    throw new Error(`${mode} mode requires --config and all four explicit budget flags`);
   }
   const config = values.config
     ? configSchema.parse(JSON.parse(await readFile(values.config, 'utf8')) as unknown)
     : configSchema.parse({ models: [modelSchema.parse(fakeModel)] });
+  if (mode === 'codex' && config.models.some(model => model.api !== 'openai')) {
+    throw new Error('Codex mode requires OpenAI models');
+  }
   const limit = values.limit === undefined ? undefined : integer(values.limit, 1, 'limit', false);
   const formats = values.formats === undefined ? FORMATS : selectedFormatsSchema.parse(values.formats.split(','));
   const suite = loadSuite(suiteNameSchema.parse(values.suite ?? 'toon'));
@@ -59,9 +69,16 @@ export async function main(args: string[], log: (text: string) => void = console
     throw new Error('Terset rules differ from the saved run');
   }
   const tasks = plan(config.models, selectQuestions(limit, datasets, suite), formats, suite.datasets, tersetFormat, tersetRules);
+  if (mode === 'codex') {
+    for (const task of tasks) task.estimatedInputTokens = estimateCodexInputTokens(task.prompt);
+  }
   const defaultOutputCap = isPairedAccuracySuite(suite.name) ? 8192 : 128;
   const perCallMaxOutputTokens = integer(values['per-call-max-output-tokens'], defaultOutputCap, 'per-call max output tokens', false);
+  const concurrency = integer(values.concurrency, mode === 'codex' ? 8 : 1, 'concurrency', false);
+  const seconds = integer(values['time-limit-seconds'], 0, 'time limit', false);
+  if (seconds && (mode !== 'codex' || seconds > 2_147_483)) throw new Error('Invalid Codex time limit');
   log(describePlan(tasks, config.inputReservation, perCallMaxOutputTokens));
+  if (mode === 'codex') log('Codex counts the complete submitted text and reserves output tokens for budgeting.');
   if (values['dry-run']) { log('Dry run: no calls made and no results written.'); return; }
   const budgets: Budgets = {
     maxCalls: integer(values['max-calls'], 10_000, 'max calls'),
@@ -69,14 +86,35 @@ export async function main(args: string[], log: (text: string) => void = console
     maxOutputTokens: integer(values['max-output-tokens'], 1_000_000, 'max output tokens'),
     perCallMaxOutputTokens,
   };
-  const answers = new Map(tasks.map(t => [t.prompt.user, t.question.groundTruth]));
-  const mode = values.http ? 'http' : 'fake';
-  const client = mode === 'http' ? httpClient({ maxOutputTokens: budgets.perCallMaxOutputTokens })
-    : fakeClient(prompt => answers.get(prompt.user) ?? 'FAKE', budgets.perCallMaxOutputTokens);
   const runId = values['run-id'] ?? `${mode}-${new Date().toISOString().replaceAll(/[^a-zA-Z0-9]/g, '')}`;
-  const result = await run({ runId, directory, tasks, client, mode, budgets, inputReservation: config.inputReservation, suite, tersetFormat, tersetRules });
+  const options = { runId, directory, tasks, mode, budgets, inputReservation: config.inputReservation,
+    suite, tersetFormat, tersetRules, concurrency } satisfies Omit<Parameters<typeof run>[0], 'client'>;
+  async function runCodex() {
+    const collection = await codexCollection();
+    const cwd = await mkdtemp(join(tmpdir(), 'terset-codex-'));
+    const pause = new AbortController();
+    const stop = () => { pause.abort(); };
+    const timer = seconds ? setTimeout(stop, seconds * 1000).unref() : undefined;
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+    try {
+      return await run({ ...options, collection, signal: pause.signal, client: codexClient({ maxOutputTokens: perCallMaxOutputTokens, cwd }),
+        onProgress: (recorded, planned) => {
+          if (recorded % 30 === 0 || recorded === planned) log(`Checkpoint: ${recorded}/${planned} recorded.`);
+        } });
+    } finally {
+      clearTimeout(timer);
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
+      await rm(cwd, { recursive: true, force: true });
+    }
+  }
+  const answers = new Map(mode === 'fake' ? tasks.map(t => [t.prompt.user, t.question.groundTruth]) : []);
+  const result = mode === 'codex' ? await runCodex()
+    : await run({ ...options, client: mode === 'http' ? httpClient({ maxOutputTokens: perCallMaxOutputTokens })
+      : fakeClient(prompt => answers.get(prompt.user) ?? 'FAKE', perCallMaxOutputTokens) });
   log(`${result.status}: ${result.rows.length}/${result.plannedCalls} recorded; reason: ${result.reason ?? 'none'}`);
-  log(`Results: ${directory}${runId}.json\nSummary: ${directory}${runId}.md`);
+  log(`Results: ${join(directory, `${runId}.json`)}\nSummary: ${join(directory, `${runId}.md`)}`);
   if (result.reason?.startsWith('request failed')) process.exitCode = 1;
 }
 
@@ -85,7 +123,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // Config and provider errors may contain user-controlled or secret text.
     // Never print raw exceptions or response bodies.
     console.error(error instanceof SuiteUnavailableError ? error.message
-      : 'Benchmark failed. Check arguments, config, required TERSET_BENCH_BASE_URL / TERSET_BENCH_API_KEY, and any saved partial report. Details withheld.');
+      : 'Benchmark failed. Check arguments, config, provider setup, and any saved partial report. Details withheld.');
     process.exitCode = 1;
   });
 }

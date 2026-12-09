@@ -138,6 +138,20 @@ export const PREVIOUS_FORMAT: FormatVersion = ((): FormatVersion => {
 /** The first package version that reads the default format. versions.test.ts checks it against CHANGELOG.md. */
 export const DEFAULT_FORMAT_SINCE = '0.10.0';
 
+/**
+ * True when a results file used the default format. Live pages show a results file only then;
+ * older runs stay in bench/published/. check-current-format.ts fails the build on any other.
+ */
+export function isCurrentFormat(version: string): boolean {
+  return version === DEFAULT_FORMAT;
+}
+
+/** Where older runs, in earlier formats, are kept. */
+export const PUBLISHED_RUNS_URL = `${REPO_URL}/tree/main/bench/published`;
+
+/** The one line a live page gives older runs, in Markdown. */
+export const ARCHIVE_NOTE = `Every number here uses Terset ${DEFAULT_FORMAT}. Older runs in earlier formats stay in [bench/published/](${PUBLISHED_RUNS_URL}).`;
+
 /** The tag on a result from an earlier format. Throws for the default format, which is not earlier. */
 export function earlierRunsTag(version: FormatVersion): string {
   if (version === DEFAULT_FORMAT) throw new Error(`Format ${version} is the default, not an earlier format`);
@@ -229,7 +243,7 @@ export function childBytesLine(example: ChildExample): string {
 
 function childMarkdown(example: ChildExample): string {
   return [
-    '## Child tables, new in 1.5',
+    '## Child tables',
     'JSON in:',
     fence('json', example.json),
     'Terset out. `lines[]` marks the list column. Its rows sit one space deeper:',

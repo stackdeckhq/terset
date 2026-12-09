@@ -32,8 +32,8 @@ describe('public deploy files', () => {
     expect(locs.every((loc) => loc?.startsWith(`${SITE_URL}/`) === true)).toBe(true);
   });
 
-  it('robots.txt allows every crawler and points at the sitemap', () => {
-    expect(read('robots.txt')).toBe(`User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+  it('robots.txt allows every crawler and points at the LLM guide and the sitemap', () => {
+    expect(read('robots.txt')).toBe(`User-agent: *\nAllow: /\n\n# LLM guide: ${SITE_URL}/llms.txt\nSitemap: ${SITE_URL}/sitemap.xml\n`);
   });
 
   it('_headers gives static assets the same security headers as the worker', () => {

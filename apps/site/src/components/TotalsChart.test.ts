@@ -6,7 +6,7 @@ import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { COUNTERS, TOON_BEST_NOTE, benchTotals, counterList, formatCount, lossesLine } from '../data/numbers.ts';
+import { BENCH_FILE, CLAUDE_FILE, PRICES, TOON_BEST_NOTE, buildCounters, benchTotals, counterList, formatCount, lossesLine } from '../data/numbers.ts';
 import type { CounterId, Counters } from '../data/numbers.ts';
 import { TotalsChart, totalsBars } from './TotalsChart.tsx';
 
@@ -18,10 +18,13 @@ vi.mock('@tanstack/react-router', () => ({
 const BENCH_CSS = readFileSync(new URL('../styles/bench.css', import.meta.url), 'utf8');
 const BENCHMARK_ROUTE = readFileSync(new URL('../routes/benchmark.tsx', import.meta.url), 'utf8');
 
+// Both committed counters, built from the files so the Claude view is ready even
+// while the site shows o200k_base only.
 function ready(): Counters {
-  if (COUNTERS === null) throw new Error('the bench file is pending');
-  if (COUNTERS.claude === null) throw new Error('the Claude file is pending');
-  return COUNTERS;
+  const counters = buildCounters(BENCH_FILE, CLAUDE_FILE, PRICES);
+  if (counters === null) throw new Error('the bench file is pending');
+  if (counters.claude === null) throw new Error('the Claude file is pending');
+  return counters;
 }
 
 function render(counters: Counters | null, picked: CounterId): string {
@@ -87,8 +90,8 @@ describe('totals chart', () => {
     }
   });
 
-  it('gives the method fold on /benchmark the anchor the footnote links to', () => {
-    expect(BENCHMARK_ROUTE).toMatch(/<Fold title="Method" [^>]*bodyId="method">/u);
+  it('gives the method section on /benchmark the anchor the footnote links to', () => {
+    expect(BENCHMARK_ROUTE).toMatch(/<section [^>]*id="method"/u);
   });
 
   it('renders nothing while the bench is pending', () => {

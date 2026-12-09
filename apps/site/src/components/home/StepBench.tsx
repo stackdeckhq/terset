@@ -5,8 +5,6 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BUDGETS_ACCURACY } from '../../data/budgets-accuracy.ts';
-import { BUDGETS_ANCHOR, budgetsHomeLine } from '../../data/budgets.ts';
 import { BENCH, COUNTERS, PENDING_LABEL, counterList, countersNote, formatCount, pct } from '../../data/numbers.ts';
 import type { BenchFile, CounterId, Counters } from '../../data/numbers.ts';
 import type { Trio } from '../../data/bench-schema.ts';
@@ -15,8 +13,6 @@ import type { HomeHeadline } from '../../data/proof.ts';
 import { BenchChart } from '../BenchChart.tsx';
 import { TotalsChart } from '../TotalsChart.tsx';
 import { Reveal, Step } from './Step.tsx';
-
-const BUDGETS_LINE = budgetsHomeLine(BUDGETS_ACCURACY);
 
 /** Everything in step 6 that changes with the chart's counter tab. */
 export interface BenchView {
@@ -123,10 +119,7 @@ export function StepBench() {
       </Reveal>
       <BenchChart bench={BENCH} counters={COUNTERS} headingId="chart-h" control={{ picked, onPick: setPicked }} view="change" />
       <p className="acc-home">
-        {BUDGETS_LINE}{' '}
-        <Link to="/benchmark" hash={BUDGETS_ANCHOR}>
-          See the scores and cost
-        </Link>
+        <Link to="/benchmark">See every case, the real files and the method</Link>
       </p>
       <p className="foot-note">
         <Swap picked={picked} render={(item) => item.foot} />

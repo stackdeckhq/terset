@@ -4,16 +4,16 @@
 // An unknown placeholder, or one left behind, is an error.
 import { PENDING_NOTE, benchSummary, jsonWinsNote } from '../src/data/bench.ts';
 import type { BenchFile } from '../src/data/bench.ts';
-import { BUDGETS_ACCURACY } from '../src/data/budgets-accuracy.ts';
+import { SWEEP } from '../src/data/sweep.ts';
 import { verdictLine, verdictNotLines, verdictNumbers } from '../src/data/verdict.ts';
 import { FORMAT_LINE } from '../src/data/docs.ts';
 import type { GeneratedSamples } from '../src/data/generated-schema.ts';
 import { QUALITY_FAIRNESS, QUALITY_LIMITS, QUALITY_SUMMARY } from '../src/data/quality.ts';
-import { CRATE_NAME, INSTALL_COMMANDS, PACKAGE_LICENSE, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, REPO_URL } from '../src/data/site.ts';
+import { CRATE_NAME, INSTALL_COMMANDS, PACKAGE_NAME, PYPI_NAME, RELEASE_LINE, REPO_URL } from '../src/data/site.ts';
 import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, RS_IMPORT_LINE, RS_USAGE_LINES, USAGE_LINES } from '../src/lib/format.ts';
 
 /** The release sentence, from the one place in src/data/site.ts. */
-const RELEASE_TEXT = `Terset ${PACKAGE_VERSION} is licensed under ${PACKAGE_LICENSE}. Source: ${REPO_URL}`;
+const RELEASE_TEXT = `${RELEASE_LINE}. Source: ${REPO_URL}`;
 const INSTALL_TEXT = `The official packages are \`${PACKAGE_NAME}\` on npm, \`${PYPI_NAME}\` on PyPI and \`${CRATE_NAME}\` on crates.io. Use \`${INSTALL_COMMANDS.pnpm}\` for JavaScript, \`pip install ${PYPI_NAME}\` for Python or \`cargo add ${CRATE_NAME}\` for Rust. Packages with similar names are not Terset.`;
 
 const bullets = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join('\n');
@@ -43,8 +43,8 @@ export function renderContent(template: string, generated: GeneratedSamples, ben
     if (name === 'FORMAT') return FORMAT_LINE;
     if (name === 'QUALITY') return `${QUALITY_SUMMARY} ${QUALITY_FAIRNESS} ${QUALITY_LIMITS}`;
     if (name === 'BENCH') return benchText(bench);
-    if (name === 'VERDICT') return verdictLine(bench, BUDGETS_ACCURACY);
-    if (name === 'NUMBERS') return bullets(verdictNumbers(bench, BUDGETS_ACCURACY));
+    if (name === 'VERDICT') return verdictLine(bench);
+    if (name === 'NUMBERS') return bullets(verdictNumbers(bench, SWEEP));
     if (name === 'NOT') return bullets(verdictNotLines(bench));
     if (name === 'EXAMPLE' && arg !== undefined) return example(generated, arg);
     throw new Error(`Unknown placeholder ${match}`);

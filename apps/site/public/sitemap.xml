@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://terset.dev/</loc></url>
-  <url><loc>https://terset.dev/docs</loc></url>
-  <url><loc>https://terset.dev/format</loc></url>
-  <url><loc>https://terset.dev/benchmark</loc></url>
-  <url><loc>https://terset.dev/workload</loc></url>
-  <url><loc>https://terset.dev/agents</loc></url>
-  <url><loc>https://terset.dev/compare</loc></url>
-  <url><loc>https://terset.dev/recipes</loc></url>
+  <url><loc>https://terset.dev/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://terset.dev/docs</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://terset.dev/format</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://terset.dev/benchmark</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://terset.dev/workload</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://terset.dev/agents</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://terset.dev/compare</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://terset.dev/recipes</loc><lastmod>2026-12-09</lastmod></url>
 </urlset>

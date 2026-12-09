@@ -7,15 +7,13 @@
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import benchRaw from './bench-results.json' with { type: 'json' };
 import claudeRaw from './claude-counts.json' with { type: 'json' };
-import { ACCURACY, accuracyOverlapLine } from './accuracy.ts';
-import { BUDGETS_ACCURACY } from './budgets-accuracy.ts';
-import { BUDGETS_ANCHOR, budgetsHomeLine } from './budgets.ts';
+import { ACCURACY, accuracyOverlapLine, accuracyReadmeBlock, answeredBy } from './accuracy.ts';
 import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotals, benchTotalsRow, formatCount, totalsNote, tsvSizeNote, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import { benchmarkKeepElse, benchmarkMethod } from './benchmark-doc.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
-import { COST_TABLE_HEAD, bothCountsFormat, buildCounters, costMethod, costTableRows, costTotalsRow, counterLosses, priceLine } from './counters.ts';
-import type { Counter } from './counters.ts';
+import { COST_TABLE_HEAD, bothCountsFormat, buildCounters, costMethod, currentClaude, costTableRows, costTotalsRow, counterLosses, priceLine } from './counters.ts';
+import type { Counter, Counters } from './counters.ts';
 import {
   BADGES,
   COMPARE_CSV,
@@ -50,7 +48,7 @@ import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, RS_IMPORT_LINE, RS_USAGE_L
 import { CRATE_NAME, INSTALL_COMMANDS, PYPI_NAME, RAW_FILES, rawUrl, SITE_URL, TAGLINE } from './site.ts';
 import type { RawPath } from './site.ts';
 import { SWEEP, sweepReadmeLine } from './sweep.ts';
-import { DEFAULT_FORMAT } from './versions.ts';
+import { ARCHIVE_NOTE, DEFAULT_FORMAT, PUBLISHED_RUNS_URL, isCurrentFormat } from './versions.ts';
 import { WORKED_EXAMPLE, WORKED_README_PLACEMENT, rulesAndData, workedExampleAtSize } from './worked-example.ts';
 import type { WorkedExample } from './worked-example.ts';
 
@@ -235,11 +233,16 @@ function seeIt(): string {
   ].join('\n\n');
 }
 
-/** Both counters from the committed files. The READMEs state numbers, so a pending file is an error here. */
-function readmeCounters(): { readonly o200k: Counter; readonly claude: Counter } {
-  const counters = buildCounters(benchRaw as BenchFile, claudeRaw as ClaudeCounts, PRICES);
-  if (counters === null || counters.claude === null) throw new Error('The README numbers need both bench-results.json and claude-counts.json to be ready');
-  return { o200k: counters.o200k, claude: counters.claude };
+/** The Claude counts the READMEs show: only counts made with the default format, as on the site. */
+function shownClaude(): ClaudeCounts {
+  return currentClaude(claudeRaw as ClaudeCounts);
+}
+
+/** The counters from the committed files. The READMEs state numbers, so a pending bench file is an error here. */
+function readmeCounters(): Counters & { readonly shown: readonly Counter[] } {
+  const counters = buildCounters(benchRaw as BenchFile, shownClaude(), PRICES);
+  if (counters === null) throw new Error('The README numbers need bench-results.json to be ready');
+  return { ...counters, shown: counters.claude === null ? [counters.o200k] : [counters.o200k, counters.claude] };
 }
 
 /** "26.5%": how much smaller `value` is than `base`. Throws when it is not smaller, so no README line can claim a saving that is not there. */
@@ -249,8 +252,9 @@ function fewer(value: number, base: number): string {
 }
 
 /** "in 10 of 11 cases on both counters", or each counter named when they differ. */
-function inCases(count: (counter: Counter) => number, o200k: Counter, claude: Counter): string {
+function inCases(count: (counter: Counter) => number, o200k: Counter, claude: Counter | null): string {
   const total = String(o200k.cases.length);
+  if (claude === null) return `in ${String(count(o200k))} of ${total} cases on ${o200k.name}`;
   if (count(o200k) === count(claude)) return `in ${String(count(o200k))} of ${total} cases on both counters`;
   return `in ${String(count(o200k))} of ${total} cases on ${o200k.name} and ${String(count(claude))} on Claude`;
 }
@@ -259,8 +263,9 @@ function inCases(count: (counter: Counter) => number, o200k: Counter, claude: Co
 function pitch(): string {
   const { o200k, claude } = readmeCounters();
   const open = benchTotals(o200k);
-  const own = benchTotals(claude);
-  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than the best form of TOON, another table format for prompts. These counts use the open \`${o200k.name}\` tokenizer. The saved ${claude.label} counts (measured on Terset ${claude.format}) show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens. [See the benchmark](#benchmark).`;
+  const own = claude === null ? null : benchTotals(claude);
+  const claudeLine = claude === null || own === null ? '' : ` The ${claude.label} counts show ${fewer(own.terset, own.json)} and ${fewer(own.terset, own.toon)} fewer tokens.`;
+  const tokens = `- **Fewer tokens.** Over the ${String(o200k.cases.length)} benchmark cases, Terset ${DEFAULT_FORMAT} used ${fewer(open.terset, open.json)} fewer tokens than compact JSON and ${fewer(open.terset, open.toon)} fewer than the best form of TOON, another table format for prompts. These counts use the open \`${o200k.name}\` tokenizer.${claudeLine} [See the benchmark](#benchmark).`;
   return [PITCH_INTRO, [tokens, ...PITCH_HIGHLIGHTS.map((item) => `- **${item.title}** ${item.text}`)].join('\n')].join('\n\n');
 }
 
@@ -273,7 +278,7 @@ function compare(): string {
   const csvWins = (counter: Counter): number => counter.cases.filter((row) => row.csv !== null && row.csvExact === true && row.csv < row.terset).length;
   return [
     `- **Compact JSON** is the baseline here. Terset is smaller ${inCases(underJson, o200k, claude)}.`,
-    `- **TOON** is another table format for prompts. Terset is smaller ${inCases(underToon, o200k, claude)}. TOON's best form is smaller in ${String(toonWins(o200k))} on ${o200k.name} and ${String(toonWins(claude))} on Claude, all listed in the benchmark below. ${COMPARE_TOON_SHAPE}`,
+    `- **TOON** is another table format for prompts. Terset is smaller ${inCases(underToon, o200k, claude)}. TOON's best form is smaller in ${String(toonWins(o200k))} on ${o200k.name}${claude === null ? '' : ` and ${String(toonWins(claude))} on Claude`}, all listed in the benchmark below. ${COMPARE_TOON_SHAPE}`,
     `- **CSV** needs no rules line. Where it reads back to the same data, it is smaller than Terset ${inCases(csvWins, o200k, claude)}. ${COMPARE_CSV}`,
     `- **YAML and pretty JSON** are easy for people to read and cost the most in total here. Over all ${String(o200k.cases.length)} cases on ${o200k.name}, Terset is ${fewer(open.terset, open.yaml)} smaller than YAML and ${fewer(open.terset, open.jsonPretty)} smaller than pretty JSON.`,
   ].join('\n');
@@ -281,10 +286,9 @@ function compare(): string {
 
 /** The totals table at the top of the Benchmark section. The full ledger follows it. */
 function benchSummary(): string {
-  const { o200k, claude } = readmeCounters();
-  const open = benchTotals(o200k);
-  const own = benchTotals(claude);
-  const rows: readonly (readonly [name: string, key: keyof typeof open])[] = [
+  const { o200k, claude, shown } = readmeCounters();
+  const totals = shown.map((counter) => benchTotals(counter));
+  const rows: readonly (readonly [name: string, key: keyof ReturnType<typeof benchTotals>])[] = [
     ['Terset', 'terset'],
     ['TOON best', 'toon'],
     ['Compact JSON', 'json'],
@@ -293,9 +297,12 @@ function benchSummary(): string {
   ];
   return [
     `Total tokens over all ${String(o200k.cases.length)} cases. Lower is better. Terset counts include its rules line. ${TOON_BEST_NOTE}`,
-    [`| Format | ${o200k.name} | ${claude.label} |`, '| --- | --- | --- |', ...rows.map(([name, key]) => `| ${name} | ${formatCount(open[key])} | ${formatCount(own[key])} |`)].join('\n'),
-    [o200k, claude].map((counter) => `- ${counterLosses(counter)}`).join('\n'),
-    `${bothCountsFormat(claude)} Open the section below for every case, the input cost and the method.`,
+    readmeTable(
+      ['Format', ...shown.map((counter) => (counter.id === 'o200k' ? counter.name : counter.label))],
+      rows.map(([name, key]) => [name, ...totals.map((total) => formatCount(total[key]))]),
+    ),
+    shown.map((counter) => `- ${counterLosses(counter)}`).join('\n'),
+    `${claude === null ? `Counts use Terset ${DEFAULT_FORMAT}.` : bothCountsFormat(claude)} Open the section below for every case, the input cost and the method.`,
   ].join('\n\n');
 }
 
@@ -308,16 +315,16 @@ function benchDetails(): string {
   const bench = benchRaw as BenchFile;
   if (bench.status !== 'ready') throw new Error('The README benchmark details need bench-results.json to be ready');
   const counters = readmeCounters();
-  const { o200k, claude } = counters;
+  const { shown } = counters;
   const bullets = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join('\n');
   const caseHead = ['Case', 'Terset', 'Compact JSON', 'YAML', 'TOON best', 'Terset vs compact JSON'];
-  const caseSections = [o200k, claude].flatMap((counter) => {
+  const caseSections = shown.flatMap((counter) => {
     const rows = [...benchTableRows(counter), benchTotalsRow(counter)].map(
       ([name, terset, json, , yaml, toon, , vsJson]) => [name, terset, json, yaml, toon, vsJson],
     );
     return [`### ${counter.id === 'o200k' ? counter.name : counter.label}`, readmeTable(caseHead, rows), caseSummary(counter), totalsNote(counter)];
   });
-  const costSections = [claude, o200k].flatMap((counter) => [
+  const costSections = [...shown].reverse().flatMap((counter) => [
     `${counter.price.model} at ${priceLine(counter.price)}, on the ${counter.id === 'o200k' ? '`o200k_base`' : counter.name} counts:`,
     readmeTable(COST_TABLE_HEAD, [...costTableRows(counter), costTotalsRow(counter)]),
   ]);
@@ -328,7 +335,7 @@ function benchDetails(): string {
     'Input cost for 1,000 requests of each case, in US dollars. Input tokens only, at the list price on the day it was read. It is not a bill.',
     ...costSections,
     'How it was measured:',
-    bullets([`The \`o200k_base\` counts use Terset ${DEFAULT_FORMAT} and run locally.`, ...benchmarkMethod(bench, claudeRaw as ClaudeCounts).slice(1)]),
+    bullets([`The \`o200k_base\` counts use Terset ${DEFAULT_FORMAT} and run locally.`, ...benchmarkMethod(bench, shownClaude()).slice(1)]),
     'How the cost was worked out:',
     bullets(costMethod(counters, PRICES.readOn)),
     'Where Terset does not win:',
@@ -336,13 +343,18 @@ function benchDetails(): string {
     sweepReadmeLine(SWEEP, bench),
     `Token counts say nothing about answer quality. Terset is about fewer tokens. Other tokenizers and models will give other counts. See the [full benchmark](${SITE_URL}/benchmark) for pretty JSON and CSV counts.`,
     '</details>',
+    // Only a run in the default format shows its table. Older runs stay in the archive.
+    ...(isCurrentFormat(ACCURACY.tersetFormat) ? [accuracyReadmeBlock(ACCURACY)] : []),
+    ARCHIVE_NOTE,
   ].join('\n\n');
 }
 
 /** Short answers to the questions a new reader asks first. */
 function faq(): string {
-  // The budgets scores first, then their tokens; the larger 244-question run follows, with its format named.
-  const accuracy = `**Does it change answer accuracy?** ${budgetsHomeLine(BUDGETS_ACCURACY)} See [the budgets test](${SITE_URL}/benchmark#${BUDGETS_ANCHOR}). In a second test with Terset ${ACCURACY.tersetFormat}, each model answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} Published API-metered accuracy runs currently measure Terset ${ACCURACY.tersetFormat} and 1.5; pin \`format: "${ACCURACY.tersetFormat}"\` (or \`"1.5"\` for tiny non-reasoning models) when you need a published accuracy run. See [Answer accuracy](#answer-accuracy).`;
+  // Only a run in the default format answers here. Until it lands, the answer says so and points to the archive.
+  const accuracy = isCurrentFormat(ACCURACY.tersetFormat)
+    ? `**Does it change answer accuracy?** ${answeredBy(ACCURACY)} answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [answer accuracy](${SITE_URL}/benchmark#accuracy).`
+    : `**Does it change answer accuracy?** The answer-accuracy run for Terset ${DEFAULT_FORMAT} is not published yet. Token counts say nothing about answers. Runs in earlier formats, with every answer, are in [bench/published/](${PUBLISHED_RUNS_URL}).`;
   const tsv = `**What does it add over TSV?** ${tsvSizeNote(benchRaw as BenchFile, true)} ${TSV_ADDS}`;
   const structured = `${FAQ_STRUCTURED} ${writeProfileFewerLine(WRITE_PROFILE_RUN)} See [Writing records](${SITE_URL}/benchmark#${WRITE_PROFILE_ANCHOR}).`;
   return [FAQ_STABLE, accuracy, tsv, structured, FAQ_RULES, FAQ_NAME].join('\n\n');

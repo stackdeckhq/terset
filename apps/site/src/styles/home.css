@@ -413,10 +413,15 @@ html:not(.js) .tokv { display: none; }
 .klist .klink { display: inline-block; margin-top: var(--s-2); font-size: var(--t-body); }
 .klist code { display: block; margin-top: var(--s-2); font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-.keep .more { margin-top: var(--s-8); }
-/* The limits heading lives inside the disclosure's summary, so it keeps the summary's size. */
-.limits-h { display: inline; font: inherit; color: inherit; letter-spacing: inherit; }
+.limits-h { margin: var(--s-8) 0 var(--s-3); font-size: var(--t-h3); font-weight: var(--w-head); letter-spacing: -.015em; }
 .limits { margin: 0; padding-left: 22px; max-width: 72ch; display: grid; gap: var(--s-2); font-size: var(--t-body); color: var(--fg-2); }
+
+/* Home FAQ */
+.faq-list { margin: var(--s-8) 0 0; display: grid; gap: var(--s-6) var(--s-8); }
+@media (min-width: 760px) { .faq-list { grid-template-columns: 1fr 1fr; } }
+.faq-list > div { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.faq-list dt { font-size: var(--t-h3); font-weight: var(--w-head); letter-spacing: -.015em; }
+.faq-list dd { margin: var(--s-1) 0 0; font-size: var(--t-body); color: var(--fg-2); text-wrap: pretty; }
 
 /* Pending numbers: the same slots, a quieter label, nothing that looks like a count */
 .count.pending .count-l { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }

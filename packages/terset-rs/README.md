@@ -120,13 +120,13 @@ assert_eq!(streamed, rows);
 
 ## Throughput benchmark
 
-Measured on Apple Silicon (`cargo run --release --example bench`, Format `1.6` encode and strict canonical decode):
+Measured on Apple Silicon (`cargo run --release --example bench`, default format encode and strict canonical decode). Times depend on the machine and its load, so compare the ratios:
 
-| Dataset | JSON bytes | Terset 1.6 bytes | Rust enc (ms) | JS enc (ms) | Py enc (ms) | Rust dec (ms) | JS dec (ms) | Py dec (ms) | serde_json ser/de (ms) | Rust vs JS enc | Rust vs Py enc |
+| Dataset | JSON bytes | Terset bytes | Rust enc (ms) | JS enc (ms) | Py enc (ms) | Rust dec (ms) | JS dec (ms) | Py dec (ms) | serde_json ser/de (ms) | Rust vs JS enc | Rust vs Py enc |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 11-case suite | 118,257 | 53,911 | 26.5 | 53.4 | 112.9 | 33.3 | 38.3 | 143.8 | 0.46 / 4.45 | 2.0x | 4.3x |
-| NWS Weather (LWX) | 75,164 | 23,576 | 5.9 | 9.1 | 123.3 | 7.5 | 11.1 | 212.1 | 0.10 / 0.32 | 1.5x | 21.0x |
-| USGS Earthquakes | 157,389 | 53,480 | 6.5 | 9.3 | 127.9 | 12.6 | 18.2 | 171.6 | 0.35 / 4.69 | 1.4x | 19.6x |
+| 11-case suite | 118,257 | 52,705 | 27.8 | 84.5 | 382.8 | 27.8 | 63.5 | 375.6 | 0.16 / 0.81 | 3.0x | 13.8x |
+| NWS Weather (LWX) | 75,164 | 18,575 | 20.4 | 38.9 | 387.1 | 20.5 | 39.7 | 498.8 | 0.07 / 0.26 | 1.9x | 19.0x |
+| USGS Earthquakes | 157,389 | 50,809 | 36.2 | 98.6 | 670.3 | 45.7 | 85.8 | 749.7 | 0.17 / 0.73 | 2.7x | 18.5x |
 
 Note: Terset decode runs full canonical validation (including re-encoding verification) on every call, whereas `serde_json` performs raw JSON parsing only.
 

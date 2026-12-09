@@ -89,7 +89,8 @@ export function healthIntro(data: HealthData): string {
   return `Six synthetic wearable and health MCP tool payloads (30-day and 90-day daily summaries, HRV metric histories, and timestamped multi-source measurements), counted offline with ${data.tokenizer} on Terset ${data.tersetFormat} with rulesFor(text) included. Across all ${String(data.cases.length)} payloads, Terset totals ${formatCount(sum.terset)} tokens: ${fewerPct(sum.terset, sum.json)} fewer than compact JSON (${formatCount(sum.json)}), ${fewerPct(sum.terset, sum.jsonPretty)} fewer than pretty JSON (${formatCount(sum.jsonPretty)}), and ${fewerPct(sum.terset, sum.toon)} fewer than TOON's best (${formatCount(sum.toon)}).`;
 }
 
-export const HEALTH_ACCURACY_NOTE = 'These are offline token counts only; live model accuracy runs on the 120 frozen health questions are not published yet.';
+/** Says the table counts tokens only. Answers on the same payloads are in the health accuracy table. */
+export const HEALTH_ACCURACY_NOTE = 'These are offline token counts. Live answers on the 120 frozen health questions are in the health answer accuracy table.';
 
 export function healthLines(data: HealthData): readonly string[] {
   return data.cases.map(

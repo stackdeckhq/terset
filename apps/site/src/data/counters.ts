@@ -18,6 +18,11 @@ import { DEFAULT_FORMAT } from './versions.ts';
 
 export type CounterId = 'o200k' | 'claude';
 
+/** The Claude counts anything may show: only counts made with the default format. Older counts read as pending until a recount. */
+export function currentClaude(file: ClaudeCounts): ClaudeCounts {
+  return file.status === 'ready' && file.tersetFormat === DEFAULT_FORMAT ? file : { status: 'pending' };
+}
+
 export interface Counter extends CaseSet {
   readonly id: CounterId;
   /** The short name in sentences and table headings. */

@@ -3,8 +3,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STRESS_FIXTURE } from './accuracy-fixtures.ts';
-import { benchmarkMarkdown } from './benchmark-doc.ts';
-import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
 import {
   STRESS,
   STRESS_DAMAGE_NOTE,
@@ -245,24 +243,9 @@ describe('stress section on the committed data', () => {
     expect(STRESS_QUOTED_NOTE).toContain(`compact JSON would score ${String(compact.correct + 11)} of ${String(compact.total)}`);
   });
 
-  it('keeps the README short but still names the loss, the runs and this section', () => {
-    const readme = readFileSync(new URL('README.md', REPO), 'utf8');
-    expect(readme).toContain(stressLimit(STRESS));
-    expect(readme).toContain(stressRunsNote(STRESS));
-    expect(readme).toContain('Results by group, every loss and the method: [terset.dev/benchmark](https://terset.dev/benchmark#stress).');
-    for (const link of stressReportsLine(STRESS).match(/\[[^\]]+\]\([^)]+\)/gu) ?? []) expect(readme).toContain(link);
-  });
-
   it('names every published stress run in the bench README', () => {
     const readme = readFileSync(new URL('bench/README.md', REPO), 'utf8');
     for (const run of STRESS.publishedRuns) expect(readme).toContain(run.runId);
-  });
-
-  it('puts the section in benchmark.md, after the accuracy runs and before the method', () => {
-    const text = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE);
-    for (const block of stressMarkdown(STRESS)) expect(text).toContain(block);
-    expect(text.indexOf('### Published runs')).toBeLessThan(text.indexOf('## Stress test'));
-    expect(text.indexOf('## Stress test')).toBeLessThan(text.indexOf('## Method'));
   });
 
   it('has the tuning note point at the stress test, which is no longer in progress', () => {

@@ -8,12 +8,12 @@ import {
   ACCURACY_TABLE_HEAD,
   KIND_BASE_LABELS,
   KIND_BASES,
-  PUBLISHED_RUNS_NOTE,
   accuracyRunsNote,
   accuracyTableMarks,
   accuracyTableRows,
   kindColumns,
   kindTableRows,
+  publishedRunsNote,
   publishedRunsRows,
   shortModelName,
   signMark,
@@ -142,7 +142,7 @@ export function PublishedRunsTable({ file }: { readonly file: AccuracyFile }) {
           </tbody>
         </table>
       </div>
-      <p className="tbl-note">{PUBLISHED_RUNS_NOTE}</p>
+      <p className="tbl-note">{publishedRunsNote(file)}</p>
     </>
   );
 }

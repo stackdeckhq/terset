@@ -56,7 +56,6 @@ describe('real data section', () => {
     expect(text).toContain(`## Real data, ${REAL.tokenizer}`);
     expect(text).toContain(`| ${REAL_TABLE_HEAD.join(' | ')} |`);
     for (const line of realLines(REAL)) expect(text).toContain(line);
-    expect(text.indexOf('## Real data')).toBeLessThan(text.indexOf(TUNING_DETAIL));
     expect(TUNING_DETAIL).toContain('Real data');
     expect(TUNING_DETAIL).not.toContain('real-world data are in progress');
   });

@@ -18,12 +18,12 @@ import {
   BENCH,
   BENCH_FILE,
   CASE_SOURCE_NOTE,
+  CLAUDE,
   CLAUDE_FILE,
   COST_TABLE_HEAD,
   COUNTERS,
   PENDING_TITLE,
   PRICES,
-  claudeMethod,
   costMethod,
   costTableRows,
   costTotalsRow,
@@ -34,6 +34,7 @@ import {
   benchSummary,
   benchTotals,
   benchTotalsRow,
+  buildCounters,
   compareTokens,
   csvCell,
   csvNote,
@@ -182,14 +183,14 @@ describe('bench numbers', () => {
     }
   });
 
-  // The page and benchmark.md add the real files where another format wins, and the stable stress misses.
-  it('omits the real files that use fewer tokens and adds the Claude Haiku 5.5 long-list misses', () => {
+  // The page and benchmark.md add the real files where another format wins, and nothing from older runs.
+  it('omits the real files that use fewer tokens and adds no older-run misses', () => {
     const all = benchmarkKeepElseAll(BENCH_FILE, COUNTERS);
-    expect(all.slice(0, benchmarkKeepElse(BENCH_FILE, COUNTERS).length)).toEqual(benchmarkKeepElse(BENCH_FILE, COUNTERS));
     expect(realKeepElse(REAL)).toEqual([]);
-    expect(all).toHaveLength(benchmarkKeepElse(BENCH_FILE, COUNTERS).length + 1);
-    expect(all.at(-1)).toBe('Long lists on Haiku, in earlier runs with Terset 1.1: Terset got 24 of 30 questions, where pretty JSON got 27.');
-    expect(benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE)).toContain(`## When to keep something else\n\n${all.map((line) => `- ${line}`).join('\n')}\n`);
+    expect(all).toEqual(benchmarkKeepElse(BENCH_FILE, COUNTERS));
+    expect(all.join('\n')).not.toContain('earlier runs');
+    // The published benchmark.md gets the Claude counts only on the current format, as the build passes them.
+    expect(benchmarkMarkdown(BENCH_FILE, CLAUDE)).toContain(`## When to keep something else\n\n${all.map((line) => `- ${line}`).join('\n')}\n`);
   });
 
   it('lists a real file where another format ties or is smaller, and skips one where Terset is smaller', () => {
@@ -312,23 +313,21 @@ describe('bench numbers', () => {
     expect(benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE)).toContain(`- ${CASE_SOURCE_NOTE}\n`);
   });
 
-  it('keeps the README Claude table, cost tables and method equal to the committed numbers, in both READMEs', () => {
-    if (COUNTERS === null || COUNTERS.claude === null) throw new Error('the committed bench and Claude files should both be ready');
-    const claude = COUNTERS.claude;
+  // The Claude counts are on an older format, so every README shows o200k_base only.
+  it('keeps the README cost table and method equal to the committed o200k_base numbers, with no Claude table, in every README', () => {
+    if (COUNTERS === null) throw new Error('the committed bench file should be ready');
+    expect(COUNTERS.claude).toBeNull();
+    const claude = buildCounters(BENCH_FILE, CLAUDE_FILE, PRICES)?.claude;
+    if (claude === null || claude === undefined) throw new Error('the committed Claude file should be ready');
     for (const path of READMES) {
       const text = readme(path);
-      expect(text, path).toContain(`### ${claude.label}\n\n${readmeBenchTable(claude)}`);
-      expect(flat(text), path).toContain(benchSummary(claude));
-      expect(flat(text), path).toContain(totalsNote(claude));
-      expect(text, path).toContain(readmeCostTable(claude));
+      expect(text, path).not.toContain(`### ${claude.label}`);
+      expect(text, path).not.toContain(readmeCostTable(claude));
+      expect(flat(text), path).not.toContain('on the Claude counts:');
       expect(text, path).toContain(readmeCostTable(COUNTERS.o200k));
-      expect(flat(text), path).toContain(`${PRICES.claude.model} at ${priceLine(PRICES.claude)}, on the Claude counts:`);
       expect(flat(text), path).toContain(`${PRICES.o200k.model} at ${priceLine(PRICES.o200k)}, on the \`o200k_base\` counts:`);
-      for (const line of [...claudeMethod(CLAUDE_FILE).filter((item) => !item.startsWith('Terset is sent')), ...costMethod(COUNTERS, PRICES.readOn)]) {
-        expect(text, path).toContain(`- ${line}\n`);
-      }
-      expect(text, path).toContain(`- Claude: ${jsonKeepNote(claude)}\n`);
-      expect(text, path).toContain(`- Claude: ${toonKeepNote(claude)}\n`);
+      for (const line of costMethod(COUNTERS, PRICES.readOn)) expect(text, path).toContain(`- ${line}\n`);
+      expect(text, path).not.toContain('- Claude: ');
     }
   });
 
@@ -357,8 +356,9 @@ describe('bench numbers', () => {
   it('writes a pending benchmark.md with no counts', () => {
     const text = benchmarkMarkdown({ status: 'pending', reason: 'Not measured yet.' });
     expect(text).toContain('Numbers pending');
-    // Answer accuracy is a separate, measured run and keeps its tables.
+    // Answer accuracy and writing records are separate, measured runs and keep their tables.
     expect(text).toContain('## Answer accuracy');
+    expect(text).toContain('## Writing records');
     expect(text.slice(0, text.indexOf('## Answer accuracy'))).not.toMatch(/\|\s*\d/u);
     expect(benchHeadline({ status: 'pending', reason: 'x' })).toBe(PENDING_TITLE);
   });

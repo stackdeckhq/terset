@@ -13,6 +13,7 @@
     "test": "pnpm --dir packages/terset test && pnpm test:py && vitest run --maxWorkers=2 && pnpm check:docs",
     "test:py": "python3 -B -m unittest discover -s packages/terset-py/tests -v",
     "check:docs": "node apps/site/scripts/check-agent-docs.ts",
+    "check:format": "node apps/site/scripts/check-current-format.ts",
     "cases": "node apps/site/scripts/update-cases.ts",
     "numbers": "node apps/site/scripts/update-numbers.ts",
     "sweep": "node apps/site/scripts/update-sweep.ts",
@@ -28,7 +29,7 @@
     "deploy:check": "pnpm --dir apps/site run deploy:check",
     "deploy": "pnpm build && pnpm --dir apps/site run deploy",
     "generate": "pnpm --dir apps/site run generate && pnpm --dir apps/site run docs",
-    "gate": "pnpm generate && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm deploy:check"
+    "gate": "pnpm generate && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:format && pnpm deploy:check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

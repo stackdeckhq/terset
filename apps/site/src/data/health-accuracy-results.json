@@ -1,0 +1,130 @@
+{
+  "suite": "health",
+  "tersetFormat": "1.7",
+  "questions": 120,
+  "perCallMaxOutputTokens": 2048,
+  "inputTokensFrom": "o200k_base",
+  "publishedRun": {
+    "runId": "health17-sol-2026-12-09",
+    "runOn": "2026-12-09",
+    "publishedPath": "bench/published/2026-12-09"
+  },
+  "model": {
+    "id": "gpt-6.2-sol",
+    "name": "GPT 6.2 Sol",
+    "inputPerMillion": 2,
+    "outputPerMillion": 10,
+    "priceReadOn": "2026-12-09"
+  },
+  "scores": {
+    "terset": {
+      "correct": 117,
+      "total": 120,
+      "low": 0.9290699666721339,
+      "high": 0.9914618252300978,
+      "inputTokens": 231882,
+      "outputTokens": 5140,
+      "totalCost": 0.515164
+    },
+    "json-compact": {
+      "correct": 120,
+      "total": 120,
+      "low": 0.9689808335812966,
+      "high": 1,
+      "inputTokens": 862802,
+      "outputTokens": 2529,
+      "totalCost": 1.750894
+    },
+    "toon": {
+      "correct": 120,
+      "total": 120,
+      "low": 0.9689808335812966,
+      "high": 1,
+      "inputTokens": 1009022,
+      "outputTokens": 2563,
+      "totalCost": 2.043674
+    }
+  },
+  "datasetScores": [
+    {
+      "dataset": "health-daily-30d",
+      "questions": 20,
+      "correct": {
+        "terset": 20,
+        "json-compact": 20,
+        "toon": 20
+      }
+    },
+    {
+      "dataset": "health-daily-90d",
+      "questions": 20,
+      "correct": {
+        "terset": 20,
+        "json-compact": 20,
+        "toon": 20
+      }
+    },
+    {
+      "dataset": "health-metric-30d",
+      "questions": 20,
+      "correct": {
+        "terset": 20,
+        "json-compact": 20,
+        "toon": 20
+      }
+    },
+    {
+      "dataset": "health-metric-90d",
+      "questions": 20,
+      "correct": {
+        "terset": 20,
+        "json-compact": 20,
+        "toon": 20
+      }
+    },
+    {
+      "dataset": "health-measurements-30d",
+      "questions": 20,
+      "correct": {
+        "terset": 18,
+        "json-compact": 20,
+        "toon": 20
+      }
+    },
+    {
+      "dataset": "health-measurements-90d",
+      "questions": 20,
+      "correct": {
+        "terset": 19,
+        "json-compact": 20,
+        "toon": 20
+      }
+    }
+  ],
+  "paired": [
+    {
+      "comparisonFormat": "json-compact",
+      "total": 120,
+      "tersetOnly": 0,
+      "otherOnly": 3,
+      "gapPoints": -2.5,
+      "interval95Points": {
+        "lower": -7.891077938375979,
+        "upper": 3.188198698241407
+      },
+      "pValue": 0.25000000000000006
+    },
+    {
+      "comparisonFormat": "toon",
+      "total": 120,
+      "tersetOnly": 0,
+      "otherOnly": 3,
+      "gapPoints": -2.5,
+      "interval95Points": {
+        "lower": -7.891077938375979,
+        "upper": 3.188198698241407
+      },
+      "pValue": 0.25000000000000006
+    }
+  ]
+}
