@@ -7,12 +7,12 @@ export const SHORT_TAGLINE = 'One terse table for a set of JSON records.';
 /** Google Search Console reads this from the home page to prove who owns the site. Removing it ends the proof. */
 export const GOOGLE_SITE_VERIFICATION = 'SiBnGI20KR2nbzKE2nSnThNJoqa90izcws96uHdp6dY';
 
-export type PagePath = '/' | '/docs' | '/format' | '/benchmark' | '/workload' | '/agents' | '/compare' | '/recipes';
+export type PagePath = '/' | '/try' | '/docs' | '/format' | '/benchmark' | '/workload' | '/agents' | '/compare' | '/recipes';
 /** The pages framed by DocPage: every page but home. */
 export type DocPagePath = Exclude<PagePath, '/'>;
 
 /** Every page, in sitemap order. public/sitemap.xml lists the same URLs; a test checks it. */
-export const PAGE_PATHS: readonly PagePath[] = ['/', '/docs', '/format', '/benchmark', '/workload', '/agents', '/compare', '/recipes'];
+export const PAGE_PATHS: readonly PagePath[] = ['/', '/try', '/docs', '/format', '/benchmark', '/workload', '/agents', '/compare', '/recipes'];
 
 /** The absolute https://terset.dev address of one page. */
 export function pageUrl(path: PagePath): string {
@@ -54,7 +54,7 @@ export interface NavLink {
 }
 
 export const NAV: readonly NavLink[] = [
-  { label: 'Try it', to: '/', hash: 'b2' },
+  { label: 'Try it', to: '/try' },
   { label: 'Docs', to: '/docs' },
   { label: 'Format', to: '/format' },
   { label: 'Benchmark', to: '/benchmark' },

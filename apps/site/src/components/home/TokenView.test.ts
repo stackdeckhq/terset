@@ -12,7 +12,7 @@ import { liveTokens } from '../../lib/tokens.ts';
 import { LiveCountNote, MAX_SHOWN_TOKENS, Panes, TOKENIZER_DOWNLOAD_MB, TOKEN_LOAD_FAILED, TokenView, shownPieces, toggleLabel, tokenNote } from './TokenView.tsx';
 
 const SOURCE = readFileSync(new URL('./TokenView.tsx', import.meta.url), 'utf8');
-const STEP_CONVERT = readFileSync(new URL('./StepConvert.tsx', import.meta.url), 'utf8');
+const STEP_CONVERT = readFileSync(new URL('./Converter.tsx', import.meta.url), 'utf8');
 const HOME_CSS = readFileSync(new URL('../../styles/home.css', import.meta.url), 'utf8');
 const RANK_TABLE = new URL('../../../node_modules/gpt-tokenizer/esm/bpeRanks/o200k_base.js', import.meta.url);
 
@@ -87,7 +87,8 @@ describe('show tokens toggle', () => {
     // A type-only import is erased at build time, so it never pulls the table in.
     expect(SOURCE).not.toMatch(/^import (?!type )[^;]*from '(?:gpt-tokenizer[^']*|\.\.\/\.\.\/lib\/tokens\.ts)';/mu);
     expect(SOURCE).toContain("import('../../lib/tokens.ts')");
-    expect(STEP_CONVERT).toContain('<TokenView result={result} />');
+    expect(STEP_CONVERT).toContain('<TokenView result={result} toonText={toonText} />');
+    expect(STEP_CONVERT).not.toMatch(/^import (?!type )[^;]*from '@toon-format\/toon';/mu);
   });
 
   // Chrome keeps a failed import() in its module map, so a second import() of the chunk fails

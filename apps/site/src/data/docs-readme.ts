@@ -67,7 +67,7 @@ export type BlockName = 'header' | 'pitch' | 'quick' | 'contents' | 'see-it' | '
 const FIRST_AGENT_FILES: readonly RawPath[] = ['/llms.txt', '/agents.md', '/llms-full.txt'];
 
 const fence = (lang: string, text: string): string => `\`\`\`${lang}\n${text}\n\`\`\``;
-const CONVERTER_URL = `${SITE_URL}/#b2`;
+const CONVERTER_URL = `${SITE_URL}/try`;
 const CONVERTER_LABEL = 'Try it with your JSON';
 
 function header(lang: ReadmeLang): string {

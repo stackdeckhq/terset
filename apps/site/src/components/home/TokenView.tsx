@@ -38,7 +38,7 @@ export function toggleLabel(state: TokenState): string {
   }
 }
 
-type LiveFn = (value: JsonRoot, text: string) => LiveTokens;
+type LiveFn = (value: JsonRoot, text: string, toon?: string) => LiveTokens;
 
 // The server build sees `import.meta.env.SSR` as true and drops the import, so the worker never
 // carries the 2.4 MB table. Only a click in the browser loads it, once: the component keeps the result.
@@ -131,18 +131,23 @@ export function LiveCountNote({ live }: { readonly live: LiveTokens }) {
   return (
     <>
       Live count, {LIVE_TOKENIZER} only: Terset <b>{formatCount(live.terset.count)}</b>
-      {hasRules ? ' with its rules line' : ''}, compact JSON <b>{formatCount(live.json.count)}</b>.
-      {live.terset.count >= live.json.count ? `${why} Terset pays off on longer lists of records.` : ''}
+      {hasRules ? ' with its rules line' : ''}, compact JSON <b>{formatCount(live.json.count)}</b>
+      {live.toon === undefined ? null : (
+        <>
+          , TOON <b>{formatCount(live.toon)}</b>
+        </>
+      )}
+      .{live.terset.count >= live.json.count ? `${why} Terset pays off on longer lists of records.` : ''}
     </>
   );
 }
 
-export function TokenView({ result }: { readonly result: ConvertResult }) {
+export function TokenView({ result, toonText }: { readonly result: ConvertResult; readonly toonText?: string | undefined }) {
   const [count, setCount] = useState<LiveFn | null>(null);
   const [phase, setPhase] = useState<'idle' | 'loading' | 'failed'>('idle');
   const [shown, setShown] = useState(false);
   const state: TokenState = count === null ? { kind: phase } : { kind: 'ready', shown };
-  const live = useMemo(() => (count !== null && shown && result.ok ? count(result.value, result.text) : null), [count, shown, result]);
+  const live = useMemo(() => (count !== null && shown && result.ok ? count(result.value, result.text, toonText) : null), [count, shown, result, toonText]);
 
   const onClick = (): void => {
     if (count !== null) {

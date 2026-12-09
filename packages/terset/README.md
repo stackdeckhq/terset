@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/node/v/@stackdeck/terset" alt="node 20 and up">
 </p>
 
-<p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/#b2">Try it with your JSON</a></p>
+<p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/try">Try it with your JSON</a></p>
 <!-- /docs:header -->
 
 <!-- docs:pitch -->
@@ -67,7 +67,7 @@ For agents: [llms.txt](https://terset.dev/llms.txt), [agents.md](https://terset.
 ## See it
 
 <!-- docs:see-it -->
-[Try it with your JSON](https://terset.dev/#b2)
+[Try it with your JSON](https://terset.dev/try)
 
 The same data, as compact JSON and as Terset.
 
@@ -202,7 +202,7 @@ Never write Terset by hand. Always use `encode`.
 
 ### Let a model write records
 
-Terset is for a model to read. When a model must write records, use the write profile. `writePrompt(columns)` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an `END_ROWS` line. `readRows(answer, columns)` checks the answer and gives back typed records. Added in 0.8.0.
+Terset is for a model to read. When a model must write records, use the write profile. `writePrompt(columns)` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an `END_ROWS` line. `readRows(answer, columns)` checks the answer and gives back typed records.
 
 ```js
 import { readRows, writePrompt } from "@stackdeck/terset";
@@ -236,8 +236,8 @@ Output:
 <!-- /docs:use -->
 
 **Format versions.** The encoder writes Terset 1.7 by default. The decoder reads
-formats 1.0 through 1.7. For decoders older than 0.10.0, pass
-`{ format: "1.6" }` to `encode`.
+formats 1.0 through 1.7. For readers on 0.9.x decoders, pass `{ format: "1.6" }`
+to `encode`. For older readers, pin the newest format your oldest decoder supports.
 
 ## How it compares
 
@@ -258,7 +258,8 @@ formats 1.0 through 1.7. For decoders older than 0.10.0, pass
 - **The `id` column.** A bare `id` header first in a list table marks string ids, so `007` stays `007`. An unflattened first `id` column in a list table that does not meet the string-id rules is written `"id"` and keeps typed cells. Uniform objects can expand into dotted columns. Keyed tables use ordinary typed cells for `id`.
 - **Dotted columns.** Objects with the same ordered keys can become columns such as `address.city`. At least two rows must contain the object. Rows without it leave those cells empty. A literal dotted field name is quoted.
 - **Path entries.** A slash separates nested keys, as in `a/b: 1`. The encoder uses paths when the whole document saves at least 256 UTF-8 bytes over writing it without paths.
-- **Child tables.** Lists of records inside table rows can share a header. A column such as `items[]` marks a child table. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4.
+- **Child tables.** Lists of records inside table rows can share a header. A column such as `items[]` marks a child table. The encoder uses child tables when they save at least 256 UTF-8 bytes.
+- **Format 1.7 encoding.** The default encoder also chooses inline framing, compact ISO-8601 timestamp packing, majority defaults, and document-level `@dict` references whenever they lower the estimated token count with rules included.
 - **Counts are checked.** The decoder rejects missing or extra rows. It reads the canonical text for formats 1.0 through 1.7.
 - **Where tables go.** Tables can appear at the root, under a field or under a path such as `a/b[3]:`. The encoder keeps key and column order.
 
@@ -391,7 +392,7 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 - **No lists of records.** Small config files can stay close to compact JSON. The config example uses no rules and ties compact JSON on o200k_base.
 - **One-row lists.** A list needs two or more objects to become a table on its own.
 - **Mixed arrays.** A list with any item that is not an object stays JSON.
-- **Lists inside rows.** Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.
+- **Lists inside rows.** Lists of records inside table rows can share a child header. The encoder uses child tables when they save at least 256 UTF-8 bytes. Otherwise the lists stay JSON inside their cells.
 - **Hard limits.** The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.
 - **Channels that rewrite whitespace.** Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.
 - **Model answers in other shapes.** The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.

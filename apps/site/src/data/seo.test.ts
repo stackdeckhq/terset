@@ -162,6 +162,23 @@ describe('structured data', () => {
     ]);
   });
 
+  it('describes the converter page as a free web application, not an article', () => {
+    const [block] = ldBlocks(docHead('/try', 'Try Terset on your JSON').scripts);
+    const nodes = (block as { readonly '@graph': readonly Record<string, unknown>[] })['@graph'];
+    expect(nodes[0]).toEqual({
+      '@type': 'WebApplication',
+      name: 'Try Terset on your JSON',
+      description: PAGE_SEO['/try'].description,
+      url: `${SITE_URL}/try`,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript',
+      isAccessibleForFree: true,
+      inLanguage: 'en',
+    });
+    expect(nodes.some((node) => node['@type'] === 'TechArticle')).toBe(false);
+  });
+
   it('names each doc page in its breadcrumb as the header or footer nav does', () => {
     for (const { label, to } of [...NAV, ...MORE_NAV]) {
       if (to === '/') continue;

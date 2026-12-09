@@ -428,7 +428,7 @@ export const WHEN_NOT: readonly { readonly title: string; readonly text: string 
   { title: 'No lists of records.', text: 'Small config files can stay close to compact JSON. The config example uses no rules and ties compact JSON on o200k_base.' },
   { title: 'One-row lists.', text: 'A list needs two or more objects to become a table on its own.' },
   { title: 'Mixed arrays.', text: 'A list with any item that is not an object stays JSON.' },
-  { title: 'Lists inside rows.', text: 'Lists of records inside table rows can share a child header. The encoder uses child tables when the document saves at least 256 UTF-8 bytes over 1.4. Otherwise the lists stay JSON inside their cells.' },
+  { title: 'Lists inside rows.', text: 'Lists of records inside table rows can share a child header. The encoder uses child tables when they save at least 256 UTF-8 bytes. Otherwise the lists stay JSON inside their cells.' },
   { title: 'Hard limits.', text: 'The root must be an object or an array. Numeric `-0` and nesting deeper than 500 levels are explicit errors.' },
   { title: 'Channels that rewrite whitespace.', text: 'Cells are separated by tabs. If a channel turns tabs into spaces or trims tabs at the end of a line, the text can fail to decode. Pass the text through unchanged.' },
   { title: 'Model answers in other shapes.', text: 'The write profile covers flat records and one level of nested objects. For lists inside records, keyed maps, deeper nesting and columns that change type, ask the model for JSON. Do not ask a model to write full Terset tables.' },

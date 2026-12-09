@@ -55,14 +55,17 @@ export interface LiveTerset {
 export interface LiveTokens {
   readonly json: LiveJson;
   readonly terset: LiveTerset;
+  /** The TOON count, when the page compares TOON. */
+  readonly toon?: number;
 }
 
-/** Compact JSON of `value`, and the Terset `text` with its rules line, counted and split with o200k_base. */
-export function liveTokens(value: JsonRoot, text: string): LiveTokens {
+/** Compact JSON of `value`, the Terset `text` with its rules line, and `toon` when given, counted and split with o200k_base. */
+export function liveTokens(value: JsonRoot, text: string, toon?: string): LiveTokens {
   const json = JSON.stringify(value);
   const rules = rulesFor(text);
-  return {
+  const live: LiveTokens = {
     json: { count: countTokens(json), pieces: tokenPieces(json) },
     terset: { count: countTokens(rules) + countTokens(text), rules: tokenPieces(rules), text: tokenPieces(text) },
   };
+  return toon === undefined ? live : { ...live, toon: countTokens(toon) };
 }

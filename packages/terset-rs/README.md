@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="zero dependencies">
 </p>
 
-<p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/#b2">Try it with your JSON</a></p>
+<p align="center"><a href="https://terset.dev">terset.dev</a> · <a href="https://terset.dev/docs">Docs</a> · <a href="https://terset.dev/try">Try it with your JSON</a></p>
 
 ## Highlights
 
@@ -68,7 +68,7 @@ fn main() -> Result<(), terset::Error> {
 use terset::{encode_with, EncodeOptions, FormatVersion, JsonValue};
 
 let input = JsonValue::parse_json(r#"[{"id":"1","a":1},{"id":"2","a":1},{"id":"3","a":1}]"#)?;
-let v15 = encode_with(&input, EncodeOptions::with_format(FormatVersion::V1_5))?;
+let v16 = encode_with(&input, EncodeOptions::with_format(FormatVersion::V1_6))?;
 ```
 
 ### Using the optional `serde` feature
@@ -122,11 +122,11 @@ assert_eq!(streamed, rows);
 
 Measured on Apple Silicon (`cargo run --release --example bench`, default format encode and strict canonical decode). Times depend on the machine and its load, so compare the ratios:
 
-| Dataset | JSON bytes | Terset bytes | Rust enc (ms) | JS enc (ms) | Py enc (ms) | Rust dec (ms) | JS dec (ms) | Py dec (ms) | serde_json ser/de (ms) | Rust vs JS enc | Rust vs Py enc |
+| Dataset | JSON bytes | Terset 1.7 bytes | Rust enc (ms) | JS enc (ms) | Py enc (ms) | Rust dec (ms) | JS dec (ms) | Py dec (ms) | serde_json ser/de (ms) | Rust vs JS enc | Rust vs Py enc |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 11-case suite | 118,257 | 52,705 | 27.8 | 84.5 | 382.8 | 27.8 | 63.5 | 375.6 | 0.16 / 0.81 | 3.0x | 13.8x |
-| NWS Weather (LWX) | 75,164 | 18,575 | 20.4 | 38.9 | 387.1 | 20.5 | 39.7 | 498.8 | 0.07 / 0.26 | 1.9x | 19.0x |
-| USGS Earthquakes | 157,389 | 50,809 | 36.2 | 98.6 | 670.3 | 45.7 | 85.8 | 749.7 | 0.17 / 0.73 | 2.7x | 18.5x |
+| 11-case suite | 118,257 | 52,705 | 11.8 | 37.1 | 292.2 | 13.2 | 45.4 | 340.6 | 0.11 / 0.49 | 3.1x | 24.7x |
+| NWS Weather (LWX) | 75,164 | 18,575 | 19.0 | 45.1 | 353.6 | 20.4 | 47.1 | 354.6 | 0.07 / 0.25 | 2.4x | 18.6x |
+| USGS Earthquakes | 157,389 | 50,809 | 32.4 | 80.3 | 618.1 | 30.5 | 78.5 | 623.2 | 0.15 / 0.60 | 2.5x | 19.1x |
 
 Note: Terset decode runs full canonical validation (including re-encoding verification) on every call, whereas `serde_json` performs raw JSON parsing only.
 

@@ -25,109 +25,96 @@
 .step::before { content: ""; position: absolute; top: 0; left: calc(var(--side) + var(--rail, 0px)); right: var(--side); height: 1px; background: var(--line); }
 @media (min-width: 1100px) { .journey { --rail: 256px; } }
 
-/* Hero. The page's thesis: the same records before and after, on one token scale.
-   Order on a phone: headline, what it is, install, then the two panels, so all of it fits
-   the first screen. The buttons and the benchmark line come after the panels, in the DOM
-   too, so the tab order matches what the eye sees. On a desktop the headline sits left of
-   the copy, and the two panels sit side by side under both. Nothing here moves on load. */
+/* Hero. The page's thesis in one measured number. Left: the title, one sentence, the two
+   buttons, one install bar and where the number comes from. Right: the same records turn
+   from compact JSON into Terset. The DOM follows that order, so the tab order matches
+   what the eye sees. The text column never moves on load; only the panel animates. */
 .hero { padding: clamp(28px, 5vw, 72px) var(--side) var(--pad-sec); }
-.hero-head { display: grid; gap: var(--s-4); }
-@media (min-width: 1040px) { .hero-head { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-9); align-items: end; } }
-.hero-copy { display: flex; flex-direction: column; min-width: 0; }
-.hero h1 { font-size: var(--t-display); font-weight: 750; letter-spacing: -.045em; line-height: .98; }
+.hero-head { display: grid; gap: var(--s-6); }
+@media (min-width: 1040px) { .hero-head { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-8); align-items: center; } }
+.hero-copy { display: flex; flex-direction: column; min-width: 0; container-type: inline-size; }
+.hero h1 { font-size: var(--t-display); font-weight: 750; letter-spacing: -.04em; line-height: 1.02; text-wrap: balance; }
 .hero h1 .grad { color: var(--accent); }
-.hero .lead { font-size: var(--t-lead); line-height: 1.5; color: var(--fg-2); max-width: 46ch; text-wrap: pretty; }
-.hero .lead-num { color: var(--fg); font-weight: var(--w-strong); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-.hero .lead-num:hover { text-decoration-color: currentColor; }
+/* The measured number is the title's subject, so it is the largest thing on the page. */
+.hero-num { display: block; margin-bottom: .06em; font-size: clamp(76px, 10vw, 128px); line-height: .92; letter-spacing: -.055em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hero .lead { margin-top: var(--s-4); font-size: var(--t-lead); line-height: 1.5; color: var(--fg-2); max-width: 46ch; text-wrap: pretty; }
+.hero-fn { margin: var(--s-4) 0 0; max-width: 56ch; font-size: var(--t-tiny); line-height: 1.5; color: var(--muted-fg); text-wrap: pretty; }
+.hero-fn a { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; white-space: nowrap; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: var(--s-7); }
-.hero-foot { display: grid; gap: var(--s-4); margin-top: var(--s-5); }
-@media (min-width: 900px) { .hero-foot { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-8); align-items: center; } }
-.hero .actions { margin-top: 0; }
+.hero .actions { margin-top: var(--s-5); }
 
-/* Install: one row per language, a label and the command with its copy button. */
-.hero-install { display: grid; grid-template-columns: 86px minmax(0, 1fr); column-gap: var(--s-3); row-gap: 6px; margin: var(--s-4) 0 0; max-width: 460px; }
-.hi-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
-.hi-row dt { font-size: 13px; font-weight: 600; color: var(--muted-fg); }
-.hi-row dd { display: flex; align-items: center; gap: var(--s-2); margin: 0; min-width: 0; }
-.hi-row code { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; min-height: var(--ctl); padding: 0 12px; border-radius: 9px; background: var(--tint); color: var(--fg); font-size: 14px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
-.hi-row code::before { content: "$ "; color: var(--muted-fg); white-space: pre; }
-.hi-row .mini-btn { min-height: var(--ctl); }
+/* Install: one bar. Language tabs, the command, one copy button. Every command sits in
+   the same stacked slot, so a tab switch never changes the bar's size. On a narrow
+   column the tabs take their own row above the command. */
+.ib { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tabs tabs" "cmd copy"; align-items: center; gap: 6px; margin-top: var(--s-4); padding: 5px; max-width: 600px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+@container (min-width: 540px) { .ib { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tabs cmd copy"; } }
+.ib-tabs { grid-area: tabs; border: 0; }
+.ib-tabs > span { display: contents; }
+.ib-cmd { grid-area: cmd; display: flex; align-items: center; min-width: 0; min-height: var(--ctl-xs); padding: 0 10px; color: var(--fg); font-size: 14px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ib-cmd::before { content: "$ "; color: var(--muted-fg); white-space: pre; }
+.ib .mini-btn { grid-area: copy; }
 
-/* The ledger: JSON on paper, Terset on the graphite code surface. */
-.ledger { margin: var(--s-7) 0 0; min-width: 0; }
-.lg-panels { display: grid; gap: var(--s-3); }
-@media (min-width: 760px) { .lg-panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); } }
-.lg-panel { display: flex; flex-direction: column; min-width: 0; border-radius: var(--r-xl); padding: 12px 16px 14px; }
-.lg-json { background: var(--surface); border: 1px solid var(--border); color: var(--fg-2); }
-.lg-terset { background: var(--code-bg); color: var(--code-fg); box-shadow: var(--sh-2), 0 0 0 1px var(--code-ring); }
-.lg-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
-.lg-terset .lg-h { border-bottom-color: var(--code-line); }
-.lg-name { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-fg); }
-.lg-terset .lg-name { color: var(--code-dim); }
-.lg-count { font-size: 13px; color: var(--muted-fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lg-count b { font-size: 26px; font-weight: 750; letter-spacing: -.03em; color: var(--fg-2); margin-right: 2px; }
-.lg-terset .lg-count { color: var(--code-dim); }
-.lg-terset .lg-count b { color: var(--code-hi); }
-.lg-body, .lg-rules { margin: 0; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; }
-.lg-json .lg-body { white-space: pre-wrap; word-break: break-all; color: var(--fg-2); }
-.lg-json .jk { color: var(--json-punct); }
-.lg-body mark { background: transparent; color: inherit; border-radius: 3px; }
-/* The repeated names in JSON and the one header row in Terset share the count color. */
-.lg-json mark.rep { background: var(--hl-bg); color: var(--hl-fg); box-shadow: inset 0 -1.5px 0 var(--hl-line); }
-.lg-terset mark.once { display: inline-block; background: color-mix(in srgb, var(--c-count) 16%, transparent); box-shadow: inset 0 -1.5px 0 var(--c-count); padding-right: 4px; }
-.lg-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--code-scroll) transparent; border-radius: 4px; }
-.lg-scroll:focus-visible { outline-color: var(--code-hi); outline-offset: 2px; }
-.lg-terset .lg-body { white-space: pre; tab-size: 4; }
-.lg-rules { white-space: pre-wrap; color: var(--code-dim); padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px dashed var(--code-line); }
-.lg-note { margin-top: auto; padding-top: 10px; font-size: 13px; line-height: 1.4; color: var(--muted-fg); }
-.lg-note b { color: var(--fg); font-weight: 700; }
-.lg-terset .lg-note { color: var(--code-dim); }
-.lg-terset .lg-note b { color: var(--c-count-hi); }
-/* One scale for both bars: the JSON count is the full width. */
-.lg-bar { display: flex; height: 12px; margin-top: 10px; border-radius: 4px; overflow: hidden; }
-.lg-seg { display: block; height: 100%; flex: none; }
-.seg-json { background: var(--c-other-bar); }
-.seg-data { background: var(--blue-1); }
-.seg-rules { background: repeating-linear-gradient(135deg, var(--blue-1) 0 3px, color-mix(in srgb, var(--blue-1) 35%, transparent) 3px 6px); }
-.seg-saved { position: relative; border: 1.5px dashed var(--code-dim); border-left: 0; border-radius: 0 4px 4px 0; }
-.seg-saved > span { position: absolute; right: 0; bottom: calc(100% + 4px); font-size: 12px; font-weight: 700; color: var(--code-hi); white-space: nowrap; }
-.lg-terset .lg-bar { overflow: visible; margin-top: 28px; }
-.lg-cap { display: grid; gap: 6px; margin-top: var(--s-3); font-size: var(--t-tiny); color: var(--muted-fg); line-height: 1.5; }
-.lg-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--fg-2); font-weight: 600; font-variant-numeric: tabular-nums; }
-.lg-key i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-left: 6px; }
-.lg-key i:first-child { margin-left: 0; }
-.k-data { background: var(--blue-1); }
-.k-rules { background: repeating-linear-gradient(135deg, var(--blue-1) 0 3px, color-mix(in srgb, var(--blue-1) 35%, transparent) 3px 6px); }
-.k-saved { border: 1.5px dashed var(--muted-fg); }
-.hero-notes { display: grid; gap: var(--s-2); min-width: 0; }
-.hero-proof { margin: 0; max-width: 80ch; font-size: var(--t-small); color: var(--fg-2); line-height: 1.55; }
-.hero-proof a:not(.lead-num) { font-weight: 600; }
+/* The moving proof, on the graphite code surface. Both layers share one grid cell, so the
+   stage is always as tall as the taller one and the change never moves the page. Only
+   the current layer is visible; during the change both are, and script moves the cells.
+   The server HTML is on the Terset layer, which is what a reader with no script, or one
+   who asks for less motion, keeps. */
+.hm { margin: 0; min-width: 0; padding: 14px 18px 12px; border-radius: var(--r-xl); background: var(--code-bg); color: var(--code-fg); box-shadow: var(--sh-2), 0 0 0 1px var(--code-ring); }
+.hm-h { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--code-line); }
+.hm-tabs { background: color-mix(in srgb, var(--code-hi) 5%, transparent); border-color: var(--code-line); }
+.hm-tabs label { min-height: 30px; font-size: 13px; color: var(--code-dim); }
+.hm-tabs label:hover { color: var(--code-hi); }
+.hm-tabs input:checked + label { background: color-mix(in srgb, var(--code-hi) 14%, transparent); color: var(--code-hi); box-shadow: none; }
+.hm-tabs input:focus-visible + label { outline-color: var(--code-hi); }
+.hm-count { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: 13px; color: var(--code-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-count b { min-width: 2ch; font-size: 26px; font-weight: 750; letter-spacing: -.03em; text-align: right; color: var(--code-hi); }
+.hm-delta { margin-left: 2px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--c-count-hi); background: color-mix(in srgb, var(--c-count) 20%, transparent); }
+.hm-stage { display: grid; min-width: 0; }
+.hm-layer { grid-area: 1 / 1; min-width: 0; margin: 0; }
+.hm-json, .hm-code, .hm-rules { margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.65; }
+/* JSON wraps only at the commas the markup marks, never inside a name or a value. Each
+   record starts its own line with a hanging indent, like a Terset row. */
+.hm-json { white-space: pre-wrap; overflow-wrap: break-word; color: var(--code-punct); }
+.hm-json [data-m] { color: var(--code-fg); }
+.hm-json .jk, .hm-json .jk [data-m] { color: var(--c-field); }
+.hm-json .jrec { display: block; padding-left: 4ch; text-indent: -2ch; }
+/* The names JSON writes again on every record: what the table header replaces. */
+.hm-json mark.rep { display: inline-block; text-indent: 0; border-radius: 3px; color: var(--c-count-hi); background: color-mix(in srgb, var(--hl-line) 22%, transparent); box-shadow: inset 0 -1.5px 0 var(--hl-line); }
+.hm-rules { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px dashed var(--code-line); font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: var(--code-dim); }
+.hm-code { white-space: pre; tab-size: 4; }
+/* A transform moves only boxes, so every cell that flies is one. */
+.hm-terset [data-t] { display: inline-block; }
+.hm-cap { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--code-line); font-size: 12px; line-height: 1.45; color: var(--code-dim); text-wrap: pretty; }
+.hm[data-phase="json"] .hm-terset, .hm[data-phase="terset"] .hm-json, .hm:not([data-phase="terset"]) .hm-delta { visibility: hidden; }
+/* With script and motion allowed, the JSON shows from the first paint, so the change can play. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .hm:not([data-live]) .hm-json { visibility: visible; }
+  html.js .hm:not([data-live]) :is(.hm-terset, .hm-count, .hm-tabs) { visibility: hidden; }
+}
+/* With no script the tabs could not switch, so only the finished table shows. */
+html:not(.js) .hm-tabs { visibility: hidden; }
 
-/* On a phone both panels must still fit the first screen, so spacing and code text shrink,
-   and the saving label moves inside its bar segment. */
+/* On a phone spacing and code text shrink, and the install tabs share the bar's width. */
 @media (max-width: 519px) {
   .hero { padding-top: 14px; }
   .hero-head { gap: 8px; }
   .hero .lead { font-size: 15.5px; line-height: 1.45; }
-  .hero-install { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; margin-top: 8px; }
-  .hi-row dt { font-size: 12px; }
-  .hi-row dd { gap: 6px; }
-  .hi-row code { font-size: 12px; padding: 0 8px; }
-  .hi-row code::before { content: none; }
-  .hero .actions { gap: 8px; flex-wrap: nowrap; }
+  .hero .actions { gap: 8px; flex-wrap: nowrap; margin-top: var(--s-4); }
   .hero .actions .btn { padding: 0 13px; font-size: 14.5px; flex: 1 1 auto; }
-  .ledger { margin-top: 10px; }
-  .lg-panels { gap: 10px; }
-  .lg-panel { padding: 8px 12px 10px; }
-  .lg-body, .lg-rules { font-size: 11px; line-height: 1.42; }
-  .lg-rules { padding-bottom: 4px; margin-bottom: 4px; }
-  .lg-h { padding-bottom: 4px; margin-bottom: 6px; }
-  .lg-count b { font-size: 22px; }
-  .lg-note { padding-top: 6px; font-size: 12px; }
-  .lg-bar, .lg-terset .lg-bar { height: 15px; margin-top: 6px; }
-  .seg-saved > span { position: static; display: flex; align-items: center; justify-content: center; height: 100%; font-size: 10.5px; }
+  .ib { margin-top: 10px; }
+  .ib-tabs { display: flex; }
+  .ib-tabs label { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+  .ib-cmd { font-size: 13px; padding: 0 8px; }
+  .hero-fn { margin-top: 12px; }
+  .hm { padding: 10px 12px; }
+  .hm-h { padding-bottom: 8px; margin-bottom: 8px; }
+  .hm-tabs label { min-height: 28px; padding: 0 10px; }
+  .hm-count b { font-size: 22px; }
+  .hm-json, .hm-code { font-size: 11px; line-height: 1.5; }
+  .hm-rules { font-size: 10.5px; line-height: 1.45; padding-bottom: 6px; margin-bottom: 6px; }
+  .hm-cap { font-size: 11px; }
 }
-@media (max-width: 359px) { .hero .actions { flex-wrap: wrap; } }
+@media (max-width: 359px) { .hero .actions { flex-wrap: wrap; } .hm-json, .hm-code { font-size: 10px; } .hm-delta { display: none; } }
 
 
 /* Journey: the rail sits in the left gutter like a table of contents. */
@@ -228,6 +215,27 @@
 .fill { display: block; width: 0; height: 100%; border-radius: 99px; transition: width .5s var(--ease); }
 .fill.j { background: var(--c-other-bar); }
 .fill.t { background: linear-gradient(90deg, var(--blue-1), var(--blue-2)); }
+.fill.o { background: var(--c-other-bar-strong); }
+
+/* The rules line sits on its own strip under both panes, so it reads as the one line sent once
+   per prompt and a long one never makes the output pane taller than the input pane. */
+.conv-rules { display: grid; gap: 4px; margin: 16px 0 0; padding: 12px 16px; border-radius: var(--r-lg); background: var(--code-bg); box-shadow: 0 0 0 1px var(--code-ring); font-size: 12.5px; line-height: 1.6; }
+.conv-rules-k { font-family: var(--sans); font-weight: 650; color: var(--code-head); }
+.conv-rules code { min-width: 0; color: var(--code-fg); white-space: pre-wrap; overflow-wrap: break-word; }
+/* One verdict line, stacked so a change of verdict moves nothing. */
+.verdict { margin: 24px 0 0; max-width: 760px; padding: 12px 16px; border-radius: var(--r-md); border-left: 4px solid var(--border); background: var(--tint); font-size: 14px; line-height: 1.5; color: var(--fg-2); }
+.verdict .stack { display: grid; }
+.verdict b { color: var(--fg); }
+.verdict.v-terset { border-left-color: var(--primary); }
+.verdict.v-json { border-left-color: var(--c-other-bar-strong); }
+.verdict.v-toon { border-left-color: var(--c-other-bar); }
+.verdict + .meter { margin-top: 20px; }
+.conv-more { margin: var(--s-5) 0 0; font-size: 14px; }
+/* /try is a tool page: a shorter head keeps the converter above the fold. */
+.doc:has(.try) { padding-top: clamp(32px, 4vw, 56px); }
+.doc:has(.try) .doc-body { margin-top: clamp(24px, 3vw, 40px); }
+.try > .vis { margin-top: 0; }
+.try-next { margin: var(--s-6) 0 0; max-width: 760px; font-size: 14px; color: var(--fg-2); }
 .tokline { font-size: 13px; color: var(--fg-2); padding-top: 2px; }
 .tokline .stack { display: grid; }
 .tokline b { color: var(--fg); font-variant-numeric: tabular-nums; }
@@ -425,7 +433,7 @@ html:not(.js) .tokv { display: none; }
 
 /* Pending numbers: the same slots, a quieter label, nothing that looks like a count */
 .count.pending .count-l { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
-.hs.pending b, .trio.pending b { font-size: clamp(18px, 2vw, 22px); letter-spacing: -.01em; font-weight: 600; opacity: .75; }
+.trio.pending b { font-size: clamp(18px, 2vw, 22px); letter-spacing: -.01em; font-weight: 600; opacity: .75; }
 .tokline.pending { font-weight: 600; }
 .split-note { margin: 0; padding: 0 16px 16px; font-size: 12.5px; line-height: 1.5; color: var(--code-soft); }
 .s1-note { margin: var(--s-4) 0 0; font-size: var(--t-small); color: var(--fg-2); }

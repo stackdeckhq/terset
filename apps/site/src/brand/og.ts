@@ -19,16 +19,23 @@ function offlineStats(bench: BenchFile) {
   ];
 }
 
+function headlineLines(bench: BenchFile): readonly string[] {
+  if (bench.status === 'pending') return ['JSON records,', 'one table.'];
+  const { terset, json } = benchTotals(bench);
+  if (terset >= json) return ['JSON records,', 'one table.'];
+  return [pct(terset, json).replace(/^−/u, ''), 'fewer tokens', 'than JSON.'];
+}
+
 /** Every word in the image. The test reads the data and checks each number here. */
 export const OG_TEXT = {
   name: 'terset',
-  headline: ['Same data.', 'Fewer tokens.'],
+  headline: headlineLines(raw as BenchFile),
   sub: 'Open source. On npm, PyPI and crates.io.',
   stats: offlineStats(raw as BenchFile),
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v16.png';
+export const OG_IMAGE_PATH = '/og-v17.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,
@@ -48,7 +55,7 @@ export const OG_LAYOUT = {
   /** The mark's visible top-left corner and visible size, not its padded 32-unit box. */
   mark: { x: 96, y: 131, size: 72 },
   name: { x: 188, y: 185, size: 52 },
-  headline: { x: 96, ys: [352, 432], size: 70 },
+  headline: { x: 96, ys: [306, 376, 436], sizes: [92, 56, 56] },
   sub: { x: 96, y: 492, size: 26 },
   /** Set from a rendered measurement: the middle of the gap between the two columns. */
   divider: { x: 630, top: 131, bottom: 499 },
@@ -117,7 +124,16 @@ export function ogSvg(colors: OgColors): string {
     `<rect width="${String(width)}" height="${String(height)}" fill="${colors.ground}"/>`,
     markSvg,
     text(OG_TEXT.name, { x: name.x, y: name.y, size: name.size, weight: 700, fill: colors.text, spacing: -1.5 }),
-    ...OG_TEXT.headline.map((line, i) => text(line, { x: headline.x, y: headline.ys[i] ?? 0, size: headline.size, weight: 780, fill: i === 0 ? colors.text : colors.accent, spacing: -2.5 })),
+    ...OG_TEXT.headline.map((line, i) =>
+      text(line, {
+        x: headline.x,
+        y: headline.ys[i] ?? 0,
+        size: headline.sizes[i] ?? 56,
+        weight: 780,
+        fill: i === 0 ? colors.accent : colors.text,
+        spacing: i === 0 ? -3 : -2,
+      }),
+    ),
     text(OG_TEXT.sub, { x: sub.x, y: sub.y, size: sub.size, weight: 500, fill: colors.muted }),
     `<line x1="${String(divider.x)}" y1="${String(divider.top)}" x2="${String(divider.x)}" y2="${String(divider.bottom)}" stroke="${colors.line}" stroke-width="2"/>`,
     ...OG_TEXT.stats.flatMap((stat, i) => [
