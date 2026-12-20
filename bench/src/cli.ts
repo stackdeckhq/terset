@@ -12,8 +12,8 @@ import { codexClient, codexCollection } from './codex-client.ts';
 import { loadSuite, selectQuestions, suiteNameSchema, SuiteUnavailableError } from './data.ts';
 import { describePlan, plan } from './plan.ts';
 import { readSavedRun, run } from './runner.ts';
-import { configSchema, DEFAULT_TERSET_FORMAT, FORMATS, isPairedAccuracySuite, modelSchema, selectedFormatsSchema, tersetFormatSchema, tersetRulesSchema } from './schema.ts';
-import type { Budgets } from './schema.ts';
+import { claudeReasoningEffortSchema, configSchema, DEFAULT_TERSET_FORMAT, FORMATS, isPairedAccuracySuite, modelSchema, selectedFormatsSchema, tersetFormatSchema, tersetRulesSchema } from './schema.ts';
+import type { Budgets, ClaudeReasoningEffort } from './schema.ts';
 
 const subscriptions = {
   codex: { name: 'Codex', api: 'openai', concurrency: 8, collection: codexCollection, client: codexClient },
@@ -40,12 +40,14 @@ export async function main(args: string[], log: (text: string) => void = console
     'max-calls': { type: 'string' }, 'max-input-tokens': { type: 'string' },
     'max-output-tokens': { type: 'string' }, 'per-call-max-output-tokens': { type: 'string' },
     concurrency: { type: 'string' }, 'time-limit-seconds': { type: 'string' },
+    'reasoning-effort': { type: 'string' },
     help: { type: 'boolean' },
   } });
   if (values.help) {
     log('pnpm bench [--dry-run] [--fake | --http | --codex | --agy | --claude] [--config FILE] [--run-id ID] [--limit N]\n'
       + `  --suite ${suiteNameSchema.options.join('|')} --formats a,b,c --datasets a,b --terset-format ${tersetFormatSchema.options.join('|')}\n`
       + '  --terset-rules on|off (default on) controls the Terset prompt primer.\n'
+      + '  --reasoning-effort low|medium|high (Claude mode only, default low).\n'
       + '  --max-calls N --max-input-tokens N --max-output-tokens N --per-call-max-output-tokens N\n'
       + '  --concurrency N (Codex default 8, Antigravity and Claude default 4, other modes default 1)\n'
       + '  --time-limit-seconds N stops subscription dispatch and saves in-flight results.\n'
@@ -56,6 +58,10 @@ export async function main(args: string[], log: (text: string) => void = console
   if (modes.length > 1) throw new Error('Choose one benchmark mode');
   const mode = modes[0] ?? 'fake';
   const subscription = mode === 'http' || mode === 'fake' ? undefined : subscriptions[mode];
+  if (values['reasoning-effort'] !== undefined && mode !== 'claude') {
+    throw new Error('--reasoning-effort is supported only in claude mode');
+  }
+  const claudeEffort: ClaudeReasoningEffort = claudeReasoningEffortSchema.parse(values['reasoning-effort'] ?? 'low');
   if (mode !== 'fake' && (!values.config || values['max-calls'] === undefined || values['max-input-tokens'] === undefined
     || values['max-output-tokens'] === undefined || values['per-call-max-output-tokens'] === undefined)) {
     throw new Error(`${mode} mode requires --config and all four explicit budget flags`);
@@ -106,7 +112,7 @@ export async function main(args: string[], log: (text: string) => void = console
   const options = { runId, directory, tasks, mode, budgets, inputReservation: config.inputReservation,
     suite, tersetFormat, tersetRules, concurrency } satisfies Omit<Parameters<typeof run>[0], 'client'>;
   async function runSubscription(provider: typeof subscriptions[keyof typeof subscriptions]) {
-    const collection = await provider.collection();
+    const collection = mode === 'claude' ? await claudeCollection(claudeEffort) : await provider.collection();
     const cwd = await mkdtemp(join(tmpdir(), `terset-${mode}-`));
     const pause = new AbortController();
     const stop = () => { pause.abort(); };
@@ -114,7 +120,10 @@ export async function main(args: string[], log: (text: string) => void = console
     process.on('SIGINT', stop);
     process.on('SIGTERM', stop);
     try {
-      return await run({ ...options, collection, signal: pause.signal, client: provider.client({ maxOutputTokens: perCallMaxOutputTokens, cwd }),
+      const client = mode === 'claude'
+        ? claudeClient({ maxOutputTokens: perCallMaxOutputTokens, cwd, reasoningEffort: claudeEffort })
+        : provider.client({ maxOutputTokens: perCallMaxOutputTokens, cwd });
+      return await run({ ...options, collection, signal: pause.signal, client,
         onProgress: (recorded, planned) => {
           if (recorded % 30 === 0 || recorded === planned) log(`Checkpoint: ${recorded}/${planned} recorded.`);
         } });

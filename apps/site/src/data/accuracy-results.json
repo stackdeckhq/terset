@@ -15,21 +15,21 @@
       "failedRequests": 0
     },
     {
-      "runId": "accuracy17-opus-2026-12-20",
+      "runId": "accuracy17-opus-medium-2026-12-20",
       "runOn": "2026-12-20",
       "publishedPath": "bench/published/2026-12-20",
       "model": "claude-opus-5-5",
-      "failedRequests": 2
+      "failedRequests": 0
     },
     {
-      "runId": "accuracy17-sonnet-2026-12-20",
+      "runId": "accuracy17-sonnet-medium-2026-12-20",
       "runOn": "2026-12-20",
       "publishedPath": "bench/published/2026-12-20",
       "model": "claude-sonnet-5-5",
-      "failedRequests": 3
+      "failedRequests": 2
     },
     {
-      "runId": "accuracy17-haiku-2026-12-20",
+      "runId": "accuracy17-haiku-medium-2026-12-20",
       "runOn": "2026-12-20",
       "publishedPath": "bench/published/2026-12-20",
       "model": "claude-haiku-5-5",
@@ -94,12 +94,38 @@
       "tersetFormat": "1.1"
     }
   ],
+  "earlierEffortRuns": [
+    {
+      "runId": "accuracy17-opus-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "modelName": "Claude Opus 5.5",
+      "tersetFormat": "1.7",
+      "reasoningEffort": "low"
+    },
+    {
+      "runId": "accuracy17-sonnet-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "modelName": "Claude Sonnet 5.5",
+      "tersetFormat": "1.7",
+      "reasoningEffort": "low"
+    },
+    {
+      "runId": "accuracy17-haiku-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "modelName": "Claude Haiku 5.5",
+      "tersetFormat": "1.7",
+      "reasoningEffort": "low"
+    }
+  ],
   "tersetFormat": "1.7",
   "upstreamSha": "22caca377f08d737789a2ca60ab02c425a3aa947",
   "questions": 244,
   "datasets": 13,
   "calls": 6832,
-  "failedCalls": 21,
+  "failedCalls": 18,
   "models": [
     {
       "id": "gpt-6.2-sol",
@@ -233,7 +259,7 @@
       "id": "claude-opus-5-5",
       "name": "Claude Opus 5.5",
       "via": "claude",
-      "reasoningEffort": "low",
+      "reasoningEffort": "medium",
       "inputTokensFrom": "o200k_base",
       "inputPerMillion": 0,
       "outputPerMillion": 0,
@@ -242,62 +268,62 @@
       "rows": [
         {
           "format": "terset",
-          "correct": 217,
-          "lastLineCorrect": 241,
+          "correct": 236,
+          "lastLineCorrect": 243,
           "total": 244,
-          "low": 0.8437905043483725,
-          "high": 0.9228286113721306,
+          "low": 0.9366484070383405,
+          "high": 0.9832945318262631,
           "inputTokens": 623850,
-          "outputTokens": 32290,
+          "outputTokens": 43546,
           "totalCost": 0
         },
         {
           "format": "json-compact",
-          "correct": 236,
-          "lastLineCorrect": 239,
+          "correct": 237,
+          "lastLineCorrect": 240,
           "total": 244,
-          "low": 0.9366484070383405,
-          "high": 0.9832945318262631,
+          "low": 0.94197743468984,
+          "high": 0.9860351790770849,
           "inputTokens": 1160425,
-          "outputTokens": 33534,
+          "outputTokens": 43166,
           "totalCost": 0
         },
         {
           "format": "json-pretty",
-          "correct": 239,
+          "correct": 240,
           "lastLineCorrect": 241,
           "total": 244,
-          "low": 0.9529358324479501,
-          "high": 0.9912161311236168,
+          "low": 0.9586147210280338,
+          "high": 0.9936069174458542,
           "inputTokens": 1698348,
-          "outputTokens": 33165,
+          "outputTokens": 43837,
           "totalCost": 0
         },
         {
           "format": "toon",
-          "correct": 237,
+          "correct": 242,
           "lastLineCorrect": 243,
           "total": 244,
-          "low": 0.94197743468984,
-          "high": 0.9860351790770849,
+          "low": 0.9706117105007331,
+          "high": 0.9977492777777971,
           "inputTokens": 1022824,
-          "outputTokens": 29259,
+          "outputTokens": 38378,
           "totalCost": 0
         }
       ],
       "paired": {
-        "tersetOnlyWins": 3,
-        "compactOnlyWins": 22,
-        "bothRight": 214,
-        "bothWrong": 5,
-        "pValue": 0.00015652179718
+        "tersetOnlyWins": 5,
+        "compactOnlyWins": 6,
+        "bothRight": 231,
+        "bothWrong": 2,
+        "pValue": 1
       }
     },
     {
       "id": "claude-sonnet-5-5",
       "name": "Claude Sonnet 5.5",
       "via": "claude",
-      "reasoningEffort": "low",
+      "reasoningEffort": "medium",
       "inputTokensFrom": "o200k_base",
       "inputPerMillion": 0,
       "outputPerMillion": 0,
@@ -306,62 +332,62 @@
       "rows": [
         {
           "format": "terset",
-          "correct": 227,
-          "lastLineCorrect": 238,
+          "correct": 233,
+          "lastLineCorrect": 239,
           "total": 244,
-          "low": 0.8912674402363023,
-          "high": 0.9560484245074115,
+          "low": 0.9210906306372891,
+          "high": 0.9746432835203512,
           "inputTokens": 623850,
-          "outputTokens": 52303,
+          "outputTokens": 53080,
           "totalCost": 0
         },
         {
           "format": "json-compact",
-          "correct": 234,
+          "correct": 237,
           "lastLineCorrect": 240,
           "total": 244,
-          "low": 0.9262149211658895,
-          "high": 0.9775886678940718,
+          "low": 0.94197743468984,
+          "high": 0.9860351790770849,
           "inputTokens": 1160425,
-          "outputTokens": 47849,
+          "outputTokens": 50526,
           "totalCost": 0
         },
         {
           "format": "json-pretty",
-          "correct": 234,
+          "correct": 235,
           "lastLineCorrect": 240,
           "total": 244,
-          "low": 0.9262149211658895,
-          "high": 0.9775886678940718,
+          "low": 0.9313979552211248,
+          "high": 0.9804753087411578,
           "inputTokens": 1698348,
-          "outputTokens": 47414,
+          "outputTokens": 49363,
           "totalCost": 0
         },
         {
           "format": "toon",
-          "correct": 233,
+          "correct": 238,
           "lastLineCorrect": 243,
           "total": 244,
-          "low": 0.9210906306372891,
-          "high": 0.9746432835203512,
+          "low": 0.9473998127592713,
+          "high": 0.9886824759099744,
           "inputTokens": 1022824,
-          "outputTokens": 43252,
+          "outputTokens": 44953,
           "totalCost": 0
         }
       ],
       "paired": {
-        "tersetOnlyWins": 7,
-        "compactOnlyWins": 14,
-        "bothRight": 220,
-        "bothWrong": 3,
-        "pValue": 0.189247131348
+        "tersetOnlyWins": 6,
+        "compactOnlyWins": 10,
+        "bothRight": 227,
+        "bothWrong": 1,
+        "pValue": 0.454498291016
       }
     },
     {
       "id": "claude-haiku-5-5",
       "name": "Claude Haiku 5.5",
       "via": "claude",
-      "reasoningEffort": "low",
+      "reasoningEffort": "medium",
       "inputTokensFrom": "o200k_base",
       "inputPerMillion": 0,
       "outputPerMillion": 0,
@@ -370,55 +396,55 @@
       "rows": [
         {
           "format": "terset",
-          "correct": 202,
-          "lastLineCorrect": 216,
+          "correct": 221,
+          "lastLineCorrect": 227,
           "total": 244,
-          "low": 0.7755158809357559,
-          "high": 0.870058111249931,
+          "low": 0.8625319429208288,
+          "high": 0.9363658724089584,
           "inputTokens": 623850,
-          "outputTokens": 126030,
+          "outputTokens": 152312,
           "totalCost": 0
         },
         {
           "format": "json-compact",
-          "correct": 201,
-          "lastLineCorrect": 204,
+          "correct": 217,
+          "lastLineCorrect": 219,
           "total": 244,
-          "low": 0.7710519390282984,
-          "high": 0.8664523782550673,
+          "low": 0.8437905043483725,
+          "high": 0.9228286113721306,
           "inputTokens": 1160425,
-          "outputTokens": 86839,
+          "outputTokens": 101172,
           "totalCost": 0
         },
         {
           "format": "json-pretty",
-          "correct": 189,
-          "lastLineCorrect": 201,
+          "correct": 208,
+          "lastLineCorrect": 215,
           "total": 244,
-          "low": 0.7181387193810016,
-          "high": 0.8225294990745111,
+          "low": 0.8025069463368741,
+          "high": 0.8914850952627391,
           "inputTokens": 1698348,
-          "outputTokens": 79605,
+          "outputTokens": 96343,
           "totalCost": 0
         },
         {
           "format": "toon",
-          "correct": 170,
-          "lastLineCorrect": 197,
+          "correct": 199,
+          "lastLineCorrect": 218,
           "total": 244,
-          "low": 0.6363626268595248,
-          "high": 0.7509817684518871,
+          "low": 0.7621512735517211,
+          "high": 0.8592136939270023,
           "inputTokens": 1022824,
-          "outputTokens": 78342,
+          "outputTokens": 92028,
           "totalCost": 0
         }
       ],
       "paired": {
-        "tersetOnlyWins": 32,
-        "compactOnlyWins": 31,
-        "bothRight": 170,
-        "bothWrong": 11,
-        "pValue": 1
+        "tersetOnlyWins": 24,
+        "compactOnlyWins": 20,
+        "bothRight": 197,
+        "bothWrong": 3,
+        "pValue": 0.651587827209
       }
     },
     {
@@ -580,7 +606,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": -1,
+          "correctDelta": 0,
           "inputTokens": {
             "terset": 85312,
             "json-compact": 166082,
@@ -600,7 +626,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": 1,
+          "correctDelta": 5,
           "inputTokens": {
             "terset": 85312,
             "json-compact": 166082,
@@ -659,7 +685,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": -3,
+          "correctDelta": -1,
           "inputTokens": {
             "terset": 37151,
             "json-compact": 73991,
@@ -679,7 +705,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": 3,
+          "correctDelta": 2,
           "inputTokens": {
             "terset": 37151,
             "json-compact": 73991,
@@ -738,7 +764,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": -3,
+          "correctDelta": 1,
           "inputTokens": {
             "terset": 199069,
             "json-compact": 388159,
@@ -748,7 +774,7 @@
         },
         {
           "id": "claude-sonnet-5-5",
-          "correctDelta": -1,
+          "correctDelta": 2,
           "inputTokens": {
             "terset": 199069,
             "json-compact": 388159,
@@ -758,7 +784,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": 0,
+          "correctDelta": 1,
           "inputTokens": {
             "terset": 199069,
             "json-compact": 388159,
@@ -817,7 +843,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": -8,
+          "correctDelta": -2,
           "inputTokens": {
             "terset": 75403,
             "json-compact": 148063,
@@ -837,7 +863,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": 0,
+          "correctDelta": -3,
           "inputTokens": {
             "terset": 75403,
             "json-compact": 148063,
@@ -896,7 +922,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": -5,
+          "correctDelta": 0,
           "inputTokens": {
             "terset": 166624,
             "json-compact": 291756,
@@ -906,7 +932,7 @@
         },
         {
           "id": "claude-sonnet-5-5",
-          "correctDelta": -6,
+          "correctDelta": -4,
           "inputTokens": {
             "terset": 166624,
             "json-compact": 291756,
@@ -916,7 +942,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": -6,
+          "correctDelta": -1,
           "inputTokens": {
             "terset": 166624,
             "json-compact": 291756,
@@ -995,7 +1021,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": 0,
+          "correctDelta": -5,
           "inputTokens": {
             "terset": 25628,
             "json-compact": 44888,
@@ -1054,7 +1080,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": 0,
+          "correctDelta": -2,
           "inputTokens": {
             "terset": 12878,
             "json-compact": 23554,
@@ -1074,7 +1100,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": -2,
+          "correctDelta": 2,
           "inputTokens": {
             "terset": 12878,
             "json-compact": 23554,
@@ -1133,7 +1159,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": 0,
+          "correctDelta": 1,
           "inputTokens": {
             "terset": 19025,
             "json-compact": 19431,
@@ -1143,7 +1169,7 @@
         },
         {
           "id": "claude-sonnet-5-5",
-          "correctDelta": 0,
+          "correctDelta": -1,
           "inputTokens": {
             "terset": 19025,
             "json-compact": 19431,
@@ -1153,7 +1179,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": 3,
+          "correctDelta": 0,
           "inputTokens": {
             "terset": 19025,
             "json-compact": 19431,
@@ -1370,7 +1396,7 @@
         },
         {
           "id": "claude-opus-5-5",
-          "correctDelta": 0,
+          "correctDelta": 1,
           "inputTokens": {
             "terset": 617,
             "json-compact": 1028,
@@ -1538,7 +1564,7 @@
         },
         {
           "id": "claude-sonnet-5-5",
-          "correctDelta": 0,
+          "correctDelta": -1,
           "inputTokens": {
             "terset": 531,
             "json-compact": 870,
@@ -1548,7 +1574,7 @@
         },
         {
           "id": "claude-haiku-5-5",
-          "correctDelta": 0,
+          "correctDelta": 1,
           "inputTokens": {
             "terset": 531,
             "json-compact": 870,

@@ -242,6 +242,25 @@ export function accuracyEarlierRunsLine(file: AccuracyFile): string | null {
   }).join(' ');
 }
 
+/**
+ * Archived runs of the current format superseded by another reasoning effort, grouped by effort.
+ * Null when there is none.
+ */
+export function accuracyEarlierEffortLine(file: AccuracyFile): string | null {
+  const archived = file.earlierEffortRuns ?? [];
+  if (archived.length === 0) return null;
+  const efforts: string[] = [];
+  for (const run of archived) {
+    if (!efforts.includes(run.reasoningEffort)) efforts.push(run.reasoningEffort);
+  }
+  return efforts.map((effort) => {
+    const runs = archived.filter((run) => run.reasoningEffort === effort);
+    const models = listPhrase(runs.map((run) => run.modelName));
+    const links = listPhrase(runs.map((run) => `[${run.runId}](${REPO_URL}/blob/main/${run.publishedPath}/${run.runId}.md)`));
+    return `Earlier Terset ${file.tersetFormat} runs at ${effort} reasoning effort on ${models} stay archived: ${links}.`;
+  }).join(' ');
+}
+
 /** The result in two lines under the tables. Each claim is checked against the data; the overlap line checks its own. */
 export function accuracySummary(file: AccuracyFile): readonly string[] {
   const priced = file.models.filter(hasListPrice);
@@ -488,6 +507,7 @@ export function costLine(file: AccuracyFile): string {
  */
 export function accuracyMethod(file: AccuracyFile, earlierRuns: 'with-earlier' | 'without-earlier' = 'with-earlier'): readonly string[] {
   const earlier = earlierRuns === 'with-earlier' ? accuracyEarlierRunsLine(file) : null;
+  const earlierEffort = accuracyEarlierEffortLine(file);
   const one = file.publishedRuns.length === 1;
   return [
     `${one ? 'The main four-format table uses' : 'The main four-format tables use'} ${formatCount(file.calls)} answered calls from ${one ? 'one run' : 'runs'} on ${runDates(file)}. ${failedCallsLine(file)} ${one ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
@@ -496,6 +516,7 @@ export function accuracyMethod(file: AccuracyFile, earlierRuns: 'with-earlier' |
     answeringLine(file),
     `${costLine(file)} ${inputTokensLine(file)}`,
     `Every answer and its score: ${publishedLinks(file)}. The questions and the steps to run it yourself: [bench](${REPO_URL}/tree/main/bench).`,
+    ...(earlierEffort === null ? [] : [earlierEffort]),
     ...(earlier === null ? [] : [earlier]),
   ];
 }

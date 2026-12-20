@@ -108,6 +108,15 @@ export const AccuracyFileSchema = z.strictObject({
     modelName: z.string().min(1),
     tersetFormat: TersetFormatSchema,
   })),
+  /** Archived runs of the current format superseded by a different reasoning effort. Linked in the method note. */
+  earlierEffortRuns: z.array(z.strictObject({
+    runId: z.string().min(1),
+    runOn: z.iso.date(),
+    publishedPath: z.string().regex(/^bench\/published\/[\w./-]+$/u),
+    modelName: z.string().min(1),
+    tersetFormat: TersetFormatSchema,
+    reasoningEffort: z.string().min(1),
+  })).optional(),
   /** The Terset format every published run encoded with. */
   tersetFormat: TersetFormatSchema,
   upstreamSha: z.string().regex(/^[0-9a-f]{40}$/u),

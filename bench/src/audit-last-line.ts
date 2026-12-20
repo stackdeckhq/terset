@@ -9,9 +9,9 @@ import { score } from './scoring.ts';
 export const PUBLISHED_17_RUNS = [
   { label: 'Sol', path: 'published/2026-12-09/accuracy17-sol-2026-12-09.json' },
   { label: 'Helium', path: 'published/2026-12-20/accuracy17-helium-2026-12-20.json' },
-  { label: 'Opus', path: 'published/2026-12-20/accuracy17-opus-2026-12-20.json' },
-  { label: 'Sonnet', path: 'published/2026-12-20/accuracy17-sonnet-2026-12-20.json' },
-  { label: 'Haiku', path: 'published/2026-12-20/accuracy17-haiku-2026-12-20.json' },
+  { label: 'Opus', path: 'published/2026-12-20/accuracy17-opus-medium-2026-12-20.json' },
+  { label: 'Sonnet', path: 'published/2026-12-20/accuracy17-sonnet-medium-2026-12-20.json' },
+  { label: 'Haiku', path: 'published/2026-12-20/accuracy17-haiku-medium-2026-12-20.json' },
   { label: 'Terra', path: 'published/2026-12-20/accuracy17-terra-2026-12-20.json' },
   { label: 'Luna', path: 'published/2026-12-20/accuracy17-luna-2026-12-20.json' },
 ] as const;

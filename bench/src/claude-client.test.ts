@@ -18,6 +18,14 @@ describe('Claude subscription turns', () => {
     expect(args).toContain('--system-prompt');
     expect(args[args.indexOf('--system-prompt') + 1]).toContain(prompt.system);
     expect(args[args.indexOf('--system-prompt') + 1]).toContain('Do NOT use any tools');
+    expect(args[args.indexOf('--effort') + 1]).toBe('low');
+  });
+
+  it('passes explicit reasoning effort values to the Claude CLI', () => {
+    const medium = claudeArgs('claude-opus-5-5', prompt, 'medium');
+    expect(medium[medium.indexOf('--effort') + 1]).toBe('medium');
+    const high = claudeArgs('claude-opus-5-5', prompt, 'high');
+    expect(high[high.indexOf('--effort') + 1]).toBe('high');
   });
 
   it.each([

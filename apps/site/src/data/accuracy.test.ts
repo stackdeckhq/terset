@@ -9,6 +9,7 @@ import {
   ACCURACY_RUNS_HEAD,
   ACCURACY_TABLE_HEAD,
   accuracyComparison,
+  accuracyEarlierEffortLine,
   accuracyEarlierRunsLine,
   accuracyHomeLine,
   accuracyIntro,
@@ -108,24 +109,24 @@ describe('accuracy', () => {
   });
 
   it('reports both directions of the score differences alongside the overlapping intervals', () => {
-    expect(ACCURACY.models.map(intervalsOverlap)).toEqual([true, true, false, true, false, true, true]);
+    expect(ACCURACY.models.map(intervalsOverlap)).toEqual([true, true, true, true, false, true, true]);
     for (const text of [accuracyReadmeBlock(ACCURACY), benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE)]) {
       expect(text).toContain('46.2% fewer input tokens');
-      expect(text).toContain('Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more');
-      expect(text).toContain('Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer');
+      expect(text).toContain('Sol got 1 more answer right, Helium got 2 more and Haiku got 4 more');
+      expect(text).toContain('Opus got 1 fewer answer right, Sonnet got 4 fewer, Terra got 10 fewer and Luna got 14 fewer');
       expect(text).toContain('Sol (-1 on event logs)');
       expect(text).toContain('Helium (-1 on GitHub repos)');
-      expect(text).toContain('Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables)');
-      expect(text).toContain('Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos)');
-      expect(text).toContain('Haiku (-6 on nested orders, -2 on keyed objects)');
+      expect(text).toContain('Opus (-2 on event logs, -2 on keyed objects, -1 on analytics)');
+      expect(text).toContain('Sonnet (-4 on nested orders, -3 on event logs, -1 on nested config, -1 on the missing fields structure check)');
+      expect(text).toContain('Haiku (-5 on nested groups, -3 on event logs, -1 on nested orders)');
       expect(text).toContain('Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables)');
       expect(text).toContain('Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check)');
-      expect(text).toContain('All seven runs used low reasoning effort.');
-      expect(text).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
-      expect(text.match(/All seven runs used low reasoning effort\./gu)).toHaveLength(1);
-      expect(text.match(/Seven paired tests\. One stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
-      expect(text).toContain('overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku)');
-      expect(text).toContain('Only Terset was right on 3 questions, only compact JSON on 22 (exact two-sided McNemar p = 0.0002, unadjusted).');
+      expect(text).toContain('Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low.');
+      expect(text).toContain('Seven paired tests. None stays below 0.05 after Holm adjustment.');
+      expect(text.match(/Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low\./gu)).toHaveLength(1);
+      expect(text.match(/Seven paired tests\. None stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
+      expect(text).toContain('overlap on six of seven models (Sol, Helium, Opus, Sonnet, Terra and Luna) and do not all overlap on one (Haiku)');
+      expect(text).toContain('Only Terset was right on 5 questions, only compact JSON on 6 (exact two-sided McNemar p = 1, unadjusted).');
       expect(text).not.toContain('21 attempts failed');
     }
   });
@@ -171,6 +172,21 @@ describe('accuracy', () => {
     const grouped = accuracyEarlierRunsLine({ ...FIXTURE, earlierRuns: [first, { ...second, tersetFormat: '1.2' }] });
     expect(grouped).toContain('used Terset 1.1 on Claude Opus 5.5');
     expect(grouped).toContain('used Terset 1.2 on GPT 6.1 Sol');
+  });
+
+  it('names archived runs at a prior reasoning effort and links each report', () => {
+    expect(accuracyEarlierEffortLine(FIXTURE)).toBeNull();
+    const withEffort: AccuracyFile = {
+      ...FIXTURE,
+      earlierEffortRuns: [
+        { runId: 'fixture-opus-low', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', modelName: 'Claude Opus 5.5', tersetFormat: '1.5', reasoningEffort: 'low' },
+      ],
+    };
+    expect(accuracyEarlierEffortLine(withEffort)).toBe(
+      'Earlier Terset 1.5 runs at low reasoning effort on Claude Opus 5.5 stay archived: [fixture-opus-low](https://github.com/stackdeckhq/terset/blob/main/bench/published/2099-01-01/fixture-opus-low.md).',
+    );
+    expect(accuracyMethod(withEffort, 'with-earlier').join(' ')).toContain('fixture-opus-low');
+    expect(accuracyMethod(withEffort, 'without-earlier').join(' ')).toContain('fixture-opus-low');
   });
 
   it('shows every format with its score, interval, tokens and cost, Terset first', () => {
