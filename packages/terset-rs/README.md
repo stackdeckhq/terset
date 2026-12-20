@@ -62,6 +62,20 @@ fn main() -> Result<(), terset::Error> {
 }
 ```
 
+### Choosing an encoding profile
+
+The default `EncodeProfile::Compact` favors capable or reasoning models. Try
+`EncodeProfile::Readable` for smaller or non-reasoning models. It keeps repeated
+values in plain tables. Simple inputs can produce identical text. Profiles
+follow the goal across releases. Use `with_format` to pin a wire version.
+
+```rust
+use terset::{encode_with, EncodeOptions, EncodeProfile, JsonValue};
+
+let input = JsonValue::parse_json(r#"[{"name":"Ada"},{"name":"Ben"}]"#)?;
+let text = encode_with(&input, EncodeOptions::with_profile(EncodeProfile::Readable))?;
+```
+
 ### Pinning an earlier format version
 
 ```rust

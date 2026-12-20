@@ -70,7 +70,11 @@ by date. The current guidance below is dated 2026-12-03, and the Format
 1.7 sentences are dated 2026-12-08. The 1.7 encoder prices its candidates
 with those sentences, so the frozen 1.7 choice uses the 2026-12-08 wording
 and the token estimate in "Candidate selection (format 1.7)". Performance
-and package APIs are also outside the freeze. In the current packages, use
+and package APIs are also outside the freeze. The `profile` option expresses
+intent. The default `"compact"` currently selects format 1.7. The `"readable"`
+profile selects canonical format 1.5 with plain tables and child tables.
+Neither adds wire syntax. These choices may change in future releases.
+Use `format` alone to pin an exact version for an older decoder. For example, use
 `encode(value, { format: "1.6" })` in JavaScript or
 `encode(value, format="1.6")` in Python to pin 1.6 text. Use `"1.5"`,
 `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier version.

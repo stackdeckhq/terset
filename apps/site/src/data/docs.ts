@@ -81,9 +81,9 @@ export const QUICK_START_INTRO = 'Encode the data and send its rules line right 
 export const CHEAT_INTRO = 'Common shapes, as JSON and as the text `encode` writes for them. The Terset side is made by the encoder when the site builds. The gaps are tabs.';
 export const API_INTRO = 'Every public name across all three packages. Pick a language to see its signatures, errors and examples.';
 export const EXPORTS_LINE: PerLang<string> = {
-  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`RULES\`, \`writePrompt\`, \`readRows\`, \`readRowsStream\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeOptions\`, \`WriteColumn\` and \`WriteOptions\`.`,
-  py: '`terset` exports `encode`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot` and `FormatVersion`, and the `WriteColumn` typed dict.',
-  rs: '`terset` exports `encode`, `encode_with`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, `JsonValue`, `JsonObject`, `JsonString`, `FormatVersion`, `EncodeOptions`, `WriteColumn`, `WriteColumnType`, `WriteDefault`, `WriteOptions`, `RowStream`, `Error` and `ErrorKind` (plus `serde` helpers behind the `serde` feature).',
+  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`RULES\`, \`writePrompt\`, \`readRows\`, \`readRowsStream\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeProfile\`, \`EncodeOptions\`, \`WriteColumn\` and \`WriteOptions\`.`,
+  py: '`terset` exports `encode`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot`, `EncodeProfile` and `FormatVersion`, and the `WriteColumn` typed dict.',
+  rs: '`terset` exports `encode`, `encode_with`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, `JsonValue`, `JsonObject`, `JsonString`, `FormatVersion`, `EncodeProfile`, `EncodeOptions`, `WriteColumn`, `WriteColumnType`, `WriteDefault`, `WriteOptions`, `RowStream`, `Error` and `ErrorKind` (plus `serde` helpers behind the `serde` feature).',
 };
 
 /** The first line of each package README. */
@@ -255,12 +255,14 @@ export const NEVER_BY_HAND = 'Never write Terset by hand. Always use `encode`.';
 /** The few lines where each language behaves its own way. */
 export const LANG_NOTES: PerLang<readonly string[]> = {
   js: [
+    'For smaller or non-reasoning models, try `encode(value, { profile: "readable" })` for plain tables. The default is `"compact"`. Use `format` alone to pin a wire version.',
     `Terset ships as an ES module. In a CommonJS project, use \`await import("${PACKAGE_NAME}")\` inside an async function.`,
     '`decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.',
     'Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.',
     'Numbers are JavaScript numbers. Numeric `-0`, `NaN` and infinities throw `TypeError`.',
   ],
   py: [
+    'For smaller or non-reasoning models, try `encode(value, profile="readable")` for plain tables. The default is `"compact"`. Use `format` alone to pin a wire version.',
     '`decode` and `rules_for` raise `ValueError` on any text they reject, and `TypeError` when the input is not a string.',
     'Numbers follow JavaScript, so `1.0` writes as `1`. Decoded whole numbers within `[-2**53, 2**53]` become `int`. Others become `float`.',
     'An `int` that a binary64 float cannot hold exactly, such as `9007199254740993`, raises `TypeError` instead of rounding.',
@@ -410,6 +412,8 @@ export const ERROR_KINDS: readonly { readonly call: string; readonly js: string;
 ];
 
 export const ERROR_MESSAGES: readonly { readonly message: string; readonly cause: string }[] = [
+  { message: 'Pass either format or profile, not both.', cause: 'The call selects a profile and pins a version.' },
+  { message: 'profile must be "compact" or "readable".', cause: 'The profile name is invalid.' },
   { message: 'Row count mismatch.', cause: 'A table has more or fewer rows than its count.' },
   { message: 'Wrong cell count.', cause: 'A row has more or fewer cells than its header.' },
   { message: 'Noncanonical Terset text.', cause: 'No supported format version writes the value this way.' },

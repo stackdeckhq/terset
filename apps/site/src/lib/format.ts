@@ -8,7 +8,7 @@ import { hlJson, NUM, span } from './highlight.ts';
 import { esc } from './text.ts';
 
 export { RULES, decode, encode, readRows, rulesFor, writePrompt } from '@stackdeck/terset';
-export type { FormatVersion, JsonObject, JsonRoot, JsonValue, WriteColumn } from '@stackdeck/terset';
+export type { EncodeProfile, FormatVersion, JsonObject, JsonRoot, JsonValue, WriteColumn } from '@stackdeck/terset';
 
 /** The package's import line, as the docs and the prompt step show it. */
 export const IMPORT_LINE = `import { encode, decode, rulesFor } from "${PACKAGE_NAME}";`;

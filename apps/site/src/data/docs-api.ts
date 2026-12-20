@@ -43,6 +43,12 @@ export interface ApiEntry {
 const IMPORT = (names: string): string => `import { ${names} } from "${PACKAGE_NAME}";`;
 const TABLE_TEXT = '"[2]\\nid\\tname\\na1\\tAda\\nb2\\tBen"';
 const FORMAT_LITERALS = FORMAT_VERSIONS.map((version) => JSON.stringify(version));
+const PROFILE_OUTPUT = 'people[4]:\nname\tcity==San Francisco\nA\nB\nC\nD\npeople[4]:\nname\tcity\nA\tSan Francisco\nB\tSan Francisco\nC\tSan Francisco\nD\tSan Francisco';
+const PROFILE_OPTION = 'Use `"compact"` (default) for capable or reasoning models. Try `"readable"` for smaller or non-reasoning models. It keeps repeated values in plain tables. Simple inputs can produce identical text. A profile tracks the best format for your goal across releases. Use `format` alone to pin an exact wire version for older decoders.';
+const PROFILE_ERRORS = [
+  { type: 'TypeError', when: 'Pass either format or profile, not both.' },
+  { type: 'TypeError', when: 'profile must be "compact" or "readable".' },
+];
 const FORMAT_OPTION = `Defaults to \`"${DEFAULT_FORMAT}"\`. Pass ${new Intl.ListFormat('en', { type: 'disjunction' }).format(FORMAT_VERSIONS.filter((version) => version !== DEFAULT_FORMAT).reverse().map((version) => `\`"${version}"\``))} to write an earlier format.`;
 const INLINE_RULE = 'Unquoted words in {} and [] are strings; true, false, null and numbers keep their types.';
 
@@ -77,14 +83,16 @@ const CORE_API: readonly JsPyApiEntry[] = [
     id: 'encode',
     name: { js: 'encode', py: 'encode' },
     summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Slash-separated paths must save at least 256 UTF-8 bytes over writing the document without paths. Format 1.4 checks these choices before writing break rows and column labels. Format 1.5 tries shared child tables when they save at least 256 UTF-8 bytes over 1.4. Format 1.6 adds compact column modifiers, nested flattening and trailing-tab trimming. Format 1.7 tests inline framing, ISO timestamp packing and dictionaries. It compares candidate token estimates with the fitted rules included.',
-    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: `encode(value: JsonInputRoot, *, format: FormatVersion = "${DEFAULT_FORMAT}") -> str` },
+    signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: 'encode(value: JsonInputRoot) -> str\nencode(value: JsonInputRoot, *, profile: EncodeProfile) -> str\nencode(value: JsonInputRoot, *, format: FormatVersion) -> str' },
     params: {
       js: [
         { name: 'value', type: 'JsonRoot', about: 'A plain JSON object or array.' },
+        { name: 'options.profile', type: 'EncodeProfile', about: PROFILE_OPTION },
         { name: 'options.format', type: 'FormatVersion', about: FORMAT_OPTION },
       ],
       py: [
         { name: 'value', type: 'JsonInputRoot', about: 'A built-in `dict` or `list` of JSON values. Every container inside it must also be a built-in `dict` or `list`.' },
+        { name: 'profile', type: 'EncodeProfile', about: PROFILE_OPTION },
         { name: 'format', type: 'FormatVersion', about: `Keyword only. ${FORMAT_OPTION}` },
       ],
     },
@@ -93,11 +101,13 @@ const CORE_API: readonly JsPyApiEntry[] = [
       js: [
         { type: 'TypeError', when: 'The root is not an object or array, or a value is not JSON: a class instance, a symbol key, a sparse array or a cycle.' },
         { type: 'TypeError', when: 'A number is `NaN`, infinite or `-0`, or the data nests deeper than 500 levels.' },
+        ...PROFILE_ERRORS,
         { type: 'TypeError', when: '`options` is not an object or `options.format` is outside the supported versions.' },
       ],
       py: [
         { type: 'TypeError', when: 'The root is not a `dict` or `list`, or a value is not JSON: another type such as a tuple or a `dict` subclass, a key that is not a string, or a cycle.' },
         { type: 'TypeError', when: 'A number is `nan`, infinite or `-0`, an `int` is not exact as a float, or the data nests deeper than 500 levels.' },
+        ...PROFILE_ERRORS,
         { type: 'TypeError', when: '`format` is outside the supported versions or is passed by position.' },
       ],
     },
@@ -106,20 +116,18 @@ const CORE_API: readonly JsPyApiEntry[] = [
       js: {
         code: `${IMPORT('encode')}
 
-console.log(encode([
-  { id: "a1", name: "Ada" },
-  { id: "b2", name: "Ben" },
-]));`,
-        output: '[2]\nid\tname\na1\tAda\nb2\tBen',
+const people = ["A", "B", "C", "D"].map(name => ({ name, city: "San Francisco" }));
+console.log(encode({ people }, { profile: "compact" }));
+console.log(encode({ people }, { profile: "readable" }));`,
+        output: PROFILE_OUTPUT,
       },
       py: {
         code: `from terset import encode
 
-print(encode([
-    {"id": "a1", "name": "Ada"},
-    {"id": "b2", "name": "Ben"},
-]))`,
-        output: '[2]\nid\tname\na1\tAda\nb2\tBen',
+people = [dict(name=name, city="San Francisco") for name in "ABCD"]
+print(encode({"people": people}, profile="compact"))
+print(encode({"people": people}, profile="readable"))`,
+        output: PROFILE_OUTPUT,
       },
     },
     differs: {
@@ -334,7 +342,8 @@ print(read_rows("a1\\t2\\nb2\\t\\nEND_ROWS", columns))`,
 type JsonObject = { [key: string]: JsonValue };
 type JsonRoot = JsonObject | JsonValue[];
 type FormatVersion = ${FORMAT_LITERALS.join(' | ')};
-type EncodeOptions = { format?: FormatVersion };
+type EncodeProfile = "compact" | "readable";
+type EncodeOptions = { format?: FormatVersion; profile?: EncodeProfile };
 type WriteColumn = { readonly path: string; readonly type: "string" | "number" | "boolean" };`,
       py: `JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
 JsonObject = dict[str, JsonValue]
@@ -342,6 +351,7 @@ JsonRoot = JsonObject | list[JsonValue]
 JsonInputValue = None | bool | int | float | str | Sequence[JsonInputValue] | Mapping[str, JsonInputValue]
 JsonInputRoot = Mapping[str, JsonInputValue] | Sequence[JsonInputValue]
 FormatVersion = Literal[${FORMAT_LITERALS.join(', ')}]
+EncodeProfile = Literal["compact", "readable"]
 class WriteColumn(TypedDict):
     path: str
     type: Literal["string", "number", "boolean"]`,
@@ -394,7 +404,7 @@ export const API: readonly ApiEntry[] = CORE_API.map((entry): ApiEntry => {
 export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
   js: [
     'encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
-    'FormatVersion', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream',
+    'FormatVersion', 'EncodeProfile', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream',
     'WriteColumn', 'WriteOptions',
     'LogError', 'appendLog', 'createLog', 'encodeRowsAsyncStream', 'encodeRowsStream',
     'formatLogRow', 'logRulesFor', 'readLog', 'sliceLog',
@@ -402,7 +412,7 @@ export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
   ],
   py: [
     'encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
-    'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'write_prompt', 'read_rows',
+    'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'EncodeProfile', 'write_prompt', 'read_rows',
     'iter_rows', 'WriteColumn',
     'Log', 'LogError', 'LogOptions', 'append_log', 'create_log', 'encode_rows_stream',
     'format_log_row', 'log_rules_for', 'read_log', 'slice_log',
