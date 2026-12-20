@@ -20,7 +20,7 @@ jobs:
   release-checks:
     name: Check both packages before publishing either
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -77,6 +77,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Run the tagged-commit gate, wheel check and strict mypy on the minimum supported Python.
+      - name: Set up Python 3.10
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+
       # The gate type checks the Python quick start, and in CI it fails when mypy is missing.
       - name: Install mypy
         run: python -m pip install --disable-pip-version-check mypy==1.19.1
@@ -84,32 +90,26 @@ jobs:
       - name: Gate
         run: pnpm gate
 
-      - name: Build and test the npm package
-        run: pnpm --dir packages/terset run prepublishOnly
+      # Gate already ran the full JS test suite (including tarball smoke tests) and built dist/.
+      - name: Build the npm package
+        run: pnpm --dir packages/terset run build
 
       - name: Check npm packing
         run: |
           mkdir -p "$RUNNER_TEMP/pack"
           pnpm --dir packages/terset pack --pack-destination "$RUNNER_TEMP/pack"
 
-      - name: Set up Python 3.10
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.10'
-
       - name: Test, build, check metadata and smoke test the Python wheel
         run: bash .github/scripts/check-python-release.sh
 
       - name: Strict Python type check
-        run: |
-          python -m pip install --disable-pip-version-check mypy==1.19.1
-          python -B -m mypy --strict --python-version 3.10 --cache-dir "$RUNNER_TEMP/mypy" packages/terset-py/src
+        run: python -B -m mypy --strict --python-version 3.10 --cache-dir "$RUNNER_TEMP/mypy" packages/terset-py/src
 
   publish:
     name: publish
     needs: release-checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     environment: npm
     steps:
       - name: Check out
@@ -161,21 +161,9 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # The gate type checks the Python quick start, and in CI it fails when mypy is missing.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.10'
-
-      - name: Install mypy
-        run: python -m pip install --disable-pip-version-check mypy==1.19.1
-
-      - name: Gate
-        run: pnpm gate
-
-      # Same checks as the package's prepublishOnly script.
-      - name: Build and test the package
-        run: pnpm --dir packages/terset run prepublishOnly
+      # release-checks already passed pnpm gate on this exact commit. Build dist/ cleanly before packing.
+      - name: Build the package
+        run: pnpm --dir packages/terset run build
 
       # pnpm pack applies publishConfig, so the tarball points at dist.
       - name: Pack
