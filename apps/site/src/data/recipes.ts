@@ -1,11 +1,11 @@
-// The /recipes copy: Terset with the AI SDK, LangChain JS, LangChain Python and FastMCP Python.
+// Terset with the AI SDK, LangChain JS and Python, the MCP TypeScript SDK and FastMCP Python.
 // Each chat recipe takes a chat model the reader already set up, so no recipe names a model or a
 // provider. scripts/recipes.test.ts runs every snippet against a stand-in framework and checks
 // the Terset round trip, and type checks each one with strict TypeScript or strict mypy.
 import type { DocLang } from './docs.ts';
 import { PACKAGE_NAME, PYPI_NAME } from './site.ts';
 
-export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'fastmcp-python';
+export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'mcp-sdk-js' | 'fastmcp-python';
 
 export interface RecipeDoc {
   readonly label: string;
@@ -28,14 +28,15 @@ export interface Recipe {
 
 export const RECIPES_TITLE = 'Recipes for LLM frameworks';
 export const RECIPES_KICKER = 'Recipes';
-export const RECIPES_LEAD = 'To send JSON records to an LLM as Terset, encode them and put the rules line right before the data. Here is copy-paste code for the AI SDK, LangChain and FastMCP, with records the model writes read back into JSON.';
+export const RECIPES_LEAD = 'Send JSON records to a model with the AI SDK or LangChain, or return them from a tool with the MCP TypeScript SDK or FastMCP. Put the Terset rules line right before the data.';
 
 /** The system message for a prompt that holds Terset data, as in the quick start. */
 const READER_SYSTEM = 'You read Terset data.';
 
 /** How every recipe is built, before the code. */
 export const RECIPES_STEPS: readonly string[] = [
-  'Each chat recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back. The FastMCP recipe returns Terset text from an MCP tool.',
+  'Each chat recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back.',
+  'The MCP TypeScript SDK and FastMCP tools return Terset text by default. Callers can request JSON instead.',
   '`model` is the chat model you already set up with the framework, from any provider it supports.',
   '`encode` turns the records into Terset text. Its rules line, from `rulesFor` (`rules_for` in Python), goes in the same message right before the data, after the question.',
   'For records the model writes, `writePrompt` (`write_prompt`) is the system message and `readRows` (`read_rows`) turns the answer into JSON objects. It covers flat records and one level of nested objects. Ask for JSON for any other answer.',
@@ -179,6 +180,43 @@ def extract(model: BaseChatModel, source: str) -> list[JsonObject]:
     ])
     return read_rows(reply.text, COLUMNS)`,
     docs: [{ label: 'Models', href: 'https://docs.langchain.com/oss/python/langchain/models' }],
+  },
+  {
+    id: 'mcp-sdk-js',
+    title: 'MCP TypeScript SDK',
+    lang: 'js',
+    filename: 'terset-mcp.mjs',
+    install: `npm install @modelcontextprotocol/server zod ${PACKAGE_NAME}`,
+    about: 'Pass `createServer` to `serveStdio(createServer)` or `createMcpHandler(createServer)`. The tool looks up stock by warehouse and returns one text block. Omitting `structuredContent` keeps clients from sending a second copy of the records to the model.',
+    code: `import { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+import { encode, rulesFor } from "${PACKAGE_NAME}";
+
+/** @type {Map<string, { sku: string, qty: number }[]>} */
+const stock = new Map([
+  ["east", [{ sku: "A-100", qty: 2 }, { sku: "B-220", qty: 5 }]],
+  ["west", [{ sku: "C-310", qty: 0 }]],
+]);
+
+export function createServer() {
+  const server = new McpServer({ name: "stock", version: "1.0.0" });
+
+  server.registerTool("inventory", {
+    description: "List stock levels for a warehouse.",
+    inputSchema: z.object({
+      warehouse: z.string().describe("Warehouse name, such as east or west."),
+      format: z.enum(["terset", "json"]).default("terset"),
+    }),
+  }, async ({ warehouse, format }) => {
+    const rows = stock.get(warehouse) ?? [];
+    const text = format === "json" ? JSON.stringify(rows) : encode(rows);
+    const rules = format === "json" ? "" : rulesFor(text);
+    return { content: [{ type: "text", text: rules ? rules + "\\n" + text : text }] };
+  });
+
+  return server;
+}`,
+    docs: [{ label: 'MCP TypeScript SDK', href: 'https://ts.sdk.modelcontextprotocol.io/v2/servers/tools.html' }],
   },
   {
     id: 'fastmcp-python',

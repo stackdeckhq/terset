@@ -224,6 +224,8 @@ Never write Terset by hand. Always use `encode`.
 **JavaScript details**
 
 - `"compact"` is the default. Try `encode(value, { profile: "readable" })` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Use `format` alone to pin a wire version.
+- On Node.js 20 or later, pipe JSON through `cat records.json | npx @stackdeck/terset > records.terset`. Decode it with `npx @stackdeck/terset -d records.terset`. Keep final tabs and newlines intact because they can mark absent cells.
+- For a prompt, run `npx @stackdeck/terset --rules records.json`. This adds reading rules when needed. Leave off `--rules` for files you plan to decode.
 - Terset ships as an ES module. In a CommonJS project, use `await import("@stackdeck/terset")` inside an async function.
 - `decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.
 - Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.
