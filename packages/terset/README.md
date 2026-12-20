@@ -141,8 +141,7 @@ Zero dependencies. Node 20 and up. Types are included.
 ## Use it
 
 <!-- docs:use -->
-The API exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`.
-`rulesFor(text)` gives the exact rules sentences that text needs across all versions (1.0 through 1.7). `RULES` covers only the legacy 1.0 to 1.4 baseline.
+Use `rulesFor(text)` for one result. For a cached system prompt, call `staticRules` once with the same options as `encode`. The `RULES` constant covers only legacy tables.
 
 Save this as `example.mjs`.
 
@@ -188,7 +187,7 @@ true
 ```
 
 1. `encode(value)` turns a JSON object or array into Terset text.
-2. Send `rulesFor(text)` right before the data. It holds the exact rules that text needs across all versions including 1.5 child tables, 1.6 modifiers and 1.7 syntax. The static `RULES` constant covers only the 1.0 to 1.4 baseline (pin format 1.4 when using `RULES` alone in a static cached prompt).
+2. Send `rulesFor(text)` right before the data. For a cached system prompt, call `staticRules` once with the same encoder options.
 3. `decode(text)` gives back the same value. For records a model writes, use `writePrompt` and `readRows`.
 
 Never write Terset by hand. Always use `encode`.
@@ -236,6 +235,23 @@ Output:
 - **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so a damaged table fails instead of decoding to the wrong data. The write profile is the part built for model output.
 - **Errors.** `readRows` throws `SyntaxError` on any answer that breaks the rules, such as a missing `END_ROWS` line or a cell that does not fit its type.
 - **Measured.** On 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol each wrote 60 sets of invented records as JSON, TOON and the write profile. Every format got all 60 exactly right on both models. The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer than TOON on Claude Opus 5.5, and 46.5% and 37.5% fewer on GPT 6.2 Sol. This is one run on synthetic records, with six record shapes and 5 to 100 records per set.
+
+Cache `staticRules()` once for default data or `staticRules({ profile: "readable" })` for readable data. Match the encoder options.
+
+`appendLog` validates the full log every call, useful for small or untrusted files. For a trusted growing session, call `readLog` once on load. Retain the columns and options. Each append takes O(1) time relative to prior rows. Add the newline yourself.
+
+```js
+const { columns, options } = readLog(text);
+for (const row of turns) await file.appendFile(formatLogRow(columns, row, options) + "\n");
+```
+
+`readRowsStream` yields provisional rows. EOF confirms the end marker and any closing code fence. Stage and validate fields locally. Discard the batch on `SyntaxError` or failed validation.
+
+```js
+const staged = [];
+for await (const row of readRowsStream(chunks, columns)) staged.push(validate(row));
+commit(staged);
+```
 <!-- /docs:use -->
 
 **Format versions.** The encoder writes Terset 1.7 by default. The decoder reads
@@ -488,7 +504,7 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
-**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a static cached system prompt using the `RULES` constant alone, pin `format: "1.4"` because `RULES` covers only the legacy 1.0 to 1.4 baseline and omits 1.5 child tables, 1.6 modifiers and 1.7 syntax.
+**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a cached system prompt, use `staticRules()` or `static_rules` with matching encoder options.
 
 **Where does the name come from?** TERse SETs: a set of records, written tersely.
 <!-- /docs:faq -->
@@ -510,11 +526,11 @@ For append-only logs and lazy row streams without re-encoding old rows, use `cre
 <!-- docs:implementations -->
 | Language | Package | Install | Conformance |
 | --- | --- | --- | --- |
-| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
-| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
-| Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
+| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.7 suite |
+| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.7 suite |
+| Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.7 suite |
 
-All three packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5, [conformance/1.6/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.6) for 1.6, and [conformance/1.7/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.7) for 1.7.
+All three packages also run the shared suites for earlier formats. See [versions and conformance suites](https://terset.dev/format#versions).
 <!-- /docs:implementations -->
 
 ## For agents

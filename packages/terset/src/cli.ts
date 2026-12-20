@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { decode, encode, rulesFor } from './index.js';
-import type { JsonRoot } from './index.js';
+import { decode, encode, rulesFor, staticRules } from './index.js';
+import { targetFormat } from './encode-options.js';
+import type { EncodeOptions, JsonRoot } from './index.js';
 
 const help = `Usage: npx @stackdeck/terset [options] [--] [file]
 Encode JSON as Terset. Omit file or use - for stdin.
+  --profile <compact|readable>  Choose an encoding profile
+  --format <1.0..1.7>           Pin a format instead of a profile
+  --static-rules Print reusable rules without reading input
   --rules        Include reading rules when needed
   -d, --decode   Decode raw Terset as JSON
   --pretty       Indent decoded JSON by two spaces
@@ -19,6 +23,9 @@ function argumentsForCli() {
     options: {
       decode: { type: 'boolean', short: 'd' },
       pretty: { type: 'boolean' },
+      profile: { type: 'string' },
+      format: { type: 'string' },
+      'static-rules': { type: 'boolean' },
       rules: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -27,7 +34,16 @@ function argumentsForCli() {
   if (positionals.length > 1) throw new Error('Expected at most one input file');
   if (values.pretty && !values.decode) throw new Error('--pretty requires --decode');
   if (values.rules && values.decode) throw new Error('--rules cannot be used with --decode');
-  return { ...values, file: positionals[0] };
+  const { profile, format } = values;
+  if (values.decode && (profile !== undefined || format !== undefined)) {
+    throw new Error('--profile and --format cannot be used with --decode');
+  }
+  if (values['static-rules'] && (values.decode || values.rules || values.pretty || positionals.length)) {
+    throw new Error('--static-rules cannot be used with --decode, --rules, --pretty or a file');
+  }
+  const encoding = { profile, format } as EncodeOptions;
+  targetFormat(encoding);
+  return { ...values, encoding, file: positionals[0] };
 }
 
 async function readInput(file: string | undefined): Promise<string> {
@@ -99,6 +115,10 @@ async function main(options: ReturnType<typeof argumentsForCli>): Promise<void> 
     process.stdout.write(`${pkg.version}\n`);
     return;
   }
+  if (options['static-rules']) {
+    process.stdout.write(staticRules(options.encoding) + '\n');
+    return;
+  }
   const { file } = options;
   if (file === undefined && process.stdin.isTTY) {
     process.stderr.write(help);
@@ -114,7 +134,7 @@ async function main(options: ReturnType<typeof argumentsForCli>): Promise<void> 
     const raw = input.startsWith('\uFEFF') ? input.slice(1) : input;
     const data = JSON.parse(raw) as JsonRoot;
     assertSafeJsonIntegers(raw);
-    const text = encode(data);
+    const text = encode(data, options.encoding);
     const rules = options.rules && rulesFor(text);
     process.stdout.write(rules ? `${rules}\n${text}` : text);
   }

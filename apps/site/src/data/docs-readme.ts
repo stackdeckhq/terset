@@ -40,7 +40,7 @@ import {
   quickStartSteps,
 } from './docs.ts';
 import { WRITE_HEADING, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
-import { howItWorks, rustBenchmarksBlock, rustReadmeSection } from './docs-readme-shared.ts';
+import { howItWorks, rustBenchmarksBlock, rustReadmeSection, sessionExamples } from './docs-readme-shared.ts';
 import { WRITE_PROFILE_ANCHOR, writeProfileFewerLine, writeProfileReadmeLine } from './write-profile.ts';
 import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
 import type { DocLang, ReadmeLang } from './docs.ts';
@@ -163,7 +163,7 @@ function install(lang: DocLang): string {
   return [...info.commands.map((item) => fence('sh', item.command)), info.note].join('\n\n');
 }
 
-function use(lang: DocLang, compactWrite = false): string {
+function use(lang: ReadmeLang, compactWrite = false): string {
   const name = NAMES[lang];
   const sample = QUICK_START[lang];
   const notes = writeNotes(lang);
@@ -185,7 +185,7 @@ function use(lang: DocLang, compactWrite = false): string {
         [...notes, `**Measured.** ${writeProfileReadmeLine(WRITE_PROFILE_RUN)}`].map((note) => `- ${note}`).join('\n'),
       ];
   return [
-    `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\`, \`${name.rulesFor}\`, \`${name.writePrompt}\` and \`${name.readRows}\`.\n\`${name.rulesFor}(text)\` gives the exact rules sentences that text needs across all versions (1.0 through ${DEFAULT_FORMAT}). \`${name.rules}\` covers only the legacy 1.0 to 1.4 baseline.`,
+    `Use \`${name.rulesFor}(text)\` for one result. For a cached system prompt, call \`${name.staticRules}\` once with the same options as \`${name.encode}\`. The \`${name.rules}\` constant covers only legacy tables.`,
     `Save this as \`${sample.filename}\`.`,
     fence(LANG_FENCE[lang], sample.code),
     fence('sh', quickStartCommand(lang)),
@@ -197,6 +197,7 @@ function use(lang: DocLang, compactWrite = false): string {
     NEVER_BY_HAND,
     [`**${LANG_LABELS[lang]} details**`, '', ...LANG_NOTES[lang].map((note) => `- ${note}`)].join('\n'),
     ...writePart,
+    sessionExamples(lang),
   ].join('\n\n');
 }
 

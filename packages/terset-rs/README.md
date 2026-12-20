@@ -103,9 +103,27 @@ let v16 = encode_with(&input, EncodeOptions::with_format(FormatVersion::V1_6))?;
 }
 ```
 
+## Cached prompts and growing logs
+
+Cache `static_rules(EncodeOptions::default())` once for default data. For readable tables, use `static_rules(EncodeOptions::with_profile(EncodeProfile::Readable))`. Match the options passed to `encode_with` and send only the data each turn.
+
+`append_log` revalidates the full log on every call. Use it for small or untrusted files. For a trusted growing session, call `read_log` once on load. Keep its columns and options. Appending takes O(1) time relative to prior rows. `format_log_row` omits the newline, so use `writeln!` on a file opened for append.
+
+```rust
+use std::io::Write;
+use terset::{format_log_row, read_log};
+
+let log = read_log(&text)?;
+for row in turns {
+    writeln!(file, "{}", format_log_row(&log.columns, &row, Some(&log.options))?)?;
+}
+```
+
 ## Write profile (v1, v2, and streaming)
 
 Use the write profile when your code defines the columns and a language model writes the rows.
+
+Rows from `iter_rows` are provisional until EOF confirms the end marker and any closing code fence. Stage rows locally and validate application fields before committing. On truncation, `?` returns an `Error` with `ErrorKind::WriteProfile` and drops the staged rows.
 
 ```rust
 use terset::{iter_rows, read_rows, write_prompt, WriteColumn, WriteColumnType, WriteDefault, WriteOptions};
@@ -127,9 +145,11 @@ assert_eq!(rows.len(), 2);
 
 // Incremental streaming parse from LLM token chunks
 let chunks = ["100\t\t", "1\n101\tclosed\t0\n", "---"];
-let streamed: Vec<_> = iter_rows(chunks, &cols, Some(&opts))?
+let staged: Vec<_> = iter_rows(chunks, &cols, Some(&opts))?
     .collect::<Result<Vec<_>, _>>()?;
-assert_eq!(streamed, rows);
+assert_eq!(staged, rows);
+validate_fields(&staged)?;
+commit(staged)?;
 ```
 
 ## Throughput benchmark

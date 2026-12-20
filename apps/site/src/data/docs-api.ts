@@ -3,7 +3,9 @@
 // the full export inventory against both packages.
 import { PACKAGE_NAME, SITE_URL } from './site.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
-import { RUST_API, RUST_PUBLIC_EXPORTS } from './docs-rust.ts';
+import { TYPES_API } from './docs-api-types.ts';
+export { PUBLIC_EXPORTS } from './docs-api-types.ts';
+import { RUST_API } from './docs-rust.ts';
 import { DEFAULT_FORMAT, FORMAT_VERSIONS } from './versions.ts';
 
 /** The write profile section of the spec on /format. A test checks the anchor exists. */
@@ -42,7 +44,6 @@ export interface ApiEntry {
 
 const IMPORT = (names: string): string => `import { ${names} } from "${PACKAGE_NAME}";`;
 const TABLE_TEXT = '"[2]\\nid\\tname\\na1\\tAda\\nb2\\tBen"';
-const FORMAT_LITERALS = FORMAT_VERSIONS.map((version) => JSON.stringify(version));
 const PROFILE_OUTPUT = 'people[4]:\nname\tcity==San Francisco\nA\nB\nC\nD\npeople[4]:\nname\tcity\nA\tSan Francisco\nB\tSan Francisco\nC\tSan Francisco\nD\tSan Francisco';
 const PROFILE_OPTION = '`"compact"` is the default. Try `"readable"` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. A profile tracks that goal across releases. Use `format` alone to pin an exact wire version for older decoders.';
 const PROFILE_ERRORS = [
@@ -63,7 +64,7 @@ const TEXT_ERRORS: Readonly<Record<'js' | 'py', readonly ApiError[]>> = {
   ],
 };
 
-type JsPyApiEntry = {
+export type JsPyApiEntry = {
   readonly id: keyof typeof RUST_API;
   readonly name: Readonly<Record<'js' | 'py', string>>;
   readonly summary: string;
@@ -82,7 +83,7 @@ const CORE_API: readonly JsPyApiEntry[] = [
   {
     id: 'encode',
     name: { js: 'encode', py: 'encode' },
-    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Slash-separated paths must save at least 256 UTF-8 bytes over writing the document without paths. Format 1.4 checks these choices before writing break rows and column labels. Format 1.5 tries shared child tables when they save at least 256 UTF-8 bytes over 1.4. Format 1.6 adds compact column modifiers, nested flattening and trailing-tab trimming. Format 1.7 tests inline framing, ISO timestamp packing and dictionaries. It compares candidate token estimates with the fitted rules included.',
+    summary: 'Turns a JSON object or array into Terset text. For lists, the encoder uses a table only if the header and rows are shorter in UTF-8 bytes than compact JSON. The list check excludes the count line, so a tiny list table can be larger than compact JSON. A keyed map uses a table only if the complete named block, including the count line, is shorter in UTF-8 bytes than the field with compact JSON. Slash-separated paths must save at least 256 UTF-8 bytes over writing the document without paths. The encoder also tests inline framing, ISO timestamp packing and dictionaries. It compares candidate token estimates with the fitted rules included.',
     signature: { js: 'encode(value: JsonRoot, options?: EncodeOptions): string', py: 'encode(value: JsonInputRoot) -> str\nencode(value: JsonInputRoot, *, profile: EncodeProfile) -> str\nencode(value: JsonInputRoot, *, format: FormatVersion) -> str' },
     params: {
       js: [
@@ -208,12 +209,47 @@ print(rules_for(text))`,
     },
   },
   {
+    id: 'static-rules',
+    name: { js: 'staticRules', py: 'static_rules' },
+    summary: 'Put these rules once in a cached system prompt. Use the same options for every encode call and send only the data each turn.',
+    signature: { js: 'staticRules(options?: EncodeOptions): string', py: 'static_rules() -> str\nstatic_rules(*, profile: EncodeProfile) -> str\nstatic_rules(*, format: FormatVersion) -> str' },
+    params: {
+      js: [{ name: 'options', type: 'EncodeOptions', about: 'Choose a profile or pin a format as in `encode`.' }],
+      py: [{ name: 'profile or format', type: 'EncodeProfile or FormatVersion', about: 'Keyword only, as in `encode`.' }],
+    },
+    returns: { js: 'Reusable prompt text.', py: 'Reusable prompt text.' },
+    errors: {
+      js: [{ type: 'TypeError', when: 'Invalid options or both profile and format.' }],
+      py: [{ type: 'TypeError', when: 'Invalid options, explicit None or both profile and format.' }],
+    },
+    jsFence: 'js',
+    example: {
+      js: {
+        code: `${IMPORT('staticRules')}
+
+const system = staticRules();
+const readable = staticRules({ profile: "readable" });
+console.log(system.includes("@dict"), readable.includes("@dict"));`,
+        output: 'true false',
+      },
+      py: {
+        code: `from terset import static_rules
+
+system = static_rules()
+readable = static_rules(profile="readable")
+print("@dict" in system, "@dict" in readable)`,
+        output: 'True False',
+      },
+    },
+    differs: { js: 'Pass one options object.', py: 'Use keyword arguments.' },
+  },
+  {
     id: 'rules-constant',
     name: { js: 'RULES', py: 'RULES' },
-    summary: 'The static rules text for the legacy 1.0 to 1.4 baseline. Use it alone in a shared or cached system prompt only when pinning format 1.4 or earlier; default 1.7 text (plus 1.5 child tables and 1.6 modifiers) needs rulesFor(text). It is a constant, not a function.',
+    summary: 'Legacy baseline only. Use staticRules or static_rules for current documents.',
     signature: { js: 'const RULES: string', py: 'RULES: str' },
     params: { js: [], py: [] },
-    returns: { js: '`string`: every rules sentence except the two for child tables, the same in all three packages.', py: '`str`: every rules sentence except the two for child tables, the same in all three packages.' },
+    returns: { js: '`string`: legacy rules without child tables or compact syntax, the same in all three packages.', py: '`str`: legacy rules without child tables or compact syntax, the same in all three packages.' },
     errors: { js: [], py: [] },
     jsFence: 'js',
     example: {
@@ -329,59 +365,45 @@ print(read_rows("a1\\t2\\nb2\\t\\nEND_ROWS", columns))`,
       },
     },
     differs: {
-      js: 'A rejected answer throws `SyntaxError`, even when it is not a string.',
-      py: 'A rejected answer raises `ValueError`, even when it is not a string. Whole numbers within `[-2**53, 2**53]` come back as `int`, whatever their spelling. Other numbers come back as `float`.',
+      js: '`readRowsStream` rows are provisional until EOF confirms the end marker and any closing fence. Stage locally with `const staged = []; for await (const row of readRowsStream(chunks, columns)) staged.push(validate(row)); commit(staged);` A `SyntaxError` skips commit. Discard the batch on any error.',
+      py: '`iter_rows` rows are provisional until EOF confirms the end marker and any closing fence. Stage with `staged = [validate(row) for row in iter_rows(chunks, columns)]`, then `commit(staged)`. Discard the batch on `ValueError` or failed field validation. Whole numbers within `[-2**53, 2**53]` return as `int`.',
     },
   },
   {
-    id: 'types',
-    name: { js: 'Types', py: 'Types' },
-    summary: 'Type names for JSON data, for code that builds or reads values.',
-    signature: {
-      js: `type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
-type JsonObject = { [key: string]: JsonValue };
-type JsonRoot = JsonObject | JsonValue[];
-type FormatVersion = ${FORMAT_LITERALS.join(' | ')};
-type EncodeProfile = "compact" | "readable";
-type EncodeOptions = { format?: FormatVersion; profile?: EncodeProfile };
-type WriteColumn = { readonly path: string; readonly type: "string" | "number" | "boolean" };`,
-      py: `JsonValue = None | bool | int | float | str | list[JsonValue] | dict[str, JsonValue]
-JsonObject = dict[str, JsonValue]
-JsonRoot = JsonObject | list[JsonValue]
-JsonInputValue = None | bool | int | float | str | Sequence[JsonInputValue] | Mapping[str, JsonInputValue]
-JsonInputRoot = Mapping[str, JsonInputValue] | Sequence[JsonInputValue]
-FormatVersion = Literal[${FORMAT_LITERALS.join(', ')}]
-EncodeProfile = Literal["compact", "readable"]
-class WriteColumn(TypedDict):
-    path: str
-    type: Literal["string", "number", "boolean"]`,
-    },
+    id: 'format-log-row',
+    name: { js: 'formatLogRow', py: 'format_log_row' },
+    summary: 'Format one row without a trailing newline. For trusted growing sessions, validate the log once on load and keep its columns and options.',
+    signature: { js: 'formatLogRow(columns: readonly LogColumn[], record: unknown, options?: LogOptions): string', py: 'format_log_row(columns, record, options=None) -> str' },
     params: { js: [], py: [] },
-    returns: { js: 'Types only. Nothing exists at run time.', py: 'Type aliases and the `WriteColumn` typed dict, importable at run time.' },
-    errors: { js: [], py: [] },
-    jsFence: 'ts',
+    returns: { js: 'One row without a newline.', py: 'One row without a newline.' },
+    errors: { js: [{ type: 'LogError', when: 'Invalid schema or record.' }], py: [{ type: 'LogError', when: 'Invalid schema or record.' }] },
+    jsFence: 'js',
     example: {
       js: {
-        code: `${IMPORT('encode')}
-import type { JsonRoot } from "${PACKAGE_NAME}";
+        code: `${IMPORT('createLog, readLog, formatLogRow')}
 
-const data: JsonRoot = { team: "core", size: 3 };
-console.log(encode(data));`,
-        output: 'team: core\nsize: 3',
+const text = createLog([{ path: "sku", type: "string" }]);
+const { columns, options } = readLog(text);
+const line = formatLogRow(columns, { sku: "ABC" }, options) + "\\n";
+console.log(JSON.stringify(line));`,
+        output: '"ABC\\n"',
       },
       py: {
-        code: `from terset import JsonRoot, encode
+        code: `from terset import create_log, read_log, format_log_row
 
-data: JsonRoot = {"team": "core", "size": 3}
-print(encode(data))`,
-        output: 'team: core\nsize: 3',
+text = create_log([{"path": "sku", "type": "string"}])
+log = read_log(text)
+line = format_log_row(log.columns, {"sku": "ABC"}, log.options) + "\\n"
+print(repr(line))`,
+        output: "'ABC\\n'",
       },
     },
     differs: {
-      js: 'Six types, imported with `import type`.',
-      py: 'Two more aliases, `JsonInputValue` and `JsonInputRoot`, use read-only `Mapping` and `Sequence` so type checkers accept narrower `dict` and `list` types. At run time, `encode` accepts only built-in `dict` and `list`. A tuple, another mapping or a subclass raises `TypeError`.',
+      js: '`appendLog` revalidates the full log every call. Use it for small or untrusted files. After `readLog`, append each `formatLogRow` line to a trusted file in O(1) time relative to prior rows.',
+      py: '`append_log` revalidates the full log every call. Use it for small or untrusted files. After `read_log`, append each `format_log_row` line in O(1) time relative to prior rows.',
     },
   },
+  TYPES_API,
 ];
 
 export const API: readonly ApiEntry[] = CORE_API.map((entry): ApiEntry => {
@@ -399,26 +421,6 @@ export const API: readonly ApiEntry[] = CORE_API.map((entry): ApiEntry => {
     differs: { ...entry.differs, rs: rs.differs },
   };
 });
-
-/** Every name each package exports. */
-export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
-  js: [
-    'encode', 'decode', 'rulesFor', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
-    'FormatVersion', 'EncodeProfile', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream',
-    'WriteColumn', 'WriteOptions',
-    'LogError', 'appendLog', 'createLog', 'encodeRowsAsyncStream', 'encodeRowsStream',
-    'formatLogRow', 'logRulesFor', 'readLog', 'sliceLog',
-    'Log', 'LogColumn', 'LogErrorCode', 'LogOptions', 'LogSlice',
-  ],
-  py: [
-    'encode', 'decode', 'rules_for', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
-    'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'EncodeProfile', 'write_prompt', 'read_rows',
-    'iter_rows', 'WriteColumn',
-    'Log', 'LogError', 'LogOptions', 'append_log', 'create_log', 'encode_rows_stream',
-    'format_log_row', 'log_rules_for', 'read_log', 'slice_log',
-  ],
-  rs: RUST_PUBLIC_EXPORTS,
-};
 
 /** The fence tag for one entry's example in one language. */
 export function exampleFence(entry: ApiEntry, lang: DocLang): string {

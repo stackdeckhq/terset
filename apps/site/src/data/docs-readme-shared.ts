@@ -27,6 +27,44 @@ export function howItWorks(id: 'root' | 'js' | 'py'): string {
   ].join('\n');
 }
 
+export function sessionExamples(id: 'js' | 'py'): string {
+  return (id === 'py' ? [
+      'Cache `static_rules()` once for default data or `static_rules(profile="readable")` for readable data. Match the encoder options.',
+      '',
+      '`append_log` validates the full log every call, useful for small or untrusted files. For a trusted growing session, call `read_log` once on load. Retain the columns and options. Each append takes O(1) time relative to prior rows. Add the newline yourself.',
+      '',
+      '```python',
+      'log = read_log(text)',
+      'for row in turns:',
+      '    file.write(format_log_row(log.columns, row, log.options) + "\\n")',
+      '```',
+      '',
+      '`iter_rows` yields provisional rows. EOF confirms the end marker and any closing code fence. Stage and validate fields locally. Discard the batch on `ValueError` or failed validation.',
+      '',
+      '```python',
+      'staged = [validate(row) for row in iter_rows(chunks, columns)]',
+      'commit(staged)',
+      '```',
+    ] : [
+      'Cache `staticRules()` once for default data or `staticRules({ profile: "readable" })` for readable data. Match the encoder options.',
+      '',
+      '`appendLog` validates the full log every call, useful for small or untrusted files. For a trusted growing session, call `readLog` once on load. Retain the columns and options. Each append takes O(1) time relative to prior rows. Add the newline yourself.',
+      '',
+      '```js',
+      'const { columns, options } = readLog(text);',
+      'for (const row of turns) await file.appendFile(formatLogRow(columns, row, options) + "\\n");',
+      '```',
+      '',
+      '`readRowsStream` yields provisional rows. EOF confirms the end marker and any closing code fence. Stage and validate fields locally. Discard the batch on `SyntaxError` or failed validation.',
+      '',
+      '```js',
+      'const staged = [];',
+      'for await (const row of readRowsStream(chunks, columns)) staged.push(validate(row));',
+      'commit(staged);',
+      '```',
+    ]).join('\n');
+}
+
 /** Root README "## Rust" block, keeping crate links and format-version guidance in sync. */
 export function rustReadmeSection(): string {
   return [

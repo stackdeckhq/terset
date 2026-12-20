@@ -5,7 +5,7 @@
 import type { DocLang } from './docs.ts';
 import { PACKAGE_NAME, PYPI_NAME } from './site.ts';
 
-export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'mcp-sdk-js' | 'fastmcp-python';
+export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'mcp-client-js' | 'mcp-sdk-js' | 'fastmcp-python';
 
 export interface RecipeDoc {
   readonly label: string;
@@ -28,7 +28,7 @@ export interface Recipe {
 
 export const RECIPES_TITLE = 'Recipes for LLM frameworks';
 export const RECIPES_KICKER = 'Recipes';
-export const RECIPES_LEAD = 'Send JSON records to a model with the AI SDK or LangChain, or return them from a tool with the MCP TypeScript SDK or FastMCP. Put the Terset rules line right before the data.';
+export const RECIPES_LEAD = 'Send JSON records to a model with the AI SDK or LangChain, or return them from a tool with the MCP TypeScript SDK or FastMCP. Send fitted rules with each result or cache the rules once in your own client.';
 
 /** The system message for a prompt that holds Terset data, as in the quick start. */
 const READER_SYSTEM = 'You read Terset data.';
@@ -36,9 +36,9 @@ const READER_SYSTEM = 'You read Terset data.';
 /** How every recipe is built, before the code. */
 export const RECIPES_STEPS: readonly string[] = [
   'Each chat recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back.',
-  'Both MCP tools take a warehouse name, look up stock on the server and return Terset text.',
+  'For third-party hosts, the MCP server examples return inventory with fitted rules. The client and server example caches `staticRules()` once, decodes stock locally and checks the model’s reservation against the original IDs.',
   '`model` is the chat model you already set up with the framework, from any provider it supports.',
-  '`encode` turns the records into Terset text. Its rules line, from `rulesFor` (`rules_for` in Python), goes in the same message right before the data, after the question.',
+  '`encode` turns the records into Terset text. For uncached prompts the rules line, from `rulesFor` (`rules_for` in Python), goes in the same message right before the data, after the question.',
   'For records the model writes, `writePrompt` (`write_prompt`) is the system message and `readRows` (`read_rows`) turns the answer into JSON objects. It covers flat records and one level of nested objects. Ask for JSON for any other answer.',
 ];
 
@@ -216,6 +216,83 @@ export function createServer() {
   return server;
 }`,
     docs: [{ label: 'MCP TypeScript SDK', href: 'https://ts.sdk.modelcontextprotocol.io/v2/servers/tools.html' }],
+  },
+  {
+    id: 'mcp-client-js',
+    title: 'MCP client and server (cached rules)',
+    lang: 'js',
+    filename: 'terset-mcp-agent.mjs',
+    install: `npm install @modelcontextprotocol/sdk@1 zod ${PACKAGE_NAME}`,
+    about: 'Run this module in Node with a model adapter. Call `run("east", choose)` where `choose` sends the cached system prefix and one text block to your model with a reserve tool. Return its parsed tool call. Uses `@modelcontextprotocol/sdk@1` so the client, server and `InMemoryTransport` come from one package.',
+    code: `import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { z } from "zod";
+import { decode, encode, staticRules } from "${PACKAGE_NAME}";
+
+const system = staticRules();
+const reservation = { sku: z.string(), qty: z.number().int().positive() };
+
+/** @param {string} text */
+function block(text) {
+  return { content: [{ type: /** @type {const} */ ("text"), text }] };
+}
+
+function createServer() {
+  const stock = [{ sku: "0007", qty: 2 }, { sku: "B-220", qty: 5 }];
+  const server = new McpServer({ name: "stock", version: "1" });
+  server.registerTool("inventory", { inputSchema: { warehouse: z.string() } },
+    async ({ warehouse }) => block(encode(warehouse === "east" ? stock : [])));
+  server.registerTool("reserve", { inputSchema: reservation }, async ({ sku, qty }) => {
+    const item = stock.find(row => row.sku === sku);
+    if (!item || qty > item.qty) throw new Error("Unavailable SKU or quantity");
+    item.qty -= qty;
+    return block("Reserved " + qty + " of " + sku);
+  });
+  return server;
+}
+
+/** @param {Awaited<ReturnType<Client["callTool"]>>} result */
+function onlyText(result) {
+  const parts = result.content;
+  if (result.isError || !Array.isArray(parts) || parts.length !== 1 ||
+      parts[0]?.type !== "text" || typeof parts[0].text !== "string") {
+    throw new Error("Expected one tool text block");
+  }
+  return /** @type {string} */ (parts[0].text);
+}
+
+/**
+ * @param {string} warehouse
+ * @param {(prompt: { system: string, text: string }) => Promise<unknown>} choose
+ */
+export async function run(warehouse, choose) {
+  const server = createServer();
+  const client = new Client({ name: "buyer", version: "1" });
+  const [local, remote] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(remote);
+    await client.connect(local);
+    const text = onlyText(await client.callTool({ name: "inventory", arguments: { warehouse } }));
+    const rows = decode(text);
+    if (!Array.isArray(rows)) throw new Error("Expected inventory rows");
+    if (!rows.length) return { rows, receipt: null };
+
+    const call = await choose({ system, text });
+    if (!call || typeof call !== "object" || !("name" in call) || call.name !== "reserve" ||
+        !("arguments" in call)) throw new Error("Expected reserve");
+    const { sku, qty } = z.object(reservation).parse(call.arguments);
+    if (!rows.some(row => row && typeof row === "object" && !Array.isArray(row) &&
+        row.sku === sku && typeof row.qty === "number" && qty <= row.qty)) {
+      throw new Error("Invalid reservation");
+    }
+    const result = await client.callTool({ name: "reserve", arguments: { sku, qty } });
+    return { rows, receipt: onlyText(result) };
+  } finally {
+    await Promise.all([client.close(), server.close()]);
+  }
+}`,
+    docs: [{ label: 'MCP TypeScript SDK', href: 'https://github.com/modelcontextprotocol/typescript-sdk/tree/v1.x' }],
   },
   {
     id: 'fastmcp-python',

@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { runInThisContext } from 'node:vm';
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import { describe, expect, it } from 'vitest';
-import { RULES, RULES_PLACEMENT, decode, encode, readRows, rulesFor, writePrompt } from '../lib/format.ts';
+import { RULES, RULES_PLACEMENT, createLog, decode, encode, formatLogRow, readLog, readRows, rulesFor, staticRules, writePrompt } from '../lib/format.ts';
 import type { JsonObject } from '../lib/format.ts';
 import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
 import { API, PUBLIC_EXPORTS, WRITE_PROFILE_URL, exampleFence } from './docs-api.ts';
@@ -193,11 +193,11 @@ describe('README blocks', () => {
     expect(hits).toEqual([]);
   });
 
-  it('sends the rules line right before the data and keeps RULES for a shared system prompt', () => {
+  it('sends the rules line right before the data and uses static rules for a shared system prompt', () => {
     for (const lang of ['js', 'py', 'rs'] as const) {
       const [, placement] = quickStartSteps(lang);
       expect(placement).toContain('right before the data');
-      expect(placement).toContain('1.0 to 1.4 baseline');
+      expect(placement).toContain(lang === 'js' ? 'staticRules' : 'static_rules');
     }
     expect(RULES_PLACEMENT).toContain('right before the data');
     expect(RULES_INTRO.join(' ')).toContain('shared or cached system prompt');
@@ -298,7 +298,16 @@ describe('package facts', () => {
 
   it('documents every export in the API reference', () => {
     const documented = API.flatMap((entry) => [entry.name.js, entry.name.py, entry.name.rs]);
-    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows']) expect(documented).toContain(name);
+    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'staticRules', 'static_rules', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows']) expect(documented).toContain(name);
+  });
+
+  it('explains provisional rows and incremental appends in every language', () => {
+    for (const lang of ['js', 'py', 'rs'] as const) {
+      const reference = API.map(entry => entry.differs[lang]).join(' ');
+      expect(reference).toContain('provisional');
+      expect(reference).toContain(lang === 'js' ? 'formatLogRow' : 'format_log_row');
+      expect(reference).toContain('O(1)');
+    }
   });
 
   it('gives every heading on /docs its own anchor id', () => {
@@ -310,6 +319,7 @@ describe('package facts', () => {
   it('lists only error messages that both packages raise word for word', () => {
     const js = [
       read('packages/terset/src/terset.ts'),
+      read('packages/terset/src/encode-options.ts'),
       read('packages/terset/src/entry-syntax.ts'),
       read('packages/terset/src/cell-syntax.ts'),
     ];
@@ -329,8 +339,8 @@ function runJs(code: string, typescript: boolean): string {
   const plain = typescript ? stripTypeScriptTypes(body) : body;
   const printed: string[] = [];
   const fakeConsole = { log: (...parts: unknown[]) => printed.push(parts.map(String).join(' ')) };
-  const run = runInThisContext(`(function (encode, decode, rulesFor, RULES, writePrompt, readRows, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
-  run(encode, decode, rulesFor, RULES, writePrompt, readRows, fakeConsole);
+  const run = runInThisContext(`(function (encode, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
+  run(encode, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, fakeConsole);
   return printed.join('\n');
 }
 

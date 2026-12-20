@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import pkg from '../package.json' with { type: 'json' };
-import { encode, rulesFor } from '../src/index.ts';
+import { encode, rulesFor, staticRules } from '../src/index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'terset-cli-'));
 after(() => { rmSync(root, { recursive: true, force: true }); });
@@ -127,9 +127,32 @@ test('the installed tarball exposes the executable and the ESM library', (t) => 
   assert.equal(readFileSync(bin, 'utf8').split('\n')[0], '#!/usr/bin/env node');
   const opts = { cwd, encoding: 'utf8' } as const;
   assert.equal(execFileSync(bin, ['--version'], opts), `${pkg.version}\n`);
+  assert.equal(execFileSync(bin, ['--static-rules', '--profile', 'readable'], opts), staticRules({ profile: 'readable' }) + '\n');
   const input = '[{"a":1},{}]';
   const text = execFileSync(bin, [], { ...opts, input });
   assert.equal(execFileSync(bin, ['-d'], { ...opts, input: text }), input);
   const script = `import { encode } from '${pkg.name}'; process.stdout.write(encode(${input}));`;
   assert.equal(execFileSync(process.execPath, ['--input-type=module', '-e', script], opts), text);
+});
+
+test('selects profiles and formats for encoding and cached prompts', () => {
+  const data = Array.from({ length: 30 }, (_, i) => ({ serial: i, city: 'Madrid' }));
+  const input = JSON.stringify(data);
+  const text = encode(data, { profile: 'readable' });
+  assert.notEqual(text, encode(data));
+  assert.equal(run(['--profile', 'readable'], input), text);
+  assert.equal(run(['--format', '1.5', '--rules'], input), rulesFor(text) + '\n' + text);
+  assert.equal(run(['--profile', 'compact'], input), encode(data));
+  assert.equal(run(['--static-rules'], 'invalid'), staticRules() + '\n');
+  assert.equal(run(['--static-rules', '--profile', 'readable']), staticRules({ profile: 'readable' }) + '\n');
+  assert.equal(run(['--static-rules', '--format', '1.6']), staticRules({ format: '1.6' }) + '\n');
+  for (const flag of ['--profile', '--format', '--static-rules']) assert.ok(run(['--help']).includes(flag));
+});
+
+test('reports invalid prompt and encoding flags as usage errors', () => {
+  for (const args of [
+    ['--format', '1.5', '--profile', 'compact'], ['--profile', 'bad'], ['--format', '1.8'],
+    ['--profile', 'compact', '-d'], ['--format', '1.5', '--decode'], ['--profile'], ['--format'],
+    ...['-d', '--rules', '--pretty', 'input.json', '-'].map(arg => ['--static-rules', arg]),
+  ]) run(args, '', 2);
 });

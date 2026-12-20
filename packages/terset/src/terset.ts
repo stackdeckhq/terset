@@ -24,7 +24,8 @@ import { hasChildHeading, readChildTable } from "./child-table-decode.ts";
 import { encode17, type Encode17Steps } from "./format17-encode.ts";
 import { DICT_PREFIX, expandDict } from "./format17-dict.ts";
 import { expandIso } from "./format17-iso.ts";
-import { rules17 } from "./format17-rules.ts";
+import { targetFormat, type EncodeOptions, type FormatVersion, type LegacyFormat } from "./encode-options.ts";
+import { rules17, staticCompactRules } from "./format17-rules.ts";
 import { logRulesFor } from "./log.ts";
 
 export { RULES };
@@ -36,18 +37,7 @@ const MIN_PATH_SAVINGS_BYTES = 256;
 const MIN_CHILD_SAVINGS_BYTES = 256;
 const MIN_COMPACT_SAVINGS_BYTES = 32;
 
-/** Format version to write. The decoder accepts all eight versions. */
-export type FormatVersion = "1.0" | "1.1" | "1.2" | "1.3" | "1.4" | "1.5" | "1.6" | "1.7";
-export type LegacyFormat = Exclude<FormatVersion, "1.5" | "1.6" | "1.7">;
-export type EncodeProfile = "compact" | "readable";
-export interface EncodeOptions {
-  /** "1.7" (default) adds inline framing, ISO packing, a dictionary and majority-only defaults. "1.6" adds column constants, sequences, templates, defaults, nullable and sparse nested flattening. "1.5" adds child tables. "1.4" adds break rows and column labels. "1.3" adds sparse columns. "1.2" adds paths. "1.1" uses named cells. "1.0" uses empty cells. */
-  format?: FormatVersion;
-  /** Select by intent instead of pinning a format. Defaults to compact. */
-  profile?: EncodeProfile;
-}
-const PROFILES: readonly unknown[] = ["compact", "readable"] satisfies EncodeProfile[];
-const FORMATS: readonly unknown[] = ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"] satisfies FormatVersion[];
+export type { EncodeOptions, EncodeProfile, FormatVersion, LegacyFormat } from "./encode-options.ts";
 
 /** The rules needed by this canonical text or Log header. Rejects invalid text. */
 export function rulesFor(text: string): string {
@@ -169,17 +159,20 @@ function encodeCompact(value: JsonRoot, profile17: boolean): string {
   return utf8Bytes(text15) - utf8Bytes(text16) >= MIN_COMPACT_SAVINGS_BYTES ? text16 : text15;
 }
 
+/** Reading rules for a reusable system prompt. Match the encoder options. */
+export function staticRules(options: EncodeOptions = {}): string {
+  const format = targetFormat(options);
+  if (format === "1.7" || format === "1.6") return staticCompactRules(format === "1.7");
+  if (format === "1.5") return RULES + " " + legacyRules(new Set(["child", "childTag"]));
+  return RULES;
+}
+
 /** Encode a JSON object or array as Terset text. */
 export function encode(value: JsonRoot, options: EncodeOptions = {}): string {
-  const given: unknown = options;
-  if (typeof given !== "object" || given === null || Array.isArray(given)) throw new TypeError("Expected an options object.");
-  const { format, profile } = options;
-  if (format !== undefined && profile !== undefined) throw new TypeError("Pass either format or profile, not both.");
-  if (profile !== undefined && !PROFILES.includes(profile)) throw new TypeError('profile must be "compact" or "readable".');
-  if (format !== undefined && !FORMATS.includes(format)) throw new TypeError('format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6" or "1.7".');
+  const format = targetFormat(options);
   validate(value);
   if (!Array.isArray(value) && !object(value)) throw new TypeError("Terset requires a root object or array.");
-  return encodeValidated(value, format ?? (profile === "readable" ? "1.5" : "1.7"));
+  return encodeValidated(value, format);
 }
 
 function encodeLegacy(value: JsonRoot, format: LegacyFormat, compact16 = false, stats?: Compact16Stats): string {

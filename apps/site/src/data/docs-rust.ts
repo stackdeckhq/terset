@@ -133,11 +133,27 @@ println!("{}", rules_for(&text)?);`,
     },
     differs: 'Named `rules_for` in snake case and returns `Result<String, Error>`.',
   },
+  'static-rules': {
+    name: 'static_rules',
+    signature: "pub fn static_rules(options: EncodeOptions) -> &'static str",
+    params: [{ name: 'options', type: 'EncodeOptions', about: 'Match the options used for `encode_with`.' }],
+    returns: 'A reusable static string slice.',
+    errors: [],
+    example: {
+      code: `use terset::{static_rules, EncodeOptions, EncodeProfile};
+
+let system = static_rules(EncodeOptions::default());
+let readable = static_rules(EncodeOptions::with_profile(EncodeProfile::Readable));
+println!("{} {}", system.contains("@dict"), readable.contains("@dict"));`,
+      output: 'true false',
+    },
+    differs: 'Pass an explicit `EncodeOptions` value.',
+  },
   'rules-constant': {
     name: 'RULES',
     signature: 'pub const RULES: &str',
     params: [],
-    returns: '`&str`: every rules sentence except the two for child tables, identical across JavaScript, Python and Rust.',
+    returns: '`&str`: legacy rules without child tables or compact syntax, identical across JavaScript, Python and Rust.',
     errors: [],
     example: {
       code: `use terset::{rules_for, RULES};
@@ -195,7 +211,25 @@ let arr = JsonValue::Array(rows.into_iter().map(JsonValue::Object).collect());
 println!("{}", arr.to_compact_json());`,
       output: '[{"id":"a1","qty":2},{"id":"b2"}]',
     },
-    differs: 'Returns `Result<Vec<JsonObject>, Error>` with `ErrorKind::WriteProfile` on malformed rows. `iter_rows` yields rows incrementally as an iterator.',
+    differs: '`iter_rows` rows are provisional until EOF confirms the end marker and any closing fence. Stage with `let staged = iter_rows(chunks, &cols, None)?.collect::<Result<Vec<_>, _>>()?;`, validate app fields, then commit. Discard staged rows on error. Truncation returns `Error` with `ErrorKind::WriteProfile`.',
+  },
+  'format-log-row': {
+    name: 'format_log_row',
+    signature: 'pub fn format_log_row(columns: &[LogColumn], record: &JsonValue, options: Option<&LogOptions>) -> Result<String, LogError>',
+    params: [],
+    returns: 'One row without a newline.',
+    errors: [{ type: 'LogError', when: 'Invalid schema or record.' }],
+    example: {
+      code: `use terset::{create_log, read_log, format_log_row, JsonValue, LogColumn, WriteColumnType};
+
+let text = create_log(&[LogColumn::new("sku", WriteColumnType::String)], None)?;
+let log = read_log(&text)?;
+let row = JsonValue::parse_json(r#"{"sku":"ABC"}"#)?;
+let line = format_log_row(&log.columns, &row, Some(&log.options))? + "\\n";
+println!("{line:?}");`,
+      output: '"ABC\\n"',
+    },
+    differs: '`append_log` revalidates the full log on each call. Use it for small or untrusted files. After `read_log`, append each `format_log_row` line to a trusted file in O(1) time relative to prior rows.',
   },
   types: {
     name: 'Types',
@@ -227,6 +261,7 @@ export const RUST_PUBLIC_EXPORTS: readonly string[] = [
   'encode',
   'encode_with',
   'rules_for',
+  'static_rules',
   'EncodeOptions',
   'EncodeProfile',
   'FormatVersion',

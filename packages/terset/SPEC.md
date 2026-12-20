@@ -1315,6 +1315,28 @@ finite numbers keep their IEEE-754 value. Precision lost before encoding
 cannot come back. NFC and NFD text stay different code units, in values and
 in keys. Available memory and runtime stack limits also constrain input size.
 
+## Cached reading rules
+
+Use JavaScript `staticRules(options)`, Python `static_rules(**options)` or
+Rust `static_rules(options)` once in a cached system prompt. Match the
+encoder's options on each call. Choose a profile or pin a format. Validation
+and defaults match the encoder. Send each document without a rules prefix.
+Log headers have separate rules. Exact strings live in
+`conformance/static-rules.json`.
+
+| Format | Profile | Prompt |
+| --- | --- | --- |
+| 1.0 through 1.4 | | Unchanged `RULES` baseline |
+| 1.5 | readable | Baseline plus both child table rules |
+| 1.6 | | All fitted rules with the blank and break row changes below |
+| 1.7 | compact (default) | Current rules with both template forms, inline in place of JSON, and scoped dictionary references |
+
+For 1.6 and 1.7 the empty cell rule also describes column defaults,
+including template defaults. Omit the separate default sentence. The
+break row rule applies only when every cell lists a field by name.
+Dictionary references and caret escaping apply only to a document that
+starts with `@dict`. Fitted rules still depend on each individual document.
+
 ## Rules guidance, 2026-11-29
 
 This section is outside the format freeze. No legend is written into the

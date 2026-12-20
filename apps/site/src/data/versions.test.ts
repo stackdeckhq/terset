@@ -19,7 +19,7 @@ import { WORKED_EXAMPLE } from './worked-example.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
 const read = (path: string): string => readFileSync(new URL(path, ROOT), 'utf8');
-const JS_SOURCE = read('packages/terset/src/terset.ts');
+const JS_SOURCE = read('packages/terset/src/terset.ts') + read('packages/terset/src/encode-options.ts');
 const PY_SOURCE = read('packages/terset-py/src/terset/_terset.py');
 
 /** Every test file of one package, as one text. */
@@ -202,7 +202,8 @@ describe('implementations list', () => {
     expect(read('packages/terset-rs/Cargo.toml')).toContain(`name = "${IMPLEMENTATIONS[2]?.packageName ?? ''}"`);
     expect(IMPLEMENTATIONS[2]?.install).toBe('cargo add terset');
     expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7');
-    expect(implementationsMarkdown()).toContain(`Passes the ${VERSIONS_TEXT} suites`);
+    expect(implementationsMarkdown()).toContain(`Passes the ${DEFAULT_FORMAT} suite`);
+    expect(implementationsMarkdown()).not.toContain(VERSIONS_TEXT);
   });
 
   it('shows the list on /docs, in /docs.md and in every README', () => {

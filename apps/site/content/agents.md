@@ -14,7 +14,7 @@ Terset encodes JSON record lists as one table for fewer prompt or MCP tool token
 {{PYUSAGE}}
 ```
 
-Send `rulesFor(text)` before the data. Static `RULES` covers 1.0 to 1.4 only (pin format 1.4):
+Send `rulesFor(text)` per result or cache `staticRules()` (`static_rules`) with matching options. Legacy `RULES`:
 
 ```text
 {{RULES}}

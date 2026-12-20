@@ -1071,3 +1071,24 @@ fn encode_profile_names_and_default() {
     assert_eq!(EncodeProfile::Compact.as_str(), "compact");
     assert_eq!(EncodeProfile::Readable.as_str(), "readable");
 }
+
+/// Reusable reading rules for documents encoded with these options.
+pub fn static_rules(options: EncodeOptions) -> &'static str {
+    use crate::cell_syntax::{RuleFeatures as F, RULES};
+    use crate::format17_rules::static_compact_rules;
+    use std::sync::LazyLock;
+
+    static READABLE: LazyLock<String> = LazyLock::new(|| {
+        let mut children = F::default();
+        children.add(F::CHILD | F::CHILD_TAG);
+        format!("{RULES} {}", children.to_rules_string())
+    });
+    static V16: LazyLock<String> = LazyLock::new(|| static_compact_rules(false));
+    static V17: LazyLock<String> = LazyLock::new(|| static_compact_rules(true));
+    match options.format {
+        FormatVersion::V1_7 => &V17,
+        FormatVersion::V1_6 => &V16,
+        FormatVersion::V1_5 => &READABLE,
+        _ => RULES,
+    }
+}

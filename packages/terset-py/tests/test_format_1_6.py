@@ -118,6 +118,27 @@ class FormatOneSixTests(unittest.TestCase):
         self.assertIn("loc.city\tloc.zip~*\tloc.apt", text)
         self.assertIn("7T16|1", text)
 
+    def test_provisional_rows_before_truncation(self):
+        for compact in (False, True):
+            for fenced in (False, True):
+                eof = False
+
+                def chunks():
+                    nonlocal eof
+                    if fenced:
+                        yield "```tsv\n"
+                    yield "pear\n"
+                    if fenced:
+                        yield "---\n" if compact else "END_ROWS\n"
+                    eof = True
+
+                rows = iter_rows(chunks(), [{"path": "label", "type": "string"}], compact=compact)
+                self.assertEqual(next(rows), {"label": "pear"})
+                self.assertFalse(eof)
+                with self.assertRaises(ValueError):
+                    next(rows)
+                self.assertTrue(eof)
+
     def test_iter_rows_streaming(self):
         columns: list[WriteColumn] = [
             {"path": "id", "type": "string", "prefix": "item-"},

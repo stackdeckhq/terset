@@ -32,7 +32,7 @@ This is what a model sees:
 
 {{EXAMPLE:users}}
 
-The static `RULES` constant covers only the legacy 1.0 to 1.4 baseline (pin format 1.4 when sending `RULES` alone in a static cached prompt). `rulesFor(text)` sends only the sentences one text needs across all versions ({{FORMATRANGE}}):
+Send `rulesFor(text)` before each result or cache `staticRules()` once (`static_rules` in Python and Rust). Match the encoder options. `RULES` is legacy only:
 
 ```text
 {{RULES}}

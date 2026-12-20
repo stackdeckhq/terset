@@ -222,3 +222,35 @@ fn serde_json_roundtrip() {
     let decoded = decode_serde(&encoded).unwrap();
     assert_eq!(decoded, input);
 }
+
+#[test]
+fn provisional_rows_before_truncation() {
+    let cols = [WriteColumn::new("label", WriteColumnType::String)];
+    for compact in [false, true] {
+        let opts = WriteOptions {
+            compact,
+            ..Default::default()
+        };
+        for fenced in [false, true] {
+            let eof = std::cell::Cell::new(false);
+            let chunks = fenced
+                .then_some("```tsv\n")
+                .into_iter()
+                .chain(["pear\n"])
+                .chain(fenced.then_some(if compact { "---\n" } else { "END_ROWS\n" }))
+                .chain(std::iter::from_fn(|| {
+                    eof.set(true);
+                    None
+                }));
+            let mut rows = iter_rows(chunks, &cols, Some(&opts)).unwrap();
+            let row = rows.next().unwrap().unwrap();
+            assert_eq!(row.get("label").unwrap().as_str(), Some("pear"));
+            assert!(!eof.get());
+            assert_eq!(
+                rows.next().unwrap().unwrap_err().kind(),
+                terset::ErrorKind::WriteProfile
+            );
+            assert!(eof.get());
+        }
+    }
+}

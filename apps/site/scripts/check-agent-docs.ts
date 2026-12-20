@@ -99,6 +99,10 @@ for (const [name, text] of [['agents.md', agents], ['SKILL.md', skill], ['SPEC.m
   if (!text.includes(RULES)) failures.push(`${name} does not carry the encoder's RULES sentence`);
 }
 
+for (const [name, text] of [['agents.md', agents], ['SKILL.md', skill], ['llms.txt', llms]] as const) {
+  if (!text.includes('staticRules()') || !text.includes('static_rules')) failures.push(`${name} lacks cached prompt guidance`);
+}
+
 const firstExample = fencesOf(agents).find((fence) => fence.lang === 'terset')?.body;
 if (firstExample === undefined || !skill.includes(firstExample)) failures.push('SKILL.md example differs from the first agents.md example');
 
@@ -115,8 +119,8 @@ const agentTokens = tokens(agents).length;
 if (agentTokens >= AGENTS_TOKEN_LIMIT) failures.push(`agents.md is ${String(agentTokens)} tokens, the limit is ${String(AGENTS_TOKEN_LIMIT)}`);
 
 const BANNED: readonly (readonly [RegExp, string])[] = [
-  [/—/u, 'an em dash'],
-  [/–/u, 'an en dash'],
+  [/\u2014/u, 'an em dash'],
+  [/\u2013/u, 'an en dash'],
   [/claude|anthropic|openai|gemini|codex/iu, 'a model vendor name'],
 ];
 const docs: readonly (readonly [string, string])[] = [
