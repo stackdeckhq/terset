@@ -119,6 +119,8 @@ describe('accuracy', () => {
       expect(text).toContain('Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check)');
       expect(text).toContain('All four runs used low reasoning effort.');
       expect(text).toContain('Four paired tests. None stays below 0.05 after Holm adjustment.');
+      expect(text.match(/All four runs used low reasoning effort\./gu)).toHaveLength(1);
+      expect(text.match(/Four paired tests\. None stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
       expect(text).toContain('overlap on all four models');
       expect(text).toContain('Only Terset was right on 15 questions, only compact JSON on 29');
       expect(text).toContain('McNemar p = 0.0488');
@@ -146,12 +148,13 @@ describe('accuracy', () => {
     if (mixedEffort.models[0]) mixedEffort.models[0].reasoningEffort = 'low';
     if (mixedEffort.models[1]) mixedEffort.models[1].reasoningEffort = 'medium';
     expect(reasoningEffortLine(mixedEffort)).toBe('Reasoning effort: Opus low and Sol medium.');
-    // Model ahead overall still appears in packedDataLine when it loses a data set.
+    // Model ahead overall still appears in packedDataLine even when every model is ahead overall.
     const mixedDrop = structuredClone(FIXTURE);
     mixedDrop.tersetFormat = DEFAULT_FORMAT;
-    if (mixedDrop.models[1]) mixedDrop.models[1].paired = { tersetOnlyWins: 0, compactOnlyWins: 3, bothRight: 235, bothWrong: 6, pValue: 0.25 };
     const keyedKind = mixedDrop.kinds.find((item) => item.kind === 'keyed');
     if (keyedKind?.models[0]) keyedKind.models[0].correctDelta = -1;
+    expect(packedDataLine(mixedDrop)).toBe('Data sets where Terset scored lower than compact JSON: Opus (-1 on keyed objects).');
+    if (mixedDrop.models[1]) mixedDrop.models[1].paired = { tersetOnlyWins: 0, compactOnlyWins: 3, bothRight: 235, bothWrong: 6, pValue: 0.25 };
     if (keyedKind?.models[1]) keyedKind.models[1].correctDelta = -3;
     expect(packedDataLine(mixedDrop)).toBe('Data sets where Terset scored lower than compact JSON: Opus (-1 on keyed objects); Sol (-3 on keyed objects).');
   });
@@ -295,6 +298,7 @@ describe('accuracy', () => {
 
   it('shows Terset input tokens against compact JSON and TOON per kind of data, losses included', () => {
     expect(kindMarkdownHead(FIXTURE)).toEqual(['Data', 'Questions', 'vs compact JSON, Opus', 'vs compact JSON, Sol', 'vs TOON, Opus', 'vs TOON, Sol']);
+    expect(kindMarkdownHead(ACCURACY)).toEqual(['Data', 'Questions', 'vs compact JSON (o200k_base)', 'vs TOON (o200k_base)']);
     expect(kindTableRows(FIXTURE)).toEqual([
       ['Flat tables', '41', '−40%', '−40%', '−8%', '−8%'],
       ['Nested groups', '18', '−40%', '−40%', '−6%', '−6%'],

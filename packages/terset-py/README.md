@@ -238,6 +238,7 @@ formats 1.0 through 1.7. For readers on 0.9.x decoders, pass `format="1.6"` to
 
 ## How it works
 
+<!-- docs:how-it-works -->
 - **Lists become counted tables.** A list of two or more objects becomes a tab-separated header and one row per record. A named list starts with `name[N]:`. A root table starts with `[N]` on its own line.
 - **Table size.** Compare a list table's header and rows with compact JSON in UTF-8 bytes, then add the count. A tie keeps JSON.
 - **Maps can become keyed tables.** An object entry can use `name{N}:`. The first column, `@key`, holds each row's key. The complete named block must be shorter than the entry with compact JSON.
@@ -252,6 +253,7 @@ formats 1.0 through 1.7. For readers on 0.9.x decoders, pass `format="1.6"` to
 - **Where tables go.** Tables can appear at the root, under a field or under a path such as `a/b[3]:`. The encoder keeps key and column order.
 
 Full rules: [terset.dev/format](https://terset.dev/format).
+<!-- /docs:how-it-works -->
 
 ## Benchmark
 

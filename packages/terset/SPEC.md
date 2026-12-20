@@ -1314,12 +1314,14 @@ in keys. Available memory and runtime stack limits also constrain input size.
 ## Rules guidance, 2026-11-29
 
 This section is outside the format freeze. No legend is written into the
-data. The package exports `RULES` for the default format in a shared
-system prompt. Use the fitted rules for child tables.
+data. Send the fitted rules from `rulesFor(text)` (`rules_for(text)` in
+Python and Rust) for default output. The static `RULES` export covers
+only the legacy 1.0 to 1.4 baseline (pin format 1.4 when sending `RULES`
+alone in a shared system prompt).
 
 > Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 
-`rulesFor(text)` in JavaScript and `rules_for(text)` in Python return only
+`rulesFor(text)` in JavaScript and `rules_for(text)` in Python and Rust return only
 the sentences whose constructs appear in canonical encoded text. Sentences
 keep this order and join with single spaces:
 
@@ -1355,8 +1357,9 @@ unless a default column fills it. Text with no trigger returns
 the empty string `""`. Invalid format text raises the same error as
 `decode`. Text whose first line ends with a Log marker follows "Log rules
 guidance" instead.
-A sender may use `RULES` for default output or send the fitted line
-returned for any encoded text. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
+Send the fitted line from `rulesFor(text)` (`rules_for(text)` in Python and Rust)
+for default output; the static `RULES` constant covers only the legacy 1.0 to 1.4
+baseline. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
 and are separate from the frozen conformance suite.
 
 ## Format 1.7 rules guidance, 2026-12-08

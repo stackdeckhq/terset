@@ -337,9 +337,9 @@ Never write Terset by hand. Always use `encode`.
 - Dictionary order is kept, with array-index keys such as `"2"` and `"10"` first, in numeric order, as in JavaScript.
 - `encode` takes the read-only `JsonInputRoot` type, so type checkers accept narrower `dict` and `list` types. At run time, every container must be a built-in `dict` or `list`. A tuple, another mapping or a subclass raises `TypeError`. `decode` returns `JsonRoot`. The package ships `py.typed`.
 
-### Let a model write records
+#### Write records in Python
 
-Terset is for a model to read. When a model must write records, use the write profile. `write_prompt(columns)` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an `END_ROWS` line. `read_rows(answer, columns)` checks the answer and gives back typed records.
+Same write profile as [Let a model write records](#let-a-model-write-records) above, with `write_prompt` and `read_rows`.
 
 ```python
 from terset import WriteColumn, read_rows, write_prompt
@@ -365,26 +365,22 @@ Output:
 [{'id': 'a1', 'qty': 2, 'address': {'city': 'Lisbon'}}, {'id': 'b2', 'qty': 5}]
 ```
 
-- **What it covers.** Flat records and one level of nested objects, such as `address.city`. Each column holds text, a number, or true or false. A record can leave any field out.
-- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so a damaged table fails instead of decoding to the wrong data. The write profile is the part built for model output.
 - **Errors.** `read_rows` raises `ValueError` on any answer that breaks the rules, such as a missing `END_ROWS` line or a cell that does not fit its type.
-- **Measured.** On 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol each wrote 60 sets of invented records as JSON, TOON and the write profile. Every format got all 60 exactly right on both models. The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer than TOON on Claude Opus 5.5, and 46.5% and 37.5% fewer on GPT 6.2 Sol. This is one run on synthetic records, with six record shapes and 5 to 100 records per set.
 <!-- /docs:use-py -->
 
 ## Rust
 
+<!-- docs:rust -->
 The official Rust crate is [`terset`](https://crates.io/crates/terset) (Rust 1.80+, zero runtime dependencies by default, optional `serde` feature):
 
 ```sh
 cargo add terset
 ```
 
-See [`packages/terset-rs/README.md`](./packages/terset-rs/README.md) and [docs.rs/terset](https://docs.rs/terset) for usage, `serde` integration, streaming `WriteProfile`, and benchmarks.
+See [`packages/terset-rs/README.md`](./packages/terset-rs/README.md) and [docs.rs/terset](https://docs.rs/terset) for usage, `serde` integration, streaming `iter_rows`, and benchmarks.
 
-**Format versions.** All three packages write Terset 1.7 by default and read formats
-1.0 through 1.7. For readers on 0.9.x decoders, pass `{ format: "1.6" }` in
-JavaScript, `format="1.6"` in Python, or `FormatVersion::V1_6` in Rust. For older
-readers, pin the newest format your oldest decoder supports.
+**Format versions.** The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.6. For readers on 0.9.x decoders, pin format 1.6 (`encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, or `FormatVersion::V1_6` in Rust). For older readers, pin the newest format your oldest decoder supports.
+<!-- /docs:rust -->
 
 ## How it compares
 
@@ -397,6 +393,7 @@ readers, pin the newest format your oldest decoder supports.
 
 ## How it works
 
+<!-- docs:how-it-works -->
 - **Lists become counted tables.** A list of two or more objects becomes a tab-separated header and one row per record. A named list starts with `name[N]:`. A root table starts with `[N]` on its own line.
 - **Table size.** Compare a list table's header and rows with compact JSON in UTF-8 bytes, then add the count. A tie keeps JSON.
 - **Maps can become keyed tables.** An object entry can use `name{N}:`. The first column, `@key`, holds each row's key. The complete named block must be shorter than the entry with compact JSON.
@@ -411,6 +408,7 @@ readers, pin the newest format your oldest decoder supports.
 - **Where tables go.** Tables can appear at the root, under a field or under a path such as `a/b[3]:`. The encoder keeps key and column order.
 
 Full rules: [SPEC.md](./packages/terset/SPEC.md).
+<!-- /docs:how-it-works -->
 
 ## Benchmark
 

@@ -40,6 +40,7 @@ import {
   quickStartSteps,
 } from './docs.ts';
 import { WRITE_HEADING, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
+import { howItWorks, rustBenchmarksBlock, rustReadmeSection } from './docs-readme-shared.ts';
 import { WRITE_PROFILE_ANCHOR, writeProfileFewerLine, writeProfileReadmeLine } from './write-profile.ts';
 import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
 import type { DocLang, ReadmeLang } from './docs.ts';
@@ -52,7 +53,7 @@ import { ARCHIVE_NOTE, DEFAULT_FORMAT, PUBLISHED_RUNS_URL, isCurrentFormat } fro
 import { WORKED_EXAMPLE, WORKED_README_PLACEMENT, rulesAndData, workedExampleAtSize } from './worked-example.ts';
 import type { WorkedExample } from './worked-example.ts';
 
-/** The three READMEs that carry docs blocks. Paths are from the repository root. */
+/** The three READMEs that carry full docs blocks. Paths are from the repository root. */
 export const README_FILES = {
   root: 'README.md',
   js: 'packages/terset/README.md',
@@ -61,7 +62,15 @@ export const README_FILES = {
 export type ReadmeId = keyof typeof README_FILES;
 export const README_IDS: readonly ReadmeId[] = ['root', 'js', 'py'];
 
-export type BlockName = 'header' | 'pitch' | 'quick' | 'contents' | 'see-it' | 'install' | 'install-py' | 'use' | 'use-py' | 'compare' | 'bench-summary' | 'bench-details' | 'when-not' | 'faq' | 'reference' | 'implementations' | 'agents';
+/** All four READMEs rewritten by update-readmes.ts, including the Rust crate README. */
+export const ALL_README_FILES = {
+  ...README_FILES,
+  rs: 'packages/terset-rs/README.md',
+} as const;
+export type AnyReadmeId = keyof typeof ALL_README_FILES;
+export const ALL_README_IDS: readonly AnyReadmeId[] = ['root', 'js', 'py', 'rs'];
+
+export type BlockName = 'header' | 'pitch' | 'quick' | 'contents' | 'see-it' | 'install' | 'install-py' | 'use' | 'use-py' | 'rust' | 'compare' | 'how-it-works' | 'bench-summary' | 'bench-details' | 'when-not' | 'faq' | 'reference' | 'implementations' | 'agents' | 'rust-benchmarks';
 
 /** The text files an agent reads first, linked from the quick start. */
 const FIRST_AGENT_FILES: readonly RawPath[] = ['/llms.txt', '/agents.md', '/llms-full.txt'];
@@ -154,9 +163,27 @@ function install(lang: DocLang): string {
   return [...info.commands.map((item) => fence('sh', item.command)), info.note].join('\n\n');
 }
 
-function use(lang: DocLang): string {
+function use(lang: DocLang, compactWrite = false): string {
   const name = NAMES[lang];
   const sample = QUICK_START[lang];
+  const notes = writeNotes(lang);
+  const writePart = compactWrite
+    ? [
+        `#### Write records in ${LANG_LABELS[lang]}`,
+        `Same write profile as [${WRITE_HEADING}](#${githubAnchor(WRITE_HEADING)}) above, with \`${name.writePrompt}\` and \`${name.readRows}\`.`,
+        fence(LANG_FENCE[lang], WRITE_SAMPLE[lang].code),
+        'Output:',
+        fence('text', WRITE_SAMPLE[lang].output),
+        `- ${notes[2] ?? ''}`,
+      ]
+    : [
+        `### ${WRITE_HEADING}`,
+        writeIntro(lang),
+        fence(LANG_FENCE[lang], WRITE_SAMPLE[lang].code),
+        'Output:',
+        fence('text', WRITE_SAMPLE[lang].output),
+        [...notes, `**Measured.** ${writeProfileReadmeLine(WRITE_PROFILE_RUN)}`].map((note) => `- ${note}`).join('\n'),
+      ];
   return [
     `The API exports \`${name.encode}\`, \`${name.decode}\`, \`${name.rules}\`, \`${name.rulesFor}\`, \`${name.writePrompt}\` and \`${name.readRows}\`.\n\`${name.rulesFor}(text)\` gives the exact rules sentences that text needs across all versions (1.0 through ${DEFAULT_FORMAT}). \`${name.rules}\` covers only the legacy 1.0 to 1.4 baseline.`,
     `Save this as \`${sample.filename}\`.`,
@@ -169,12 +196,7 @@ function use(lang: DocLang): string {
       .join('\n'),
     NEVER_BY_HAND,
     [`**${LANG_LABELS[lang]} details**`, '', ...LANG_NOTES[lang].map((note) => `- ${note}`)].join('\n'),
-    `### ${WRITE_HEADING}`,
-    writeIntro(lang),
-    fence(LANG_FENCE[lang], WRITE_SAMPLE[lang].code),
-    'Output:',
-    fence('text', WRITE_SAMPLE[lang].output),
-    [...writeNotes(lang), `**Measured.** ${writeProfileReadmeLine(WRITE_PROFILE_RUN)}`].map((note) => `- ${note}`).join('\n'),
+    ...writePart,
   ].join('\n\n');
 }
 
@@ -382,13 +404,15 @@ function agents(id: ReadmeId): string {
 }
 
 /** The blocks one README carries, rendered from the source. `text` gives the README's own headings for its contents list. */
-export function expectedBlocks(id: ReadmeId, text: string): Partial<Record<BlockName, string>> {
+export function expectedBlocks(id: AnyReadmeId, text: string): Partial<Record<BlockName, string>> {
+  if (id === 'rs') return { 'rust-benchmarks': rustBenchmarksBlock() };
   const shared = {
     pitch: pitch(),
     quick: quick(id),
     contents: contents(h2Headings(text)),
     'see-it': seeIt(),
     compare: compare(),
+    'how-it-works': howItWorks(id),
     'bench-summary': benchSummary(),
     'bench-details': benchDetails(),
     'when-not': whenNot(),
@@ -397,7 +421,7 @@ export function expectedBlocks(id: ReadmeId, text: string): Partial<Record<Block
     implementations: implementationsMarkdown(),
     agents: agents(id),
   };
-  if (id === 'root') return { ...shared, install: install('js'), use: use('js'), 'install-py': install('py'), 'use-py': use('py') };
+  if (id === 'root') return { ...shared, install: install('js'), use: use('js'), 'install-py': install('py'), 'use-py': use('py', true), rust: rustReadmeSection() };
   return { ...shared, header: header(id), install: install(id), use: use(id) };
 }
 
@@ -410,14 +434,14 @@ export function readBlocks(text: string): Map<string, string> {
 }
 
 /** Rewrites every expected block in a README. A missing or unknown marker is an error. */
-export function writeBlocks(id: ReadmeId, text: string): string {
+export function writeBlocks(id: AnyReadmeId, text: string): string {
   const expected = expectedBlocks(id, text);
   const found = readBlocks(text);
   for (const name of Object.keys(expected)) {
-    if (!found.has(name)) throw new Error(`${README_FILES[id]} has no <!-- docs:${name} --> block`);
+    if (!found.has(name)) throw new Error(`${ALL_README_FILES[id]} has no <!-- docs:${name} --> block`);
   }
   for (const name of found.keys()) {
-    if (!(name in expected)) throw new Error(`${README_FILES[id]} has an unknown docs block "${name}"`);
+    if (!(name in expected)) throw new Error(`${ALL_README_FILES[id]} has an unknown docs block "${name}"`);
   }
   return text.replace(BLOCK, (_match, name: BlockName) => `<!-- docs:${name} -->\n${expected[name] ?? ''}\n<!-- /docs:${name} -->`);
 }

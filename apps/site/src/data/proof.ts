@@ -5,7 +5,7 @@
 // checked against the data when it is built, and a claim the data no longer supports throws.
 import { ACCURACY_FORMATS } from './accuracy-ids.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from './accuracy-schema.ts';
-import { FORMAT_LABELS, KIND_LABELS, hasListPrice, inputTokensLine, countWord, formatRow, modelsPhrase, percent, sharedSaving, shortModelName, tokenSource, usd } from './accuracy.ts';
+import { FORMAT_LABELS, KIND_LABELS, hasListPrice, inputTokensLine, countWord, formatRow, modelsPhrase, percent, sharedKindTokens, sharedSaving, shortModelName, tokenSource, usd } from './accuracy.ts';
 import { benchHeadline, formatCount, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { CounterId, Counters } from './numbers.ts';
@@ -110,6 +110,18 @@ function answerRange(model: AccuracyModel): string {
   return lowest === highest ? formatCount(lowest) : `${formatCount(lowest)} to ${formatCount(highest)}`;
 }
 
+/** True when multiple models use o200k_base and have identical per-kind and total Terset/compact JSON counts. */
+function hasIdenticalTokenCounts(file: AccuracyFile): boolean {
+  if (!sharedKindTokens(file)) return false;
+  const first = file.models[0];
+  if (first === undefined) return false;
+  const firstTerset = formatRow(first, 'terset').inputTokens;
+  const firstCompact = formatRow(first, 'json-compact').inputTokens;
+  return file.models.every(
+    (model) => formatRow(model, 'terset').inputTokens === firstTerset && formatRow(model, 'json-compact').inputTokens === firstCompact,
+  );
+}
+
 /**
  * Three big numbers: fewer input tokens and lower cost than compact JSON, and the range of right
  * answers across every format. The range alone does not compare paired answers.
@@ -125,8 +137,12 @@ export function bigNumbers(file: AccuracyFile): readonly BigNumber[] {
       return { model: shortModelName(model), text: `${figure}${tail}`, figure, tail };
     });
   const answers = `right answers across all ${countWord(ACCURACY_FORMATS.length)} formats`;
+  const shared = hasIdenticalTokenCounts(file) ? sharedSaving(file) : null;
+  const tokenValues: readonly BigValue[] = shared === null
+    ? per((model) => [percent(saving(formatRow(model, 'terset').inputTokens, formatRow(model, 'json-compact').inputTokens)), ''])
+    : [{ model: `All ${countWord(file.models.length)} models`, text: shared, figure: shared, tail: '' }];
   return [
-    { id: 'tokens', values: per((model) => [percent(saving(formatRow(model, 'terset').inputTokens, formatRow(model, 'json-compact').inputTokens)), '']), label: 'fewer input tokens than compact JSON', win: true },
+    { id: 'tokens', values: tokenValues, label: 'fewer input tokens than compact JSON', win: true },
     ...(priced.length ? [{ id: 'cost' as const, values: per((model) => [percent(saving(formatRow(model, 'terset').totalCost, formatRow(model, 'json-compact').totalCost)), ''], priced), label: 'lower cost than compact JSON', win: true }] : []),
     { id: 'answers', values: per((model) => [answerRange(model), ` of ${formatCount(file.questions)}`]), label: answers, win: false },
   ];
@@ -253,13 +269,21 @@ export function proofLines(file: AccuracyFile, counters: Counters | null): reado
   const formatList = (items: readonly string[]): string => items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
   const line = (item: BigNumber): string => `${item.label.charAt(0).toUpperCase()}${item.label.slice(1)}: ${formatList(item.values.map((value) => `${value.text} on ${value.model}`))}.`;
   const toon = smallerThanToon(file, counters);
-  const savingText = sharedSaving(file);
+  const savingText = hasIdenticalTokenCounts(file) ? sharedSaving(file) : null;
+  const perModelSummaries = file.models.map((model) => ({ name: model.name, tokenizer: modelTokenizer(model), summary: datasetSummary(datasetRows(file, model)) }));
+  const firstSummary = perModelSummaries[0];
+  const allSameSummary = sharedKindTokens(file)
+    && firstSummary !== undefined
+    && perModelSummaries.every((item) => item.tokenizer === firstSummary.tokenizer && item.summary === firstSummary.summary);
+  const datasetLines = allSameSummary
+    ? [`${modelsPhrase(file).replace(/^./u, (ch) => ch.toUpperCase())} (${firstSummary.tokenizer}): ${firstSummary.summary}`]
+    : perModelSummaries.map((item) => `${item.name} (${item.tokenizer}): ${item.summary}`);
   return [
     savingText ? `${savingText} fewer input tokens than compact JSON on ${modelsPhrase(file)}. ${bigNumbersNote(file)}` : `${line(tokens)} ${tokenizerNote(file)}`,
     // The overlap line follows these lines in /benchmark.md, as it follows the cards on the page.
     ...(cost?.id === 'cost' ? [line(cost)] : []),
     ...(toon === null ? [] : [smallerThanToonLine(toon)]),
-    ...file.models.map((model) => `${model.name} (${modelTokenizer(model)}): ${datasetSummary(datasetRows(file, model))}`),
+    ...datasetLines,
   ];
 }
 
@@ -280,16 +304,27 @@ export function smallerThanToon(file: AccuracyFile, counters: Counters | null): 
   if (counters === null) return null;
   const openai = file.models.filter((model) => modelTokenizer(model) === OPENAI_TOKENIZER);
   const model = openai[0];
-  if (model === undefined) throw new Error('Expected at least one OpenAI-tokenizer model');
+  if (model === undefined) return null;
   const sharedO200k = openai.every((item) => item.inputTokensFrom === 'o200k_base');
-  if (openai.length > 1 && !sharedO200k) throw new Error('Expected one OpenAI-tokenizer model or shared o200k_base CLI runs');
+  if (openai.length > 1) {
+    if (!sharedO200k) return null;
+    const sameKinds = file.kinds.every((item) => {
+      const base = item.models.find((entry) => entry.id === model.id)?.inputTokens;
+      if (base === undefined) return false;
+      return openai.every((candidate) => {
+        const entry = item.models.find((m) => m.id === candidate.id)?.inputTokens;
+        return entry !== undefined && entry.terset === base.terset && entry.toon === base.toon;
+      });
+    });
+    if (!sameKinds) return null;
+  }
   const cases = counters.o200k.cases;
   const rows = datasetRows(file, model);
   const of = (items: readonly { readonly terset: number; readonly toon: number }[]): string => `${String(items.filter((row) => row.terset < row.toon).length)} of ${String(items.length)}`;
   const text = file.tersetFormat === DEFAULT_FORMAT
     ? `Smaller than TOON on ${of(cases)} sample cases and on ${of(rows)} benchmark data sets, both with Terset ${DEFAULT_FORMAT}`
     : `Smaller than TOON on ${of(cases)} sample cases with Terset ${DEFAULT_FORMAT}, and on ${of(rows)} benchmark data sets in earlier runs with Terset ${file.tersetFormat}`;
-  const note = openai.length > 1
+  const note = model.inputTokensFrom === 'o200k_base'
     ? 'Both the sample cases and the benchmark data sets use o200k_base.'
     : `The sample cases use o200k_base. The benchmark data sets are as ${model.name} reported them.`;
   return { text, tokenizer: OPENAI_TOKENIZER, note };

@@ -32,8 +32,7 @@ export function formatAccuracyComparison(file: AccuracyFile, helpers: Pick<Paire
 
 /** Every data set where Terset scored fewer right answers than compact JSON, worst first per model. */
 export function formatPackedDataLine(file: AccuracyFile, helpers: Pick<PairedFormatHelpers, 'shortModelName' | 'kindLabels' | 'kindModel'>): string | null {
-  const lower = file.models.filter((model) => model.paired.tersetOnlyWins < model.paired.compactOnlyWins);
-  if (!lower.length || file.tersetFormat !== DEFAULT_FORMAT) return null;
+  if (file.tersetFormat !== DEFAULT_FORMAT) return null;
   const gaps = file.models.flatMap((model) => {
     const losses = file.kinds
       .map((item) => ({ label: helpers.kindLabels[item.kind].phrase, delta: helpers.kindModel(item, model).correctDelta }))
@@ -45,6 +44,22 @@ export function formatPackedDataLine(file: AccuracyFile, helpers: Pick<PairedFor
   });
   if (!gaps.length) return null;
   return `Data sets where Terset scored lower than compact JSON: ${gaps.join('; ')}.`;
+}
+
+/** True when multiple models share o200k_base counts and identical per-kind input tokens. */
+export function hasSharedKindTokens(file: AccuracyFile): boolean {
+  if (file.models.length <= 1 || !file.models.every((model) => model.inputTokensFrom === 'o200k_base')) return false;
+  return file.kinds.every((item) => {
+    const first = item.models[0]?.inputTokens;
+    if (first === undefined) return false;
+    return item.models.every(
+      (entry) =>
+        entry.inputTokens.terset === first.terset
+        && entry.inputTokens['json-compact'] === first['json-compact']
+        && entry.inputTokens['json-pretty'] === first['json-pretty']
+        && entry.inputTokens.toon === first.toon,
+    );
+  });
 }
 
 export function pairedLine(model: AccuracyModel): string {

@@ -101,7 +101,7 @@ When ids are long, your code can swap them for 1, 2, 3 before the prompt and map
 ## When to keep something else
 
 - Compact JSON can tie Terset on tiny data, such as a short mixed-type array.
-- Decoders older than 0.10.0 reject format 1.7 syntax. For them, pass format "1.6" to encode.
+- Decoders older than 0.10.0 reject format 1.7 syntax. Pin format "1.6" for 0.9.x readers, or the newest format your oldest decoder supports.
 
 ## The numbers
 

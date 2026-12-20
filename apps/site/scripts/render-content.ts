@@ -7,6 +7,7 @@ import type { BenchFile } from '../src/data/bench.ts';
 import { SWEEP } from '../src/data/sweep.ts';
 import { verdictLine, verdictNotLines, verdictNumbers } from '../src/data/verdict.ts';
 import { FORMAT_LINE } from '../src/data/docs.ts';
+import { DEFAULT_FORMAT, FROZEN_FORMAT } from '../src/data/versions.ts';
 import type { GeneratedSamples } from '../src/data/generated-schema.ts';
 import { QUALITY_FAIRNESS, QUALITY_LIMITS, QUALITY_SUMMARY } from '../src/data/quality.ts';
 import { CRATE_NAME, INSTALL_COMMANDS, PACKAGE_NAME, PYPI_NAME, RELEASE_LINE, REPO_URL } from '../src/data/site.ts';
@@ -41,6 +42,7 @@ export function renderContent(template: string, generated: GeneratedSamples, ben
     if (name === 'RELEASE') return RELEASE_TEXT;
     if (name === 'INSTALL') return INSTALL_TEXT;
     if (name === 'FORMAT') return FORMAT_LINE;
+    if (name === 'FORMATRANGE') return `${FROZEN_FORMAT} through ${DEFAULT_FORMAT}`;
     if (name === 'QUALITY') return `${QUALITY_SUMMARY} ${QUALITY_FAIRNESS} ${QUALITY_LIMITS}`;
     if (name === 'BENCH') return benchText(bench);
     if (name === 'VERDICT') return verdictLine(bench);

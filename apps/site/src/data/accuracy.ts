@@ -10,9 +10,9 @@ import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { REPO_URL, SITE_URL } from './site.ts';
 import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
-import { formatAccuracyComparison, formatHolmNote, formatPackedDataLine, formatReasoningEffortLine, pairedLine } from './accuracy-paired.ts';
+import { formatAccuracyComparison, formatHolmNote, formatPackedDataLine, formatReasoningEffortLine, hasSharedKindTokens, pairedLine } from './accuracy-paired.ts';
 
-export { pairedLine };
+export { hasSharedKindTokens as sharedKindTokens, pairedLine };
 
 export type { AccuracyFile, AccuracyModel, AccuracyRow };
 
@@ -114,6 +114,11 @@ export function accuracyRunsNote(file: AccuracyFile): string {
     : `Each model ran once with all four formats. Run dates: ${runDates(file)}.`;
   assertClaim(file.publishedRuns.length === file.models.length && file.models.every((model) => file.publishedRuns.filter((run) => run.model === model.id).length === 1), note);
   return note;
+}
+
+/** Runs note with reasoning effort and Holm adjustment, shared by /benchmark, /benchmark.md and READMEs. */
+export function accuracyRunsFooter(file: AccuracyFile): string {
+  return [accuracyRunsNote(file), reasoningEffortLine(file), holmNote(file)].filter(Boolean).join(' ');
 }
 
 export const ACCURACY_RUNS_HEAD = ['Run', 'Date', 'Model', 'Failed or interrupted attempts'] as const;
@@ -272,7 +277,7 @@ export const packedDataLine = (file: AccuracyFile): string | null => formatPacke
 export const reasoningEffortLine = (file: AccuracyFile): string | null => formatReasoningEffortLine(file, { countWord, listPhrase, shortModelName });
 export const holmNote = (file: AccuracyFile): string | null => formatHolmNote(file, countWord);
 
-function tokenSavingLine(file: AccuracyFile): string {
+export function tokenSavingLine(file: AccuracyFile): string {
   assertClaim(file.models.every((model) => formatRow(model, 'terset').inputTokens < formatRow(model, 'json-compact').inputTokens), 'Terset used fewer input tokens than compact JSON');
   const scope = file.models.length === 1 ? `with ${onlyModel(file).name}` : `and ${countWord(file.models.length)} models`;
   const saving = sharedSaving(file);
@@ -338,9 +343,10 @@ function kindModel(item: AccuracyKind, model: AccuracyModel): AccuracyKind['mode
   return found;
 }
 
-/** The kind table's columns after Data and Questions: every base, then every model within it. */
+/** The kind table's columns after Data and Questions: one per base when every model shares o200k_base counts, else per base and model. */
 export function kindColumns(file: AccuracyFile): readonly { readonly base: (typeof KIND_BASES)[number]; readonly model: AccuracyModel }[] {
-  return KIND_BASES.flatMap((base) => file.models.map((model) => ({ base, model })));
+  const models = hasSharedKindTokens(file) ? file.models.slice(0, 1) : file.models;
+  return KIND_BASES.flatMap((base) => models.map((model) => ({ base, model })));
 }
 
 /** One row per kind of data: label, questions, then Terset against each base for each model. */
@@ -357,6 +363,7 @@ export function kindTableRows(file: AccuracyFile): readonly (readonly string[])[
 
 /** Flat column heads for the Markdown kind table, where cells cannot span. */
 export function kindMarkdownHead(file: AccuracyFile): readonly string[] {
+  if (hasSharedKindTokens(file)) return ['Data', 'Questions', ...KIND_BASES.map((base) => `${KIND_BASE_LABELS[base]} (o200k_base)`)];
   return ['Data', 'Questions', ...kindColumns(file).map(({ base, model }) => `${KIND_BASE_LABELS[base]}, ${shortModelName(model)}`)];
 }
 
@@ -471,14 +478,12 @@ export function costLine(file: AccuracyFile): string {
  */
 export function accuracyMethod(file: AccuracyFile, earlierRuns: 'with-earlier' | 'without-earlier' = 'with-earlier'): readonly string[] {
   const earlier = earlierRuns === 'with-earlier' ? accuracyEarlierRunsLine(file) : null;
-  const effort = reasoningEffortLine(file);
-  const holm = holmNote(file);
   const one = file.publishedRuns.length === 1;
   return [
     `${one ? 'The table uses' : 'Tables use'} ${formatCount(file.calls)} answered calls from ${one ? 'one run' : 'runs'} on ${runDates(file)}. ${failedCallsLine(file)} ${one ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
     // The short hash fits a phone column; the link keeps the full one.
     `Questions from the open [TOON benchmark](https://github.com/toon-format/toon) (MIT), commit [${file.upstreamSha.slice(0, 7)}](https://github.com/toon-format/toon/commit/${file.upstreamSha}).`,
-    [answeringLine(file), effort, holm].filter(Boolean).join(' '),
+    answeringLine(file),
     `${costLine(file)} ${inputTokensLine(file)}`,
     `Every answer and its score: ${publishedLinks(file)}. The questions and the steps to run it yourself: [bench](${REPO_URL}/tree/main/bench).`,
     ...(earlier === null ? [] : [earlier]),
@@ -492,12 +497,10 @@ export function accuracyMarkdownTable(model: AccuracyModel): string {
   return [markdownRow(ACCURACY_TABLE_HEAD), markdownRow(ACCURACY_TABLE_HEAD.map(() => '---')), ...accuracyTableRows(model).map(markdownRow)].join('\n');
 }
 
-/** The accuracy block both READMEs carry, word for word. */
+/** The accuracy block all READMEs carry, word for word. */
 export function accuracyReadmeBlock(file: AccuracyFile): string {
   const tag = accuracyTag(file);
   const packed = packedDataLine(file);
-  const effort = reasoningEffortLine(file);
-  const holm = holmNote(file);
   return [
     '### Answer accuracy',
     ...(tag === null ? [] : [`${tag}.`]),
@@ -506,7 +509,7 @@ export function accuracyReadmeBlock(file: AccuracyFile): string {
     ...(packed ? [packed] : []),
     ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model), pairedLine(model)]),
     ACCURACY_FORMAT_NOTE,
-    [accuracyRunsNote(file), effort, holm].filter(Boolean).join(' '),
+    accuracyRunsFooter(file),
     accuracySummary(file).join('\n'),
     `${costLine(file)} ${inputTokensLine(file)} ${answeringLine(file)} ${file.publishedRuns.length === 1 ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
     `Method and limits: [terset.dev/benchmark](${SITE_URL}/benchmark#accuracy). Every answer and its score: ${publishedLinks(file)}.`,
