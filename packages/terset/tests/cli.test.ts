@@ -74,9 +74,43 @@ test('reports help and the package version without reading data', () => {
 
 test('distinguishes usage errors from data and file errors', () => {
   for (const args of [['--unknown'], ['a', 'b'], ['--pretty'], ['--rules', '-d']]) run(args, '{}', 2);
-  for (const json of ['{', '[-0]', '[1e999]']) run([], json, 1);
+  for (const json of ['{', '[-0]', '[1e999]', '[9007199254740993]', '{"id":-9007199254740993}']) run([], json, 1);
   run(['missing'], '', 1);
   run(['-d'], '[2]\na\n1', 1);
+});
+
+test('strips UTF-8 BOM on JSON input, preserves quoted large IDs and hints common decode mistakes', () => {
+  const bomInput = '\uFEFF[{"id":"9007199254740993"}]';
+  const encoded = run([], bomInput);
+  assert.equal(run(['-d'], encoded), '[{"id":"9007199254740993"}]');
+
+  const withRules = run(['--rules'], '[{"a":1,"b":2},{"a":2,"b":3}]');
+  const rulesErr = spawnSync(process.execPath, [cli, '-d'], { cwd: root, input: withRules, encoding: 'utf8' });
+  assert.equal(rulesErr.status, 1);
+  assert.equal(rulesErr.stdout, '');
+  assert.match(rulesErr.stderr, /omit --rules/u);
+
+  const jsonErr = spawnSync(process.execPath, [cli, '-d'], {
+    cwd: root,
+    input: '[{"a":1,"b":2},{"a":2,"b":3}]',
+    encoding: 'utf8',
+  });
+  assert.equal(jsonErr.status, 1);
+  assert.equal(jsonErr.stdout, '');
+  assert.match(jsonErr.stderr, /omit -d/u);
+});
+
+test('exits cleanly on broken stdout pipe (EPIPE)', async () => {
+  const big = JSON.stringify(Array.from({ length: 12000 }, (_, i) => ({ id: `item-${String(i)}`, label: 'x'.repeat(120) })));
+  const child = spawn(process.execPath, [cli]);
+  const closed = once(child, 'close');
+  let errors = '';
+  child.stderr.on('data', (chunk: Buffer) => { errors += chunk.toString(); });
+  child.stdout.once('data', () => { child.stdout.destroy(); });
+  child.stdin.end(big);
+  await closed;
+  assert.equal(child.exitCode, 0, errors);
+  assert.equal(errors, '');
 });
 
 test('the installed tarball exposes the executable and the ESM library', (t) => {
