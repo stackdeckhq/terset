@@ -31,7 +31,17 @@ function argumentsForCli() {
   return { ...values, file: positionals[0] };
 }
 
-function main(options: ReturnType<typeof argumentsForCli>): void {
+async function readInput(file: string | undefined): Promise<string> {
+  if (file !== undefined && file !== '-') return readFileSync(file, 'utf8');
+  // A pipe can pause between chunks. Wait for EOF even when stdin is nonblocking.
+  let input = '';
+  for await (const chunk of process.stdin.setEncoding('utf8') as AsyncIterable<string>) {
+    input += chunk;
+  }
+  return input;
+}
+
+async function main(options: ReturnType<typeof argumentsForCli>): Promise<void> {
   if (options.help) {
     process.stdout.write(help);
     return;
@@ -50,7 +60,7 @@ function main(options: ReturnType<typeof argumentsForCli>): void {
   }
 
   // A final tab or newline can represent an absent cell. Preserve both directions exactly.
-  const input = readFileSync(file === undefined || file === '-' ? 0 : file, 'utf8');
+  const input = await readInput(file);
   if (options.decode) {
     process.stdout.write(JSON.stringify(decode(input), null, options.pretty ? 2 : undefined));
   } else {
@@ -64,7 +74,7 @@ let failureCode = 2;
 try {
   const options = argumentsForCli();
   failureCode = 1;
-  main(options);
+  await main(options);
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   process.stderr.write(`terset: ${message.replace(/[\r\n]+/gu, ' ')}\n`);

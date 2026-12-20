@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { accessSync, constants, copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -35,6 +36,21 @@ test('preserves absent final cells through stdin in both directions', () => {
     assert.equal(output, text);
     assert.equal(run(['-d', '-'], output), json);
   }
+});
+
+test('waits for the upstream command to finish writing the pipe', async () => {
+  const child = spawn(process.execPath, [cli]);
+  const closed = once(child, 'close');
+  let output = '';
+  let errors = '';
+  child.stdout.on('data', (chunk: Buffer) => { output += chunk.toString(); });
+  child.stderr.on('data', (chunk: Buffer) => { errors += chunk.toString(); });
+  child.stdin.write('[');
+  const timer = setTimeout(() => child.stdin.end(']'), 300);
+  await closed;
+  clearTimeout(timer);
+  assert.equal(child.exitCode, 0, errors);
+  assert.equal(output, '[]');
 });
 
 test('reads files, accepts -- and adds only nonempty rules', () => {
