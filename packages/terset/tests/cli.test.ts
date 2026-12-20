@@ -13,6 +13,7 @@ const root = mkdtempSync(join(tmpdir(), 'terset-cli-'));
 after(() => { rmSync(root, { recursive: true, force: true }); });
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 execFileSync(process.execPath, [tsc, '-p', 'tsconfig.build.json', '--outDir', join(root, 'dist')]);
+execFileSync(process.execPath, [tsc, '-p', 'tsconfig.cli.json', '--outDir', join(root, 'dist')]);
 copyFileSync('package.json', join(root, 'package.json'));
 const cli = join(root, 'dist/cli.js');
 
