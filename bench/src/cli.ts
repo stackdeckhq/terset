@@ -40,7 +40,7 @@ export async function main(args: string[], log: (text: string) => void = console
     'max-calls': { type: 'string' }, 'max-input-tokens': { type: 'string' },
     'max-output-tokens': { type: 'string' }, 'per-call-max-output-tokens': { type: 'string' },
     concurrency: { type: 'string' }, 'time-limit-seconds': { type: 'string' },
-    'reasoning-effort': { type: 'string' },
+    'reasoning-effort': { type: 'string', multiple: true },
     help: { type: 'boolean' },
   } });
   if (values.help) {
@@ -58,10 +58,14 @@ export async function main(args: string[], log: (text: string) => void = console
   if (modes.length > 1) throw new Error('Choose one benchmark mode');
   const mode = modes[0] ?? 'fake';
   const subscription = mode === 'http' || mode === 'fake' ? undefined : subscriptions[mode];
-  if (values['reasoning-effort'] !== undefined && mode !== 'claude') {
+  const effortFlags = values['reasoning-effort'] ?? [];
+  if (effortFlags.length > 0 && mode !== 'claude') {
     throw new Error('--reasoning-effort is supported only in claude mode');
   }
-  const claudeEffort: ClaudeReasoningEffort = claudeReasoningEffortSchema.parse(values['reasoning-effort'] ?? 'low');
+  if (effortFlags.length > 1) {
+    throw new Error('Specify --reasoning-effort at most once');
+  }
+  const claudeEffort: ClaudeReasoningEffort = claudeReasoningEffortSchema.parse(effortFlags[0] ?? 'low');
   if (mode !== 'fake' && (!values.config || values['max-calls'] === undefined || values['max-input-tokens'] === undefined
     || values['max-output-tokens'] === undefined || values['per-call-max-output-tokens'] === undefined)) {
     throw new Error(`${mode} mode requires --config and all four explicit budget flags`);
@@ -89,6 +93,9 @@ export async function main(args: string[], log: (text: string) => void = console
   const tersetRules = tersetRulesSchema.parse(values['terset-rules'] ?? 'on');
   if (saved && (saved.tersetRules ?? 'on') !== tersetRules) {
     throw new Error('Terset rules differ from the saved run');
+  }
+  if (saved && mode === 'claude' && saved.collection?.reasoningEffort !== undefined && saved.collection.reasoningEffort !== claudeEffort) {
+    throw new Error('Reasoning effort differs from the saved run');
   }
   const tasks = plan(config.models, selectQuestions(limit, datasets, suite), formats, suite.datasets, tersetFormat, tersetRules);
   if (subscription) {

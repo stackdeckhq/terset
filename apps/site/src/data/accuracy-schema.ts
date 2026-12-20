@@ -88,6 +88,8 @@ export const AccuracyKindSchema = z.strictObject({
   models: z.array(AccuracyKindModelSchema).min(1),
 });
 
+export const ReasoningEffortSchema = z.enum(['low', 'medium', 'high']);
+
 export const AccuracyFileSchema = z.strictObject({
   /** The one published run of each model, in model order. */
   publishedRuns: z.array(z.strictObject({
@@ -115,7 +117,7 @@ export const AccuracyFileSchema = z.strictObject({
     publishedPath: z.string().regex(/^bench\/published\/[\w./-]+$/u),
     modelName: z.string().min(1),
     tersetFormat: TersetFormatSchema,
-    reasoningEffort: z.string().min(1),
+    reasoningEffort: ReasoningEffortSchema,
   })).optional(),
   /** The Terset format every published run encoded with. */
   tersetFormat: TersetFormatSchema,
@@ -130,7 +132,15 @@ export const AccuracyFileSchema = z.strictObject({
 }).refine((file) => file.kinds.every((item, index) => item.kind === ACCURACY_KINDS[index]), 'Kinds must be in ACCURACY_KINDS order')
   .refine((file) => file.kinds.every((item) => item.models.map((model) => model.id).join(',') === file.models.map((model) => model.id).join(',')), 'Every kind must list the same models in the same order')
   .refine((file) => file.kinds.reduce((sum, item) => sum + item.questions, 0) === file.questions, 'The kinds must add up to every question')
-  .refine((file) => file.publishedRuns.map((run) => run.model).join(',') === file.models.map((model) => model.id).join(','), 'Each model must have exactly one published run, in model order');
+  .refine((file) => file.publishedRuns.map((run) => run.model).join(',') === file.models.map((model) => model.id).join(','), 'Each model must have exactly one published run, in model order')
+  .refine((file) => {
+    const ids = [...file.publishedRuns, ...file.earlierRuns, ...(file.earlierEffortRuns ?? [])].map((run) => run.runId);
+    return new Set(ids).size === ids.length;
+  }, 'Every runId across published, earlier and archived effort runs must be unique')
+  .refine((file) => (file.earlierEffortRuns ?? []).every((run) => {
+    const model = file.models.find((item) => item.name === run.modelName);
+    return run.tersetFormat === file.tersetFormat && model !== undefined && model.reasoningEffort !== undefined && model.reasoningEffort !== run.reasoningEffort;
+  }), 'Archived effort runs must match the current format and a published model with a different recorded reasoningEffort');
 
 export type AccuracyKindId = z.infer<typeof AccuracyKindIdSchema>;
 export type AccuracyKind = z.infer<typeof AccuracyKindSchema>;

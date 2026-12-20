@@ -532,6 +532,7 @@ export function accuracyMarkdownTable(model: AccuracyModel): string {
 export function accuracyReadmeBlock(file: AccuracyFile): string {
   const tag = accuracyTag(file);
   const packed = packedDataLine(file);
+  const earlierEffort = accuracyEarlierEffortLine(file);
   return [
     '### Answer accuracy',
     ...(tag === null ? [] : [`${tag}.`]),
@@ -541,6 +542,7 @@ export function accuracyReadmeBlock(file: AccuracyFile): string {
     ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model), pairedLine(model)]),
     ACCURACY_FORMAT_NOTE,
     accuracyRunsFooter(file),
+    ...(earlierEffort === null ? [] : [earlierEffort]),
     ...(hasLastLineScores(file) ? [LAST_LINE_README_NOTE] : []),
     accuracySummary(file).join('\n'),
     `${costLine(file)} ${inputTokensLine(file)} ${answeringLine(file)} ${file.publishedRuns.length === 1 ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,

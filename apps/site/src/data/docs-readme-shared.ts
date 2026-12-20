@@ -1,6 +1,6 @@
 // Shared generated README blocks for "How it works", the root Rust overview,
 // and the synced benchmark/agent block in packages/terset-rs/README.md.
-import { ACCURACY, accuracyComparison, accuracyOverlapLine, accuracyRunsFooter, packedDataLine, tokenSavingLine } from './accuracy.ts';
+import { ACCURACY, accuracyComparison, accuracyEarlierEffortLine, accuracyOverlapLine, accuracyRunsFooter, packedDataLine, tokenSavingLine } from './accuracy.ts';
 import { LAST_LINE_README_NOTE, hasLastLineScores } from './accuracy-last-line.ts';
 import { FORMAT_LINE } from './docs.ts';
 import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, PACKAGED_SKILL, SITE_URL } from './site.ts';
@@ -82,6 +82,7 @@ export function rustReadmeSection(): string {
 
 /** Synced benchmark, accuracy footer, and agent skill block for packages/terset-rs/README.md. */
 export function rustBenchmarksBlock(): string {
+  const earlierEffort = accuracyEarlierEffortLine(ACCURACY);
   const accuracyLines = isCurrentFormat(ACCURACY.tersetFormat)
     ? [
         tokenSavingLine(ACCURACY),
@@ -89,6 +90,7 @@ export function rustBenchmarksBlock(): string {
         ...(packedDataLine(ACCURACY) ? [packedDataLine(ACCURACY) as string] : []),
         accuracyOverlapLine(ACCURACY),
         accuracyRunsFooter(ACCURACY),
+        ...(earlierEffort ? [earlierEffort] : []),
         ...(hasLastLineScores(ACCURACY) ? [LAST_LINE_README_NOTE] : []),
       ]
     : [];

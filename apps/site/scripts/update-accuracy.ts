@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ACCURACY_FORMATS, ACCURACY_KINDS, AccuracyFileSchema } from '../src/data/accuracy-schema.ts';
+import { ACCURACY_FORMATS, ACCURACY_KINDS, AccuracyFileSchema, ReasoningEffortSchema } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from '../src/data/accuracy-schema.ts';
 import { HEALTH_ACCURACY_OUTPUT, HEALTH_PUBLISHED_RUNS, healthAccuracyText } from './accuracy-health.ts';
 import { FLAT_BASELINES_OUTPUT, flatBaselinesText } from './accuracy-flat-baselines.ts';
@@ -168,7 +168,7 @@ export interface EarlierEffortRun {
   readonly raw: unknown;
 }
 
-/** Archived Format 1.7 runs kept for transparency after re-running Claude at default medium effort. */
+/** Archived Format 1.7 runs kept for transparency after re-running Claude at explicit medium effort. */
 export const EARLIER_EFFORT_RUNS: readonly PublishedSource[] = [
   { path: 'bench/published/2026-12-20/accuracy17-opus-2026-12-20.json', model: 'claude-opus-5-5' },
   { path: 'bench/published/2026-12-20/accuracy17-sonnet-2026-12-20.json', model: 'claude-sonnet-5-5' },
@@ -245,12 +245,19 @@ export function buildAccuracy(
     for (const format of ACCURACY_FORMATS) {
       equalField(questionSet(run.rows.filter((row) => row.model === source.model && row.format === format)), referenceQuestions, 'question set');
     }
-    const effort = run.collection?.reasoningEffort;
-    if (!effort) throw new Error(`${run.runId}: an archived effort run must record reasoningEffort`);
+    const effortRaw = run.collection?.reasoningEffort;
+    const effortParsed = ReasoningEffortSchema.safeParse(effortRaw);
+    if (!effortParsed.success) throw new Error(`${run.runId}: an archived effort run must record a valid reasoningEffort`);
+    const effort = effortParsed.data;
     const active = publishedByModel.get(source.model);
     if (!active) throw new Error(`${run.runId}: no published run for ${source.model}`);
+    const activeEffortRaw = active.collection?.reasoningEffort;
+    const activeEffortParsed = ReasoningEffortSchema.safeParse(activeEffortRaw);
+    if (!activeEffortParsed.success) {
+      throw new Error(`${run.runId}: published run ${active.runId} must record a valid reasoningEffort to archive an earlier effort`);
+    }
     if (active.runId === run.runId) throw new Error(`${run.runId}: archived effort run duplicates the published run`);
-    if (active.collection?.reasoningEffort === effort) {
+    if (activeEffortParsed.data === effort) {
       throw new Error(`${run.runId}: archived effort run must differ in reasoningEffort from ${active.runId}`);
     }
     return {
@@ -262,8 +269,9 @@ export function buildAccuracy(
       reasoningEffort: effort,
     };
   });
-  if (new Set(earlierEffortRuns.map((item) => item.runId)).size !== earlierEffortRuns.length) {
-    throw new Error('An archived effort run is listed twice');
+  const allIds = [...runs.map((item) => item.run.runId), ...earlierRuns.map((item) => item.runId), ...earlierEffortRuns.map((item) => item.runId)];
+  if (new Set(allIds).size !== allIds.length) {
+    throw new Error('A run id is listed more than once across published, earlier and archived effort runs');
   }
   const toonQuestions = new Map(loadSuite('toon').questions.map((question) => [question.id, question]));
   const models = runs.map(({ run, model }): AccuracyModel => {

@@ -123,6 +123,7 @@ describe('accuracy', () => {
       expect(text).toContain('Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check)');
       expect(text).toContain('Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low.');
       expect(text).toContain('Seven paired tests. None stays below 0.05 after Holm adjustment.');
+      expect(text).toContain('Earlier Terset 1.7 runs at low reasoning effort on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Haiku 5.5 stay archived');
       expect(text.match(/Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low\./gu)).toHaveLength(1);
       expect(text.match(/Seven paired tests\. None stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
       expect(text).toContain('overlap on six of seven models (Sol, Helium, Opus, Sonnet, Terra and Luna) and do not all overlap on one (Haiku)');
