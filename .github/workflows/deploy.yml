@@ -18,7 +18,7 @@ jobs:
     # A manual run from another branch must not reach production.
     if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     # One deploy at a time. The group sits on the job, below the branch check, so a skipped
     # run from another branch never takes the place of a waiting deploy.
     concurrency:

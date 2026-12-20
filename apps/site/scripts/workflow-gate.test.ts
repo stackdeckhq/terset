@@ -7,6 +7,8 @@ const WORKFLOWS = new URL('../../../.github/workflows/', import.meta.url);
 const GATE_STEP = /^\s+run: pnpm gate$/u;
 const JOB_START = /^ {2}[\w-]+:$/u;
 const MYPY_INSTALL = /^\s+run: python -m pip install --disable-pip-version-check mypy==[\d.]+$/u;
+const TIMEOUT_MINUTES = /^ {4}timeout-minutes: (\d+)$/u;
+const MIN_GATE_TIMEOUT_MINUTES = 40;
 
 interface GateRun {
   /** The workflow file and job name owning the gate step. */
@@ -15,6 +17,7 @@ interface GateRun {
   readonly where: string;
   readonly installsMypy: boolean;
   readonly setsUpPython: boolean;
+  readonly timeoutMinutes: number | null;
 }
 
 function gateRuns(): readonly GateRun[] {
@@ -30,11 +33,13 @@ function gateRuns(): readonly GateRun[] {
       }
       if (!GATE_STEP.test(line)) return;
       const before = lines.slice(jobStart, index);
+      const timeoutMatch = before.map((earlier) => TIMEOUT_MINUTES.exec(earlier)).find((match) => match !== null);
       runs.push({
         job: `${file}:${jobName}`,
         where: `${file}:${String(index + 1)}`,
         installsMypy: before.some((earlier) => MYPY_INSTALL.test(earlier)),
         setsUpPython: before.some((earlier) => earlier.includes('uses: actions/setup-python@')),
+        timeoutMinutes: timeoutMatch ? Number(timeoutMatch[1]) : null,
       });
     });
   }
@@ -49,4 +54,13 @@ it('installs mypy, on a Python the workflow set up, before every gate run', () =
     'release.yml:release-checks',
   ]);
   expect(runs.filter((run) => !run.installsMypy || !run.setsUpPython).map((run) => run.where)).toEqual([]);
+});
+
+it('gives every gate job enough wall time for the full test suite on 2-vCPU runners', () => {
+  const runs = gateRuns();
+  expect(
+    runs
+      .filter((run) => run.timeoutMinutes === null || run.timeoutMinutes < MIN_GATE_TIMEOUT_MINUTES)
+      .map((run) => `${run.job} (${String(run.timeoutMinutes)}m)`),
+  ).toEqual([]);
 });
