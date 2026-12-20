@@ -1,0 +1,60 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, it, vi } from 'vitest';
+import { main } from './cli.ts';
+import { selectQuestions } from './data.ts';
+import { readSavedRun } from './runner.ts';
+
+it.each([
+  ['agy', 'agy-helium', 'gemini-helium', 'Antigravity'],
+  ['claude', 'claude-sonnet', 'claude-sonnet-5-5', 'Claude Code'],
+])('scores and resumes one %s turn in an isolated CLI process', async (mode, config, model, label) => {
+  const dir = await mkdtemp(join(tmpdir(), 'terset-subscription-test-'));
+  try {
+    // A private PATH prevents these tests from reaching a real subscription.
+    vi.stubEnv('PATH', dir);
+    for (const key of ['ANTHROPIC_API_KEY', 'GOOGLE_API_KEY', 'GEMINI_API_KEY', 'OPENAI_API_KEY']) vi.stubEnv(key, 'fixture');
+    await writeFile(join(dir, mode), `#!${process.execPath}
+const { readFileSync, readdirSync } = require('node:fs');
+const assert = require('node:assert/strict');
+const args = process.argv.slice(2);
+assert(!Object.keys(process.env).some(key => key.endsWith('_API_KEY')));
+const agy = ${mode === 'agy'};
+if (args[0] === '--version') {
+  console.log(agy ? '1.6.0' : '2.1.352 (Claude Code)');
+  process.exit(0);
+}
+assert.deepEqual(readdirSync('.'), []);
+const stdin = readFileSync(0, 'utf8');
+const model = ${JSON.stringify(model)};
+const answer = ${JSON.stringify(selectQuestions(1, ['nested'])[0]?.groundTruth)};
+const usage = { output_tokens: 5 };
+if (agy) {
+  assert.equal(stdin, '');
+  assert(args.pop().startsWith('--print=Do NOT use any tools'));
+  assert.deepEqual(args, ['--model', model, '--output-format', 'stream-json', '--disable-slash-commands', '--effort', 'low']);
+  console.log(JSON.stringify({ event: 'init', init: { model } }));
+  console.log(JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: answer, num_turns: 1, usage } }));
+} else {
+  assert(stdin.startsWith('Do NOT use any tools'));
+  assert.deepEqual(args, ['-p', '--model', model, '--tools', '', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', '--effort', 'low']);
+  console.log(JSON.stringify({ type: 'result', is_error: false, result: answer, num_turns: 1, usage }));
+}
+`, { mode: 0o700 });
+    const args = [`--${mode}`, '--config', fileURLToPath(new URL(`../models.${config}.json`, import.meta.url)),
+      '--run-id', 'test', '--datasets', 'nested', '--limit', '1', '--formats', 'terset', '--max-calls', '1', '--max-input-tokens', '100000',
+      '--max-output-tokens', '128', '--per-call-max-output-tokens', '128', '--time-limit-seconds', '60'];
+    await main(args, () => {}, dir);
+    await main(args, () => {}, dir);
+    expect(await readSavedRun(dir, 'test')).toMatchObject({
+      mode, status: 'complete', collection: { transport: `${mode}-cli-subscription` },
+      budgetUsed: { calls: 1 }, rows: [{ model, correct: true, toolInvocations: 0, outputTokens: 5 }],
+    });
+    expect(await readFile(join(dir, 'test.md'), 'utf8')).toContain(label);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

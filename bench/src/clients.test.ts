@@ -141,3 +141,9 @@ describe('model client contract', () => {
     await expect(httpClient({ ...options, fetch: transport }).ask(model, prompt)).rejects.toThrow('request details withheld');
   });
 });
+
+it('never sends Google models to an OpenAI HTTP endpoint', async () => {
+  const fetcher = vi.fn<typeof fetch>();
+  await expect(httpClient({ ...options, fetch: fetcher }).ask({ ...model, api: 'google' }, prompt)).rejects.toThrow('Google');
+  expect(fetcher).not.toHaveBeenCalled();
+});

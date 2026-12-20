@@ -1,0 +1,19 @@
+{
+  "models": [
+    {
+      "id": "gemini-helium",
+      "api": "google",
+      "temperature": "omit",
+      "price": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0,
+        "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+        "dateRead": "2026-12-20"
+      }
+    }
+  ],
+  "inputReservation": {
+    "margin": 1,
+    "allowance": 0
+  }
+}

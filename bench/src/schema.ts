@@ -48,7 +48,7 @@ export const questionSchema = z.object({
 });
 export type Question = z.infer<typeof questionSchema>;
 export const modelSchema = z.object({
-  id: z.string().min(1), api: z.enum(['anthropic', 'openai']),
+  id: z.string().min(1), api: z.enum(['anthropic', 'openai', 'google']),
   price: z.object({
     inputPerMillion: z.number().nonnegative(), outputPerMillion: z.number().nonnegative(),
     sourceUrl: z.url(), dateRead: z.iso.date(),
@@ -114,14 +114,24 @@ export const codexCollectionSchema = z.object({
   toolPolicy: z.literal('reject-any-tool-event'),
 }).strict();
 export type CodexCollection = z.infer<typeof codexCollectionSchema>;
+export const agyCollectionSchema = codexCollectionSchema.extend({
+  transport: z.literal('agy-cli-subscription'), outputTokens: z.literal('agy-turn-usage'),
+});
+export const claudeCollectionSchema = codexCollectionSchema.extend({
+  transport: z.literal('claude-cli-subscription'), outputTokens: z.literal('claude-turn-usage'), toolPolicy: z.literal('tools-disabled'),
+});
+export type AgyCollection = z.infer<typeof agyCollectionSchema>;
+export type ClaudeCollection = z.infer<typeof claudeCollectionSchema>;
+export const collectionSchema = z.discriminatedUnion('transport', [codexCollectionSchema, agyCollectionSchema, claudeCollectionSchema]);
+export type Collection = z.infer<typeof collectionSchema>;
 export const resultSchema = z.object({
   version: z.literal(1), runId: runIdSchema, fingerprint: z.string(),
   suite: suiteNameSchema.optional(),
   encoders: encodersSchema.optional(),
   tersetFormat: tersetFormatSchema.optional(),
   tersetRules: tersetRulesSchema.optional(), // Older runs used rules on.
-  mode: z.enum(['fake', 'http', 'codex']), status: z.enum(['partial', 'complete']),
-  collection: codexCollectionSchema.optional(),
+  mode: z.enum(['fake', 'http', 'codex', 'agy', 'claude']), status: z.enum(['partial', 'complete']),
+  collection: collectionSchema.optional(),
   reason: z.string().nullable(), plannedCalls: count, budgets: budgetsSchema,
   budgetUsed: usageSchema, rows: z.array(rowSchema), failures: z.array(failureSchema).default([]),
   inputReservation: inputReservationSchema.optional(),

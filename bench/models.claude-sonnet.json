@@ -1,0 +1,19 @@
+{
+  "models": [
+    {
+      "id": "claude-sonnet-5-5",
+      "api": "anthropic",
+      "temperature": "omit",
+      "price": {
+        "inputPerMillion": 0,
+        "outputPerMillion": 0,
+        "sourceUrl": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "dateRead": "2026-12-20"
+      }
+    }
+  ],
+  "inputReservation": {
+    "margin": 1,
+    "allowance": 0
+  }
+}

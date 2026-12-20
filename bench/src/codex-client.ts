@@ -2,24 +2,16 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import type { Client } from './clients.ts';
-import { estimateInputTokens } from './formats.ts';
+import { estimateSubscriptionInputTokens as estimateCodexInputTokens, subscriptionPrompt as codexPrompt, SubscriptionTurnError } from './subscription.ts';
 import type { Prompt } from './formats.ts';
 import type { CodexCollection, Response } from './schema.ts';
 
 const REASONING_EFFORT = 'low';
-const NO_TOOLS = 'Do NOT use any tools, shell commands, or files. Answer ONLY from the prompt text.';
 const eventSchema = z.looseObject({ type: z.string() });
 const usageSchema = z.object({ output_tokens: z.number().int().positive() });
 
-export class CodexTurnError extends Error {}
-
-export function codexPrompt(prompt: Prompt): string {
-  return [NO_TOOLS, prompt.system, prompt.user].join('\n\n');
-}
-
-export function estimateCodexInputTokens(prompt: Prompt): number {
-  return estimateInputTokens({ system: '', user: codexPrompt(prompt) });
-}
+export class CodexTurnError extends SubscriptionTurnError {}
+export { codexPrompt, estimateCodexInputTokens };
 
 function providerFailure(detail: string): CodexTurnError {
   if (/\b429\b|rate limit|usage limit|too many requests/i.test(detail)) {
