@@ -84,9 +84,9 @@ describe('compare copy', () => {
   });
 
   it('gives right answers per format in model order without dropping ties or naming models', () => {
-    expect(compareScoresLine(ACCURACY)).toBe('Right answers out of 244 on all seven models: Terset 240, 242, 217, 227, 202, 225 and 148, TOON 240, 243, 237, 233, 170, 230 and 163, compact JSON 239, 240, 236, 234, 201, 235 and 162.');
-    expect(comparePairedLine(ACCURACY)).toContain('ahead on three models (+1, +2, +1) and behind on four models (-19, -7, -10, -14); smallest exact two-sided McNemar p = 0.0002, unadjusted.');
-    expect(comparePairedLine(ACCURACY)).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
+    expect(compareScoresLine(ACCURACY)).toBe('Right answers out of 244 on all seven models: Terset 240, 242, 236, 233, 221, 225 and 148, TOON 240, 243, 242, 238, 199, 230 and 163, compact JSON 239, 240, 237, 237, 217, 235 and 162.');
+    expect(comparePairedLine(ACCURACY)).toContain('ahead on three models (+1, +2, +4) and behind on four models (-1, -4, -10, -14); smallest exact two-sided McNemar p = 0.0488, unadjusted.');
+    expect(comparePairedLine(ACCURACY)).toContain('Seven paired tests. None stays below 0.05 after Holm adjustment.');
     const tied = structuredClone(ACCURACY);
     const second = tied.models[1];
     const first = tied.models[0];
@@ -95,6 +95,6 @@ describe('compare copy', () => {
       const match = first.rows.find((item) => item.format === row.format);
       if (match) row.correct = match.correct;
     }
-    expect(compareScoresLine(tied)).toContain('Terset 240, 240, 217, 227, 202, 225 and 148');
+    expect(compareScoresLine(tied)).toContain('Terset 240, 240, 236, 233, 221, 225 and 148');
   });
 });

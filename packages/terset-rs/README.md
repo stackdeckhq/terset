@@ -169,13 +169,15 @@ Note: Terset decode runs full canonical validation (including re-encoding verifi
 <!-- docs:rust-benchmarks -->
 On 244 questions and seven models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
 
-With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more. Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer.
+With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 4 more. Opus got 1 fewer answer right, Sonnet got 4 fewer, Terra got 10 fewer and Luna got 14 fewer.
 
-Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables); Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos); Haiku (-6 on nested orders, -2 on keyed objects); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
+Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Opus (-2 on event logs, -2 on keyed objects, -1 on analytics); Sonnet (-4 on nested orders, -3 on event logs, -1 on nested config, -1 on the missing fields structure check); Haiku (-5 on nested groups, -3 on event logs, -1 on nested orders); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
 
-The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate.
+The 95% accuracy ranges of all four formats overlap on six of seven models (Sol, Helium, Opus, Sonnet, Terra and Luna) and do not all overlap on one (Haiku). That does not prove the formats are equally accurate.
 
-The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
+The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2026-12-09 and 2026-12-20. Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low. Seven paired tests. None stays below 0.05 after Holm adjustment.
+
+Earlier Terset 1.7 runs at low reasoning effort on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Haiku 5.5 stay archived: [accuracy17-opus-2026-12-20](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-12-20/accuracy17-opus-2026-12-20.md), [accuracy17-sonnet-2026-12-20](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-12-20/accuracy17-sonnet-2026-12-20.md) and [accuracy17-haiku-2026-12-20](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-12-20/accuracy17-haiku-2026-12-20.md).
 
 Some models included working before their answer. The benchmark page also shows how scores change when the same final-line check is applied to every format.
 

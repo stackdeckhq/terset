@@ -126,8 +126,10 @@ describe('accuracy and sample tables', () => {
     expect(accuracy).not.toContain('<h3>By data set</h3>');
     expect(kind).toContain('<h3>By data set</h3>');
     const liveAccuracy = renderToStaticMarkup(createElement(AccuracyTables, { file: LIVE_ACCURACY }));
-    expect(liveAccuracy).toContain('All seven runs used low reasoning effort.');
-    expect(liveAccuracy).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
+    expect(liveAccuracy).toContain('Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low.');
+    expect(liveAccuracy).toContain('Seven paired tests. None stays below 0.05 after Holm adjustment.');
+    expect(liveAccuracy).toContain('Earlier Terset 1.7 runs at low reasoning effort on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Haiku 5.5 stay archived');
+    expect(liveAccuracy).toContain('accuracy17-opus-2026-12-20.md');
     const liveKind = renderToStaticMarkup(createElement(KindTable, { file: LIVE_ACCURACY }));
     expect(liveKind).toContain('vs compact JSON (o200k_base)');
     expect(liveKind).toContain('vs TOON (o200k_base)');

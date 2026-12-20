@@ -49,9 +49,9 @@ describe('auditRun', () => {
     expect(audits).toHaveLength(7);
     const opus = audits.find(a => a.label === 'Opus');
     const terra = audits.find(a => a.label === 'Terra');
-    expect(opus?.formats.find(f => f.format === 'terset')).toMatchObject({ strictCorrect: 217, lastLineCorrect: 241, rescued: 24 });
-    expect(opus?.formats.find(f => f.format === 'json-compact')).toMatchObject({ strictCorrect: 236, lastLineCorrect: 239, rescued: 3 });
+    expect(opus?.formats.find(f => f.format === 'terset')).toMatchObject({ strictCorrect: 236, lastLineCorrect: 243, rescued: 7 });
+    expect(opus?.formats.find(f => f.format === 'json-compact')).toMatchObject({ strictCorrect: 237, lastLineCorrect: 240, rescued: 3 });
     expect(terra?.formats.find(f => f.format === 'terset')).toMatchObject({ strictCorrect: 225, lastLineCorrect: 225, rescued: 0 });
-    expect(formatAuditTable(audits)).toContain('| Opus | terset | 217/244 | 241/244 | +24 |');
+    expect(formatAuditTable(audits)).toContain('| Opus | terset | 236/244 | 243/244 | +7 |');
   });
 });

@@ -34,7 +34,7 @@ it('shows one shared token saving, seven accuracy ranges and only the recorded l
   const [tokens, cost, answers] = bigNumbers(ACCURACY);
   expect(tokens?.values.map((v) => `${v.model} ${v.text}`)).toEqual(['All seven models 46.2%']);
   expect(cost?.values.map((v) => v.model)).toEqual(['Sol']);
-  expect(answers?.values.map((v) => v.figure)).toEqual(['238 to 240', '240 to 243', '217 to 239', '227 to 234', '170 to 202', '225 to 235', '148 to 164']);
+  expect(answers?.values.map((v) => v.figure)).toEqual(['238 to 240', '240 to 243', '236 to 242', '233 to 238', '199 to 221', '225 to 235', '148 to 164']);
   const lines = proofLines(ACCURACY, COUNTERS);
   expect(lines).toContain('All seven models (OpenAI tokenizer): Fewer tokens than TOON on 13 of 13. Fewer than compact JSON on 13 of 13.');
   expect(lines.filter((line) => line.includes('Fewer tokens than TOON on 13 of 13'))).toHaveLength(1);
