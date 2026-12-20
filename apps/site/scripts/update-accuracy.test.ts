@@ -23,7 +23,7 @@ import { pairedCompact } from './accuracy-runs.ts';
 import type { RunFile } from './accuracy-runs.ts';
 import type { TersetFormat } from '../../../bench/src/schema.ts';
 import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
-import { ACCURACY_FORMATS, AccuracyFileSchema, AccuracyModelSchema } from '../src/data/accuracy-schema.ts';
+import { ACCURACY_FORMATS, AccuracyModelSchema } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile } from '../src/data/accuracy-schema.ts';
 import { REAL_ACCURACY } from '../src/data/real-accuracy.ts';
 import { REAL_400_ACCURACY } from '../src/data/real-400-accuracy.ts';
@@ -337,47 +337,29 @@ describe('accuracy results', () => {
     expect(() => buildAccuracy([sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.5') }])).toThrow(/must use an earlier format than 1.4/u);
   });
 
-  it('tracks archived same-format runs at a different reasoning effort and refuses invalid, missing or duplicate cases', () => {
+  it('tracks archived effort runs and refuses invalid, missing or duplicate cases', () => {
     const active = codexRun();
     active.collection = { reasoningEffort: 'medium' };
     const archivedSource: PublishedSource = { model: SOL, path: 'bench/published/2099-01-01/fixture-sol-low.json' };
-    const archived = codexRun();
-    archived.runId = 'fixture-sol-low';
-    archived.collection = { reasoningEffort: 'low' };
+    const makeArchived = (runId: string, effort: string) => {
+      const run = codexRun();
+      run.runId = runId;
+      run.collection = { reasoningEffort: effort };
+      return run;
+    };
+    const archived = makeArchived('fixture-sol-low', 'low');
     const file = buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: archived }]);
     expect(file.earlierEffortRuns).toEqual([
       { runId: 'fixture-sol-low', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', modelName: 'GPT 6.2 Sol', tersetFormat: DEFAULT_FORMAT, reasoningEffort: 'low' },
     ]);
-    const sameEffort = codexRun();
-    sameEffort.runId = 'fixture-sol-low';
-    sameEffort.collection = { reasoningEffort: 'medium' };
-    expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: sameEffort }])).toThrow(/differ in reasoningEffort/u);
+    expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: makeArchived('fixture-sol-low', 'medium') }])).toThrow(/differ in reasoningEffort/u);
     expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: archived }, { source: archivedSource, raw: archived }])).toThrow(/more than once/u);
-    const missingActiveEffort = codexRun();
-    delete missingActiveEffort.collection;
-    expect(() => buildAccuracy([missingActiveEffort], [SOURCE], [], false, [{ source: archivedSource, raw: archived }])).toThrow(/must record a valid reasoningEffort/u);
-    const invalidEffort = codexRun();
-    invalidEffort.runId = 'fixture-sol-low';
-    invalidEffort.collection = { reasoningEffort: 'typo' };
-    expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: invalidEffort }])).toThrow(/must record a valid reasoningEffort/u);
-    const earlierCollide = fixtureRun(EARLIER_SOL, '1.1');
+    const noActiveEffort = codexRun();
+    delete noActiveEffort.collection;
+    expect(() => buildAccuracy([noActiveEffort], [SOURCE], [], false, [{ source: archivedSource, raw: archived }])).toThrow(/must record a valid reasoningEffort/u);
+    expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: makeArchived('fixture-sol-low', 'typo') }])).toThrow(/must record a valid reasoningEffort/u);
     const collideSource: PublishedSource = { model: SOL, path: 'bench/published/2099-01-01/fixture-old-sol.json' };
-    const collideArchived = codexRun();
-    collideArchived.runId = 'fixture-old-sol';
-    collideArchived.collection = { reasoningEffort: 'low' };
-    expect(() => buildAccuracy([active], [SOURCE], [{ source: EARLIER_SOL, raw: earlierCollide }], false, [{ source: collideSource, raw: collideArchived }])).toThrow(/more than once/u);
-    expect(() => AccuracyFileSchema.parse({
-      ...file,
-      earlierEffortRuns: [{ ...file.earlierEffortRuns![0]!, tersetFormat: '1.6' }],
-    })).toThrow(/match the current format/u);
-    expect(() => AccuracyFileSchema.parse({
-      ...file,
-      earlierEffortRuns: [{ ...file.earlierEffortRuns![0]!, modelName: 'Unknown Model' }],
-    })).toThrow(/published model/u);
-    expect(() => AccuracyFileSchema.parse({
-      ...file,
-      earlierEffortRuns: [{ ...file.earlierEffortRuns![0]!, runId: file.publishedRuns[0]!.runId }],
-    })).toThrow(/unique/u);
+    expect(() => buildAccuracy([active], [SOURCE], [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.1') }], false, [{ source: collideSource, raw: makeArchived('fixture-old-sol', 'low') }])).toThrow(/more than once/u);
   });
 
   it.each([

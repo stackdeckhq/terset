@@ -40,6 +40,7 @@ import {
   wholePct,
 } from './accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from './accuracy.ts';
+import { AccuracyFileSchema } from './accuracy-schema.ts';
 import type { AccuracyFormat } from './accuracy-schema.ts';
 import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
@@ -188,6 +189,11 @@ describe('accuracy', () => {
     );
     expect(accuracyMethod(withEffort, 'with-earlier').join(' ')).toContain('fixture-opus-low');
     expect(accuracyMethod(withEffort, 'without-earlier').join(' ')).toContain('fixture-opus-low');
+    const sample = { runId: 'fixture-opus-low', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', modelName: 'Claude Opus 5.5', tersetFormat: '1.5' as const, reasoningEffort: 'low' as const };
+    const mediumModels = FIXTURE.models.map((model, index) => (index === 0 ? { ...model, reasoningEffort: 'medium' } : model));
+    expect(() => AccuracyFileSchema.parse({ ...FIXTURE, models: mediumModels, earlierEffortRuns: [{ ...sample, tersetFormat: '1.6' }] })).toThrow(/match the current format/u);
+    expect(() => AccuracyFileSchema.parse({ ...FIXTURE, models: mediumModels, earlierEffortRuns: [{ ...sample, modelName: 'Unknown Model' }] })).toThrow(/published model/u);
+    expect(() => AccuracyFileSchema.parse({ ...FIXTURE, models: mediumModels, earlierEffortRuns: [{ ...sample, runId: FIXTURE.publishedRuns[0]?.runId ?? 'fixture-opus' }] })).toThrow(/unique/u);
   });
 
   it('shows every format with its score, interval, tokens and cost, Terset first', () => {
