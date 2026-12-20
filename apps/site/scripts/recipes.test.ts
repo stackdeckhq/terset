@@ -94,7 +94,7 @@ console.log(JSON.stringify({ calls, answer, rows }));`;
 const MCP_STUB = `export const tools = new Map();
 export class McpServer {
   registerTool(name, { inputSchema }, handler) {
-    tools.set(name, input => handler(inputSchema.parse(input)));
+    tools.set(name, { fields: Object.keys(inputSchema.shape), lookup: input => handler(inputSchema.parse(input)) });
   }
 }`;
 const MCP_TYPES = `export class McpServer {
@@ -109,19 +109,9 @@ const ZOD_STUB = `export function string() {
   };
   return schema;
 }
-export function _enum(choices) {
-  return {
-    default: fallback => ({
-      parse(value = fallback) {
-        if (!choices.includes(value)) throw new Error("Invalid choice");
-        return value;
-      },
-    }),
-  };
-}
-export { _enum as enum };
 export function object(shape) {
   return {
+    shape,
     parse: input => Object.fromEntries(
       Object.entries(shape).map(([key, field]) => [key, field.parse(input[key])]),
     ),
@@ -130,8 +120,6 @@ export function object(shape) {
 const ZOD_TYPES = `interface Schema<T> { parse(input: unknown): T }
 interface StringSchema extends Schema<string> { describe(text: string): StringSchema }
 export function string(): StringSchema;
-declare function _enum<T extends string>(values: T[]): { default(value: T): Schema<T> };
-export { _enum as enum };
 export function object<T>(shape: { [K in keyof T]: Schema<T[K]> }): Schema<T>;`;
 
 const PY_STUB = `class Reply:
@@ -186,13 +174,11 @@ class FastMCP:
 
 function pyFastMcpRunner(module: string): string {
   return `import json
-from ${module} import get_records, mcp
+from inspect import signature
+from ${module} import inventory, mcp
 
-with open(${JSON.stringify(DATA_FILE)}, encoding="utf-8") as file:
-    data = json.load(file)
-terset_text = get_records(data)
-raw_json = get_records(data, "json")
-print(json.dumps({"tools": mcp.tools, "terset": terset_text, "json": raw_json}))`;
+print(json.dumps({"tools": mcp.tools, "fields": list(signature(inventory).parameters),
+                  "terset": inventory("east"), "empty": inventory("unknown")}))`;
 }
 
 beforeAll(() => {
@@ -275,12 +261,12 @@ describe('recipes', () => {
     write(runner, `import { createServer } from "./${recipe('mcp-sdk-js').filename}";
 import { tools } from "@modelcontextprotocol/server";
 createServer();
-const lookup = tools.get("inventory");
+const { fields, lookup } = tools.get("inventory");
 console.log(JSON.stringify({
   names: [...tools.keys()],
+  fields,
   terset: await lookup({ warehouse: "east" }),
-  json: await lookup({ warehouse: "east", format: "json" }),
-  empty: await lookup({ warehouse: "unknown", format: "terset" }),
+  empty: await lookup({ warehouse: "unknown" }),
 }));`);
     const run = spawnSync(process.execPath, [runner], { encoding: 'utf8' });
     expect(run.status, run.stderr).toBe(0);
@@ -289,8 +275,8 @@ console.log(JSON.stringify({
     const prefix = `${rulesFor(text)}\n`;
     expect(output).toEqual({
       names: ['inventory'],
+      fields: ['warehouse'],
       terset: { content: [{ type: 'text', text: prefix + text }] },
-      json: { content: [{ type: 'text', text: JSON.stringify(ROWS) }] },
       empty: { content: [{ type: 'text', text: '[]' }] },
     });
     expect(decode(output.terset.content[0].text.slice(prefix.length))).toEqual(ROWS);
@@ -321,13 +307,11 @@ console.log(JSON.stringify({
       env: { PATH: process.env.PATH ?? '', PYTHONPATH: [ROOT, PY_SRC, STUBS_PY].join(':') },
     });
     expect(run.status, run.stderr).toBe(0);
-    const output = JSON.parse(run.stdout) as { readonly tools: readonly string[]; readonly terset: string; readonly json: unknown };
-    const text = encode(COMPARE_EXAMPLE);
+    const output = JSON.parse(run.stdout) as { readonly terset: string };
+    const text = encode(ROWS);
     const before = `${rulesFor(text)}\n`;
-    expect(output.tools).toEqual(['get_records']);
-    expect(output.terset).toBe(`${before}${text}`);
-    expect(decode(output.terset.slice(before.length))).toEqual(COMPARE_EXAMPLE);
-    expect(output.json).toEqual(COMPARE_EXAMPLE);
+    expect(output).toEqual({ tools: ['inventory'], fields: ['warehouse'], terset: before + text, empty: '[]' });
+    expect(decode(output.terset.slice(before.length))).toEqual(ROWS);
   });
 
   it.skipIf(!process.env.CI && mypyMissing)(

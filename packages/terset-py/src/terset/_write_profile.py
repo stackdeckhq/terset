@@ -103,8 +103,9 @@ def _read_columns(columns: Sequence[WriteColumn]) -> list[_Column]:
     return result
 
 
-def _format_column_spec(column: _Column, compact: bool) -> str:
-    type_word = _COMPACT_TYPE_WORDS[column.type] if compact else _TYPE_WORDS[column.type]
+def _format_column_spec(column: _Column, compact: bool, short_bools: bool) -> str:
+    short = short_bools if column.type == "boolean" else compact
+    type_word = _COMPACT_TYPE_WORDS[column.type] if short else _TYPE_WORDS[column.type]
     extras: list[str] = []
     if column.prefix is not None or column.suffix is not None:
         extras.append(f"omit {column.prefix or ''}*{column.suffix or ''}")
@@ -128,12 +129,12 @@ def write_prompt(
 ) -> str:
     """Build the model's instructions and header for the supplied columns."""
     schema = _read_columns(columns)
-    is_compact, trim_tabs, _, resolved_end = _resolve_options(compact, trim_trailing_tabs, short_booleans, end_line)
+    is_compact, trim_tabs, short_bools, resolved_end = _resolve_options(compact, trim_trailing_tabs, short_booleans, end_line)
     has_extras = any(c.has_default or c.prefix is not None or c.suffix is not None or c.nullable for c in schema)
     header = "\t".join(column.path for column in schema)
 
+    fields = ", ".join(_format_column_spec(column, is_compact, short_bools) for column in schema)
     if is_compact:
-        fields = ", ".join(_format_column_spec(column, True) for column in schema)
         reserved = f' Quote "{resolved_end}" or fence lines.' if len(schema) == 1 and schema[0].type == "string" else ""
         trailing = "Omit trailing tabs." if trim_tabs else "Keep trailing tabs."
         return (
@@ -141,7 +142,6 @@ def write_prompt(
             f'Blank=absent (or default), ""=empty text, JSON-quote tabs/newlines/quotes. {trailing}{reserved}\n{header}'
         )
 
-    fields = ", ".join(_format_column_spec(column, False) for column in schema)
     reserved = ""
     if len(schema) == 1 and schema[0].type == "string":
         reserved = f" Quote a one-column text value if it is {resolved_end} or a fence line like ``` or ```tsv."

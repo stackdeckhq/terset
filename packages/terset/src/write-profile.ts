@@ -107,8 +107,9 @@ function readColumns(columns: unknown): Column[] {
   });
 }
 
-function formatColumnSpec(column: Column, compact: boolean): string {
-  const typeWord = compact ? COMPACT_TYPE_WORDS[column.type] : TYPE_WORDS[column.type];
+function formatColumnSpec(column: Column, opts: ResolvedOptions): string {
+  const short = column.type === "boolean" ? opts.shortBooleans : opts.compact;
+  const typeWord = short ? COMPACT_TYPE_WORDS[column.type] : TYPE_WORDS[column.type];
   const extras: string[] = [];
   if (column.prefix !== undefined || column.suffix !== undefined) {
     extras.push(`omit ${column.prefix ?? ""}*${column.suffix ?? ""}`);
@@ -127,8 +128,8 @@ export function writePrompt(columns: readonly WriteColumn[], options?: WriteOpti
   const hasExtras = schema.some(c => c.default !== undefined || c.prefix !== undefined || c.suffix !== undefined || c.nullable);
   const header = schema.map(({ path }) => path).join("\t");
 
+  const fields = schema.map(c => formatColumnSpec(c, opts)).join(", ");
   if (opts.compact) {
-    const fields = schema.map(c => formatColumnSpec(c, true)).join(", ");
     const reserved = schema.length === 1 && schema[0]?.type === "string"
       ? ` Quote "${opts.endLine}" or fence lines.` : "";
     const trailing = opts.trimTrailingTabs ? "Omit trailing tabs." : "Keep trailing tabs.";
@@ -136,7 +137,6 @@ export function writePrompt(columns: readonly WriteColumn[], options?: WriteOpti
       + `Blank=absent (or default), ""=empty text, JSON-quote tabs/newlines/quotes. ${trailing}${reserved}\n${header}`;
   }
 
-  const fields = schema.map(c => formatColumnSpec(c, false)).join(", ");
   const reserved = schema.length === 1 && schema[0]?.type === "string"
     ? ` Quote a one-column text value if it is ${opts.endLine} or a fence line like \`\`\` or \`\`\`tsv.` : "";
   const trailing = opts.trimTrailingTabs ? "omit trailing tabs" : "keep trailing tabs";

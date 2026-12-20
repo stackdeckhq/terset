@@ -1,0 +1,4 @@
+{
+  "full": "Write the records in the order given. The fields in order are active ({boolean}; blank=false). A dotted name is a field inside an object.\n\nWrite one tab-separated row per record using the columns below, without repeating the header, then write END_ROWS on its own line. Leave absent or default cells blank, keep trailing tabs, and write \"\" for empty text. Write text that contains a tab, a line break or a double quote as a JSON string. Return only the answer.\nactive",
+  "compact": "Output TSV rows (no header), then ---. Fields: active ({boolean}; blank=false). Blank=absent (or default), \"\"=empty text, JSON-quote tabs/newlines/quotes. Omit trailing tabs.\nactive"
+}

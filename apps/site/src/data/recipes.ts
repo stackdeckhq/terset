@@ -36,7 +36,7 @@ const READER_SYSTEM = 'You read Terset data.';
 /** How every recipe is built, before the code. */
 export const RECIPES_STEPS: readonly string[] = [
   'Each chat recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back.',
-  'The MCP TypeScript SDK and FastMCP tools return Terset text by default. Callers can request JSON instead.',
+  'Both MCP tools take a warehouse name, look up stock on the server and return Terset text.',
   '`model` is the chat model you already set up with the framework, from any provider it supports.',
   '`encode` turns the records into Terset text. Its rules line, from `rulesFor` (`rules_for` in Python), goes in the same message right before the data, after the question.',
   'For records the model writes, `writePrompt` (`write_prompt`) is the system message and `readRows` (`read_rows`) turns the answer into JSON objects. It covers flat records and one level of nested objects. Ask for JSON for any other answer.',
@@ -187,7 +187,7 @@ def extract(model: BaseChatModel, source: str) -> list[JsonObject]:
     lang: 'js',
     filename: 'terset-mcp.mjs',
     install: `npm install @modelcontextprotocol/server zod ${PACKAGE_NAME}`,
-    about: 'Pass `createServer` to `serveStdio(createServer)` or `createMcpHandler(createServer)`. The tool looks up stock by warehouse and returns one text block. Omitting `structuredContent` keeps clients from sending a second copy of the records to the model.',
+    about: 'Pass `createServer` to `serveStdio(createServer)` or `createMcpHandler(createServer)`. The server returns inventory in one text block. Omitting `structuredContent` keeps clients from sending a second copy of the records to the model.',
     code: `import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { encode, rulesFor } from "${PACKAGE_NAME}";
@@ -205,12 +205,11 @@ export function createServer() {
     description: "List stock levels for a warehouse.",
     inputSchema: z.object({
       warehouse: z.string().describe("Warehouse name, such as east or west."),
-      format: z.enum(["terset", "json"]).default("terset"),
     }),
-  }, async ({ warehouse, format }) => {
+  }, async ({ warehouse }) => {
     const rows = stock.get(warehouse) ?? [];
-    const text = format === "json" ? JSON.stringify(rows) : encode(rows);
-    const rules = format === "json" ? "" : rulesFor(text);
+    const text = encode(rows);
+    const rules = rulesFor(text);
     return { content: [{ type: "text", text: rules ? rules + "\\n" + text : text }] };
   });
 
@@ -224,34 +223,24 @@ export function createServer() {
     lang: 'py',
     filename: 'terset_fastmcp.py',
     install: `pip install fastmcp ${PYPI_NAME}`,
-    about: 'An `@mcp.tool` that returns Terset text with the rules line first. Return plain text for token savings; returning a Pydantic model also emits JSON `structuredContent`, which clients may forward to the model.',
-    code: `from __future__ import annotations
+    about: 'The `inventory` tool returns stock as text and adds the rules line only when the data needs it.',
+    code: `from fastmcp import FastMCP
+from ${PYPI_NAME} import encode, rules_for
 
-from typing import Literal
-from fastmcp import FastMCP
-from ${PYPI_NAME} import JsonInputRoot, encode, rules_for
-
-mcp = FastMCP("records")
-
-
-def format_tool_output(
-    data: JsonInputRoot,
-    fmt: Literal["json", "terset"] = "terset",
-) -> JsonInputRoot | str:
-    """Return JSON for structured callers, or Terset text for LLM context."""
-    if fmt == "json":
-        return data
-    text = encode(data)
-    return f"{rules_for(text)}\\n{text}"
+mcp = FastMCP("stock")
+STOCK: dict[str, list[dict[str, str | int]]] = {
+    "east": [{"sku": "A-100", "qty": 2}, {"sku": "B-220", "qty": 5}],
+    "west": [{"sku": "C-310", "qty": 0}],
+}
 
 
 @mcp.tool()
-def get_records(
-    records: JsonInputRoot,
-    fmt: Literal["json", "terset"] = "terset",
-) -> JsonInputRoot | str:
-    """Return records as Terset text by default, or raw JSON when requested."""
-    return format_tool_output(records, fmt)`,
+def inventory(warehouse: str) -> str:
+    """List stock levels for a warehouse."""
+    rows = STOCK.get(warehouse, [])
+    text = encode(rows)
+    rules = rules_for(text)
+    return f"{rules}\\n{text}" if rules else text`,
     docs: [{ label: 'FastMCP tools', href: 'https://gofastmcp.com/servers/tools' }],
   },
 ];

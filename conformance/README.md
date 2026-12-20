@@ -284,6 +284,11 @@ it as `{ "profile": "write" }`.
 - `rejections.json` has the same `name`, `columns` and `text` fields.
   The row reader must refuse each pair. If `"invalidColumns": true`
   appears, the prompt helper must also refuse the columns.
+- `boolean-prompts.json` holds `full` and `compact` prompt templates for
+  one boolean column `active` (`default: false`). Replacing `{boolean}`
+  with `1/0` when `shortBooleans` is true or `true or false` when false
+  must match `writePrompt` byte for byte for all four `(compact,
+  shortBooleans)` combinations.
 
 In a valid case, `columns` is an array of `{ "path": string, "type":
 "string" | "number" | "boolean" }`. The answer starts with the first

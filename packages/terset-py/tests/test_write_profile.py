@@ -17,6 +17,25 @@ def load(name):
 
 
 class WriteProfileTests(unittest.TestCase):
+    def test_boolean_options(self):
+        prompts = load("boolean-prompts.json")
+        columns = [{"path": "active", "type": "boolean", "default": False}]
+        for compact in (False, True):
+            template = prompts["compact" if compact else "full"]
+            end = "\n---" if compact else "\nEND_ROWS"
+            for short in (False, True):
+                options = {"compact": compact, "short_booleans": short}
+                expected = template.format(boolean="1/0" if short else "true or false")
+                self.assertEqual(terset.write_prompt(columns, **options), expected)
+                for word, digit, active in (("true", "1", True), ("false", "0", False)):
+                    rows = [{"active": active}]
+                    self.assertEqual(terset.read_rows(word + end, columns, **options), rows)
+                    if short:
+                        self.assertEqual(terset.read_rows(digit + end, columns, **options), rows)
+                    else:
+                        with self.assertRaises(ValueError):
+                            terset.read_rows(digit + end, columns, **options)
+
     def test_manifest(self):
         self.assertEqual(load("manifest.json"), {"profile": "write"})
 
