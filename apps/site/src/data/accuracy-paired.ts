@@ -72,7 +72,7 @@ export function pairedLine(model: AccuracyModel): string {
 /** Reasoning effort recorded by the runs, checked against the data. */
 export function formatReasoningEffortLine(file: AccuracyFile, helpers: Pick<PairedFormatHelpers, 'countWord' | 'listPhrase' | 'shortModelName'>): string | null {
   const efforts = file.models.map((model) => ({ name: helpers.shortModelName(model), effort: model.reasoningEffort }));
-  const present = efforts.filter((entry): entry is { name: string; effort: string } => entry.effort !== undefined);
+  const present = efforts.filter((entry): entry is { name: string; effort: NonNullable<AccuracyModel['reasoningEffort']> } => entry.effort !== undefined);
   if (!present.length) return null;
   const unique = [...new Set(present.map((entry) => entry.effort))];
   if (present.length === file.models.length && unique.length === 1 && unique[0]) {

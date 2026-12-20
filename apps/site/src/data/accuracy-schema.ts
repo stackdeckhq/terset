@@ -14,6 +14,8 @@ export const AccuracyFormatSchema = z.enum(ACCURACY_FORMATS);
 
 const TersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7']);
 
+export const ReasoningEffortSchema = z.enum(['low', 'medium', 'high']);
+
 /** One format on one model, from that model's run. */
 export const AccuracyRowSchema = z.strictObject({
   format: AccuracyFormatSchema,
@@ -43,7 +45,7 @@ export const AccuracyModelSchema = z.strictObject({
   /** How the run collected answers: direct HTTP API or a subscription CLI. */
   via: z.enum(['http', 'codex', 'agy', 'claude']),
   /** Reasoning effort recorded by the runner, when the transport specifies one. */
-  reasoningEffort: z.string().min(1).optional(),
+  reasoningEffort: ReasoningEffortSchema.optional(),
   /**
    * How input tokens were counted: as the model API reported them, or as exact
    * o200k_base counts of the submitted prompt (subscription CLI runs).
@@ -87,8 +89,6 @@ export const AccuracyKindSchema = z.strictObject({
   questions: Count.min(1),
   models: z.array(AccuracyKindModelSchema).min(1),
 });
-
-export const ReasoningEffortSchema = z.enum(['low', 'medium', 'high']);
 
 export const AccuracyFileSchema = z.strictObject({
   /** The one published run of each model, in model order. */

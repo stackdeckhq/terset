@@ -288,10 +288,13 @@ export function buildAccuracy(
         throw new Error(`${run.runId}: unknown question ${unknownQuestion.questionId} for final-line scoring`);
       }
     }
+    const reasoningEffort = run.collection?.reasoningEffort === undefined
+      ? undefined
+      : ReasoningEffortSchema.parse(run.collection.reasoningEffort);
     return {
       id: model, name: MODEL_NAMES[model],
       via: run.mode,
-      ...(run.collection?.reasoningEffort ? { reasoningEffort: run.collection.reasoningEffort } : {}),
+      ...(reasoningEffort !== undefined ? { reasoningEffort } : {}),
       inputTokensFrom: run.mode === 'http' ? 'model-report' : 'o200k_base',
       inputPerMillion: settings.price.inputPerMillion,
       outputPerMillion: settings.price.outputPerMillion,

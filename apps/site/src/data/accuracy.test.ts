@@ -194,6 +194,7 @@ describe('accuracy', () => {
     expect(() => AccuracyFileSchema.parse({ ...FIXTURE, models: mediumModels, earlierEffortRuns: [{ ...sample, tersetFormat: '1.6' }] })).toThrow(/match the current format/u);
     expect(() => AccuracyFileSchema.parse({ ...FIXTURE, models: mediumModels, earlierEffortRuns: [{ ...sample, modelName: 'Unknown Model' }] })).toThrow(/published model/u);
     expect(() => AccuracyFileSchema.parse({ ...FIXTURE, models: mediumModels, earlierEffortRuns: [{ ...sample, runId: FIXTURE.publishedRuns[0]?.runId ?? 'fixture-opus' }] })).toThrow(/unique/u);
+    expect(AccuracyFileSchema.safeParse({ ...FIXTURE, models: FIXTURE.models.map((item, index) => (index === 0 ? { ...item, reasoningEffort: 'typo' } : item)), earlierEffortRuns: [sample] }).success).toBe(false);
   });
 
   it('shows every format with its score, interval, tokens and cost, Terset first', () => {
