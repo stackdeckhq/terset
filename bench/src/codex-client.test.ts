@@ -16,6 +16,15 @@ describe('Codex subscription turns', () => {
     });
   });
 
+  it('ignores pre-turn config deprecation warnings while still rejecting tool items', () => {
+    const deprecation = { type: 'item.completed', item: { id: 'item_0', type: 'error', message: '`[features].multi_agent` is deprecated.' } };
+    const threadStart = start[0]!;
+    const turnStart = start[1]!;
+    expect(parseCodexTurn(lines(threadStart, deprecation, turnStart, message, complete), prompt)).toEqual({
+      text: '42', inputTokens: 28, outputTokens: 17, toolInvocations: 0,
+    });
+  });
+
   it.each(['command_execution', 'file_change', 'mcp_tool_call', 'web_search', 'todo_list', 'future_tool'])(
     'rejects a %s item even if it only started or arrived after the answer',
     type => {
