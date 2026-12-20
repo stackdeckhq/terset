@@ -361,7 +361,11 @@ Token counts say nothing about answer quality. Terset is about fewer tokens. Oth
 
 ### Answer accuracy
 
-On 244 questions with GPT 6.2 Sol, Terset 1.7 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol.
+On 244 questions and four models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
+
+With Terset instead of compact JSON, Sol got 1 more answer right and Helium got 2 more. Terra got 10 fewer answers right and Luna got 14 fewer.
+
+Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
 
 #### GPT 6.2 Sol
 
@@ -372,16 +376,51 @@ On 244 questions with GPT 6.2 Sol, Terset 1.7 used fewer input tokens than compa
 | Pretty JSON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,698,348 | $3.53 | 61.2% |
 | TOON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,022,824 | $2.16 | 36.6% |
 
+Only Terset was right on 4 questions, only compact JSON on 3 (exact two-sided McNemar p = 1, unadjusted).
+
+#### Gemini Helium
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 242 of 244 | 99.2% | 97.1% to 99.8% | 623,850 | n/a | n/a |
+| Compact JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,698,348 | n/a | n/a |
+| TOON | 243 of 244 | 99.6% | 97.7% to 99.9% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 3 questions, only compact JSON on 1 (exact two-sided McNemar p = 0.625, unadjusted).
+
+#### GPT 6.1 Terra
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 225 of 244 | 92.2% | 88.2% to 95.0% | 623,850 | n/a | n/a |
+| Compact JSON | 235 of 244 | 96.3% | 93.1% to 98.0% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 231 of 244 | 94.7% | 91.1% to 96.9% | 1,698,348 | n/a | n/a |
+| TOON | 230 of 244 | 94.3% | 90.6% to 96.6% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 7 questions, only compact JSON on 17 (exact two-sided McNemar p = 0.0639, unadjusted).
+
+#### GPT 6 Luna
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 148 of 244 | 60.7% | 54.4% to 66.6% | 623,850 | n/a | n/a |
+| Compact JSON | 162 of 244 | 66.4% | 60.3% to 72.0% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 164 of 244 | 67.2% | 61.1% to 72.8% | 1,698,348 | n/a | n/a |
+| TOON | 163 of 244 | 66.8% | 60.7% to 72.4% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 15 questions, only compact JSON on 29 (exact two-sided McNemar p = 0.0488, unadjusted).
+
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 
-GPT 6.2 Sol ran once, with every format, on 2026-12-09. The table shows that one run.
+Each model ran once with all four formats. Run dates: 2026-12-09 and 2026-12-20. All four runs used low reasoning effort. Four paired tests. None stays below 0.05 after Holm adjustment.
 
-The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol. That does not prove the formats are equally accurate.
+The 95% accuracy ranges of all four formats overlap on all four models. That does not prove the formats are equally accurate.
 Against compact JSON, Terset cost 43.9% less on GPT 6.2 Sol.
 
-Cost is at public API list price: input and output tokens times list prices read on 2026-12-09. Input tokens are exact o200k_base counts of the submitted prompt, without the CLI harness context. Output tokens are as Codex reported them. Answers ran through the Codex CLI subscription with zero tool invocations, scored by fixed rules with no model judge. This run used Terset 1.7 with a rules line for each text.
+Cost is at public API list price: input and output tokens times list prices read on 2026-12-09. Input tokens are exact o200k_base counts of the submitted prompt, without the CLI harness context. Answers ran through subscription CLIs with zero tool invocations, scored by fixed rules with no model judge. These runs used Terset 1.7 with a rules line for each text.
 
-Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-12-09](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-09).
+Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-12-09](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-09) and [2026-12-20](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-20).
 
 Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
 <!-- /docs:bench-details -->
@@ -403,7 +442,7 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 <!-- docs:faq -->
 **Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.7. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.7 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** GPT 6.2 Sol answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol. That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
+**Does it change answer accuracy?** With Terset instead of compact JSON, Sol got 1 more answer right and Helium got 2 more. Terra got 10 fewer answers right and Luna got 14 fewer. The 95% accuracy ranges of all four formats overlap on all four models. That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
 
 **What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 

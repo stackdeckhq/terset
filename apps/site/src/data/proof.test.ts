@@ -2,7 +2,7 @@
 // The accuracy figures use a small hand-written file; the headline uses the committed counters.
 import { describe, expect, it } from 'vitest';
 import { ACCURACY_FIXTURE } from './accuracy-fixtures.ts';
-import { accuracyOverlapLine } from './accuracy.ts';
+import { ACCURACY, accuracyOverlapLine } from './accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from './accuracy.ts';
 import { BENCH, BENCH_FILE, CLAUDE_FILE, COUNTERS, PRICES, benchHeadline, buildCounters, counterSummary, underJson, underToon } from './numbers.ts';
 import type { CaseRow, Counters } from './numbers.ts';
@@ -28,6 +28,14 @@ function withOpusKeyed(terset: number): AccuracyFile {
   tokens.inputTokens = { ...tokens.inputTokens, terset };
   return copy;
 }
+
+it('shows four accuracy ranges and only the recorded list price', () => {
+  const [tokens, cost, answers] = bigNumbers(ACCURACY);
+  expect(tokens?.values.map((v) => v.model)).toEqual(['Sol', 'Helium', 'Terra', 'Luna']);
+  expect(cost?.values.map((v) => v.model)).toEqual(['Sol']);
+  expect(answers?.values.map((v) => v.figure)).toEqual(['238 to 240', '240 to 243', '225 to 235', '148 to 164']);
+  expect(proofLines(ACCURACY, null).join(' ')).toContain('46.2% fewer input tokens than compact JSON on all four models');
+});
 
 describe('cost bars', () => {
   it('gives each format its cost at API list price and its run date, Terset first, scaled from zero', () => {

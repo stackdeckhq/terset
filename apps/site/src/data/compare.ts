@@ -2,7 +2,7 @@
 // answer accuracy and when to keep JSON or TOON. Every number is read from a data file, and a
 // claim the data stops backing throws instead of printing. The page counts with o200k_base only
 // and names no model, so it holds no product name beyond the three formats.
-import { ACCURACY, accuracyIntro, accuracyOverlapLine, formatRow, modelsPhrase, tokenSource } from './accuracy.ts';
+import { ACCURACY, accuracyIntro, accuracyOverlapLine, countWord, formatRow, holmNote, modelsPhrase, tokenSource } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
 import type { AccuracyFormat } from './accuracy-schema.ts';
 import { benchTotals, compareTokens, formatCount, jsonKeepNote, toonKeepNote } from './bench.ts';
@@ -80,19 +80,37 @@ const ACCURACY_NAMES: readonly (readonly [AccuracyFormat, string])[] = [
   ['json-compact', 'compact JSON'],
 ];
 
-/** "241 and 242", lowest first, or one figure when every model scored the same. */
+/** Per-model right-answer counts in file.models order, never dropping tied models. */
 function scores(file: AccuracyFile, format: AccuracyFormat): string {
-  const values = [...new Set(file.models.map((model) => formatRow(model, format).correct))].sort((a, b) => a - b).map(formatCount);
+  const values = file.models.map((model) => formatCount(formatRow(model, format).correct));
   return values.length === 1 ? (values[0] ?? '') : `${values.slice(0, -1).join(', ')} and ${values.at(-1) ?? ''}`;
 }
 
-/** Right answers per format, with no model named: "Right answers out of 244: Terset 241 and 242, ...". */
+/** Right answers per format, in model order: "Right answers out of 244: Terset 240, 242, 225 and 148, ...". */
 export function compareScoresLine(file: AccuracyFile = ACCURACY): string {
   const totals = new Set(file.models.flatMap((model) => model.rows.map((row) => row.total)));
   const [total] = totals;
   if (totals.size !== 1 || total === undefined || total !== file.questions) throw new Error('The scores line says every format answered the same questions, and the data no longer supports it');
   const parts = ACCURACY_NAMES.map(([format, name]) => `${name} ${scores(file, format)}`);
   return `Right answers out of ${formatCount(total)} on ${modelsPhrase(file, 'unnamed')}: ${parts.join(', ')}.`;
+}
+
+/** Unnamed paired direction against compact JSON and Holm summary for /compare. */
+export function comparePairedLine(file: AccuracyFile = ACCURACY): string {
+  const deltas = file.models.map((model) => model.paired.tersetOnlyWins - model.paired.compactOnlyWins);
+  const ahead = deltas.filter((d) => d > 0);
+  const behind = deltas.filter((d) => d < 0);
+  const tied = deltas.filter((d) => d === 0);
+  const fmt = (values: readonly number[]): string => values.map((v) => `${v > 0 ? '+' : '-'}${formatCount(Math.abs(v))}`).join(', ');
+  const parts: string[] = [];
+  if (ahead.length) parts.push(`ahead on ${countWord(ahead.length)} ${ahead.length === 1 ? 'model' : 'models'} (${fmt(ahead)})`);
+  if (behind.length) parts.push(`behind on ${countWord(behind.length)} ${behind.length === 1 ? 'model' : 'models'} (${fmt(behind)})`);
+  if (tied.length) parts.push(`tied on ${countWord(tied.length)} ${tied.length === 1 ? 'model' : 'models'}`);
+  const minP = Math.min(...file.models.map((model) => model.paired.pValue));
+  const pText = minP < 0.0001 ? '< 0.0001' : `= ${String(Number(minP.toFixed(4)))}`;
+  const pNote = file.models.length === 1 ? `exact two-sided McNemar p ${pText}` : `smallest exact two-sided McNemar p ${pText}`;
+  const summary = `On paired questions against compact JSON, Terset was ${parts.join(' and ')}; ${pNote}, unadjusted.`;
+  return [summary, holmNote(file)].filter(Boolean).join(' ');
 }
 
 /** The accuracy intro with no model named. */

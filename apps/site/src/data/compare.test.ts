@@ -12,6 +12,7 @@ import {
   compareInputLine,
   compareIntroLine,
   compareOverlapLine,
+  comparePairedLine,
   compareKeepLines,
   compareLabels,
   compareSampleLines,
@@ -41,6 +42,7 @@ function pageCopy(): readonly string[] {
     compareTotalsLine(counter),
     compareIntroLine(ACCURACY),
     compareScoresLine(ACCURACY),
+    comparePairedLine(ACCURACY),
     compareOverlapLine(ACCURACY),
     compareInputLine(ACCURACY),
     budgetsScoreLine(BUDGETS_ACCURACY),
@@ -81,7 +83,18 @@ describe('compare copy', () => {
     }
   });
 
-  it('gives right answers per format without naming a model', () => {
-    expect(compareScoresLine(ACCURACY)).toMatch(/^Right answers out of [\d,]+ on (?:the model|both models|all \d+ models): Terset .+, TOON .+, compact JSON .+\.$/u);
+  it('gives right answers per format in model order without dropping ties or naming models', () => {
+    expect(compareScoresLine(ACCURACY)).toBe('Right answers out of 244 on all four models: Terset 240, 242, 225 and 148, TOON 240, 243, 230 and 163, compact JSON 239, 240, 235 and 162.');
+    expect(comparePairedLine(ACCURACY)).toContain('ahead on two models (+1, +2) and behind on two models (-10, -14); smallest exact two-sided McNemar p = 0.0488, unadjusted.');
+    expect(comparePairedLine(ACCURACY)).toContain('None stays below 0.05 after Holm adjustment.');
+    const tied = structuredClone(ACCURACY);
+    const second = tied.models[1];
+    const first = tied.models[0];
+    if (!first || !second) throw new Error('missing models');
+    for (const row of second.rows) {
+      const match = first.rows.find((item) => item.format === row.format);
+      if (match) row.correct = match.correct;
+    }
+    expect(compareScoresLine(tied)).toContain('Terset 240, 240, 225 and 148');
   });
 });

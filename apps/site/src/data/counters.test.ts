@@ -2,7 +2,7 @@
 // A pending Claude file degrades to the o200k_base view. A ready file that does
 // not match the bench file case for case stops the build with a clear error.
 import { describe, expect, it } from 'vitest';
-import { ACCURACY, costLine } from './accuracy.ts';
+import { ACCURACY, costLine, hasListPrice } from './accuracy.ts';
 import { costNote } from './proof.ts';
 import { readFileSync } from 'node:fs';
 import { benchmarkLosses, benchmarkMarkdown, benchmarkSampleTotals, benchmarkSummary, sampleTotalsLine } from './benchmark-doc.ts';
@@ -239,9 +239,9 @@ describe('input cost at list price', () => {
     // Both committed counters, so the cost method names both pricing pages.
     const counters = buildCounters(bench(), claude(), PRICES);
     if (counters === null) throw new Error('the committed counters should be ready');
-    // Every model in the accuracy run is priced by one of the counters' price entries.
-    expect(ACCURACY.models.length).toBeGreaterThan(0);
-    for (const model of ACCURACY.models) {
+    const priced = ACCURACY.models.filter(hasListPrice);
+    expect(priced.map((model) => model.name)).toEqual([PRICES.o200k.model]);
+    for (const model of priced) {
       const price = [PRICES.claude, PRICES.o200k].find((item) => item.model === model.name);
       if (price === undefined) throw new Error(`no counter price for ${model.name}`);
       expect(model.inputPerMillion).toBe(price.usdPerMillionInput);
@@ -249,7 +249,7 @@ describe('input cost at list price', () => {
     }
     // A run records the day its prices were read, which can be later than the counters' read.
     expect(costMethod(counters, PRICES.readOn)).toContain(`Both pricing pages were read on ${PRICES.readOn}.`);
-    const readOn = [...new Set(ACCURACY.models.map((model) => model.priceReadOn))];
+    const readOn = [...new Set(priced.map((model) => model.priceReadOn))];
     expect(readOn).toHaveLength(1);
     for (const note of [costLine(ACCURACY), costNote(ACCURACY)]) {
       expect(note).toContain(`list prices read on ${readOn[0] ?? ''}.`);

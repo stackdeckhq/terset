@@ -2,7 +2,7 @@
 // and every number comes from the bench file and the Claude counts passed in.
 // A pending bench file gives a marked pending document with no counts in it.
 // A pending Claude file gives the o200k_base document alone.
-import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, accuracyIntro, accuracyTag, accuracyLines, accuracyOverlapLine, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, publishedRunsMarkdownTable, publishedRunsNote } from './accuracy.ts';
+import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, accuracyComparison, accuracyIntro, accuracyTag, accuracyLines, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, packedDataLine, pairedLine, publishedRunsMarkdownTable, publishedRunsNote } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
 import { BENCH_TABLE_HEAD, BENCH_TABLE_NOTE, CASE_SOURCE_NOTE, CSV_LIMITS_LINE, PENDING_NOTE, TOKENS_NOTE, TOON_BEST_NOTE, TOON_VERSION, PENDING_TITLE, QUALITY_NOTE, benchSummary, benchTableRows, benchTotals, benchTotalsRow, csvSizeNote, formatCount, jsonKeepNote, lossesLine, toonKeepNote, totalsNote, tsvSizeNote } from './bench.ts';
 import type { BenchFile } from './bench.ts';
@@ -218,14 +218,16 @@ function countSections(counters: Counters): readonly string[] {
 /** The answer accuracy section: intro, one table per model, the kind table, the result and the method. */
 function accuracyMarkdown(file: AccuracyFile, counters: Counters | null): readonly string[] {
   const tag = accuracyTag(file);
+  const packed = packedDataLine(file);
   return [
     '## Answer accuracy',
     ...(tag === null ? [] : [`${tag}.`]),
     accuracyIntro(file),
     bullets(proofLines(file, counters)),
-    accuracyOverlapLine(file),
+    accuracyComparison(file),
+    ...(packed ? [packed] : []),
     TUNING_NOTE,
-    ...file.models.flatMap((model) => [`### ${model.name}`, accuracyMarkdownTable(model)]),
+    ...file.models.flatMap((model) => [`### ${model.name}`, accuracyMarkdownTable(model), pairedLine(model)]),
     ACCURACY_FORMAT_NOTE,
     accuracyRunsNote(file),
     '### By data set',

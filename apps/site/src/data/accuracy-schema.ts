@@ -35,6 +35,8 @@ export const AccuracyModelSchema = z.strictObject({
   name: z.string().min(1),
   /** How the run collected answers: direct HTTP API or a subscription CLI. */
   via: z.enum(['http', 'codex', 'agy', 'claude']),
+  /** Reasoning effort recorded by the runner, when the transport specifies one. */
+  reasoningEffort: z.string().min(1).optional(),
   /**
    * How input tokens were counted: as the model API reported them, or as exact
    * o200k_base counts of the submitted prompt (subscription CLI runs).
@@ -66,6 +68,8 @@ export const AccuracyKindIdSchema = z.enum(ACCURACY_KINDS);
 /** Input tokens one model reported for one kind of data, summed per format over its rows. */
 export const AccuracyKindModelSchema = z.strictObject({
   id: z.string().min(1),
+  /** Correct answers with Terset minus those with compact JSON. */
+  correctDelta: z.number().int(),
   inputTokens: z.strictObject({ terset: Count.min(1), 'json-compact': Count.min(1), 'json-pretty': Count.min(1), toon: Count.min(1) }),
 });
 
@@ -85,7 +89,7 @@ export const AccuracyFileSchema = z.strictObject({
     publishedPath: z.string().regex(/^bench\/published\/[\w./-]+$/u),
     /** The model the run holds. */
     model: z.string().min(1),
-    /** Failed attempts, each retried in the same run. One request can fail more than once. The file keeps each one. */
+    /** Failed or interrupted attempts, each retried in the same run. */
     failedRequests: Count,
   })).min(1),
   /** Earlier runs of the same questions with an earlier format. The site links them and shows no table for them. */

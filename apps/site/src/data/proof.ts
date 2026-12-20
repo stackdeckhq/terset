@@ -5,7 +5,7 @@
 // checked against the data when it is built, and a claim the data no longer supports throws.
 import { ACCURACY_FORMATS } from './accuracy-ids.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from './accuracy-schema.ts';
-import { FORMAT_LABELS, KIND_LABELS, hasListPrice, inputTokensLine, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
+import { FORMAT_LABELS, KIND_LABELS, hasListPrice, inputTokensLine, countWord, formatRow, modelsPhrase, percent, sharedSaving, shortModelName, tokenSource, usd } from './accuracy.ts';
 import { benchHeadline, formatCount, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { CounterId, Counters } from './numbers.ts';
@@ -112,7 +112,7 @@ function answerRange(model: AccuracyModel): string {
 
 /**
  * Three big numbers: fewer input tokens and lower cost than compact JSON, and the range of right
- * answers across every format. The range shows that no format stands apart, not a Terset win.
+ * answers across every format. The range alone does not compare paired answers.
  */
 export function bigNumbers(file: AccuracyFile): readonly BigNumber[] {
   assertClaim(file.models.every((model) => formatRow(model, 'terset').inputTokens < formatRow(model, 'json-compact').inputTokens), 'fewer input tokens than compact JSON');
@@ -134,6 +134,7 @@ export function bigNumbers(file: AccuracyFile): readonly BigNumber[] {
 
 /** Which tokenizer the token numbers use, in one line. */
 export function bigNumbersNote(file: AccuracyFile): string {
+  if (tokenSource(file) === 'o200k_base') return inputTokensLine(file);
   return `Input tokens: ${file.models.map((model) => `${model.name} on the ${modelTokenizer(model)}`).join(', ')}. ${inputTokensLine(file)}`;
 }
 
@@ -249,10 +250,12 @@ function tokenizerNote(file: AccuracyFile): string {
 export function proofLines(file: AccuracyFile, counters: Counters | null): readonly string[] {
   const [tokens, cost] = bigNumbers(file);
   if (tokens === undefined) throw new Error('Expected the token numbers');
-  const line = (item: BigNumber): string => `${item.label.charAt(0).toUpperCase()}${item.label.slice(1)}: ${item.values.map((value) => `${value.text} on ${value.model}`).join(' and ')}.`;
+  const formatList = (items: readonly string[]): string => items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
+  const line = (item: BigNumber): string => `${item.label.charAt(0).toUpperCase()}${item.label.slice(1)}: ${formatList(item.values.map((value) => `${value.text} on ${value.model}`))}.`;
   const toon = smallerThanToon(file, counters);
+  const savingText = sharedSaving(file);
   return [
-    `${line(tokens)} ${tokenizerNote(file)}`,
+    savingText ? `${savingText} fewer input tokens than compact JSON on ${modelsPhrase(file)}. ${bigNumbersNote(file)}` : `${line(tokens)} ${tokenizerNote(file)}`,
     // The overlap line follows these lines in /benchmark.md, as it follows the cards on the page.
     ...(cost?.id === 'cost' ? [line(cost)] : []),
     ...(toon === null ? [] : [smallerThanToonLine(toon)]),

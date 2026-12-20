@@ -106,7 +106,7 @@ describe('every published run', () => {
     .sort();
 
   it('lists one main run and one stress run per model', () => {
-    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([SOL]);
+    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([SOL, 'gemini-helium', 'gpt-6.1-terra', 'gpt-6-luna']);
     expect(STRESS_PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL, 'claude-haiku-5-5']);
   });
 
@@ -281,18 +281,18 @@ describe('accuracy results', () => {
     }
   });
 
-  it('keeps every failed request that was retried, and counts them', () => {
+  it.each(['reserved', 'failed'] as const)('counts a retried %s request', (status) => {
     const runs = freshRuns();
     const row = firstRow(runs[0]);
-    runs[0].failures.push({ model: row.model, format: row.format, dataset: row.dataset, questionId: row.questionId, status: 'failed' });
+    runs[0].failures.push({ model: row.model, format: row.format, dataset: row.dataset, questionId: row.questionId, status });
     const file = build(runs);
     expect(file.failedCalls).toBe(1);
     expect(file.publishedRuns.map((run) => run.failedRequests)).toEqual([1]);
   });
 
-  it('refuses a failed request that was never answered', () => {
+  it.each(['reserved', 'failed'] as const)('refuses an unanswered %s request', (status) => {
     const runs = freshRuns();
-    runs[0].failures.push({ model: SOL, format: 'toon', dataset: 'keyed', questionId: 'not-asked', status: 'failed' });
+    runs[0].failures.push({ model: SOL, format: 'toon', dataset: 'keyed', questionId: 'not-asked', status });
     expect(() => build(runs)).toThrow(/a failed request was never answered/u);
   });
 

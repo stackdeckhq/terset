@@ -14,7 +14,7 @@ function accuracyRow(format: AccuracyFormat, correct: number, inputTokens: numbe
 
 function accuracyKind(kind: AccuracyKind['kind'], questions: number, terset: number, compact: number, toon: number): AccuracyKind {
   const inputTokens = { terset, 'json-compact': compact, 'json-pretty': compact * 2, toon };
-  return { kind, datasets: [kind], questions, models: [{ id: 'claude-opus-5-5', inputTokens: { ...inputTokens } }, { id: 'gpt-6.2-sol', inputTokens: { ...inputTokens } }] };
+  return { kind, datasets: [kind], questions, models: [{ id: 'claude-opus-5-5', correctDelta: 0, inputTokens: { ...inputTokens } }, { id: 'gpt-6.2-sol', correctDelta: 0, inputTokens: { ...inputTokens } }] };
 }
 
 /** Two models, one run each. Terset costs less than compact JSON on both, and every interval overlaps. */

@@ -10,6 +10,9 @@ import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { REPO_URL, SITE_URL } from './site.ts';
 import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
+import { formatAccuracyComparison, formatHolmNote, formatPackedDataLine, formatReasoningEffortLine, pairedLine } from './accuracy-paired.ts';
+
+export { pairedLine };
 
 export type { AccuracyFile, AccuracyModel, AccuracyRow };
 
@@ -108,12 +111,12 @@ export function accuracyTableRows(model: AccuracyModel): readonly (readonly stri
 export function accuracyRunsNote(file: AccuracyFile): string {
   const note = file.models.length === 1
     ? `${onlyModel(file).name} ran once, with every format, on ${runDates(file)}. The table shows that one run.`
-    : `Each model ran once, with every format, on ${runDates(file)}. Each table shows that one run.`;
+    : `Each model ran once with all four formats. Run dates: ${runDates(file)}.`;
   assertClaim(file.publishedRuns.length === file.models.length && file.models.every((model) => file.publishedRuns.filter((run) => run.model === model.id).length === 1), note);
   return note;
 }
 
-export const ACCURACY_RUNS_HEAD = ['Run', 'Date', 'Model', 'Failed attempts'] as const;
+export const ACCURACY_RUNS_HEAD = ['Run', 'Date', 'Model', 'Failed or interrupted attempts'] as const;
 
 /** One row per published run, in model order: its date, its model and how many attempts failed and were retried. */
 export function publishedRunsRows(file: AccuracyFile): readonly (readonly string[])[] {
@@ -246,9 +249,7 @@ export function accuracySummary(file: AccuracyFile): readonly string[] {
 }
 
 /**
- * The one sentence every accuracy claim uses. Overlapping intervals mean the test cannot tell
- * the formats apart; they do not show the formats are equally accurate. Throws once any two
- * formats' intervals stop overlapping on any model.
+ * Marginal Wilson intervals describe each score. They do not test paired differences.
  */
 export function accuracyRangesOverlap(file: AccuracyFile, naming: ModelNaming = 'named'): string {
   assertClaim(file.models.every(intervalsOverlap), 'every interval overlaps');
@@ -260,11 +261,26 @@ export function accuracyOverlapLine(file: AccuracyFile, naming: ModelNaming = 'n
   return `${accuracyRangesOverlap(file, naming)} That does not prove the formats are equally accurate.`;
 }
 
-/** One line for the home page, where the token savings are shown: the token result first, then the overlap. */
-export function accuracyHomeLine(file: AccuracyFile): string {
+/** Only report a shared percentage when every model has the same rounded saving. */
+export function sharedSaving(file: AccuracyFile): string | null {
+  const savings = new Set(file.models.map((model) => percent(1 - formatRow(model, 'terset').inputTokens / formatRow(model, 'json-compact').inputTokens)));
+  return savings.size === 1 ? [...savings][0] ?? null : null;
+}
+
+export const accuracyComparison = (file: AccuracyFile): string => formatAccuracyComparison(file, { listPhrase, shortModelName });
+export const packedDataLine = (file: AccuracyFile): string | null => formatPackedDataLine(file, { shortModelName, kindLabels: KIND_LABELS, kindModel });
+export const reasoningEffortLine = (file: AccuracyFile): string | null => formatReasoningEffortLine(file, { countWord, listPhrase, shortModelName });
+export const holmNote = (file: AccuracyFile): string | null => formatHolmNote(file, countWord);
+
+function tokenSavingLine(file: AccuracyFile): string {
   assertClaim(file.models.every((model) => formatRow(model, 'terset').inputTokens < formatRow(model, 'json-compact').inputTokens), 'Terset used fewer input tokens than compact JSON');
   const scope = file.models.length === 1 ? `with ${onlyModel(file).name}` : `and ${countWord(file.models.length)} models`;
-  return `On ${formatCount(file.questions)} questions ${scope}, Terset ${file.tersetFormat} used fewer input tokens than compact JSON. ${accuracyRangesOverlap(file)}`;
+  const saving = sharedSaving(file);
+  return `On ${formatCount(file.questions)} questions ${scope}, Terset ${file.tersetFormat} used ${saving ? saving + ' ' : ''}fewer input tokens than compact JSON.`;
+}
+
+export function accuracyHomeLine(file: AccuracyFile): string {
+  return `${tokenSavingLine(file)} ${accuracyRangesOverlap(file)}`;
 }
 
 /** How each kind of data is named: in the table, and inside a sentence. */
@@ -288,6 +304,9 @@ export const KIND_LABELS: Readonly<Record<AccuracyKindId, { readonly label: stri
 const SHORT_MODEL_NAMES: Readonly<Record<string, string>> = {
   'claude-opus-5-5': 'Opus',
   'gpt-6.2-sol': 'Sol',
+  'gemini-helium': 'Helium',
+  'gpt-6.1-terra': 'Terra',
+  'gpt-6-luna': 'Luna',
 };
 
 export function shortModelName(model: AccuracyModel): string {
@@ -395,9 +414,9 @@ function sentenceCount(value: number): string {
  * more than once before it is answered, so the line counts failed attempts.
  */
 export function failedCallsLine(file: AccuracyFile): string {
-  if (file.failedCalls === 0) return 'None failed.';
-  if (file.failedCalls === 1) return 'One attempt failed and was retried in the same run. It stays in the run file.';
-  return `${sentenceCount(file.failedCalls)} attempts failed and were retried in the same run. Each stays in its run file.`;
+  if (file.failedCalls === 0) return 'No retries were needed.';
+  if (file.failedCalls === 1) return 'One failed or interrupted attempt was retried and remains in the run file.';
+  return `${sentenceCount(file.failedCalls)} failed or interrupted attempts were retried. Each stays in its run file.`;
 }
 
 type TokenSource = AccuracyModel['inputTokensFrom'];
@@ -450,12 +469,14 @@ export function costLine(file: AccuracyFile): string {
  */
 export function accuracyMethod(file: AccuracyFile, earlierRuns: 'with-earlier' | 'without-earlier' = 'with-earlier'): readonly string[] {
   const earlier = earlierRuns === 'with-earlier' ? accuracyEarlierRunsLine(file) : null;
+  const effort = reasoningEffortLine(file);
+  const holm = holmNote(file);
   const one = file.publishedRuns.length === 1;
   return [
     `${one ? 'The table uses' : 'Tables use'} ${formatCount(file.calls)} answered calls from ${one ? 'one run' : 'runs'} on ${runDates(file)}. ${failedCallsLine(file)} ${one ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
     // The short hash fits a phone column; the link keeps the full one.
     `Questions from the open [TOON benchmark](https://github.com/toon-format/toon) (MIT), commit [${file.upstreamSha.slice(0, 7)}](https://github.com/toon-format/toon/commit/${file.upstreamSha}).`,
-    answeringLine(file),
+    [answeringLine(file), effort, holm].filter(Boolean).join(' '),
     `${costLine(file)} ${inputTokensLine(file)}`,
     `Every answer and its score: ${publishedLinks(file)}. The questions and the steps to run it yourself: [bench](${REPO_URL}/tree/main/bench).`,
     ...(earlier === null ? [] : [earlier]),
@@ -472,13 +493,18 @@ export function accuracyMarkdownTable(model: AccuracyModel): string {
 /** The accuracy block both READMEs carry, word for word. */
 export function accuracyReadmeBlock(file: AccuracyFile): string {
   const tag = accuracyTag(file);
+  const packed = packedDataLine(file);
+  const effort = reasoningEffortLine(file);
+  const holm = holmNote(file);
   return [
     '### Answer accuracy',
     ...(tag === null ? [] : [`${tag}.`]),
-    accuracyHomeLine(file),
-    ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model)]),
+    tokenSavingLine(file),
+    accuracyComparison(file),
+    ...(packed ? [packed] : []),
+    ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model), pairedLine(model)]),
     ACCURACY_FORMAT_NOTE,
-    accuracyRunsNote(file),
+    [accuracyRunsNote(file), effort, holm].filter(Boolean).join(' '),
     accuracySummary(file).join('\n'),
     `${costLine(file)} ${inputTokensLine(file)} ${answeringLine(file)} ${file.publishedRuns.length === 1 ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
     `Method and limits: [terset.dev/benchmark](${SITE_URL}/benchmark#accuracy). Every answer and its score: ${publishedLinks(file)}.`,

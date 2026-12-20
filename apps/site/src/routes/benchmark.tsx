@@ -9,7 +9,7 @@ import { HealthTable } from '../components/HealthTable.tsx';
 import { RealTable } from '../components/RealTable.tsx';
 import { WriteProfileSection } from '../components/WriteProfile.tsx';
 import { BigNumbers } from '../components/Proof.tsx';
-import { ACCURACY, accuracyIntro, accuracyOverlapLine } from '../data/accuracy.ts';
+import { ACCURACY, accuracyComparison, accuracyIntro, accuracyOverlapLine, packedDataLine } from '../data/accuracy.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { benchmarkKeepElseAll, benchmarkLosses, benchmarkMethodShort, sampleTotalsLine } from '../data/benchmark-doc.ts';
 import { HEALTH, healthIntro, healthLines } from '../data/health.ts';
@@ -74,11 +74,14 @@ function WorkedExampleSection() {
  */
 function AccuracySection() {
   if (!isCurrentFormat(ACCURACY.tersetFormat)) return null;
+  const packed = packedDataLine(ACCURACY);
   return (
     <section className="doc-section bench-sec" id="accuracy" aria-labelledby="acc-h">
       <h2 id="acc-h">{proofHeading(ACCURACY)}</h2>
       <Text>
         <p>{accuracyIntro(ACCURACY)}</p>
+        <p>{accuracyComparison(ACCURACY)}</p>
+        {packed && <p>{packed}</p>}
       </Text>
       <BigNumbers file={ACCURACY} />
       <AccuracyTables file={ACCURACY} />

@@ -14,6 +14,7 @@ import {
   hasListPrice,
   kindColumns,
   kindTableRows,
+  pairedLine,
   publishedRunsNote,
   publishedRunsRows,
   shortModelName,
@@ -109,6 +110,7 @@ function ModelTable({ file, model }: { readonly file: AccuracyFile; readonly mod
         </table>
       </div>
       <p className="tbl-note">
+        {pairedLine(model)}{' '}
         {hasListPrice(model) ? <>{model.name} at ${model.inputPerMillion} per million input tokens and ${model.outputPerMillion} per million output tokens, list price read on {model.priceReadOn}.</> : 'No API list price was recorded for this subscription run.'}
       </p>
     </div>
@@ -121,7 +123,7 @@ export function PublishedRunsTable({ file }: { readonly file: AccuracyFile }) {
     <>
       <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label="Published runs table, scrolls sideways on small screens">
         <table className="bt bt-text">
-          <caption className="sr">The published accuracy run of each model, with its date and its failed requests</caption>
+          <caption className="sr">The published accuracy run of each model, with its date and its failed or interrupted attempts</caption>
           <thead>
             <tr>
               {ACCURACY_RUNS_HEAD.map((cell) => (

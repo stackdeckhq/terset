@@ -59,7 +59,7 @@ describe('big numbers', () => {
 
   it('splits each card into two equal columns with a thin line between them', () => {
     expect(BENCH_CSS).toMatch(/\.big-v \{ [^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
-    expect(BENCH_CSS).toMatch(/\.big-c \+ \.big-c \{ [^}]*border-left: 1px solid var\(--line\);/u);
+    expect(BENCH_CSS).toMatch(/\.big-c:nth-child\(even\) \{ [^}]*border-left: 1px solid var\(--line\);/u);
     expect(BENCH_CSS).toMatch(/\.big-c b \{ [^}]*font-variant-numeric: tabular-nums;[^}]*white-space: nowrap;/u);
     expect(BENCH_CSS).toMatch(/\.big-n\.win \.big-c b \{ color: var\(--accent\); \}/u);
   });

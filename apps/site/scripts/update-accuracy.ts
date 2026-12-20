@@ -39,7 +39,7 @@ export { wilson95 };
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** Every model the published runs hold, in the order the site shows them. */
-export const MODELS = ['gpt-6.2-sol'] as const;
+export const MODELS = ['gpt-6.2-sol', 'gemini-helium', 'gpt-6.1-terra', 'gpt-6-luna'] as const;
 export type ModelId = Exclude<keyof typeof MODEL_NAMES, 'gpt-6.1-sol'>;
 
 /** Every model the earlier runs hold. */
@@ -73,6 +73,9 @@ export interface EarlierSource {
 /** The one TOON-suite run per model, in MODELS order. */
 export const PUBLISHED_RUNS: readonly PublishedSource[] = [
   { path: 'bench/published/2026-12-09/accuracy17-sol-2026-12-09.json', model: 'gpt-6.2-sol' },
+  { path: 'bench/published/2026-12-20/accuracy17-helium-2026-12-20.json', model: 'gemini-helium' },
+  { path: 'bench/published/2026-12-20/accuracy17-terra-2026-12-20.json', model: 'gpt-6.1-terra' },
+  { path: 'bench/published/2026-12-20/accuracy17-luna-2026-12-20.json', model: 'gpt-6-luna' },
 ];
 
 /** Earlier runs of the same questions with an earlier format. The site links them and shows no table for them. */
@@ -135,7 +138,8 @@ function kindRows(runs: readonly { readonly model: ModelId; readonly run: RunFil
           if (own.length !== questions) throw new Error(`${model} ${format} ${kind}: ${String(own.length)} answers for ${String(questions)} questions`);
           return own.reduce((sum, row) => sum + row.inputTokens, 0);
         };
-        return { id: model, inputTokens: { terset: tokens('terset'), 'json-compact': tokens('json-compact'), 'json-pretty': tokens('json-pretty'), toon: tokens('toon') } };
+        const correct = (format: AccuracyFormat): number => inKind(rowsOf(model, run, format)).filter((row) => row.correct).length;
+        return { id: model, correctDelta: correct('terset') - correct('json-compact'), inputTokens: { terset: tokens('terset'), 'json-compact': tokens('json-compact'), 'json-pretty': tokens('json-pretty'), toon: tokens('toon') } };
       }),
     };
   });
@@ -209,6 +213,7 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
     return {
       id: model, name: MODEL_NAMES[model],
       via: run.mode,
+      ...(run.collection?.reasoningEffort ? { reasoningEffort: run.collection.reasoningEffort } : {}),
       inputTokensFrom: run.mode === 'http' ? 'model-report' : 'o200k_base',
       inputPerMillion: settings.price.inputPerMillion,
       outputPerMillion: settings.price.outputPerMillion,

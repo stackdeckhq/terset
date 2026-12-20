@@ -7,7 +7,7 @@
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import benchRaw from './bench-results.json' with { type: 'json' };
 import claudeRaw from './claude-counts.json' with { type: 'json' };
-import { ACCURACY, accuracyOverlapLine, accuracyReadmeBlock, answeredBy } from './accuracy.ts';
+import { ACCURACY, accuracyComparison, accuracyOverlapLine, accuracyReadmeBlock } from './accuracy.ts';
 import { TOON_BEST_NOTE, benchSummary as caseSummary, benchTableRows, benchTotals, benchTotalsRow, formatCount, totalsNote, tsvSizeNote, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import { benchmarkKeepElse, benchmarkMethod } from './benchmark-doc.ts';
@@ -353,7 +353,7 @@ function benchDetails(): string {
 function faq(): string {
   // Only a run in the default format answers here. Until it lands, the answer says so and points to the archive.
   const accuracy = isCurrentFormat(ACCURACY.tersetFormat)
-    ? `**Does it change answer accuracy?** ${answeredBy(ACCURACY)} answered the same ${formatCount(ACCURACY.questions)} questions in each format. ${accuracyOverlapLine(ACCURACY)} See [answer accuracy](${SITE_URL}/benchmark#accuracy).`
+    ? `**Does it change answer accuracy?** ${accuracyComparison(ACCURACY)} ${accuracyOverlapLine(ACCURACY)} See [answer accuracy](${SITE_URL}/benchmark#accuracy).`
     : `**Does it change answer accuracy?** The answer-accuracy run for Terset ${DEFAULT_FORMAT} is not published yet. Token counts say nothing about answers. Runs in earlier formats, with every answer, are in [bench/published/](${PUBLISHED_RUNS_URL}).`;
   const tsv = `**What does it add over TSV?** ${tsvSizeNote(benchRaw as BenchFile, true)} ${TSV_ADDS}`;
   const structured = `${FAQ_STRUCTURED} ${writeProfileFewerLine(WRITE_PROFILE_RUN)} See [Writing records](${SITE_URL}/benchmark#${WRITE_PROFILE_ANCHOR}).`;

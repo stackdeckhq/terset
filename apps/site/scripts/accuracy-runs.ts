@@ -25,13 +25,14 @@ const RunSummary = z.object({
   dataset: z.string(),
   metrics: z.object({ correct: Count, total: Count, inputTokens: Count, outputTokens: Count, totalCost: z.number(), wilson95: z.object({ lower: z.number(), upper: z.number() }).nullable() }),
 });
-/** A request that failed. The harness stops, and a rerun of the same id retries it. */
-const RunFailure = z.object({ model: z.string(), format: z.enum(ACCURACY_FORMATS), dataset: z.string(), questionId: z.string(), status: z.literal('failed') });
+/** A failed or interrupted attempt retained when the run resumes. */
+const RunFailure = z.object({ model: z.string(), format: z.enum(ACCURACY_FORMATS), dataset: z.string(), questionId: z.string(), status: z.enum(['reserved', 'failed']) });
 export const RunFile = z.object({
   runId: z.string(),
   fingerprint: z.string().min(1),
   /** Subscription CLIs use no tools and count prompt tokens with o200k_base. */
   mode: z.enum(['http', 'codex', 'agy', 'claude']),
+  collection: z.object({ reasoningEffort: z.string().min(1) }).optional(),
   status: z.literal('complete'),
   plannedCalls: Count,
   rows: z.array(RunRow),

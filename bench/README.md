@@ -10,83 +10,34 @@ accuracy. Fake responses verify the harness and are not model measurements.
 
 ## Published results
 
-`bench/results/` is ignored by git. Runs that the site and the READMEs quote are
-copied unchanged into `bench/published/<date>/`, with the run's JSON file and
-its Markdown report. The published real runs include both question sets and
-the separate pilot for the 400-question run.
+The [accuracy tables](../README.md#answer-accuracy) compare the same questions
+in four formats on GPT 6.2 Sol ([2026-12-09](published/2026-12-09)) and
+Gemini Helium, GPT 6.1 Terra and GPT 6 Luna ([2026-12-20](published/2026-12-20)).
+Each model ran once. The tables show Wilson intervals for each score and
+exact two-sided McNemar tests against compact JSON on paired questions.
+The p-values are unadjusted. Overlapping intervals do not establish equal accuracy.
 
-- [2026-11-19](published/2026-11-19), format 1.1. The earlier TOON suite
-  runs are `accuracy-opus-2026-11-19` and `accuracy-sol-2026-11-19`, on
-  Claude Opus 5.5 and GPT 6.1 Sol. The 2026-12-01 runs replace them on the
-  site. The stress suite runs are `stress-opus-2026-11-19`,
-  `stress-sol-2026-11-19` and `stress-haiku-2026-11-19`, 120 questions in four
-  formats. Terset got 119, 118 and 113 of 120. Three calls failed, none of
-  them Terset's: pretty JSON q235 on Opus, TOON q219 on Sol and compact JSON
-  s096 on Sol. Each was asked again, and the second answer is the one scored.
-  The failed attempts stay listed in their run files.
-- [2026-11-26](published/2026-11-26), format 1.1. The real suite runs are
-  `real-opus-2026-11-26` and `real-sol-2026-11-26`. Each covers 40 questions
-  in three formats.
-- [2026-11-28](published/2026-11-28), format 1.1. The 400-question runs are
-  `real400-opus-2026-11-28` and `real400-sol-2026-11-28`. All 400 questions
-  were frozen before any model call. The separate 24-question pilot ran first
-  and changed no question. Its runs are `real400-pilot-opus-2026-11-28` and
-  `real400-pilot-sol-2026-11-28`. Both sets used an output limit of 8,192 tokens
-  per call. A time limit stopped the full Opus run once. It resumed with the
-  same run ID and answered all 400 questions in each format. The interrupted
-  compact JSON call for q367 stays in the budget ledger as a charge. The retry
-  supplied the scored answer.
-- [2026-11-28](published/2026-11-28), format 1.2. The weather runs are
-  `real400-weather12-opus-2026-11-28` and `real400-weather12-sol-2026-11-28`.
-  Each answers the same 200 weather questions as the full runs using Terset 1.2.
-  Both used an 8,192-token output limit and completed without request failures.
-- [2026-11-29](published/2026-11-29), formats 1.2 and 1.3. The mixed-rows
-  runs are `mixed-rows-opus-2026-11-29` and `mixed-rows-sol-2026-11-29`, in
-  compact JSON, TOON and Terset 1.2, and `mixed-rows-13-opus-2026-11-29` and
-  `mixed-rows-13-sol-2026-11-29`, in Terset 1.3. Each answers the same 200
-  questions on an invented deploy log, so the formats pair by question. All
-  four used an 8,192-token output limit and completed without request failures.
-- [2026-11-29](published/2026-11-29), format 1.5. Each run includes both
-  models. `deploy-log-15-rules` answers the same mixed-rows questions in
-  Terset with rules. `budgets-15-rules-8k` answers the budgets questions in
-  compact JSON, TOON and Terset with rules. `budgets-15-norules-8k` answers
-  those questions in Terset without rules. All three used an 8,192-token
-  output limit and completed without request failures.
-- [2026-11-30](published/2026-11-30), format 1.5. The weather runs are
-  `real400-weather15-opus-2026-11-30` and `real400-weather15-sol-2026-11-30`.
-  Each answers the same 200 weather questions as the 1.2 weather runs using
-  Terset 1.5 with its rules. Both used an 8,192-token output limit and
-  completed without request failures.
-- [2026-12-01](published/2026-12-01), format 1.5. The TOON suite runs are
-  `accuracy15-opus-2026-12-01` and `accuracy15-sol-2026-12-01`, 244 questions
-  in four formats. Terset got 242 of 244 on Claude Opus 5.5 and 241 of 244 on
-  GPT 6.2 Sol. Both completed without request failures.
-- [2026-12-01](published/2026-12-01), the write profile. The model output
-  run is `output3-2026-12-01`. Both models wrote the 60 round-three record
-  sets as JSON, TOON and the write profile. It used an 8,192-token output
-  limit and completed without request failures. See
-  [Model output test](#model-output-test).
-- [2026-12-02](published/2026-12-02), format 1.5. The read-back run is
-  `readback-2026-12-02`, on `gpt-6.2-sol` only. The model read the 60
-  round-four record sets as compact JSON, TOON and Terset, and wrote them
-  back as JSON. It used an 8,192-token output limit and completed without
-  request failures. See [Read-back test](#read-back-test).
+The CLI runs count submitted prompts with `o200k_base`, excluding harness
+context. Only Sol has a recorded API list price. Failed or interrupted
+attempts stay in the run file. Every retry must have a scored answer.
 
-`pnpm accuracy` rebuilds `apps/site/src/data/accuracy-results.json` from the
-published runs, and updates the accuracy blocks in the READMEs. It takes one
-run per model, and each run must hold only its model. No run is picked.
-The earlier 2026-11-19 runs are listed for reference only. They must use an
-earlier format on the same data.
-Input tokens are as each model reported them, including Claude.
-The runs must share data hashes, the upstream commit, the Terset format, the tokenizer, the
-per-call output cap, the input reservation and the question set.
-Each table row records its run date. Tests fail when the committed site file
-or a README accuracy block drifts from the published runs, or when a run file in
-`bench/published/` is left out.
+Local results in `bench/results/` are ignored by git. The [archive](published/)
+holds the original JSON and Markdown reports. `pnpm accuracy` rebuilds the
+site data from those files. `pnpm docs:readme` refreshes the README tables.
+The runs must share data hashes, upstream commit, format, tokenizer, input
+reservation and question set. HTTP runs also share a per-call output cap.
+CLI output reservations can differ.
+
+Archived suites include the [stress runs](published/2026-11-19)
+(`stress-opus-2026-11-19`, `stress-sol-2026-11-19`, `stress-haiku-2026-11-19`),
+the [mixed rows runs](published/2026-11-29) (`mixed-rows-opus-2026-11-29`,
+`mixed-rows-sol-2026-11-29`, `mixed-rows-13-opus-2026-11-29`,
+`mixed-rows-13-sol-2026-11-29`, `deploy-log-15-rules`) and the
+[write profile](#model-output-test) run `output3-2026-12-01` from
+[2026-12-01](published/2026-12-01).
 
 The stress suite has its own published list and generated file,
-`apps/site/src/data/accuracy-stress-results.json`. `pnpm accuracy` also builds
-its README blocks. It records correct answers, totals and reported input
+`apps/site/src/data/accuracy-stress-results.json`. It records correct answers, totals and reported input
 tokens overall and per group, with each run id and date. Each model shows one
 run. Gaps of a few questions could be chance. The stress checks require the same suite, data hashes, generator source
 and hash, seed, reference date, tokenizer, input reservation, per-call output
@@ -96,13 +47,8 @@ question, dataset and generator files. They re-score every answer against the
 frozen question and take its group from the question's type. Stress input
 tokens come from each model's report, including Claude.
 
-`pnpm accuracy` also builds the 40-question and 400-question real data files,
-the weather comparisons of format 1.1 with 1.2 and with 1.5, and the mixed-rows
-comparison across formats 1.2, 1.3 and 1.5. It also builds the budgets
-comparison, including offline token counts. `pnpm accuracy:budgets` rebuilds
-only the budgets file.
-The 400-question file lists the pilot runs for reference. Its scores, token
-counts and paired comparisons use the full runs.
+`pnpm accuracy` also builds the real, weather, mixed rows and budgets data
+files. `pnpm accuracy:budgets` rebuilds only the budgets file.
 
 ## Local use
 
@@ -136,9 +82,8 @@ Both flags reject unknown names and duplicates. A saved run refuses a changed
 selection. Comparisons use questions complete in every selected format.
 Savings cells stay blank when compact JSON is absent.
 
-New runs use Terset format 1.7 by default. Use `--terset-format 1.6` to
-repeat the saved Format 1.6 accuracy runs. You can pin any version from 1.0
-through 1.7. A saved run uses its recorded format.
+New runs use the default format. Use `--terset-format` to pin a version.
+A saved run uses its recorded format.
 
 `--terset-rules on|off` controls the Terset prompt primer. The default is `on`.
 
@@ -290,31 +235,14 @@ tokens. It counts output-limit stops as failed answers.
 Round four of the output test asks one question: when a model reads
 records and writes them back as JSON, do a missing key, empty text (`""`)
 and `null` stay apart? The model reads 60 sets of invented records, 2,600
-records in all, as compact JSON, TOON or Terset 1.5. Every arm gets the same
+records in all, as compact JSON, TOON or Terset. Every arm gets the same
 instruction, which names no format and says nothing about missing keys. A
 fourth arm reads Terset with one more line: "For an absent field, omit the
 key, do not emit an empty string." The
 [round-four freeze record](data/output-4/README.md) lists the tasks, prompts
-and scoring.
-
-Run `readback-2026-12-02` used `gpt-6.2-sol`. Every arm wrote all 2,600
-records back exactly. The tasks hold 1,952 missing keys, 1,211 empty texts
-and 1,345 nulls. Wrong cells, by what the source held:
-
-| Input | Records right | Missing key lost | `""` lost | `null` lost |
-| --- | ---: | ---: | ---: | ---: |
-| Compact JSON | 2,600 of 2,600 | 0 | 0 | 0 |
-| TOON | 2,600 of 2,600 | 0 | 0 | 0 |
-| Terset | 2,600 of 2,600 | 0 | 0 | 0 |
-| Terset with the extra line | 2,600 of 2,600 | 0 | 0 | 0 |
-
-No blank Terset cell came back as `""` or as `null`, with or without the
-extra line. This is one run, on one model, on synthetic flat records. It
-does not show what other models do, or what happens with nested records.
-Its run files are in [`bench/published/2026-12-02/`](published/2026-12-02).
-`pnpm accuracy` builds `apps/site/src/data/read-back-results.json` from
-them. The check scores every answer again against the frozen tasks and
-compares the published report with the run. No page shows this file yet.
+and scoring. See the [archived report](published/2026-12-02/readback-2026-12-02.md)
+for results. `pnpm accuracy` scores every answer against the frozen tasks
+and compares the report with the run.
 
 ```sh
 pnpm --dir bench output:freeze:4
