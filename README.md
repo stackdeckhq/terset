@@ -223,6 +223,7 @@ Never write Terset by hand. Always use `encode`.
 
 **JavaScript details**
 
+- For smaller or non-reasoning models, try `encode(value, { profile: "readable" })` for plain tables. The default is `"compact"`. Use `format` alone to pin a wire version.
 - Terset ships as an ES module. In a CommonJS project, use `await import("@stackdeck/terset")` inside an async function.
 - `decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.
 - Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.
@@ -330,6 +331,7 @@ Never write Terset by hand. Always use `encode`.
 
 **Python details**
 
+- For smaller or non-reasoning models, try `encode(value, profile="readable")` for plain tables. The default is `"compact"`. Use `format` alone to pin a wire version.
 - `decode` and `rules_for` raise `ValueError` on any text they reject, and `TypeError` when the input is not a string.
 - Numbers follow JavaScript, so `1.0` writes as `1`. Decoded whole numbers within `[-2**53, 2**53]` become `int`. Others become `float`.
 - An `int` that a binary64 float cannot hold exactly, such as `9007199254740993`, raises `TypeError` instead of rounding.

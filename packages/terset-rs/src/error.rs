@@ -9,7 +9,7 @@ pub enum ErrorKind {
     Syntax,
     /// Value or document exceeded the maximum nesting depth of 500.
     DepthLimit,
-    /// Invalid format version string.
+    /// Invalid format version or encode profile string.
     InvalidFormat,
     /// Invalid write-profile column definition or options.
     InvalidColumn,

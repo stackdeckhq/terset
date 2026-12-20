@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `EncodeProfile` in JavaScript, Python and Rust. The default `compact` keeps existing output. Choose `readable` for plain tables or pin a specific `format` for older decoders. Decoding and rules are unchanged.
+
 ## 0.10.0
 
 - JavaScript, Python, and Rust write format 1.7 by default and read formats 1.0 through 1.7 automatically. Pass `format: "1.6"` in JavaScript, `format="1.6"` in Python, or `FormatVersion::V1_6` in Rust to pin 1.6 output (or `"1.5"` through `"1.0"` for earlier versions). Format 1.7 adds inline bare framing for nested objects and lists, packed ISO-8601 digit columns (`col@mask`), a document dictionary (`@dict [...]` with base-36 `^0` to `^z` references), majority-only column defaults (at least 60% and 3 rows across root and child tables), and token-aware candidate selection.

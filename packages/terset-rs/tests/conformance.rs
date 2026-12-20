@@ -2,8 +2,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use terset::{
-    decode, encode, encode_with, rules_for, EncodeOptions, FormatVersion, JsonObject, JsonString,
-    JsonValue, RULES,
+    decode, encode, encode_with, rules_for, EncodeOptions, EncodeProfile, FormatVersion,
+    JsonObject, JsonString, JsonValue, RULES,
 };
 
 fn repo_root() -> PathBuf {
@@ -117,6 +117,13 @@ fn run_suite(rel_dir: &str, version: FormatVersion) {
             "[{} / {}] encoded mismatch",
             rel_dir, name
         );
+
+        for profile in [EncodeProfile::Compact, EncodeProfile::Readable] {
+            if profile.format() == version {
+                let options = EncodeOptions::with_profile(profile);
+                assert_eq!(encode_with(&input, options).unwrap(), expected, "{name}");
+            }
+        }
 
         let decoded = decode(&expected)
             .unwrap_or_else(|e| panic!("[{} / {}] decode failed: {}", rel_dir, name, e));

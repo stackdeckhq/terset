@@ -83,6 +83,7 @@ export const RUST_API = {
     signature: 'pub fn encode(value: &JsonValue) -> Result<String, Error>\npub fn encode_with(value: &JsonValue, options: EncodeOptions) -> Result<String, Error>',
     params: [
       { name: 'value', type: '&JsonValue', about: 'A `JsonValue::Object` or `JsonValue::Array` root.' },
+      { name: 'EncodeOptions::with_profile', type: 'EncodeProfile', about: 'Use `Compact` (default) for capable or reasoning models. Try `Readable` for plain tables on smaller or non-reasoning models. Simple inputs can give identical text. Profiles follow your goal across releases. Use `with_format` to pin a wire version for older decoders.' },
       { name: 'options.format', type: 'FormatVersion', about: 'For `encode_with`. Defaults to `FormatVersion::V1_7`. Pass `V1_6` through `V1_0` for an earlier format.' },
     ],
     returns: '`Result<String, Error>`: canonical Terset text.',
@@ -200,6 +201,7 @@ println!("{}", arr.to_compact_json());`,
     name: 'Types',
     signature: `pub enum JsonValue { Null, Bool(bool), Number(f64), String(JsonString), Array(Vec<JsonValue>), Object(JsonObject) }
 pub enum FormatVersion { V1_0, V1_1, V1_2, V1_3, V1_4, V1_5, V1_6, V1_7 }
+pub enum EncodeProfile { Compact, Readable }
 pub struct EncodeOptions { pub format: FormatVersion }
 pub enum WriteColumnType { String, Number, Boolean }
 pub struct WriteColumn { ... }
@@ -209,10 +211,10 @@ pub struct Error { ... }`,
     returns: 'Zero-dependency owned Rust types exported at the crate root.',
     errors: [],
     example: {
-      code: `use terset::{encode_with, EncodeOptions, FormatVersion, JsonValue};
+      code: `use terset::{encode_with, EncodeOptions, EncodeProfile, JsonValue};
 
 let data = JsonValue::parse_json(r#"{"team":"core","size":3}"#)?;
-println!("{}", encode_with(&data, EncodeOptions { format: FormatVersion::V1_6 })?);`,
+println!("{}", encode_with(&data, EncodeOptions::with_profile(EncodeProfile::Readable))?);`,
       output: 'team: core\nsize: 3',
     },
     differs: 'No runtime dependencies by default. Enable `features = ["serde"]` for `encode_serde`, `decode_serde`, `to_string`, `to_string_with` and `from_str`.',
@@ -226,6 +228,7 @@ export const RUST_PUBLIC_EXPORTS: readonly string[] = [
   'encode_with',
   'rules_for',
   'EncodeOptions',
+  'EncodeProfile',
   'FormatVersion',
   'Error',
   'ErrorKind',
