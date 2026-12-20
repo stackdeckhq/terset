@@ -4,6 +4,7 @@ import { AccuracyTables } from '../components/AccuracyTables.tsx';
 import { BenchChart } from '../components/BenchChart.tsx';
 import { CodeBlock, colorize } from '../components/CodeBlock.tsx';
 import { DocPage, docHead } from '../components/DocPage.tsx';
+import { FlatBaselinesTable } from '../components/FlatBaselinesTable.tsx';
 import { HealthAccuracyTable } from '../components/HealthAccuracyTable.tsx';
 import { HealthTable } from '../components/HealthTable.tsx';
 import { RealTable } from '../components/RealTable.tsx';
@@ -12,6 +13,7 @@ import { BigNumbers } from '../components/Proof.tsx';
 import { ACCURACY, accuracyComparison, accuracyIntro, accuracyOverlapLine, packedDataLine } from '../data/accuracy.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { benchmarkKeepElseAll, benchmarkLosses, benchmarkMethodShort, sampleTotalsLine } from '../data/benchmark-doc.ts';
+import { FLAT_BASELINES, FLAT_BASELINES_TITLE, flatBaselinesIntro, flatBaselinesLines, flatBaselinesLinks } from '../data/flat-baselines.ts';
 import { HEALTH, healthIntro, healthLines } from '../data/health.ts';
 import { HEALTH_ACCURACY, healthAccuracyLines, healthAccuracyMethod } from '../data/health-accuracy.ts';
 import { BENCH, BENCH_FILE, COUNTERS, countersHeadline, countersNamed, countersPageNote } from '../data/numbers.ts';
@@ -88,6 +90,19 @@ function AccuracySection() {
       <Text>
         <p>{accuracyOverlapLine(ACCURACY)}</p>
       </Text>
+      {isCurrentFormat(FLAT_BASELINES.tersetFormat) && (
+        <div id="flat-baselines">
+          <h3>{FLAT_BASELINES_TITLE}</h3>
+          <Text>
+            <p>{flatBaselinesIntro(FLAT_BASELINES)}</p>
+          </Text>
+          <FlatBaselinesTable file={FLAT_BASELINES} />
+          <Text>
+            <Lines lines={flatBaselinesLines(FLAT_BASELINES)} />
+            <p dangerouslySetInnerHTML={{ __html: inline(flatBaselinesLinks(FLAT_BASELINES)) }} />
+          </Text>
+        </div>
+      )}
     </section>
   );
 }

@@ -108,23 +108,25 @@ describe('accuracy', () => {
   });
 
   it('reports both directions of the score differences alongside the overlapping intervals', () => {
-    expect(ACCURACY.models.map(intervalsOverlap)).toEqual([true, true, true, true]);
+    expect(ACCURACY.models.map(intervalsOverlap)).toEqual([true, true, false, true, false, true, true]);
     for (const text of [accuracyReadmeBlock(ACCURACY), benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE)]) {
       expect(text).toContain('46.2% fewer input tokens');
-      expect(text).toContain('Sol got 1 more answer right and Helium got 2 more');
-      expect(text).toContain('Terra got 10 fewer answers right and Luna got 14 fewer');
+      expect(text).toContain('Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more');
+      expect(text).toContain('Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer');
       expect(text).toContain('Sol (-1 on event logs)');
       expect(text).toContain('Helium (-1 on GitHub repos)');
+      expect(text).toContain('Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables)');
+      expect(text).toContain('Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos)');
+      expect(text).toContain('Haiku (-6 on nested orders, -2 on keyed objects)');
       expect(text).toContain('Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables)');
       expect(text).toContain('Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check)');
-      expect(text).toContain('All four runs used low reasoning effort.');
-      expect(text).toContain('Four paired tests. None stays below 0.05 after Holm adjustment.');
-      expect(text.match(/All four runs used low reasoning effort\./gu)).toHaveLength(1);
-      expect(text.match(/Four paired tests\. None stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
-      expect(text).toContain('overlap on all four models');
-      expect(text).toContain('Only Terset was right on 15 questions, only compact JSON on 29');
-      expect(text).toContain('McNemar p = 0.0488');
-      expect(text).not.toContain('16 attempts failed');
+      expect(text).toContain('All seven runs used low reasoning effort.');
+      expect(text).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
+      expect(text.match(/All seven runs used low reasoning effort\./gu)).toHaveLength(1);
+      expect(text.match(/Seven paired tests\. One stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
+      expect(text).toContain('overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku)');
+      expect(text).toContain('Only Terset was right on 3 questions, only compact JSON on 22 (exact two-sided McNemar p = 0.0002, unadjusted).');
+      expect(text).not.toContain('21 attempts failed');
     }
   });
 
@@ -265,13 +267,15 @@ describe('accuracy', () => {
     expect([signMark('−25.0%'), signMark('+26.4%'), signMark('Baseline'), signMark('0.0%')]).toEqual(['is-less', 'is-more', null, null]);
   });
 
-  it('says the accuracy ranges overlap only while every interval overlaps', () => {
+  it('reports non-overlapping accuracy ranges honestly instead of claiming overlap', () => {
     expect(FIXTURE.models.every(intervalsOverlap)).toBe(true);
     const apart = withRows((rows) => {
       rowOf(rows, 'toon').low = rowOf(rows, 'terset').high + 0.001;
     });
-    expect(() => accuracySummary(apart)).toThrow(/every interval overlaps/u);
-    expect(() => accuracyHomeLine(apart)).toThrow(/every interval overlaps/u);
+    expect(accuracySummary(apart)[0]).toBe(
+      'The 95% accuracy ranges of all four formats overlap on one of two models (Sol) and do not all overlap on one (Opus). That does not prove the formats are equally accurate.',
+    );
+    expect(accuracyHomeLine(apart)).toContain('do not all overlap on one (Opus)');
   });
 
   it('claims fewer tokens and a lower cost only while the data says so', () => {
@@ -344,7 +348,7 @@ describe('accuracy', () => {
     // and the link carries the full one.
     expect(method).toContain(`commit [0123456](https://github.com/toon-format/toon/commit/${FIXTURE.upstreamSha})`);
     expect(method).toContain('Cost is at public API list price: input and output tokens times list prices read on 2026-11-17. Input tokens are as each model reported them.');
-    expect(method).toContain('Tables use 1,952 answered calls from runs on 2099-01-01. Two failed or interrupted attempts were retried.');
+    expect(method).toContain('The main four-format tables use 1,952 answered calls from runs on 2099-01-01. Two failed or interrupted attempts were retried.');
     expect(method).toContain('no model judge');
     // A reader can rerun it: the harness folder holds the frozen questions and the commands.
     expect(method).toContain('The questions and the steps to run it yourself: [bench](https://github.com/stackdeckhq/terset/tree/main/bench).');

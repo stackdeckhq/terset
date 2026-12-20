@@ -337,7 +337,7 @@ How it was measured:
 - All 11 case inputs are made-up data in this repository: `apps/site/src/data/count-cases.json`, built by `pnpm cases` from seed 20261117. `pnpm numbers` recounts them with o200k_base.
 - The seed sweep is `pnpm sweep`. It draws each case shape from seeds 20261117 to 20262116 with the same generator, counts each draw with o200k_base as above, and writes `apps/site/src/data/seed-sweep.json`. A range is the 5th to the 95th percentile by nearest rank. A tie is not smaller.
 - Every format gets the same input, root arrays included.
-- Compact JSON is `JSON.stringify(value)`, with no spaces and no line breaks. It is the main baseline: every headline percentage is against it.
+- Compact JSON is `JSON.stringify(value)`, with no spaces and no line breaks. It is the main baseline for sample-case headline percentages unless another format is named.
 - Pretty JSON is `JSON.stringify(value, null, 2)`, with a 2-space indent.
 - YAML is the `yaml` package, version 2.9.1, `stringify` with default options.
 - TOON is the `@toon-format/toon` package, version 4.4.0, the smaller of its comma and tab forms for each case.
@@ -363,11 +363,11 @@ Token counts say nothing about answer quality. Terset is about fewer tokens. Oth
 
 ### Answer accuracy
 
-On 244 questions and four models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
+On 244 questions and seven models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
 
-With Terset instead of compact JSON, Sol got 1 more answer right and Helium got 2 more. Terra got 10 fewer answers right and Luna got 14 fewer.
+With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more. Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer.
 
-Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
+Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables); Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos); Haiku (-6 on nested orders, -2 on keyed objects); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
 
 #### GPT 6.2 Sol
 
@@ -390,6 +390,39 @@ Only Terset was right on 4 questions, only compact JSON on 3 (exact two-sided Mc
 | TOON | 243 of 244 | 99.6% | 97.7% to 99.9% | 1,022,824 | n/a | n/a |
 
 Only Terset was right on 3 questions, only compact JSON on 1 (exact two-sided McNemar p = 0.625, unadjusted).
+
+#### Claude Opus 5.5
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 217 of 244 | 88.9% | 84.4% to 92.3% | 623,850 | n/a | n/a |
+| Compact JSON | 236 of 244 | 96.7% | 93.7% to 98.3% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 239 of 244 | 98.0% | 95.3% to 99.1% | 1,698,348 | n/a | n/a |
+| TOON | 237 of 244 | 97.1% | 94.2% to 98.6% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 3 questions, only compact JSON on 22 (exact two-sided McNemar p = 0.0002, unadjusted).
+
+#### Claude Sonnet 5.5
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 227 of 244 | 93.0% | 89.1% to 95.6% | 623,850 | n/a | n/a |
+| Compact JSON | 234 of 244 | 95.9% | 92.6% to 97.8% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 234 of 244 | 95.9% | 92.6% to 97.8% | 1,698,348 | n/a | n/a |
+| TOON | 233 of 244 | 95.5% | 92.1% to 97.5% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 7 questions, only compact JSON on 14 (exact two-sided McNemar p = 0.1892, unadjusted).
+
+#### Claude Haiku 5.5
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 202 of 244 | 82.8% | 77.6% to 87.0% | 623,850 | n/a | n/a |
+| Compact JSON | 201 of 244 | 82.4% | 77.1% to 86.6% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 189 of 244 | 77.5% | 71.8% to 82.3% | 1,698,348 | n/a | n/a |
+| TOON | 170 of 244 | 69.7% | 63.6% to 75.1% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 32 questions, only compact JSON on 31 (exact two-sided McNemar p = 1, unadjusted).
 
 #### GPT 6.1 Terra
 
@@ -415,9 +448,9 @@ Only Terset was right on 15 questions, only compact JSON on 29 (exact two-sided 
 
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 
-Each model ran once with all four formats. Run dates: 2026-12-09 and 2026-12-20. All four runs used low reasoning effort. Four paired tests. None stays below 0.05 after Holm adjustment.
+Each model ran once with all four formats. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
 
-The 95% accuracy ranges of all four formats overlap on all four models. That does not prove the formats are equally accurate.
+The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate.
 Against compact JSON, Terset cost 43.9% less on GPT 6.2 Sol.
 
 Cost is at public API list price: input and output tokens times list prices read on 2026-12-09. Input tokens are exact o200k_base counts of the submitted prompt, without the CLI harness context. Answers ran through subscription CLIs with zero tool invocations, scored by fixed rules with no model judge. These runs used Terset 1.7 with a rules line for each text.
@@ -444,7 +477,7 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 <!-- docs:faq -->
 **Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.7. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.7 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** With Terset instead of compact JSON, Sol got 1 more answer right and Helium got 2 more. Terra got 10 fewer answers right and Luna got 14 fewer. The 95% accuracy ranges of all four formats overlap on all four models. That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
+**Does it change answer accuracy?** With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more. Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer. The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
 
 **What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 

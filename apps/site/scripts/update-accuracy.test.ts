@@ -15,7 +15,9 @@ import { BUDGETS_PUBLISHED_RUNS } from './accuracy-budgets.ts';
 import { WRITE_PROFILE_PUBLISHED_RUN } from './write-profile.ts';
 import { READ_BACK_PUBLISHED_RUN } from './read-back.ts';
 import { HEALTH_PUBLISHED_RUNS } from './accuracy-health.ts';
+import { FLAT_BASELINES_SOURCES } from './accuracy-flat-baselines.ts';
 import { HEALTH_ACCURACY } from '../src/data/health-accuracy.ts';
+import { FLAT_BASELINES } from '../src/data/flat-baselines.ts';
 import { pairedCompact } from './accuracy-runs.ts';
 import type { RunFile } from './accuracy-runs.ts';
 import type { TersetFormat } from '../../../bench/src/schema.ts';
@@ -106,7 +108,7 @@ describe('every published run', () => {
     .sort();
 
   it('lists one main run and one stress run per model', () => {
-    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([SOL, 'gemini-helium', 'gpt-6.1-terra', 'gpt-6-luna']);
+    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([SOL, 'gemini-helium', OPUS, 'claude-sonnet-5-5', 'claude-haiku-5-5', 'gpt-6.1-terra', 'gpt-6-luna']);
     expect(STRESS_PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL, 'claude-haiku-5-5']);
   });
 
@@ -119,7 +121,7 @@ describe('every published run', () => {
       ...PUBLISHED_RUNS, ...EARLIER_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
       ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
       ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS), WRITE_PROFILE_PUBLISHED_RUN,
-      READ_BACK_PUBLISHED_RUN, ...HEALTH_PUBLISHED_RUNS,
+      READ_BACK_PUBLISHED_RUN, ...HEALTH_PUBLISHED_RUNS, { path: FLAT_BASELINES_SOURCES.csvMd },
     ];
     expect(sources.map((source) => source.path).sort()).toEqual(runFiles);
   });
@@ -130,13 +132,15 @@ describe('every published run', () => {
     const [sharedMixedRun, ...otherMixedRuns] = MIXED_ROWS_ACCURACY.models.map(({ runs }) => runs['1.5']);
     if (sharedMixedRun === undefined) throw new Error('No Terset 1.5 deploy log run');
     for (const run of otherMixedRuns) expect(run).toEqual(sharedMixedRun);
+    const csvMdRun = FLAT_BASELINES.publishedRuns[1];
+    if (csvMdRun === undefined) throw new Error('No CSV/Markdown published run');
     const runs = [
       ...site.publishedRuns, ...site.earlierRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
       ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
       sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns), WRITE_PROFILE_RUN, READ_BACK_RUN,
-      HEALTH_ACCURACY.publishedRun,
+      HEALTH_ACCURACY.publishedRun, csvMdRun,
     ];
     expect(runs.map((run) => `${run.publishedPath}/${run.runId}.json`).sort()).toEqual(runFiles);
   });

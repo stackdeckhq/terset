@@ -157,8 +157,8 @@ describe('README blocks', () => {
     expect(rust).toContain(`Format ${DEFAULT_FORMAT}`);
     expect(rust).toContain('terset/SKILL.md');
     expect(rust).toContain('https://terset.dev/benchmark');
-    expect(rust).toContain('All four runs used low reasoning effort.');
-    expect(rust).toContain('Four paired tests. None stays below 0.05 after Holm adjustment.');
+    expect(rust).toContain('All seven runs used low reasoning effort.');
+    expect(rust).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
   });
 
   it('gives both package READMEs the same headings, in the agreed order', () => {

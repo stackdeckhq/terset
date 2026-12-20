@@ -255,15 +255,24 @@ export function accuracySummary(file: AccuracyFile): readonly string[] {
 
 /**
  * Marginal Wilson intervals describe each score. They do not test paired differences.
+ * Reports exact overlap vs non-overlap per model without claiming overlap where intervals separate.
  */
 export function accuracyRangesOverlap(file: AccuracyFile, naming: ModelNaming = 'named'): string {
-  assertClaim(file.models.every(intervalsOverlap), 'every interval overlaps');
-  return `The 95% accuracy ranges of all ${countWord(ACCURACY_FORMAT_COUNT)} formats overlap on ${modelsPhrase(file, naming)}.`;
+  const overlapping = file.models.filter(intervalsOverlap);
+  const separate = file.models.filter((model) => !intervalsOverlap(model));
+  if (separate.length === 0) return `The 95% accuracy ranges of all ${countWord(ACCURACY_FORMAT_COUNT)} formats overlap on ${modelsPhrase(file, naming)}.`;
+  if (overlapping.length === 0) return `The 95% accuracy ranges of the ${countWord(ACCURACY_FORMAT_COUNT)} formats do not all overlap on ${modelsPhrase(file, naming)}.`;
+  const scope = `${countWord(overlapping.length)} of ${countWord(file.models.length)} models`;
+  if (naming === 'unnamed') {
+    return `The 95% accuracy ranges of all ${countWord(ACCURACY_FORMAT_COUNT)} formats overlap on ${scope} and do not all overlap on ${countWord(separate.length)}.`;
+  }
+  return `The 95% accuracy ranges of all ${countWord(ACCURACY_FORMAT_COUNT)} formats overlap on ${scope} (${listPhrase(overlapping.map(shortModelName))}) and do not all overlap on ${countWord(separate.length)} (${listPhrase(separate.map(shortModelName))}).`;
 }
 
 /** The overlap sentence and what it does not prove: under the big numbers on /benchmark, and the first result line. */
 export function accuracyOverlapLine(file: AccuracyFile, naming: ModelNaming = 'named'): string {
-  return `${accuracyRangesOverlap(file, naming)} That does not prove the formats are equally accurate.`;
+  const base = accuracyRangesOverlap(file, naming);
+  return file.models.some(intervalsOverlap) ? `${base} That does not prove the formats are equally accurate.` : base;
 }
 
 /** Only report a shared percentage when every model has the same rounded saving. */
@@ -480,7 +489,7 @@ export function accuracyMethod(file: AccuracyFile, earlierRuns: 'with-earlier' |
   const earlier = earlierRuns === 'with-earlier' ? accuracyEarlierRunsLine(file) : null;
   const one = file.publishedRuns.length === 1;
   return [
-    `${one ? 'The table uses' : 'Tables use'} ${formatCount(file.calls)} answered calls from ${one ? 'one run' : 'runs'} on ${runDates(file)}. ${failedCallsLine(file)} ${one ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
+    `${one ? 'The main four-format table uses' : 'The main four-format tables use'} ${formatCount(file.calls)} answered calls from ${one ? 'one run' : 'runs'} on ${runDates(file)}. ${failedCallsLine(file)} ${one ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
     // The short hash fits a phone column; the link keeps the full one.
     `Questions from the open [TOON benchmark](https://github.com/toon-format/toon) (MIT), commit [${file.upstreamSha.slice(0, 7)}](https://github.com/toon-format/toon/commit/${file.upstreamSha}).`,
     answeringLine(file),

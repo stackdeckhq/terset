@@ -30,13 +30,13 @@ function withOpusKeyed(terset: number): AccuracyFile {
   return copy;
 }
 
-it('shows one shared token saving, four accuracy ranges and only the recorded list price', () => {
+it('shows one shared token saving, seven accuracy ranges and only the recorded list price', () => {
   const [tokens, cost, answers] = bigNumbers(ACCURACY);
-  expect(tokens?.values.map((v) => `${v.model} ${v.text}`)).toEqual(['All four models 46.2%']);
+  expect(tokens?.values.map((v) => `${v.model} ${v.text}`)).toEqual(['All seven models 46.2%']);
   expect(cost?.values.map((v) => v.model)).toEqual(['Sol']);
-  expect(answers?.values.map((v) => v.figure)).toEqual(['238 to 240', '240 to 243', '225 to 235', '148 to 164']);
+  expect(answers?.values.map((v) => v.figure)).toEqual(['238 to 240', '240 to 243', '217 to 239', '227 to 234', '170 to 202', '225 to 235', '148 to 164']);
   const lines = proofLines(ACCURACY, COUNTERS);
-  expect(lines).toContain('All four models (OpenAI tokenizer): Fewer tokens than TOON on 13 of 13. Fewer than compact JSON on 13 of 13.');
+  expect(lines).toContain('All seven models (OpenAI tokenizer): Fewer tokens than TOON on 13 of 13. Fewer than compact JSON on 13 of 13.');
   expect(lines.filter((line) => line.includes('Fewer tokens than TOON on 13 of 13'))).toHaveLength(1);
 });
 
@@ -89,14 +89,16 @@ describe('big numbers', () => {
     expect(proofHeading({ ...FIXTURE, questions: 1200 })).toBe('Fewer tokens on the 1,200-question test');
   });
 
-  it('says the accuracy ranges overlap, that this proves no equal accuracy, and throws once they stop overlapping', () => {
+  it('says when accuracy ranges overlap or separate, and never claims equal accuracy', () => {
     expect(accuracyOverlapLine(FIXTURE)).toBe('The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate.');
     const copy = structuredClone(FIXTURE) as AccuracyFile & { models: { rows: { low: number; high: number }[] }[] };
     const first = copy.models[0]?.rows[0];
     if (first === undefined) throw new Error('no row');
     first.low = 0.999;
     first.high = 1;
-    expect(() => accuracyOverlapLine(copy)).toThrow(/every interval overlaps/u);
+    expect(accuracyOverlapLine(copy)).toBe(
+      'The 95% accuracy ranges of all four formats overlap on one of two models (Sol) and do not all overlap on one (Opus). That does not prove the formats are equally accurate.',
+    );
   });
 
   it('names the tokenizer behind each model and how its input tokens were counted', () => {
@@ -189,9 +191,9 @@ describe('smaller than TOON', () => {
     if (!tab || !gh) throw new Error('missing Helium kinds');
     tab.inputTokens = { ...tab.inputTokens, terset: tab.inputTokens.terset + 1000 };
     gh.inputTokens = { ...gh.inputTokens, terset: gh.inputTokens.terset - 1000 };
-    expect(bigNumbers(shifted)[0]?.values.map((v) => v.model)).toEqual(['Sol', 'Helium', 'Terra', 'Luna']);
+    expect(bigNumbers(shifted)[0]?.values.map((v) => v.model)).toEqual(['Sol', 'Helium', 'Opus', 'Sonnet', 'Haiku', 'Terra', 'Luna']);
     const lines = proofLines(shifted, COUNTERS);
-    expect(lines.some((line) => line.startsWith('All four models (OpenAI tokenizer):'))).toBe(false);
+    expect(lines.some((line) => line.startsWith('All seven models (OpenAI tokenizer):'))).toBe(false);
     expect(lines.some((line) => line.startsWith('Gemini Helium (OpenAI tokenizer):'))).toBe(true);
     expect(smallerThanToon(shifted, COUNTERS)).toBeNull();
   });

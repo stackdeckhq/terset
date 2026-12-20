@@ -1,0 +1,104 @@
+{
+  "tersetFormat": "1.7",
+  "upstreamSha": "22caca377f08d737789a2ca60ab02c425a3aa947",
+  "model": {
+    "id": "gemini-helium",
+    "name": "Gemini Helium",
+    "via": "agy",
+    "reasoningEffort": "low"
+  },
+  "datasets": [
+    "tabular",
+    "analytics",
+    "github"
+  ],
+  "questions": 104,
+  "publishedRuns": [
+    {
+      "runId": "accuracy17-helium-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "failedRequests": 0
+    },
+    {
+      "runId": "accuracy17-helium-csv-md-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "failedRequests": 0
+    }
+  ],
+  "rows": [
+    {
+      "format": "terset",
+      "correct": 102,
+      "total": 104,
+      "low": 0.9325768708423217,
+      "high": 0.9947102884149359,
+      "inputTokens": 321532,
+      "outputTokens": 84827
+    },
+    {
+      "format": "csv",
+      "correct": 101,
+      "total": 104,
+      "low": 0.9185995989748896,
+      "high": 0.9901418170972229,
+      "inputTokens": 437335,
+      "outputTokens": 89084
+    },
+    {
+      "format": "toon",
+      "correct": 103,
+      "total": 104,
+      "low": 0.9475322752920542,
+      "high": 0.9983006271503486,
+      "inputTokens": 462143,
+      "outputTokens": 86548
+    },
+    {
+      "format": "markdown-table",
+      "correct": 103,
+      "total": 104,
+      "low": 0.9475322752920542,
+      "high": 0.9983006271503486,
+      "inputTokens": 502773,
+      "outputTokens": 90033
+    },
+    {
+      "format": "json-compact",
+      "correct": 103,
+      "total": 104,
+      "low": 0.9475322752920542,
+      "high": 0.9983006271503486,
+      "inputTokens": 628232,
+      "outputTokens": 90135
+    },
+    {
+      "format": "json-pretty",
+      "correct": 103,
+      "total": 104,
+      "low": 0.9475322752920542,
+      "high": 0.9983006271503486,
+      "inputTokens": 888829,
+      "outputTokens": 89930
+    }
+  ],
+  "paired": [
+    {
+      "comparisonFormat": "csv",
+      "tersetOnlyWins": 1,
+      "otherOnlyWins": 0,
+      "bothRight": 101,
+      "bothWrong": 2,
+      "pValue": 1
+    },
+    {
+      "comparisonFormat": "markdown-table",
+      "tersetOnlyWins": 0,
+      "otherOnlyWins": 1,
+      "bothRight": 102,
+      "bothWrong": 1,
+      "pValue": 1
+    }
+  ]
+}

@@ -22,6 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ACCURACY_FORMATS, ACCURACY_KINDS, AccuracyFileSchema } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from '../src/data/accuracy-schema.ts';
 import { HEALTH_ACCURACY_OUTPUT, HEALTH_PUBLISHED_RUNS, healthAccuracyText } from './accuracy-health.ts';
+import { FLAT_BASELINES_OUTPUT, flatBaselinesText } from './accuracy-flat-baselines.ts';
 import { REAL_ACCURACY_OUTPUT, realAccuracyText } from './accuracy-real.ts';
 import { REAL_400_ACCURACY_OUTPUT, real400AccuracyText } from './accuracy-real-400.ts';
 import { tersetFormatSchema } from '../../../bench/src/schema.ts';
@@ -39,7 +40,7 @@ export { wilson95 };
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** Every model the published runs hold, in the order the site shows them. */
-export const MODELS = ['gpt-6.2-sol', 'gemini-helium', 'gpt-6.1-terra', 'gpt-6-luna'] as const;
+export const MODELS = ['gpt-6.2-sol', 'gemini-helium', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'gpt-6.1-terra', 'gpt-6-luna'] as const;
 export type ModelId = Exclude<keyof typeof MODEL_NAMES, 'gpt-6.1-sol'>;
 
 /** Every model the earlier runs hold. */
@@ -74,6 +75,9 @@ export interface EarlierSource {
 export const PUBLISHED_RUNS: readonly PublishedSource[] = [
   { path: 'bench/published/2026-12-09/accuracy17-sol-2026-12-09.json', model: 'gpt-6.2-sol' },
   { path: 'bench/published/2026-12-20/accuracy17-helium-2026-12-20.json', model: 'gemini-helium' },
+  { path: 'bench/published/2026-12-20/accuracy17-opus-2026-12-20.json', model: 'claude-opus-5-5' },
+  { path: 'bench/published/2026-12-20/accuracy17-sonnet-2026-12-20.json', model: 'claude-sonnet-5-5' },
+  { path: 'bench/published/2026-12-20/accuracy17-haiku-2026-12-20.json', model: 'claude-haiku-5-5' },
   { path: 'bench/published/2026-12-20/accuracy17-terra-2026-12-20.json', model: 'gpt-6.1-terra' },
   { path: 'bench/published/2026-12-20/accuracy17-luna-2026-12-20.json', model: 'gpt-6-luna' },
 ];
@@ -261,6 +265,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const writeProfile = await writeProfileText();
   const readBack = readBackText();
   const healthText = healthAccuracyText();
+  const flatBaselines = flatBaselinesText();
   writeFileSync(OUTPUT, accuracyText());
   const stressText = stressAccuracyText();
   writeFileSync(STRESS_OUTPUT, stressText);
@@ -272,7 +277,9 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   writeFileSync(WRITE_PROFILE_OUTPUT, writeProfile);
   writeFileSync(READ_BACK_OUTPUT, readBack);
   writeFileSync(HEALTH_ACCURACY_OUTPUT, healthText);
+  writeFileSync(FLAT_BASELINES_OUTPUT, flatBaselines);
   console.log(`Updated accuracy data from ${String(PUBLISHED_RUNS.length)} TOON runs and ${String(STRESS_PUBLISHED_RUNS.length)} stress runs. pnpm generate writes the README tables.`);
+  console.log('Updated the flat-table CSV and Markdown baseline data.');
   console.log(`Updated the Health MCP accuracy data from ${String(HEALTH_PUBLISHED_RUNS.length)} run.`);
   console.log('Updated real accuracy data for the 40-question and 400-question suites.');
   console.log(`Updated the weather accuracy comparisons for Terset ${WEATHER_RERUN_FORMATS.join(' and ')}.`);

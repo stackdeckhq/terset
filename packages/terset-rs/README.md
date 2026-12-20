@@ -133,15 +133,15 @@ Note: Terset decode runs full canonical validation (including re-encoding verifi
 ## Benchmarks and agents
 
 <!-- docs:rust-benchmarks -->
-On 244 questions and four models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
+On 244 questions and seven models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
 
-With Terset instead of compact JSON, Sol got 1 more answer right and Helium got 2 more. Terra got 10 fewer answers right and Luna got 14 fewer.
+With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more. Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer.
 
-Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
+Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables); Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos); Haiku (-6 on nested orders, -2 on keyed objects); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
 
-The 95% accuracy ranges of all four formats overlap on all four models. That does not prove the formats are equally accurate.
+The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate.
 
-Each model ran once with all four formats. Run dates: 2026-12-09 and 2026-12-20. All four runs used low reasoning effort. Four paired tests. None stays below 0.05 after Holm adjustment.
+Each model ran once with all four formats. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
 
 Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
 

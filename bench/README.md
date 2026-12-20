@@ -12,8 +12,11 @@ accuracy. Fake responses verify the harness and are not model measurements.
 
 The [accuracy tables](../README.md#answer-accuracy) compare the same questions
 in four formats on GPT 6.2 Sol ([2026-12-09](published/2026-12-09)) and
-Gemini Helium, GPT 6.1 Terra and GPT 6 Luna ([2026-12-20](published/2026-12-20)).
-Each model ran once. The tables show Wilson intervals for each score and
+Gemini Helium, Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT 6.1 Terra and GPT 6 Luna ([2026-12-20](published/2026-12-20)).
+Gemini Helium also ran RFC 4180 CSV and GFM Markdown table baselines on the
+three flat-table datasets (`tabular`, `analytics`, `github`; 104 questions) in
+`published/2026-12-20/accuracy17-helium-csv-md-2026-12-20.json`.
+In the main four-format comparison, each model ran once. The tables show Wilson intervals for each score and
 exact two-sided McNemar tests against compact JSON on paired questions.
 The p-values are unadjusted. Overlapping intervals do not establish equal accuracy.
 

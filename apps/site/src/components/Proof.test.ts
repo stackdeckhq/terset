@@ -126,8 +126,8 @@ describe('accuracy and sample tables', () => {
     expect(accuracy).not.toContain('<h3>By data set</h3>');
     expect(kind).toContain('<h3>By data set</h3>');
     const liveAccuracy = renderToStaticMarkup(createElement(AccuracyTables, { file: LIVE_ACCURACY }));
-    expect(liveAccuracy).toContain('All four runs used low reasoning effort.');
-    expect(liveAccuracy).toContain('Four paired tests. None stays below 0.05 after Holm adjustment.');
+    expect(liveAccuracy).toContain('All seven runs used low reasoning effort.');
+    expect(liveAccuracy).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
     const liveKind = renderToStaticMarkup(createElement(KindTable, { file: LIVE_ACCURACY }));
     expect(liveKind).toContain('vs compact JSON (o200k_base)');
     expect(liveKind).toContain('vs TOON (o200k_base)');

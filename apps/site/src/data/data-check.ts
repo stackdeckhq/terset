@@ -13,6 +13,8 @@ import { BundleSizesSchema } from './bundle-sizes-schema.ts';
 import { BYTES } from './bytes.ts';
 import { BytesFileSchema } from './bytes-schema.ts';
 import { ClaudeCountsSchema } from './claude-counts-schema.ts';
+import { FLAT_BASELINES } from './flat-baselines.ts';
+import { FlatBaselinesFileSchema } from './flat-baselines-schema.ts';
 import { GENERATED } from './generated.ts';
 import { GeneratedSamplesSchema } from './generated-schema.ts';
 import { HEALTH } from './health.ts';
@@ -64,6 +66,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/bundle-sizes.json', BundleSizesSchema, SIZE_BYTES),
   check('src/data/bytes-results.json', BytesFileSchema, BYTES),
   check('src/data/claude-counts.json', ClaudeCountsSchema, CLAUDE_FILE),
+  check('src/data/flat-baselines-results.json', FlatBaselinesFileSchema, FLAT_BASELINES),
   check('src/data/health-accuracy-results.json', HealthAccuracyFileSchema, HEALTH_ACCURACY),
   check('src/data/health-data.json', HealthDataSchema, HEALTH),
   check('src/data/mixed-rows-accuracy-results.json', MixedRowsAccuracyFileSchema, MIXED_ROWS_ACCURACY),
