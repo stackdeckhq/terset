@@ -19,10 +19,12 @@ export function plan(models: Model[], questions: Question[], formats: readonly F
   const encoded = new Map<string, { data: string; primer: string | null }>();
   for (const dataset of datasets) {
     if (!questions.some(question => question.dataset === dataset.name)) continue;
-    for (const format of formats) encoded.set(JSON.stringify([dataset.name, format]), {
-      primer: format === 'terset' && tersetRules === 'off' ? null : primerFor(format, encode(format, dataset.data, tersetFormat)),
-      data: encodeDataset(format, dataset, tersetFormat),
-    });
+    for (const format of formats) {
+      const data = encodeDataset(format, dataset, tersetFormat);
+      const primer = format === 'terset' && tersetRules === 'off' ? null
+        : primerFor(format, format === 'terset' && dataset.corruption ? encode(format, dataset.data, tersetFormat) : data);
+      encoded.set(JSON.stringify([dataset.name, format]), { data, primer });
+    }
   }
   return questions.flatMap(question => models.flatMap(model => formats.map(format => {
     const encodedDataset = encoded.get(JSON.stringify([question.dataset, format]));

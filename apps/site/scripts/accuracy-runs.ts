@@ -119,7 +119,7 @@ export function equalField(a: unknown, b: unknown, field: string): void {
 /** Every planned call answered, including retries for retained attempts. */
 export function validateRun(
   run: Pick<RunFile, 'runId' | 'mode' | 'rows' | 'plannedCalls' | 'models'> & {
-    failures: Omit<RunFile['failures'][number], 'status'>[];
+    failures: Pick<Row, 'model' | 'format' | 'dataset' | 'questionId'>[];
   },
   allowedModels: readonly string[],
 ): void {
@@ -147,7 +147,7 @@ const FrozenRunFile = resultSchema.extend({
   mode: RunFile.shape.mode,
   status: z.literal('complete'),
   models: z.array(modelSchema).min(1),
-  rows: z.array(rowSchema.extend({ reservedInputTokens: Count })),
+  rows: z.array(rowSchema.extend({ format: RunRow.shape.format, reservedInputTokens: Count })),
   dataHashes: RunFile.shape.dataHashes,
   generatorSource: z.string(),
   generatorSha256: z.string(),
