@@ -52,7 +52,7 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
     description: 'The same records in Terset, TOON and compact JSON, side by side, with token totals and when JSON or TOON is the better pick.',
   },
   '/recipes': {
-    title: 'AI SDK, LangChain and MCP recipes',
+    title: 'JSON records with AI SDK, LangChain and MCP',
     description: 'Send JSON records as Terset with the AI SDK or LangChain in JavaScript and Python. Build tools with the MCP TypeScript SDK or FastMCP.',
   },
 };
