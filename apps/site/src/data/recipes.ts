@@ -187,12 +187,10 @@ def extract(model: BaseChatModel, source: str) -> list[JsonObject]:
     lang: 'js',
     filename: 'terset-mcp.mjs',
     install: `npm install @modelcontextprotocol/server zod ${PACKAGE_NAME}`,
-    about: 'Connect the exported server to your MCP transport. The tool looks up stock by warehouse and returns one text block. Omitting `structuredContent` keeps clients from sending a second copy of the records to the model.',
+    about: 'Pass `createServer` to `serveStdio(createServer)` or `createMcpHandler(createServer)`. The tool looks up stock by warehouse and returns one text block. Omitting `structuredContent` keeps clients from sending a second copy of the records to the model.',
     code: `import { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import * as z from "zod/v4";
 import { encode, rulesFor } from "${PACKAGE_NAME}";
-
-export const server = new McpServer({ name: "stock", version: "1.0.0" });
 
 /** @type {Map<string, { sku: string, qty: number }[]>} */
 const stock = new Map([
@@ -200,19 +198,25 @@ const stock = new Map([
   ["west", [{ sku: "C-310", qty: 0 }]],
 ]);
 
-server.registerTool("inventory", {
-  description: "List stock levels for a warehouse.",
-  inputSchema: z.object({
-    warehouse: z.string(),
-    format: z.enum(["terset", "json"]).default("terset"),
-  }),
-}, ({ warehouse, format }) => {
-  const rows = stock.get(warehouse) ?? [];
-  const text = format === "json" ? JSON.stringify(rows) : encode(rows);
-  const rules = format === "json" ? "" : rulesFor(text);
-  return { content: [{ type: "text", text: rules ? rules + "\\n" + text : text }] };
-});`,
-    docs: [{ label: 'MCP TypeScript SDK', href: 'https://ts.sdk.modelcontextprotocol.io/' }],
+export function createServer() {
+  const server = new McpServer({ name: "stock", version: "1.0.0" });
+
+  server.registerTool("inventory", {
+    description: "List stock levels for a warehouse.",
+    inputSchema: z.object({
+      warehouse: z.string().describe("Warehouse name, such as east or west."),
+      format: z.enum(["terset", "json"]).default("terset"),
+    }),
+  }, async ({ warehouse, format }) => {
+    const rows = stock.get(warehouse) ?? [];
+    const text = format === "json" ? JSON.stringify(rows) : encode(rows);
+    const rules = format === "json" ? "" : rulesFor(text);
+    return { content: [{ type: "text", text: rules ? rules + "\\n" + text : text }] };
+  });
+
+  return server;
+}`,
+    docs: [{ label: 'MCP TypeScript SDK', href: 'https://ts.sdk.modelcontextprotocol.io/v2/servers/tools.html' }],
   },
   {
     id: 'fastmcp-python',

@@ -90,6 +90,7 @@ const rows = await extract(model, ${JSON.stringify(SOURCE)});
 console.log(JSON.stringify({ calls, answer, rows }));`;
 }
 
+// Stand-in types for @modelcontextprotocol/server v2; --checkJs proves agreement with this stub.
 const MCP_STUB = `export const tools = new Map();
 export class McpServer {
   registerTool(name, { inputSchema }, handler) {
@@ -99,24 +100,39 @@ export class McpServer {
 const MCP_TYPES = `export class McpServer {
   constructor(info: { name: string; version: string });
   registerTool<T>(name: string, options: { description: string; inputSchema: { parse(input: unknown): T } },
-    handler: (args: T) => { content: { type: "text"; text: string }[] }): void;
+    handler: (args: T) => Promise<{ content: { type: "text"; text: string }[] }> | { content: { type: "text"; text: string }[] }): void;
 }`;
-const ZOD_STUB = `export const z = {
-  string: () => ({ parse: value => value }),
-  enum: choices => ({ default: fallback => ({ parse(value = fallback) {
-    if (!choices.includes(value)) throw new Error("Invalid choice");
-    return value;
-  } }) }),
-  object: shape => ({ parse: input => Object.fromEntries(
-    Object.entries(shape).map(([key, field]) => [key, field.parse(input[key])])
-  ) }),
-};`;
+const ZOD_STUB = `export function string() {
+  const schema = {
+    describe: () => schema,
+    parse: value => value,
+  };
+  return schema;
+}
+export function _enum(choices) {
+  return {
+    default: fallback => ({
+      parse(value = fallback) {
+        if (!choices.includes(value)) throw new Error("Invalid choice");
+        return value;
+      },
+    }),
+  };
+}
+export { _enum as enum };
+export function object(shape) {
+  return {
+    parse: input => Object.fromEntries(
+      Object.entries(shape).map(([key, field]) => [key, field.parse(input[key])]),
+    ),
+  };
+}`;
 const ZOD_TYPES = `interface Schema<T> { parse(input: unknown): T }
-export const z: {
-  string(): Schema<string>;
-  enum<T extends string>(values: T[]): { default(value: T): Schema<T> };
-  object<T>(shape: { [K in keyof T]: Schema<T[K]> }): Schema<T>;
-};`;
+interface StringSchema extends Schema<string> { describe(text: string): StringSchema }
+export function string(): StringSchema;
+declare function _enum<T extends string>(values: T[]): { default(value: T): Schema<T> };
+export { _enum as enum };
+export function object<T>(shape: { [K in keyof T]: Schema<T[K]> }): Schema<T>;`;
 
 const PY_STUB = `class Reply:
     def __init__(self, text: str) -> None:
@@ -185,15 +201,17 @@ beforeAll(() => {
   write(join(ROOT, 'package.json'), JSON.stringify({ type: 'module' }));
   write(join(pkg, 'package.json'), JSON.stringify({ type: npmPackage.type, exports: npmPackage.publishConfig.exports }));
   buildTerset(join(pkg, 'dist'));
-  for (const [name, code, types] of [
-    ['@modelcontextprotocol/server', MCP_STUB, MCP_TYPES],
-    ['zod', ZOD_STUB, ZOD_TYPES],
-  ] as const) {
-    const dir = join(ROOT, 'node_modules', name);
-    write(join(dir, 'package.json'), JSON.stringify({ type: 'module', main: './index.js', types: './index.d.ts' }));
-    write(join(dir, 'index.js'), code);
-    write(join(dir, 'index.d.ts'), types);
-  }
+  const mcpDir = join(ROOT, 'node_modules', '@modelcontextprotocol/server');
+  write(join(mcpDir, 'package.json'), JSON.stringify({ type: 'module', main: './index.js', types: './index.d.ts' }));
+  write(join(mcpDir, 'index.js'), MCP_STUB);
+  write(join(mcpDir, 'index.d.ts'), MCP_TYPES);
+  const zodDir = join(ROOT, 'node_modules', 'zod');
+  write(join(zodDir, 'package.json'), JSON.stringify({
+    type: 'module',
+    exports: { './v4': { types: './v4.d.ts', default: './v4.js' } },
+  }));
+  write(join(zodDir, 'v4.js'), ZOD_STUB);
+  write(join(zodDir, 'v4.d.ts'), ZOD_TYPES);
   const ai = join(ROOT, 'node_modules', 'ai');
   write(join(ai, 'package.json'), JSON.stringify({ type: 'module', exports: { '.': { types: './index.d.ts', default: './index.js' } } }));
   write(join(ai, 'index.js'), AI_STUB);
@@ -254,8 +272,9 @@ describe('recipes', () => {
 
   it('registers the MCP inventory tool and returns one text block per lookup', () => {
     const runner = join(ROOT, 'run-mcp.mjs');
-    write(runner, `import "./${recipe('mcp-sdk-js').filename}";
+    write(runner, `import { createServer } from "./${recipe('mcp-sdk-js').filename}";
 import { tools } from "@modelcontextprotocol/server";
+createServer();
 const lookup = tools.get("inventory");
 console.log(JSON.stringify({
   names: [...tools.keys()],
