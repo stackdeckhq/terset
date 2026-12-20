@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use terset::{
-    decode, encode_with, rules_for, write_prompt, EncodeOptions, FormatVersion, JsonObject,
-    JsonString, JsonValue, WriteColumn, WriteColumnType, WriteDefault, WriteOptions,
+    decode, encode_with, rules_for, write_prompt, EncodeOptions, EncodeProfile, FormatVersion,
+    JsonObject, JsonString, JsonValue, WriteColumn, WriteColumnType, WriteDefault, WriteOptions,
 };
 
 fn repo_root() -> PathBuf {
@@ -293,6 +293,9 @@ const out = req.map((val) => {
     const enc = encode(val, { format: fmt });
     perFmt[fmt] = [enc, rulesFor(enc)];
   }
+  for (const profile of ["compact", "readable"]) {
+    perFmt[profile] = encode(val, { profile });
+  }
   return perFmt;
 });
 process.stdout.write(JSON.stringify(out));
@@ -337,6 +340,8 @@ for val in req:
     for fmt in formats:
         enc = terset.encode(val, format=fmt)
         per_fmt[fmt] = [enc, terset.rules_for(enc)]
+    for profile in ("compact", "readable"):
+        per_fmt[profile] = terset.encode(val, profile=profile)
     out.append(per_fmt)
 sys.stdout.write(json.dumps(out))
 "#;
@@ -386,6 +391,13 @@ fn assert_parity_batch(label: &str, cases: &[JsonValue]) {
     for (idx, val) in cases.iter().enumerate() {
         let node_obj = node_arr[idx].as_object().unwrap();
         let py_obj = py_arr[idx].as_object().unwrap();
+        for profile in [EncodeProfile::Compact, EncodeProfile::Readable] {
+            let text = encode_with(val, EncodeOptions::with_profile(profile)).unwrap();
+            for result in [node_obj, py_obj] {
+                let other = result.get(profile.as_str()).unwrap().as_str().unwrap();
+                assert_eq!(text, other, "{label} #{idx} {profile:?}");
+            }
+        }
         for &fmt in &formats {
             let rust_enc = encode_with(val, EncodeOptions::with_format(fmt)).unwrap_or_else(|e| {
                 panic!(

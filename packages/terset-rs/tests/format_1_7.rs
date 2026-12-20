@@ -813,3 +813,34 @@ fn typescript_parity_for_all_eleven_headline_datasets_and_edge_cases() {
         rules_for(&text16).unwrap();
     }
 }
+
+#[test]
+fn encode_profile_selects_canonical_text() {
+    use terset::EncodeProfile;
+
+    let rows: Vec<_> = ["A", "B", "C", "D"]
+        .iter()
+        .map(|name| json!({"name": name, "city": "San Francisco"}))
+        .collect();
+    let data = Value::Array(rows);
+    let value = input(data.clone());
+    for (profile, format) in [
+        (EncodeProfile::Compact, FormatVersion::V1_7),
+        (EncodeProfile::Readable, FormatVersion::V1_5),
+    ] {
+        assert_eq!(profile.as_str().parse::<EncodeProfile>().unwrap(), profile);
+        let options = EncodeOptions::with_profile(profile);
+        let text = encode_with(&value, options).unwrap();
+        assert_eq!(text, encode_with(&value, EncodeOptions { format }).unwrap());
+        assert_eq!(decode(&text).unwrap(), value);
+        assert_eq!(
+            text.contains("city==San Francisco"),
+            profile == EncodeProfile::Compact
+        );
+        #[cfg(feature = "serde")]
+        {
+            assert_eq!(terset::encode_serde(&data, options).unwrap(), text);
+            assert_eq!(terset::to_string_with(&data, options).unwrap(), text);
+        }
+    }
+}

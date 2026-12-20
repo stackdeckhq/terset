@@ -61,7 +61,7 @@ mod value;
 mod write_profile;
 
 pub use cell_syntax::RULES;
-pub use codec::{decode, encode, encode_with, EncodeOptions, FormatVersion};
+pub use codec::{decode, encode, encode_with, EncodeOptions, EncodeProfile, FormatVersion};
 pub use error::{Error, ErrorKind};
 pub use log::{
     append_log, create_log, encode_rows_stream, format_log_row, log_rules_for, read_log, slice_log,
