@@ -68,4 +68,4 @@ When to keep something else:
 - [Full text](https://terset.dev/llms-full.txt): The agent guide, the docs, the specification and the benchmark in one file.
 - [Try it](https://terset.dev/try): Paste JSON records in a browser and see the Terset table, its rules line and its size next to compact JSON and TOON.
 - [Compare](https://terset.dev/compare):Terset, TOON and compact JSON on the same records, with token totals.
-- [Recipes](https://terset.dev/recipes): Copy-paste code that sends records as Terset with the AI SDK, LangChain JS, LangChain Python and FastMCP Python, and reads model-written records back.
+- [Recipes](https://terset.dev/recipes): Send records with the AI SDK or LangChain (JS and Python). Return Terset from tools with the MCP TypeScript SDK or FastMCP Python.

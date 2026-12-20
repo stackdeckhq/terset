@@ -255,6 +255,8 @@ export const NEVER_BY_HAND = 'Never write Terset by hand. Always use `encode`.';
 /** The few lines where each language behaves its own way. */
 export const LANG_NOTES: PerLang<readonly string[]> = {
   js: [
+    `On Node.js 20 or later, pipe JSON through \`cat records.json | npx ${PACKAGE_NAME} > records.terset\`. Decode it with \`npx ${PACKAGE_NAME} -d records.terset\`. Keep final tabs and newlines intact because they can mark absent cells.`,
+    `For a prompt, run \`npx ${PACKAGE_NAME} --rules records.json\`. This adds reading rules when needed. Leave off \`--rules\` for files you plan to decode.`,
     `Terset ships as an ES module. In a CommonJS project, use \`await import("${PACKAGE_NAME}")\` inside an async function.`,
     '`decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.',
     'Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.',
@@ -472,7 +474,7 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
   { label: 'Format spec', href: '/format', about: 'Every rule of the format, with examples.' },
   { label: 'Benchmark', href: '/benchmark', about: 'Token counts per case, a seed sweep, real files, the method and the limits.' },
   { label: 'Compare', href: '/compare', about: 'Terset, TOON and compact JSON on the same records, side by side.' },
-  { label: 'Recipes', href: '/recipes', about: 'Copy-paste code for the AI SDK, LangChain JS, LangChain Python and FastMCP Python.' },
+  { label: 'Recipes', href: '/recipes', about: 'Examples for the AI SDK, LangChain JS and Python, the MCP TypeScript SDK and FastMCP Python.' },
   { label: 'Real files', href: '/workload', about: `Terset ${DEFAULT_FORMAT} input tokens on two real public files, next to compact JSON and TOON.` },
   { label: 'Agents', href: '/agents', about: 'Plain files an agent can read, and a prompt to paste.' },
   { label: 'npm', href: NPM_URL, about: `The ${PACKAGE_NAME} package.` },

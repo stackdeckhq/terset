@@ -52,8 +52,8 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
     description: 'The same records in Terset, TOON and compact JSON, side by side, with token totals and when JSON or TOON is the better pick.',
   },
   '/recipes': {
-    title: 'JSON records in LLM prompts with AI SDK and LangChain',
-    description: 'Copy-paste code that sends JSON records to an LLM as Terset with the AI SDK, LangChain JS or LangChain Python, and reads written records back.',
+    title: 'AI SDK, LangChain and MCP recipes',
+    description: 'Send JSON records as Terset with the AI SDK or LangChain in JavaScript and Python. Build tools with the MCP TypeScript SDK or FastMCP.',
   },
 };
 
