@@ -144,6 +144,30 @@ describe('data sets', () => {
 });
 
 describe('smaller than TOON', () => {
+  it('renders CLI models sharing a tokenizer without a cost or extra answer card in Markdown', () => {
+    const file = structuredClone(FIXTURE);
+    for (const entry of file.models) {
+      entry.via = entry.id === 'claude-opus-5-5' ? 'claude' : 'codex';
+      entry.inputTokensFrom = 'o200k_base';
+      entry.inputPerMillion = 0;
+      entry.outputPerMillion = 0;
+      for (const row of entry.rows) row.totalCost = 0;
+    }
+    const lines = proofLines(file, COUNTERS).join(' ');
+    expect(lines).toContain('Counted with the OpenAI tokenizer.');
+    expect(lines).toContain('Both the sample cases and the benchmark data sets use o200k_base.');
+    expect(lines).not.toMatch(/cost|own tokenizer|Right answers/u);
+  });
+
+  it('throws when multiple OpenAI-tokenizer models mix model-report with o200k_base', () => {
+    const file = structuredClone(FIXTURE);
+    const opus = file.models[0];
+    if (!opus) throw new Error('missing fixture model');
+    opus.via = 'claude';
+    opus.inputTokensFrom = 'o200k_base';
+    expect(() => smallerThanToon(file, COUNTERS)).toThrow(/shared o200k_base/u);
+  });
+
   it('counts the 11 sample cases and every Sol data set apart, each with its format, on the OpenAI tokenizer', () => {
     // 11 of the 11 committed sample cases, and 3 of the 3 fixture data sets. They are counted apart and never summed.
     expect(smallerThanToon(FIXTURE, COUNTERS)).toEqual({

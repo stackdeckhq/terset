@@ -33,18 +33,33 @@ export const AccuracyModelSchema = z.strictObject({
   id: z.string().min(1),
   /** The model as the vendor names it. */
   name: z.string().min(1),
+  /** How the run collected answers: direct HTTP API or a subscription CLI. */
+  via: z.enum(['http', 'codex', 'agy', 'claude']),
   /**
    * How input tokens were counted: as the model API reported them, or as exact
-   * o200k_base counts of the submitted prompt (runs through the Codex CLI).
+   * o200k_base counts of the submitted prompt (subscription CLI runs).
    */
   inputTokensFrom: z.enum(['model-report', 'o200k_base']),
-  inputPerMillion: z.number().positive(),
-  outputPerMillion: z.number().positive(),
+  inputPerMillion: Usd,
+  outputPerMillion: Usd,
   priceSource: z.url({ protocol: /^https$/u }),
   priceReadOn: z.iso.date(),
   /** One row per format, Terset first. */
   rows: z.array(AccuracyRowSchema).length(ACCURACY_FORMATS.length),
-}).refine((model) => model.rows.every((row, index) => row.format === ACCURACY_FORMATS[index]), 'Rows must be in format order, Terset first');
+  /** Terset versus compact JSON on matching questions, with exact two-sided McNemar p. */
+  paired: z.strictObject({ tersetOnlyWins: Count, compactOnlyWins: Count, bothRight: Count, bothWrong: Count, pValue: Share }),
+}).refine((model) => model.inputTokensFrom === 'o200k_base' || (model.inputPerMillion > 0 && model.outputPerMillion > 0), 'HTTP prices must be positive')
+  .refine((model) => (model.via === 'http') === (model.inputTokensFrom === 'model-report'), 'via must agree with inputTokensFrom')
+  .refine((model) => model.rows.every((row, index) => row.format === ACCURACY_FORMATS[index]), 'Rows must be in format order, Terset first')
+  .refine((model) => {
+    const terset = model.rows.find((row) => row.format === 'terset');
+    const compact = model.rows.find((row) => row.format === 'json-compact');
+    if (!terset || !compact) return false;
+    const { tersetOnlyWins, compactOnlyWins, bothRight, bothWrong } = model.paired;
+    return tersetOnlyWins + compactOnlyWins + bothRight + bothWrong === terset.total
+      && bothRight + tersetOnlyWins === terset.correct
+      && bothRight + compactOnlyWins === compact.correct;
+  }, 'Paired counts must agree with terset and json-compact rows');
 
 export const AccuracyKindIdSchema = z.enum(ACCURACY_KINDS);
 

@@ -10,7 +10,7 @@
 // intervals, input tokens and list-price dollars, overall and per kind of data
 // for input tokens. Each run's own summary is checked against the recomputed figures,
 // and any difference stops the script. Input tokens are as each model reported them on
-// an http run, or exact o200k_base counts of the submitted prompt on a codex run.
+// an http run, or exact o200k_base counts of the submitted prompt on a subscription run.
 // Importing this file writes nothing; only running it does.
 // STRESS_PUBLISHED_RUNS feeds a separate file and README block, one run per model.
 // The two real suites, the weather comparison and the mixed-rows comparison each write
@@ -25,7 +25,7 @@ import { HEALTH_ACCURACY_OUTPUT, HEALTH_PUBLISHED_RUNS, healthAccuracyText } fro
 import { REAL_ACCURACY_OUTPUT, realAccuracyText } from './accuracy-real.ts';
 import { REAL_400_ACCURACY_OUTPUT, real400AccuracyText } from './accuracy-real-400.ts';
 import { tersetFormatSchema } from '../../../bench/src/schema.ts';
-import { RunFile, checkCodexTools, equalField, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
+import { RunFile, equalField, pairedCompact, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
 import { WEATHER_RERUN_FORMATS } from '../src/data/weather-accuracy-schema.ts';
 import { WEATHER_ACCURACY_OUTPUTS, weatherAccuracyText } from './accuracy-weather.ts';
 import { MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsAccuracyText } from './accuracy-mixed-rows.ts';
@@ -40,14 +40,19 @@ const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 /** Every model the published runs hold, in the order the site shows them. */
 export const MODELS = ['gpt-6.2-sol'] as const;
-export type ModelId = (typeof MODELS)[number];
+export type ModelId = Exclude<keyof typeof MODEL_NAMES, 'gpt-6.1-sol'>;
 
 /** Every model the earlier runs hold. */
 export const EARLIER_MODELS = ['claude-opus-5-5', 'gpt-6.2-sol', 'gpt-6.1-sol'] as const;
 export type EarlierModelId = (typeof EARLIER_MODELS)[number];
 
 /** The vendor's name for each model. */
-const MODEL_NAMES: Readonly<Record<ModelId | EarlierModelId, string>> = {
+const MODEL_NAMES = {
+  'gpt-6-luna': 'GPT 6 Luna',
+  'gpt-6.1-terra': 'GPT 6.1 Terra',
+  'gemini-helium': 'Gemini Helium',
+  'claude-sonnet-5-5': 'Claude Sonnet 5.5',
+  'claude-haiku-5-5': 'Claude Haiku 5.5',
   'claude-opus-5-5': 'Claude Opus 5.5',
   'gpt-6.2-sol': 'GPT 6.2 Sol',
   'gpt-6.1-sol': 'GPT 6.1 Sol',
@@ -155,15 +160,15 @@ export interface EarlierRun {
  */
 export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly PublishedSource[] = PUBLISHED_RUNS, earlier: readonly EarlierRun[] = []): AccuracyFile {
   if (rawRuns.length !== sources.length) throw new Error('Expected every published run');
-  equalField(sources.map((source) => source.model), MODELS, 'model list (one run per model, in model order)');
+  const modelsRequested = sources.map((source) => source.model);
+  if (new Set(modelsRequested).size !== sources.length) throw new Error('Duplicate model in model list');
   const runs = rawRuns.map((raw, index) => {
     const source = sources[index];
     if (source === undefined) throw new Error('Missing published source');
     const run = AccuracyRunFile.parse(raw);
     const runId = basename(source.path, '.json');
     if (run.runId !== runId) throw new Error(`${source.path} holds run ${run.runId}, not ${runId}`);
-    validateRun(run, MODELS);
-    checkCodexTools(run);
+    validateRun(run, [source.model]);
     if (run.models.length !== 1 || run.models[0]?.id !== source.model) {
       throw new Error(`${run.runId}: the run must hold only ${source.model}, and it holds ${run.models.map((model) => model.id).join(', ')}`);
     }
@@ -173,11 +178,16 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
   const reference = runs[0];
   if (reference === undefined) throw new Error('No published run');
   const referenceQuestions = questionSet(reference.run.rows.filter((row) => row.format === 'json-compact'));
+  // CLI budgets reserve output tokens without enforcing a response limit.
+  const httpCap = runs.find(({ run }) => run.mode === 'http')?.run.budgets.perCallMaxOutputTokens;
   for (const { run, model } of runs) {
     equalField(Object.entries(run.dataHashes).sort(), Object.entries(reference.run.dataHashes).sort(), 'data hashes');
     equalField(run.upstreamSha, reference.run.upstreamSha, 'upstream commit');
     equalField(run.tokenizer, reference.run.tokenizer, 'tokenizer');
-    equalField(run.budgets.perCallMaxOutputTokens, reference.run.budgets.perCallMaxOutputTokens, 'per-call output cap');
+    if (run.mode === 'http') equalField(run.budgets.perCallMaxOutputTokens, httpCap, 'per-call output cap');
+    else if (run.budgets.perCallMaxOutputTokens <= 0) {
+      throw new Error(`${run.runId}: invalid CLI per-call output reservation (${String(run.budgets.perCallMaxOutputTokens)})`);
+    }
     equalField(run.inputReservation, reference.run.inputReservation, 'input reservation');
     equalField(run.tersetFormat, reference.run.tersetFormat, 'Terset format');
     for (const format of ACCURACY_FORMATS) equalField(questionSet(run.rows.filter((row) => row.model === model && row.format === format)), referenceQuestions, 'question set');
@@ -198,12 +208,14 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
     const settings = modelIn(run, model);
     return {
       id: model, name: MODEL_NAMES[model],
-      inputTokensFrom: run.mode === 'codex' ? 'o200k_base' : 'model-report',
+      via: run.mode,
+      inputTokensFrom: run.mode === 'http' ? 'model-report' : 'o200k_base',
       inputPerMillion: settings.price.inputPerMillion,
       outputPerMillion: settings.price.outputPerMillion,
       priceSource: settings.price.sourceUrl,
       priceReadOn: settings.price.dateRead,
       rows: runScores(run, settings, ACCURACY_FORMATS),
+      paired: pairedCompact(run.rows, model),
     };
   });
   return AccuracyFileSchema.parse({
@@ -228,6 +240,7 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
 
 /** The file `pnpm accuracy` writes, as text. */
 export function accuracyText(): string {
+  equalField(PUBLISHED_RUNS.map((source) => source.model), MODELS, 'model list (one run per model, in model order)');
   const read = (path: string): unknown => JSON.parse(readFileSync(`${REPO}${path}`, 'utf8')) as unknown;
   const runs = PUBLISHED_RUNS.map((source) => read(source.path));
   const earlier = EARLIER_RUNS.map((source): EarlierRun => ({ source, raw: read(source.path) }));

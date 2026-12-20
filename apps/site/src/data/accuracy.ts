@@ -81,8 +81,14 @@ export function costLessCell(cost: number, tersetCost: number): string {
   return saving > 0 ? percent(saving) : `Costs ${percent(-saving)} more`;
 }
 
+/** A zero subscription rate means the API price was not recorded. */
+export function hasListPrice(model: AccuracyModel): boolean {
+  return model.inputPerMillion > 0 && model.outputPerMillion > 0;
+}
+
 /** The table cells for one model, Terset first. */
 export function accuracyTableRows(model: AccuracyModel): readonly (readonly string[])[] {
+  const priced = hasListPrice(model);
   const terset = formatRow(model, 'terset');
   return model.rows.map((row) => [
     FORMAT_LABELS[row.format],
@@ -90,8 +96,8 @@ export function accuracyTableRows(model: AccuracyModel): readonly (readonly stri
     percent(row.correct / row.total),
     `${percent(row.low)} to ${percent(row.high)}`,
     formatCount(row.inputTokens),
-    usd(row.totalCost),
-    row.format === 'terset' ? TERSET_REFERENCE : costLessCell(row.totalCost, terset.totalCost),
+    priced ? usd(row.totalCost) : 'n/a',
+    !priced ? 'n/a' : row.format === 'terset' ? TERSET_REFERENCE : costLessCell(row.totalCost, terset.totalCost),
   ]);
 }
 
@@ -167,8 +173,8 @@ export function accuracyTableMarks(model: AccuracyModel): readonly (readonly Cel
     null,
     null,
     row.inputTokens === fewestTokens ? 'is-less' : null,
-    row.totalCost === lowestCost ? 'is-less' : null,
-    row.format === 'terset' ? null : overTersetMark(row.totalCost, terset.totalCost),
+    hasListPrice(model) && row.totalCost === lowestCost ? 'is-less' : null,
+    !hasListPrice(model) || row.format === 'terset' ? null : overTersetMark(row.totalCost, terset.totalCost),
   ]);
 }
 
@@ -229,8 +235,10 @@ export function accuracyEarlierRunsLine(file: AccuracyFile): string | null {
 
 /** The result in two lines under the tables. Each claim is checked against the data; the overlap line checks its own. */
 export function accuracySummary(file: AccuracyFile): readonly string[] {
-  assertClaim(file.models.every((model) => formatRow(model, 'terset').totalCost < formatRow(model, 'json-compact').totalCost), 'Terset cost less than compact JSON');
-  const savings = file.models.map((model) => {
+  const priced = file.models.filter(hasListPrice);
+  if (!priced.length) return [accuracyOverlapLine(file)];
+  assertClaim(priced.every((model) => formatRow(model, 'terset').totalCost < formatRow(model, 'json-compact').totalCost), 'Terset cost less than compact JSON');
+  const savings = priced.map((model) => {
     const share = tersetCostSaving(formatRow(model, 'json-compact').totalCost, formatRow(model, 'terset').totalCost);
     return `${percent(share)} less on ${model.name}`;
   });
@@ -394,12 +402,10 @@ export function failedCallsLine(file: AccuracyFile): string {
 
 type TokenSource = AccuracyModel['inputTokensFrom'];
 
-/** How every published run counted input tokens. The copy states one method, so mixed runs throw. */
-export function tokenSource(file: AccuracyFile): TokenSource {
-  const sources = [...new Set(file.models.map((model) => model.inputTokensFrom))];
-  const [only] = sources;
-  if (only === undefined || sources.length !== 1) throw new Error('The accuracy copy states one way of counting input tokens, and the published runs use more than one');
-  return only;
+export function tokenSource(file: AccuracyFile): TokenSource | 'mixed' {
+  const first = file.models[0];
+  if (!first) throw new Error('No accuracy models');
+  return file.models.every((model) => model.inputTokensFrom === first.inputTokensFrom) ? first.inputTokensFrom : 'mixed';
 }
 
 /** How the input and output tokens were counted, for each way a run can count them. */
@@ -410,19 +416,31 @@ export const INPUT_TOKENS_LINES: Readonly<Record<TokenSource, string>> = {
 
 /** How the tokens in the tables were counted. */
 export function inputTokensLine(file: AccuracyFile): string {
-  return INPUT_TOKENS_LINES[tokenSource(file)];
+  const source = tokenSource(file);
+  if (source === 'mixed') return 'API runs use model-reported input tokens. CLI runs count the submitted prompt with o200k_base, excluding harness context.';
+  if (source === 'o200k_base' && file.models.some((model) => model.via !== 'codex')) {
+    return 'Input tokens are exact o200k_base counts of the submitted prompt, without the CLI harness context.';
+  }
+  return INPUT_TOKENS_LINES[source];
 }
 
 /** How the answers were asked for and scored. */
 export function answeringLine(file: AccuracyFile): string {
-  return tokenSource(file) === 'o200k_base'
+  const source = tokenSource(file);
+  if (source === 'mixed') return 'API and subscription CLI answers used fixed scoring rules with no model judge. CLI runs recorded zero tool invocations.';
+  if (source === 'o200k_base' && file.models.some((model) => model.via !== 'codex')) {
+    return 'Answers ran through subscription CLIs with zero tool invocations, scored by fixed rules with no model judge.';
+  }
+  return source === 'o200k_base'
     ? 'Answers ran through the Codex CLI subscription with zero tool invocations, scored by fixed rules with no model judge.'
     : 'Temperature 0 where the model accepts it, scored by fixed rules with no model judge.';
 }
 
 /** How cost is made, in one sentence. */
 export function costLine(file: AccuracyFile): string {
-  const reads = listPhrase([...new Set(file.models.map((model) => model.priceReadOn))]);
+  const priced = file.models.filter(hasListPrice);
+  if (!priced.length) return 'No API list prices were recorded.';
+  const reads = listPhrase([...new Set(priced.map((model) => model.priceReadOn))]);
   return `Cost is at public API list price: input and output tokens times list prices read on ${reads}.`;
 }
 

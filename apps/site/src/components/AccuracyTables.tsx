@@ -11,6 +11,7 @@ import {
   accuracyRunsNote,
   accuracyTableMarks,
   accuracyTableRows,
+  hasListPrice,
   kindColumns,
   kindTableRows,
   publishedRunsNote,
@@ -108,7 +109,7 @@ function ModelTable({ file, model }: { readonly file: AccuracyFile; readonly mod
         </table>
       </div>
       <p className="tbl-note">
-        {model.name} at ${model.inputPerMillion} per million input tokens and ${model.outputPerMillion} per million output tokens, list price read on {model.priceReadOn}.
+        {hasListPrice(model) ? <>{model.name} at ${model.inputPerMillion} per million input tokens and ${model.outputPerMillion} per million output tokens, list price read on {model.priceReadOn}.</> : 'No API list price was recorded for this subscription run.'}
       </p>
     </div>
   );

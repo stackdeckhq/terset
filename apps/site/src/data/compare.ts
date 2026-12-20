@@ -119,7 +119,9 @@ function inputSavings(file: AccuracyFile, base: AccuracyFormat): string {
 
 /** What the same runs cost in input tokens, counted the way the runs counted them. */
 export function compareInputLine(file: AccuracyFile = ACCURACY): string {
-  const count = tokenSource(file) === 'o200k_base' ? 'counted with o200k_base on the submitted prompt' : "by each model's own count";
+  const source = tokenSource(file);
+  const count = source === 'mixed' ? 'using API reports or o200k_base counts for CLI prompts'
+    : source === 'o200k_base' ? 'counted with o200k_base on the submitted prompt' : "by each model's own count";
   return `On the same ${file.publishedRuns.length === 1 ? 'run' : 'runs'}, Terset sent ${inputSavings(file, 'toon')} fewer input tokens than TOON and ${inputSavings(file, 'json-compact')} fewer than compact JSON, ${count}.`;
 }
 

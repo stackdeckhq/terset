@@ -5,7 +5,7 @@
 // checked against the data when it is built, and a claim the data no longer supports throws.
 import { ACCURACY_FORMATS } from './accuracy-ids.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from './accuracy-schema.ts';
-import { FORMAT_LABELS, KIND_LABELS, inputTokensLine, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
+import { FORMAT_LABELS, KIND_LABELS, hasListPrice, inputTokensLine, countWord, formatRow, percent, shortModelName, usd } from './accuracy.ts';
 import { benchHeadline, formatCount, underJson, underToon } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { CounterId, Counters } from './numbers.ts';
@@ -14,12 +14,18 @@ import { DEFAULT_FORMAT } from './versions.ts';
 /** The tokenizer behind each model's input tokens. */
 const MODEL_TOKENIZERS: Readonly<Record<string, string>> = {
   'claude-opus-5-5': 'Claude tokenizer',
+  'claude-sonnet-5-5': 'Claude tokenizer',
+  'claude-haiku-5-5': 'Claude tokenizer',
+  'gemini-helium': 'Gemini tokenizer',
+  'gpt-6-luna': 'OpenAI tokenizer',
+  'gpt-6.1-terra': 'OpenAI tokenizer',
   'gpt-6.2-sol': 'OpenAI tokenizer',
 };
 
 export const OPENAI_TOKENIZER = 'OpenAI tokenizer';
 
 export function modelTokenizer(model: AccuracyModel): string {
+  if (model.inputTokensFrom === 'o200k_base') return OPENAI_TOKENIZER;
   const name = MODEL_TOKENIZERS[model.id];
   if (name === undefined) throw new Error(`No tokenizer is named for ${model.id}`);
   return name;
@@ -52,6 +58,7 @@ export interface CostBar {
 
 /** Cost at API list price of each format for one model, Terset first. */
 export function costBars(file: AccuracyFile, model: AccuracyModel): readonly CostBar[] {
+  if (!hasListPrice(model)) return [];
   const max = Math.max(...model.rows.map((row) => row.totalCost));
   const min = Math.min(...model.rows.map((row) => row.totalCost));
   const run = file.publishedRuns.find((item) => item.model === model.id);
@@ -65,7 +72,8 @@ export function costBars(file: AccuracyFile, model: AccuracyModel): readonly Cos
 
 /** One line under the cost bars, on how the cost is made. */
 export function costNote(file: AccuracyFile): string {
-  const reads = [...new Set(file.models.map((model) => model.priceReadOn))].join(' and ');
+  const reads = [...new Set(file.models.filter(hasListPrice).map((model) => model.priceReadOn))].join(' and ');
+  if (!reads) return 'No API list prices were recorded.';
   return `Cost for all ${formatCount(file.questions)} questions at API list price: input and output tokens times list prices read on ${reads}.`;
 }
 
@@ -108,17 +116,18 @@ function answerRange(model: AccuracyModel): string {
  */
 export function bigNumbers(file: AccuracyFile): readonly BigNumber[] {
   assertClaim(file.models.every((model) => formatRow(model, 'terset').inputTokens < formatRow(model, 'json-compact').inputTokens), 'fewer input tokens than compact JSON');
-  assertClaim(file.models.every((model) => formatRow(model, 'terset').totalCost < formatRow(model, 'json-compact').totalCost), 'cheaper than compact JSON');
+  const priced = file.models.filter(hasListPrice);
+  assertClaim(priced.every((model) => formatRow(model, 'terset').totalCost < formatRow(model, 'json-compact').totalCost), 'cheaper than compact JSON');
   assertClaim(file.models.every((model) => model.rows.length === ACCURACY_FORMATS.length), 'the answers card covers every format');
-  const per = (parts: (model: AccuracyModel) => readonly [figure: string, tail: string]): readonly BigValue[] =>
-    file.models.map((model) => {
+  const per = (parts: (model: AccuracyModel) => readonly [figure: string, tail: string], models = file.models): readonly BigValue[] =>
+    models.map((model) => {
       const [figure, tail] = parts(model);
       return { model: shortModelName(model), text: `${figure}${tail}`, figure, tail };
     });
   const answers = `right answers across all ${countWord(ACCURACY_FORMATS.length)} formats`;
   return [
     { id: 'tokens', values: per((model) => [percent(saving(formatRow(model, 'terset').inputTokens, formatRow(model, 'json-compact').inputTokens)), '']), label: 'fewer input tokens than compact JSON', win: true },
-    { id: 'cost', values: per((model) => [percent(saving(formatRow(model, 'terset').totalCost, formatRow(model, 'json-compact').totalCost)), '']), label: 'lower cost than compact JSON', win: true },
+    ...(priced.length ? [{ id: 'cost' as const, values: per((model) => [percent(saving(formatRow(model, 'terset').totalCost, formatRow(model, 'json-compact').totalCost)), ''], priced), label: 'lower cost than compact JSON', win: true }] : []),
     { id: 'answers', values: per((model) => [answerRange(model), ` of ${formatCount(file.questions)}`]), label: answers, win: false },
   ];
 }
@@ -231,20 +240,21 @@ export function datasetScale(file: AccuracyFile): { readonly save: number; reado
 
 /** Which tokenizer counted the token line: the one tokenizer, or one per model. */
 function tokenizerNote(file: AccuracyFile): string {
-  const [only] = file.models;
-  return file.models.length === 1 && only !== undefined ? `Counted with the ${modelTokenizer(only)}.` : 'Each model counts with its own tokenizer.';
+  const names = [...new Set(file.models.map(modelTokenizer))];
+  if (names.length === 1 && names[0]) return `Counted with the ${names[0]}.`;
+  return file.models.some((model) => model.inputTokensFrom === 'o200k_base') ? inputTokensLine(file) : 'Each model counts with its own tokenizer.';
 }
 
 /** The chart claims as plain lines for /benchmark.md, each naming its tokenizer. */
 export function proofLines(file: AccuracyFile, counters: Counters | null): readonly string[] {
   const [tokens, cost] = bigNumbers(file);
-  if (tokens === undefined || cost === undefined) throw new Error('Expected the token and cost numbers');
+  if (tokens === undefined) throw new Error('Expected the token numbers');
   const line = (item: BigNumber): string => `${item.label.charAt(0).toUpperCase()}${item.label.slice(1)}: ${item.values.map((value) => `${value.text} on ${value.model}`).join(' and ')}.`;
   const toon = smallerThanToon(file, counters);
   return [
     `${line(tokens)} ${tokenizerNote(file)}`,
     // The overlap line follows these lines in /benchmark.md, as it follows the cards on the page.
-    line(cost),
+    ...(cost?.id === 'cost' ? [line(cost)] : []),
     ...(toon === null ? [] : [smallerThanToonLine(toon)]),
     ...file.models.map((model) => `${model.name} (${modelTokenizer(model)}): ${datasetSummary(datasetRows(file, model))}`),
   ];
@@ -267,18 +277,19 @@ export function smallerThanToon(file: AccuracyFile, counters: Counters | null): 
   if (counters === null) return null;
   const openai = file.models.filter((model) => modelTokenizer(model) === OPENAI_TOKENIZER);
   const model = openai[0];
-  if (model === undefined || openai.length > 1) throw new Error('Expected one model on the OpenAI tokenizer');
+  if (model === undefined) throw new Error('Expected at least one OpenAI-tokenizer model');
+  const sharedO200k = openai.every((item) => item.inputTokensFrom === 'o200k_base');
+  if (openai.length > 1 && !sharedO200k) throw new Error('Expected one OpenAI-tokenizer model or shared o200k_base CLI runs');
   const cases = counters.o200k.cases;
   const rows = datasetRows(file, model);
   const of = (items: readonly { readonly terset: number; readonly toon: number }[]): string => `${String(items.filter((row) => row.terset < row.toon).length)} of ${String(items.length)}`;
   const text = file.tersetFormat === DEFAULT_FORMAT
     ? `Smaller than TOON on ${of(cases)} sample cases and on ${of(rows)} benchmark data sets, both with Terset ${DEFAULT_FORMAT}`
     : `Smaller than TOON on ${of(cases)} sample cases with Terset ${DEFAULT_FORMAT}, and on ${of(rows)} benchmark data sets in earlier runs with Terset ${file.tersetFormat}`;
-  return {
-    text,
-    tokenizer: OPENAI_TOKENIZER,
-    note: `The sample cases use o200k_base. The benchmark data sets are as ${model.name} reported them.`,
-  };
+  const note = openai.length > 1
+    ? 'Both the sample cases and the benchmark data sets use o200k_base.'
+    : `The sample cases use o200k_base. The benchmark data sets are as ${model.name} reported them.`;
+  return { text, tokenizer: OPENAI_TOKENIZER, note };
 }
 
 /** The count with its tokenizer and its two sources, as one line: on /benchmark under Sample cases, and in benchmark.md. */

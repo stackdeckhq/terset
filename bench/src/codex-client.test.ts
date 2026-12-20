@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { codexPrompt, parseCodexTurn } from './codex-client.ts';
 
 const prompt = { system: 'Read the supplied data.', user: 'How many rows?' };
-const start = [{ type: 'thread.started', thread_id: 'fixture' }, { type: 'turn.started' }];
+const start = [{ type: 'thread.started', thread_id: 'fixture' }, { type: 'turn.started' }] as const;
 const message = { type: 'item.completed', item: { type: 'agent_message', id: 'message', text: '42' } };
 const complete = { type: 'turn.completed', usage: { input_tokens: 23_000, cached_input_tokens: 10_000, output_tokens: 17 } };
 const lines = (...events: object[]) => events.map(event => JSON.stringify(event)).join('\r\n') + '\r\n';
@@ -18,8 +18,7 @@ describe('Codex subscription turns', () => {
 
   it('ignores pre-turn config deprecation warnings while still rejecting tool items', () => {
     const deprecation = { type: 'item.completed', item: { id: 'item_0', type: 'error', message: '`[features].multi_agent` is deprecated.' } };
-    const threadStart = start[0]!;
-    const turnStart = start[1]!;
+    const [threadStart, turnStart] = start;
     expect(parseCodexTurn(lines(threadStart, deprecation, turnStart, message, complete), prompt)).toEqual({
       text: '42', inputTokens: 28, outputTokens: 17, toolInvocations: 0,
     });

@@ -37,6 +37,7 @@ import type { AccuracyFormat } from './accuracy-schema.ts';
 import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
+import { bigNumbers, costBars, modelTokenizer } from './proof.ts';
 
 type MutableRow = AccuracyModel['rows'][number];
 type MutableFile = AccuracyFile & { models: (AccuracyModel & { rows: MutableRow[] })[] };
@@ -50,6 +51,33 @@ function model(file: AccuracyFile, id: string): AccuracyModel {
 }
 
 const OPUS = model(FIXTURE, 'claude-opus-5-5');
+
+it('keeps unpriced CLI answers in mixed tables without claiming API savings', () => {
+  const file = structuredClone(FIXTURE);
+  const cli = model(file, OPUS.id);
+  cli.via = 'claude';
+  cli.inputTokensFrom = 'o200k_base';
+  cli.inputPerMillion = 0;
+  cli.outputPerMillion = 0;
+  for (const row of cli.rows) row.totalCost = 0;
+  for (const row of accuracyTableRows(cli)) expect(row.slice(-2)).toEqual(['n/a', 'n/a']);
+  expect(accuracyTableMarks(cli).every((row) => row.slice(-2).every((mark) => mark === null))).toBe(true);
+  expect(accuracyMarkdownTable(cli)).not.toMatch(/\$|NaN/u);
+  expect(accuracyReadmeBlock(file)).toContain('25.0% less on GPT 6.2 Sol.');
+  expect(accuracyReadmeBlock(file)).not.toMatch(/\$0\.00|NaN|Codex/u);
+  expect(costBars(file, cli)).toEqual([]);
+  expect(modelTokenizer(cli)).toBe('OpenAI tokenizer');
+  expect(bigNumbers(file).find((n) => n.id === 'cost')?.values.map((v) => v.model)).toEqual(['Sol']);
+  for (const entry of file.models) {
+    entry.via = entry.id === 'claude-opus-5-5' ? 'claude' : 'codex';
+    entry.inputTokensFrom = 'o200k_base';
+    entry.inputPerMillion = 0;
+    entry.outputPerMillion = 0;
+    for (const row of entry.rows) row.totalCost = 0;
+  }
+  expect(accuracyReadmeBlock(file)).not.toMatch(/\$|NaN|Codex|less on/u);
+  expect(bigNumbers(file).some((n) => n.id === 'cost')).toBe(false);
+});
 
 /** A copy of the fixture with the first model's rows changed. */
 function withRows(change: (rows: MutableRow[]) => void): MutableFile {
