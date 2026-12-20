@@ -79,6 +79,8 @@ describe('format versions', () => {
     expect(encode(FORMAT_EXAMPLE.input)).toBe(encode(FORMAT_EXAMPLE.input, { format: DEFAULT_FORMAT }));
     expect(encode(FORMAT_EXAMPLE.input, { profile: 'compact' })).toBe(encode(FORMAT_EXAMPLE.input));
     expect(encode(FORMAT_EXAMPLE.input, { profile: 'readable' })).toBe(encode(FORMAT_EXAMPLE.input, { format: '1.5' }));
+    expect(JS_SOURCE).toContain(`profile === "readable" ? "1.5" : "${DEFAULT_FORMAT}"`);
+    expect(PY_SOURCE).toContain(`"1.5" if profile == "readable" else "${DEFAULT_FORMAT}"`);
     const python = runPython();
     expect(python.defaultText).toBe(FORMAT_EXAMPLE.terset);
     expect(python.defaultText).toBe(python.texts[DEFAULT_FORMAT]);

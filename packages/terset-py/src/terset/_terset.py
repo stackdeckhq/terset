@@ -965,7 +965,12 @@ def _encode_compact(root: JsonRoot, *, profile17: bool = False, javascript: bool
     return text16 if utf8_bytes(text15) - utf8_bytes(text16) >= _MIN_COMPACT_SAVINGS_BYTES else text15
 
 
-_UNSET: Final = object()
+class _UnsetType:
+    def __repr__(self) -> str:
+        return "<unset>"
+
+
+_UNSET: Final = _UnsetType()
 
 
 @overload

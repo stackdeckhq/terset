@@ -1,3 +1,4 @@
+import inspect
 import json
 from pathlib import Path
 import sys
@@ -39,6 +40,9 @@ class EncodeProfileTests(unittest.TestCase):
             self.assertEqual(str(error.exception), 'profile must be "compact" or "readable".')
         with self.assertRaises(TypeError):
             encode([], format=None)
+        signature = str(inspect.signature(encode))
+        self.assertIn("<unset>", signature)
+        self.assertNotIn("0x", signature)
 
 
 if __name__ == "__main__":

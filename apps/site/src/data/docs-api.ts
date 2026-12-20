@@ -92,7 +92,7 @@ const CORE_API: readonly JsPyApiEntry[] = [
       ],
       py: [
         { name: 'value', type: 'JsonInputRoot', about: 'A built-in `dict` or `list` of JSON values. Every container inside it must also be a built-in `dict` or `list`.' },
-        { name: 'profile', type: 'EncodeProfile', about: PROFILE_OPTION },
+        { name: 'profile', type: 'EncodeProfile', about: `Keyword only. ${PROFILE_OPTION}` },
         { name: 'format', type: 'FormatVersion', about: `Keyword only. ${FORMAT_OPTION}` },
       ],
     },
