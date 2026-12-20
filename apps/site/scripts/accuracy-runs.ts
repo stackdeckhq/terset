@@ -2,16 +2,17 @@
 import { z } from 'zod';
 import { readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
+import { scoreLastLine } from '../../../bench/src/audit-last-line.ts';
 import type { Suite } from '../../../bench/src/data.ts';
 import { pairedComparisons } from '../../../bench/src/report.ts';
 import { modelSchema, resultSchema, rowSchema } from '../../../bench/src/schema.ts';
-import type { Row, TersetFormat, TersetRules } from '../../../bench/src/schema.ts';
+import type { Question, Row, TersetFormat, TersetRules } from '../../../bench/src/schema.ts';
 import { score } from '../../../bench/src/scoring.ts';
 import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFormat } from '../src/data/accuracy-schema.ts';
 
 const Count = z.number().int().nonnegative();
-const RunRow = z.object({ model: z.string(), format: z.enum(ACCURACY_FORMATS), dataset: z.string(), questionId: z.string(), correct: z.boolean(), inputTokens: Count, outputTokens: Count, reservedInputTokens: Count, toolInvocations: z.literal(0).optional() });
+const RunRow = z.object({ model: z.string(), format: z.enum(ACCURACY_FORMATS), dataset: z.string(), questionId: z.string(), text: z.string().optional(), correct: z.boolean(), inputTokens: Count, outputTokens: Count, reservedInputTokens: Count, toolInvocations: z.literal(0).optional() });
 const RunModel = z.object({
   id: z.string(),
   api: z.string(),
@@ -69,6 +70,7 @@ const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 export interface RunScore {
   readonly format: AccuracyFormat;
   readonly correct: number;
+  readonly lastLineCorrect?: number;
   readonly total: number;
   readonly low: number;
   readonly high: number;
@@ -78,12 +80,26 @@ export interface RunScore {
 }
 
 /** The score of each format for this model, overall or on one dataset. */
-export function runScores(run: Pick<RunFile, 'rows' | 'summary'>, model: RunFile['models'][number], formats: readonly AccuracyFormat[], dataset = 'ALL'): RunScore[] {
+export function runScores(
+  run: Pick<RunFile, 'rows' | 'summary'>,
+  model: RunFile['models'][number],
+  formats: readonly AccuracyFormat[],
+  dataset = 'ALL',
+  questionsById?: ReadonlyMap<string, Question>,
+): RunScore[] {
   const mine = run.rows.filter((row) => row.model === model.id && (dataset === 'ALL' || row.dataset === dataset));
   return formats.map((format: AccuracyFormat): RunScore => {
     const rows = mine.filter((row) => row.format === format);
     if (new Set(rows.map((row) => row.questionId)).size !== rows.length) throw new Error(`${model.id} ${format}: a question was answered twice`);
     const correct = rows.filter((row) => row.correct).length;
+    let lastLineCorrect: number | undefined;
+    if (questionsById !== undefined && rows.every((row) => row.text !== undefined)) {
+      lastLineCorrect = rows.filter((row) => {
+        const question = questionsById.get(row.questionId);
+        if (question === undefined) throw new Error(`${model.id} ${format}: unknown question ${row.questionId}`);
+        return scoreLastLine({ correct: row.correct, text: row.text ?? '' }, question);
+      }).length;
+    }
     const inputTokens = rows.reduce((sum, row) => sum + row.inputTokens, 0);
     const outputTokens = rows.reduce((sum, row) => sum + row.outputTokens, 0);
     const totalCost = (inputTokens * model.price.inputPerMillion + outputTokens * model.price.outputPerMillion) / 1_000_000;
@@ -93,7 +109,7 @@ export function runScores(run: Pick<RunFile, 'rows' | 'summary'>, model: RunFile
     const m = summary.metrics;
     const agrees = m.correct === correct && m.total === rows.length && m.inputTokens === inputTokens && m.outputTokens === outputTokens && close(m.totalCost, totalCost) && m.wilson95 !== null && close(m.wilson95.lower, low) && close(m.wilson95.upper, high);
     if (!agrees) throw new Error(`${model.id} ${format}: the run's summary differs from the figures recomputed from its rows`);
-    return { format, correct, total: rows.length, low, high, inputTokens, outputTokens, totalCost };
+    return { format, correct, ...(lastLineCorrect === undefined ? {} : { lastLineCorrect }), total: rows.length, low, high, inputTokens, outputTokens, totalCost };
   });
 }
 

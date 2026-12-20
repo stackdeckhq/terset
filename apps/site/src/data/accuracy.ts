@@ -10,6 +10,7 @@ import type { FormatVersion } from '../lib/format.ts';
 import { formatCount } from './bench.ts';
 import { REPO_URL, SITE_URL } from './site.ts';
 import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
+import { LAST_LINE_README_NOTE, hasLastLineScores } from './accuracy-last-line.ts';
 import { formatAccuracyComparison, formatHolmNote, formatPackedDataLine, formatReasoningEffortLine, hasSharedKindTokens, pairedLine } from './accuracy-paired.ts';
 
 export { hasSharedKindTokens as sharedKindTokens, pairedLine };
@@ -111,7 +112,7 @@ export function accuracyTableRows(model: AccuracyModel): readonly (readonly stri
 export function accuracyRunsNote(file: AccuracyFile): string {
   const note = file.models.length === 1
     ? `${onlyModel(file).name} ran once, with every format, on ${runDates(file)}. The table shows that one run.`
-    : `Each model ran once with all four formats. Run dates: ${runDates(file)}.`;
+    : `The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: ${runDates(file)}.`;
   assertClaim(file.publishedRuns.length === file.models.length && file.models.every((model) => file.publishedRuns.filter((run) => run.model === model.id).length === 1), note);
   return note;
 }
@@ -519,6 +520,7 @@ export function accuracyReadmeBlock(file: AccuracyFile): string {
     ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model), pairedLine(model)]),
     ACCURACY_FORMAT_NOTE,
     accuracyRunsFooter(file),
+    ...(hasLastLineScores(file) ? [LAST_LINE_README_NOTE] : []),
     accuracySummary(file).join('\n'),
     `${costLine(file)} ${inputTokensLine(file)} ${answeringLine(file)} ${file.publishedRuns.length === 1 ? 'This run' : 'These runs'} used Terset ${file.tersetFormat} with a rules line for each text.`,
     `Method and limits: [terset.dev/benchmark](${SITE_URL}/benchmark#accuracy). Every answer and its score: ${publishedLinks(file)}.`,

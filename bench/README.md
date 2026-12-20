@@ -16,9 +16,11 @@ Gemini Helium, Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT 6.1 Ter
 Gemini Helium also ran RFC 4180 CSV and GFM Markdown table baselines on the
 three flat-table datasets (`tabular`, `analytics`, `github`; 104 questions) in
 `published/2026-12-20/accuracy17-helium-csv-md-2026-12-20.json`.
-In the main four-format comparison, each model ran once. The tables show Wilson intervals for each score and
+The main four-format comparison shows one complete run per model; scores can vary between runs. The tables show Wilson intervals for each score and
 exact two-sided McNemar tests against compact JSON on paired questions.
 The p-values are unadjusted. Overlapping intervals do not establish equal accuracy.
+Run `node bench/src/audit-last-line.ts` to reproduce the secondary strict versus
+final-line scoring check across all seven published runs and all four formats.
 
 The CLI runs count submitted prompts with `o200k_base`, excluding harness
 context. Only Sol has a recorded API list price. Failed or interrupted

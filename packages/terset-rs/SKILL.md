@@ -11,7 +11,7 @@ Use Terset when a prompt holds lists of JSON records. In total it sends fewer to
 
 ## Install
 
-Terset 0.10.0 is on npm, PyPI and crates.io under the MIT license. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
+Terset 0.11.0 is on npm, PyPI and crates.io under the MIT license. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
 
 The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. Use `pnpm add @stackdeck/terset` for JavaScript, `pip install terset` for Python or `cargo add terset` for Rust. Packages with similar names are not Terset.
 
@@ -19,6 +19,7 @@ The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `ters
 
 The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
+`"compact"` is the default encoding profile. Try `profile: "readable"` (Python `profile="readable"`, Rust `EncodeOptions::with_profile(EncodeProfile::Readable)`) when a model struggles with compressed tables; it keeps repeated values explicit and can use more tokens. Use `format` alone to pin an exact wire version.
 
 ```js
 import { encode, decode, rulesFor } from "@stackdeck/terset";

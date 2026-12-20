@@ -7,10 +7,12 @@ import { DocPage, docHead } from '../components/DocPage.tsx';
 import { FlatBaselinesTable } from '../components/FlatBaselinesTable.tsx';
 import { HealthAccuracyTable } from '../components/HealthAccuracyTable.tsx';
 import { HealthTable } from '../components/HealthTable.tsx';
+import { LastLineTable } from '../components/LastLineTable.tsx';
 import { RealTable } from '../components/RealTable.tsx';
 import { WriteProfileSection } from '../components/WriteProfile.tsx';
 import { BigNumbers } from '../components/Proof.tsx';
 import { ACCURACY, accuracyComparison, accuracyIntro, accuracyOverlapLine, packedDataLine } from '../data/accuracy.ts';
+import { LAST_LINE_NOTE, LAST_LINE_TITLE, hasLastLineScores } from '../data/accuracy-last-line.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { benchmarkKeepElseAll, benchmarkLosses, benchmarkMethodShort, sampleTotalsLine } from '../data/benchmark-doc.ts';
 import { FLAT_BASELINES, FLAT_BASELINES_TITLE, flatBaselinesIntro, flatBaselinesLines, flatBaselinesLinks } from '../data/flat-baselines.ts';
@@ -90,6 +92,16 @@ function AccuracySection() {
       <Text>
         <p>{accuracyOverlapLine(ACCURACY)}</p>
       </Text>
+      {hasLastLineScores(ACCURACY) && (
+        <div id="final-line-check">
+          <h3>{LAST_LINE_TITLE}</h3>
+          <Text>
+            <p>{LAST_LINE_NOTE}</p>
+            <p>{`Counts are out of ${String(ACCURACY.questions)} questions.`}</p>
+          </Text>
+          <LastLineTable file={ACCURACY} />
+        </div>
+      )}
       {isCurrentFormat(FLAT_BASELINES.tersetFormat) && (
         <div id="flat-baselines">
           <h3>{FLAT_BASELINES_TITLE}</h3>

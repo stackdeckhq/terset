@@ -32,14 +32,14 @@ Zero-dependency core:
 
 ```toml
 [dependencies]
-terset = "0.10"
+terset = "0.11"
 ```
 
 With `serde_json::Value` and `Serialize`/`Deserialize` support:
 
 ```toml
 [dependencies]
-terset = { version = "0.10", features = ["serde"] }
+terset = { version = "0.11", features = ["serde"] }
 ```
 
 ## Quick start
@@ -64,10 +64,10 @@ fn main() -> Result<(), terset::Error> {
 
 ### Choosing an encoding profile
 
-The default `EncodeProfile::Compact` favors capable or reasoning models. Try
-`EncodeProfile::Readable` for smaller or non-reasoning models. It keeps repeated
-values in plain tables. Simple inputs can produce identical text. Profiles
-follow the goal across releases. Use `with_format` to pin a wire version.
+`EncodeProfile::Compact` is the default. Try `EncodeProfile::Readable` when your
+model struggles with compressed tables. It keeps repeated values explicit and can
+use more tokens. Compare both on your own questions. Profiles follow that goal
+across releases. Use `with_format` to pin a wire version.
 
 ```rust
 use terset::{encode_with, EncodeOptions, EncodeProfile, JsonValue};
@@ -155,7 +155,9 @@ Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); H
 
 The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate.
 
-Each model ran once with all four formats. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
+The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
+
+Some models included working before their answer. The benchmark page also shows how scores change when the same final-line check is applied to every format.
 
 Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
 

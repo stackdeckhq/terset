@@ -44,7 +44,7 @@ const IMPORT = (names: string): string => `import { ${names} } from "${PACKAGE_N
 const TABLE_TEXT = '"[2]\\nid\\tname\\na1\\tAda\\nb2\\tBen"';
 const FORMAT_LITERALS = FORMAT_VERSIONS.map((version) => JSON.stringify(version));
 const PROFILE_OUTPUT = 'people[4]:\nname\tcity==San Francisco\nA\nB\nC\nD\npeople[4]:\nname\tcity\nA\tSan Francisco\nB\tSan Francisco\nC\tSan Francisco\nD\tSan Francisco';
-const PROFILE_OPTION = 'Use `"compact"` (default) for capable or reasoning models. Try `"readable"` for smaller or non-reasoning models. It keeps repeated values in plain tables. Simple inputs can produce identical text. A profile tracks the best format for your goal across releases. Use `format` alone to pin an exact wire version for older decoders.';
+const PROFILE_OPTION = '`"compact"` is the default. Try `"readable"` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. A profile tracks that goal across releases. Use `format` alone to pin an exact wire version for older decoders.';
 const PROFILE_ERRORS = [
   { type: 'TypeError', when: 'Pass either format or profile, not both.' },
   { type: 'TypeError', when: 'profile must be "compact" or "readable".' },

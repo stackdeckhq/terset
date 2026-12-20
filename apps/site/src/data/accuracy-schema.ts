@@ -18,6 +18,7 @@ const TersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.
 export const AccuracyRowSchema = z.strictObject({
   format: AccuracyFormatSchema,
   correct: Count,
+  lastLineCorrect: Count.optional(),
   total: Count.min(1),
   /** Wilson 95% interval of correct / total. */
   low: Share,
@@ -26,7 +27,13 @@ export const AccuracyRowSchema = z.strictObject({
   outputTokens: Count,
   /** US dollars at API list price: input and output tokens times list price. */
   totalCost: Usd,
-}).refine((row) => row.correct <= row.total && row.low <= row.correct / row.total && row.correct / row.total <= row.high, 'Inconsistent score');
+}).refine(
+  (row) => row.correct <= row.total
+    && row.low <= row.correct / row.total
+    && row.correct / row.total <= row.high
+    && (row.lastLineCorrect === undefined || (row.correct <= row.lastLineCorrect && row.lastLineCorrect <= row.total)),
+  'Inconsistent score',
+);
 
 export const AccuracyModelSchema = z.strictObject({
   /** The model id the requests named. */

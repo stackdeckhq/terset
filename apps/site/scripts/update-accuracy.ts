@@ -25,6 +25,7 @@ import { HEALTH_ACCURACY_OUTPUT, HEALTH_PUBLISHED_RUNS, healthAccuracyText } fro
 import { FLAT_BASELINES_OUTPUT, flatBaselinesText } from './accuracy-flat-baselines.ts';
 import { REAL_ACCURACY_OUTPUT, realAccuracyText } from './accuracy-real.ts';
 import { REAL_400_ACCURACY_OUTPUT, real400AccuracyText } from './accuracy-real-400.ts';
+import { loadSuite } from '../../../bench/src/data.ts';
 import { tersetFormatSchema } from '../../../bench/src/schema.ts';
 import { RunFile, equalField, pairedCompact, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
 import { WEATHER_RERUN_FORMATS } from '../src/data/weather-accuracy-schema.ts';
@@ -166,7 +167,12 @@ export interface EarlierRun {
  * `sources` lists the runs in the same order as `rawRuns`; tests pass their own list.
  * Each earlier run must hold the same questions with an earlier format. Only its link is kept.
  */
-export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly PublishedSource[] = PUBLISHED_RUNS, earlier: readonly EarlierRun[] = []): AccuracyFile {
+export function buildAccuracy(
+  rawRuns: readonly unknown[],
+  sources: readonly PublishedSource[] = PUBLISHED_RUNS,
+  earlier: readonly EarlierRun[] = [],
+  requireLastLine = false,
+): AccuracyFile {
   if (rawRuns.length !== sources.length) throw new Error('Expected every published run');
   const modelsRequested = sources.map((source) => source.model);
   if (new Set(modelsRequested).size !== sources.length) throw new Error('Duplicate model in model list');
@@ -212,8 +218,21 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
     if (order.indexOf(run.tersetFormat) >= order.indexOf(reference.run.tersetFormat)) throw new Error(`${run.runId}: an earlier run must use an earlier format than ${reference.run.tersetFormat}`);
     return { runId: run.runId, runOn: basename(dirname(source.path)), publishedPath: dirname(source.path), modelName: MODEL_NAMES[source.model], tersetFormat: run.tersetFormat };
   });
+  const toonQuestions = new Map(loadSuite('toon').questions.map((question) => [question.id, question]));
   const models = runs.map(({ run, model }): AccuracyModel => {
     const settings = modelIn(run, model);
+    const hasAnyText = run.rows.some((row) => row.text !== undefined);
+    const computeLastLine = requireLastLine || hasAnyText;
+    if (computeLastLine) {
+      const missingText = run.rows.find((row) => row.text === undefined);
+      if (missingText !== undefined) {
+        throw new Error(`${run.runId}: missing answer text for ${missingText.format} ${missingText.questionId}`);
+      }
+      const unknownQuestion = run.rows.find((row) => !toonQuestions.has(row.questionId));
+      if (unknownQuestion !== undefined) {
+        throw new Error(`${run.runId}: unknown question ${unknownQuestion.questionId} for final-line scoring`);
+      }
+    }
     return {
       id: model, name: MODEL_NAMES[model],
       via: run.mode,
@@ -223,7 +242,7 @@ export function buildAccuracy(rawRuns: readonly unknown[], sources: readonly Pub
       outputPerMillion: settings.price.outputPerMillion,
       priceSource: settings.price.sourceUrl,
       priceReadOn: settings.price.dateRead,
-      rows: runScores(run, settings, ACCURACY_FORMATS),
+      rows: runScores(run, settings, ACCURACY_FORMATS, 'ALL', computeLastLine ? toonQuestions : undefined),
       paired: pairedCompact(run.rows, model),
     };
   });
@@ -253,7 +272,7 @@ export function accuracyText(): string {
   const read = (path: string): unknown => JSON.parse(readFileSync(`${REPO}${path}`, 'utf8')) as unknown;
   const runs = PUBLISHED_RUNS.map((source) => read(source.path));
   const earlier = EARLIER_RUNS.map((source): EarlierRun => ({ source, raw: read(source.path) }));
-  return `${JSON.stringify(buildAccuracy(runs, PUBLISHED_RUNS, earlier), null, 2)}\n`;
+  return `${JSON.stringify(buildAccuracy(runs, PUBLISHED_RUNS, earlier, true), null, 2)}\n`;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

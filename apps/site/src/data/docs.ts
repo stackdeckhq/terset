@@ -255,14 +255,14 @@ export const NEVER_BY_HAND = 'Never write Terset by hand. Always use `encode`.';
 /** The few lines where each language behaves its own way. */
 export const LANG_NOTES: PerLang<readonly string[]> = {
   js: [
-    'For smaller or non-reasoning models, try `encode(value, { profile: "readable" })` for plain tables. The default is `"compact"`. Use `format` alone to pin a wire version.',
+    '`"compact"` is the default. Try `encode(value, { profile: "readable" })` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Use `format` alone to pin a wire version.',
     `Terset ships as an ES module. In a CommonJS project, use \`await import("${PACKAGE_NAME}")\` inside an async function.`,
     '`decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.',
     'Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.',
     'Numbers are JavaScript numbers. Numeric `-0`, `NaN` and infinities throw `TypeError`.',
   ],
   py: [
-    'For smaller or non-reasoning models, try `encode(value, profile="readable")` for plain tables. The default is `"compact"`. Use `format` alone to pin a wire version.',
+    '`"compact"` is the default. Try `encode(value, profile="readable")` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Use `format` alone to pin a wire version.',
     '`decode` and `rules_for` raise `ValueError` on any text they reject, and `TypeError` when the input is not a string.',
     'Numbers follow JavaScript, so `1.0` writes as `1`. Decoded whole numbers within `[-2**53, 2**53]` become `int`. Others become `float`.',
     'An `int` that a binary64 float cannot hold exactly, such as `9007199254740993`, raises `TypeError` instead of rounding.',

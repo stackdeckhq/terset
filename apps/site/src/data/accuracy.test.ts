@@ -192,11 +192,11 @@ describe('accuracy', () => {
   });
 
   it('says each model ran once, and throws once a model has more runs or none', () => {
-    expect(accuracyRunsNote(FIXTURE)).toBe('Each model ran once with all four formats. Run dates: 2099-01-01.');
+    expect(accuracyRunsNote(FIXTURE)).toBe('The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2099-01-01.');
     const [first, second] = FIXTURE.publishedRuns;
     if (first === undefined || second === undefined) throw new Error('no runs');
-    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first, { ...first, runId: 'again' }, second] })).toThrow(/ran once/u);
-    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first] })).toThrow(/ran once/u);
+    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first, { ...first, runId: 'again' }, second] })).toThrow(/one complete four-format run/u);
+    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first] })).toThrow(/one complete four-format run/u);
   });
 
   it('lists the one published run of each model', () => {

@@ -195,7 +195,7 @@ Never write Terset by hand. Always use `encode`.
 
 **JavaScript details**
 
-- For smaller or non-reasoning models, try `encode(value, { profile: "readable" })` for plain tables. The default is `"compact"`. Use `format` alone to pin a wire version.
+- `"compact"` is the default. Try `encode(value, { profile: "readable" })` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Use `format` alone to pin a wire version.
 - Terset ships as an ES module. In a CommonJS project, use `await import("@stackdeck/terset")` inside an async function.
 - `decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.
 - Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.
@@ -449,7 +449,9 @@ Only Terset was right on 15 questions, only compact JSON on 29 (exact two-sided 
 
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 
-Each model ran once with all four formats. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
+The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
+
+Some models included working before their answer. The benchmark page also shows how scores change when the same final-line check is applied to every format.
 
 The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate.
 Against compact JSON, Terset cost 43.9% less on GPT 6.2 Sol.

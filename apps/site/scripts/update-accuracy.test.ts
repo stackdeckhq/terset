@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PUBLISHED_17_RUNS, auditPublishedRuns } from '../../../bench/src/audit-last-line.ts';
 import { DEFAULT_FORMAT } from '../src/data/versions.ts';
 import { EARLIER_RUNS, KIND_DATASETS, OUTPUT, PUBLISHED_RUNS, accuracyText, buildAccuracy, wilson95 } from './update-accuracy.ts';
 import type { EarlierSource, PublishedSource } from './update-accuracy.ts';
@@ -391,5 +392,29 @@ describe('accuracy results', () => {
     expect(wilson95(30, 30).high).toBe(1);
     expect(wilson95(0, 30).low).toBe(0);
     expect(() => wilson95(3, 2)).toThrow();
+  });
+
+  it('throws explicitly when final-line scoring is required and a row lacks text or has an unknown question', () => {
+    const missingTextRuns = freshRuns();
+    expect(() => buildAccuracy(missingTextRuns, SOURCES, [], true)).toThrow(/missing answer text/u);
+
+    const unknownQuestionRuns = freshRuns();
+    for (const row of unknownQuestionRuns[0].rows) Object.assign(row, { text: '1' });
+    expect(() => buildAccuracy(unknownQuestionRuns, SOURCES, [], true)).toThrow(/unknown question/u);
+  });
+
+  it('keeps the last-line audit manifest in sync with PUBLISHED_RUNS and matches recomputed scores', () => {
+    expect(PUBLISHED_17_RUNS.map((entry) => `bench/${entry.path}`)).toEqual(PUBLISHED_RUNS.map((entry) => entry.path));
+    const generated = JSON.parse(accuracyText()) as { models: { id: string; rows: { format: string; lastLineCorrect?: number }[] }[] };
+    const audits = auditPublishedRuns();
+    expect(generated.models).toHaveLength(audits.length);
+    for (const [index, audit] of audits.entries()) {
+      const model = generated.models[index];
+      expect(model?.id).toBe(audit.model);
+      for (const fmt of audit.formats) {
+        const row = model?.rows.find((item) => item.format === fmt.format);
+        expect(row?.lastLineCorrect, `${audit.label} ${fmt.format}`).toBe(fmt.lastLineCorrect);
+      }
+    }
   });
 });

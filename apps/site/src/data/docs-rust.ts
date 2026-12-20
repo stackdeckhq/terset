@@ -83,7 +83,7 @@ export const RUST_API = {
     signature: 'pub fn encode(value: &JsonValue) -> Result<String, Error>\npub fn encode_with(value: &JsonValue, options: EncodeOptions) -> Result<String, Error>',
     params: [
       { name: 'value', type: '&JsonValue', about: 'A `JsonValue::Object` or `JsonValue::Array` root.' },
-      { name: 'EncodeOptions::with_profile', type: 'EncodeProfile', about: 'Use `Compact` (default) for capable or reasoning models. Try `Readable` for plain tables on smaller or non-reasoning models. Simple inputs can give identical text. Profiles follow your goal across releases. Use `with_format` to pin a wire version for older decoders.' },
+      { name: 'EncodeOptions::with_profile', type: 'EncodeProfile', about: '`Compact` is the default. Try `Readable` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Profiles follow that goal across releases. Use `with_format` to pin a wire version for older decoders.' },
       { name: 'options.format', type: 'FormatVersion', about: 'For `encode_with`. Defaults to `FormatVersion::V1_7`. Pass `V1_6` through `V1_0` for an earlier format.' },
     ],
     returns: '`Result<String, Error>`: canonical Terset text.',

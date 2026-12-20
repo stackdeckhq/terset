@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
-- Added `EncodeProfile` in JavaScript, Python and Rust. The default `compact` keeps existing output. Choose `readable` for plain tables or pin a specific `format` for older decoders. Decoding and rules are unchanged.
+- Added `EncodeProfile` (`"compact"` and `"readable"`) in JavaScript, Python and Rust. The default `"compact"` keeps Format 1.7 output unchanged. Choose `"readable"` (Format 1.5 plain and child tables) when a model struggles with compressed tables, or pin a specific `format` for older decoders. Decoding and fitted rules are unchanged.
 
 ## 0.10.0
 

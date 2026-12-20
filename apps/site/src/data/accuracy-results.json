@@ -115,6 +115,7 @@
         {
           "format": "terset",
           "correct": 240,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9586147210280338,
           "high": 0.9936069174458542,
@@ -125,6 +126,7 @@
         {
           "format": "json-compact",
           "correct": 239,
+          "lastLineCorrect": 239,
           "total": 244,
           "low": 0.9529358324479501,
           "high": 0.9912161311236168,
@@ -135,6 +137,7 @@
         {
           "format": "json-pretty",
           "correct": 238,
+          "lastLineCorrect": 238,
           "total": 244,
           "low": 0.9473998127592713,
           "high": 0.9886824759099744,
@@ -145,6 +148,7 @@
         {
           "format": "toon",
           "correct": 240,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9586147210280338,
           "high": 0.9936069174458542,
@@ -175,6 +179,7 @@
         {
           "format": "terset",
           "correct": 242,
+          "lastLineCorrect": 242,
           "total": 244,
           "low": 0.9706117105007331,
           "high": 0.9977492777777971,
@@ -185,6 +190,7 @@
         {
           "format": "json-compact",
           "correct": 240,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9586147210280338,
           "high": 0.9936069174458542,
@@ -195,6 +201,7 @@
         {
           "format": "json-pretty",
           "correct": 240,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9586147210280338,
           "high": 0.9936069174458542,
@@ -205,6 +212,7 @@
         {
           "format": "toon",
           "correct": 243,
+          "lastLineCorrect": 243,
           "total": 244,
           "low": 0.9771544911855791,
           "high": 0.9992761719952722,
@@ -235,6 +243,7 @@
         {
           "format": "terset",
           "correct": 217,
+          "lastLineCorrect": 241,
           "total": 244,
           "low": 0.8437905043483725,
           "high": 0.9228286113721306,
@@ -245,6 +254,7 @@
         {
           "format": "json-compact",
           "correct": 236,
+          "lastLineCorrect": 239,
           "total": 244,
           "low": 0.9366484070383405,
           "high": 0.9832945318262631,
@@ -255,6 +265,7 @@
         {
           "format": "json-pretty",
           "correct": 239,
+          "lastLineCorrect": 241,
           "total": 244,
           "low": 0.9529358324479501,
           "high": 0.9912161311236168,
@@ -265,6 +276,7 @@
         {
           "format": "toon",
           "correct": 237,
+          "lastLineCorrect": 243,
           "total": 244,
           "low": 0.94197743468984,
           "high": 0.9860351790770849,
@@ -295,6 +307,7 @@
         {
           "format": "terset",
           "correct": 227,
+          "lastLineCorrect": 238,
           "total": 244,
           "low": 0.8912674402363023,
           "high": 0.9560484245074115,
@@ -305,6 +318,7 @@
         {
           "format": "json-compact",
           "correct": 234,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9262149211658895,
           "high": 0.9775886678940718,
@@ -315,6 +329,7 @@
         {
           "format": "json-pretty",
           "correct": 234,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9262149211658895,
           "high": 0.9775886678940718,
@@ -325,6 +340,7 @@
         {
           "format": "toon",
           "correct": 233,
+          "lastLineCorrect": 243,
           "total": 244,
           "low": 0.9210906306372891,
           "high": 0.9746432835203512,
@@ -355,6 +371,7 @@
         {
           "format": "terset",
           "correct": 202,
+          "lastLineCorrect": 216,
           "total": 244,
           "low": 0.7755158809357559,
           "high": 0.870058111249931,
@@ -365,6 +382,7 @@
         {
           "format": "json-compact",
           "correct": 201,
+          "lastLineCorrect": 204,
           "total": 244,
           "low": 0.7710519390282984,
           "high": 0.8664523782550673,
@@ -375,6 +393,7 @@
         {
           "format": "json-pretty",
           "correct": 189,
+          "lastLineCorrect": 201,
           "total": 244,
           "low": 0.7181387193810016,
           "high": 0.8225294990745111,
@@ -385,6 +404,7 @@
         {
           "format": "toon",
           "correct": 170,
+          "lastLineCorrect": 197,
           "total": 244,
           "low": 0.6363626268595248,
           "high": 0.7509817684518871,
@@ -415,6 +435,7 @@
         {
           "format": "terset",
           "correct": 225,
+          "lastLineCorrect": 225,
           "total": 244,
           "low": 0.8815916812360499,
           "high": 0.9495848337030218,
@@ -425,6 +446,7 @@
         {
           "format": "json-compact",
           "correct": 235,
+          "lastLineCorrect": 235,
           "total": 244,
           "low": 0.9313979552211248,
           "high": 0.9804753087411578,
@@ -435,6 +457,7 @@
         {
           "format": "json-pretty",
           "correct": 231,
+          "lastLineCorrect": 231,
           "total": 244,
           "low": 0.9109919664893638,
           "high": 0.9686025978636346,
@@ -445,6 +468,7 @@
         {
           "format": "toon",
           "correct": 230,
+          "lastLineCorrect": 230,
           "total": 244,
           "low": 0.9060073683267299,
           "high": 0.9655175211239474,
@@ -475,6 +499,7 @@
         {
           "format": "terset",
           "correct": 148,
+          "lastLineCorrect": 148,
           "total": 244,
           "low": 0.5440645643804969,
           "high": 0.6657469830798513,
@@ -485,6 +510,7 @@
         {
           "format": "json-compact",
           "correct": 162,
+          "lastLineCorrect": 162,
           "total": 244,
           "low": 0.6025307238045134,
           "high": 0.7202562722883299,
@@ -495,6 +521,7 @@
         {
           "format": "json-pretty",
           "correct": 164,
+          "lastLineCorrect": 164,
           "total": 244,
           "low": 0.6109585403162824,
           "high": 0.7279678055812032,
@@ -505,6 +532,7 @@
         {
           "format": "toon",
           "correct": 163,
+          "lastLineCorrect": 163,
           "total": 244,
           "low": 0.6067421751080888,
           "high": 0.7241144958870758,
