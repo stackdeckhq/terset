@@ -303,6 +303,8 @@ export const KIND_LABELS: Readonly<Record<AccuracyKindId, { readonly label: stri
 /** Short model names for the column heads of the kind table, where the full names are too wide. */
 const SHORT_MODEL_NAMES: Readonly<Record<string, string>> = {
   'claude-opus-5-5': 'Opus',
+  'claude-sonnet-5-5': 'Sonnet',
+  'claude-haiku-5-5': 'Haiku',
   'gpt-6.2-sol': 'Sol',
   'gemini-helium': 'Helium',
   'gpt-6.1-terra': 'Terra',
