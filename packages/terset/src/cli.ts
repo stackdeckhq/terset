@@ -52,31 +52,37 @@ function assertSafeJsonIntegers(raw: string): void {
   }
 }
 
+function decodeHint(input: string): string | null {
+  const newline = input.indexOf('\n');
+  if (newline > 0) {
+    const firstLine = input.slice(0, newline);
+    const rest = input.slice(newline + 1);
+    try {
+      if (rulesFor(rest) === firstLine) return 'input starts with a rules line; omit --rules when encoding for decode';
+    } catch {
+      // Not a valid rules-prefixed payload; fall through to other hints.
+    }
+  }
+  const trimmed = input.trimStart();
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      JSON.parse(input);
+      return 'input looks like JSON; omit -d to encode';
+    } catch {
+      // Not valid JSON; keep the original decoder message.
+    }
+  }
+  return null;
+}
+
 function decodeInput(input: string): JsonRoot {
   try {
     return decode(input);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const newline = input.indexOf('\n');
-    if (newline > 0) {
-      const firstLine = input.slice(0, newline);
-      const rest = input.slice(newline + 1);
-      try {
-        if (rulesFor(rest) === firstLine) {
-          throw new SyntaxError(`${message} (input starts with a rules line; omit --rules when encoding for decode)`);
-        }
-      } catch (hintError) {
-        if (hintError instanceof SyntaxError && hintError.message.includes('omit --rules')) throw hintError;
-      }
-    }
-    const trimmed = input.trimStart();
-    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-      try {
-        JSON.parse(input);
-        throw new SyntaxError(`${message} (input looks like JSON; omit -d to encode)`);
-      } catch (hintError) {
-        if (hintError instanceof SyntaxError && hintError.message.includes('omit -d')) throw hintError;
-      }
+    const hint = decodeHint(input);
+    if (hint !== null) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new SyntaxError(`${message} (${hint})`, { cause: error });
     }
     throw error;
   }
