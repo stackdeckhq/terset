@@ -8,7 +8,6 @@ import {
   ACCURACY_TABLE_HEAD,
   KIND_BASE_LABELS,
   KIND_BASES,
-  accuracyEarlierEffortLine,
   accuracyRunsFooter,
   accuracyTableMarks,
   accuracyTableRows,
@@ -23,7 +22,6 @@ import {
   signMark,
 } from '../data/accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from '../data/accuracy.ts';
-import { inline } from '../lib/markdown.ts';
 
 /** Input tokens by data set: the data set chart as a table. /benchmark puts it in the data set fold. */
 export function KindTable({ file }: { readonly file: AccuracyFile }) {
@@ -158,7 +156,6 @@ export function PublishedRunsTable({ file }: { readonly file: AccuracyFile }) {
 }
 
 export function AccuracyTables({ file }: { readonly file: AccuracyFile }) {
-  const earlierEffort = accuracyEarlierEffortLine(file);
   return (
     <div className="acc">
       {file.models.map((model) => (
@@ -166,7 +163,6 @@ export function AccuracyTables({ file }: { readonly file: AccuracyFile }) {
       ))}
       <p className="tbl-note">{ACCURACY_FORMAT_NOTE}</p>
       <p className="tbl-note">{accuracyRunsFooter(file)}</p>
-      {earlierEffort && <p className="tbl-note" dangerouslySetInnerHTML={{ __html: inline(earlierEffort) }} />}
     </div>
   );
 }

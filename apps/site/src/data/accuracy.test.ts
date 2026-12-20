@@ -9,7 +9,6 @@ import {
   ACCURACY_RUNS_HEAD,
   ACCURACY_TABLE_HEAD,
   accuracyComparison,
-  accuracyEarlierEffortLine,
   accuracyEarlierRunsLine,
   accuracyHomeLine,
   accuracyIntro,
@@ -124,7 +123,7 @@ describe('accuracy', () => {
       expect(text).toContain('Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check)');
       expect(text).toContain('Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low.');
       expect(text).toContain('Seven paired tests. None stays below 0.05 after Holm adjustment.');
-      expect(text).toContain('Earlier Terset 1.7 runs at low reasoning effort on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Haiku 5.5 stay archived');
+      expect(text).not.toContain('Earlier Terset 1.7 runs at low reasoning effort');
       expect(text.match(/Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low\./gu)).toHaveLength(1);
       expect(text.match(/Seven paired tests\. None stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
       expect(text).toContain('overlap on six of seven models (Sol, Helium, Opus, Sonnet, Terra and Luna) and do not all overlap on one (Haiku)');
@@ -176,19 +175,16 @@ describe('accuracy', () => {
     expect(grouped).toContain('used Terset 1.2 on GPT 6.1 Sol');
   });
 
-  it('names archived runs at a prior reasoning effort and links each report', () => {
-    expect(accuracyEarlierEffortLine(FIXTURE)).toBeNull();
+  it('keeps archived prior-effort metadata valid in the schema without advertising it on live pages', () => {
     const withEffort: AccuracyFile = {
       ...FIXTURE,
       earlierEffortRuns: [
         { runId: 'fixture-opus-low', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', modelName: 'Claude Opus 5.5', tersetFormat: '1.5', reasoningEffort: 'low' },
       ],
     };
-    expect(accuracyEarlierEffortLine(withEffort)).toBe(
-      'Earlier Terset 1.5 runs at low reasoning effort on Claude Opus 5.5 stay archived: [fixture-opus-low](https://github.com/stackdeckhq/terset/blob/main/bench/published/2099-01-01/fixture-opus-low.md).',
-    );
-    expect(accuracyMethod(withEffort, 'with-earlier').join(' ')).toContain('fixture-opus-low');
-    expect(accuracyMethod(withEffort, 'without-earlier').join(' ')).toContain('fixture-opus-low');
+    expect(accuracyMethod(withEffort, 'with-earlier').join(' ')).not.toContain('fixture-opus-low');
+    expect(accuracyMethod(withEffort, 'without-earlier').join(' ')).not.toContain('fixture-opus-low');
+    expect(accuracyReadmeBlock(withEffort)).not.toContain('fixture-opus-low');
     const sample = { runId: 'fixture-opus-low', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', modelName: 'Claude Opus 5.5', tersetFormat: '1.5' as const, reasoningEffort: 'low' as const };
     const mediumModels = FIXTURE.models.map((model, index) => (index === 0 ? { ...model, reasoningEffort: 'medium' } : model));
     expect(() => AccuracyFileSchema.parse({ ...FIXTURE, models: mediumModels, earlierEffortRuns: [{ ...sample, tersetFormat: '1.6' }] })).toThrow(/match the current format/u);
