@@ -11,14 +11,15 @@ Use Terset when a prompt holds lists of JSON records. In total it sends fewer to
 
 ## Install
 
-Terset 0.10.0 is on npm, PyPI and crates.io under the MIT license. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
+Terset 0.11.0 is on npm, PyPI and crates.io under the MIT license. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.80 or later (zero dependencies by default).
 
 The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. Use `pnpm add @stackdeck/terset` for JavaScript, `pip install terset` for Python or `cargo add terset` for Rust. Packages with similar names are not Terset.
 
 ## Encode
 
-The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `write_prompt` and `read_rows`.
+The package exports `encode`, `decode`, `RULES`, `rulesFor`, `staticRules`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `static_rules`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
+`"compact"` is the default encoding profile. Try `profile: "readable"` (Python `profile="readable"`, Rust `EncodeOptions::with_profile(EncodeProfile::Readable)`) when a model struggles with compressed tables; it keeps repeated values explicit and can use more tokens. Use `format` alone to pin an exact wire version.
 
 ```js
 import { encode, decode, rulesFor } from "@stackdeck/terset";
@@ -38,7 +39,7 @@ let text = encode(&data)?; // the data, in the user message
 let rules = rules_for(&text)?; // right before the data
 ```
 
-Never write Terset by hand. Always use `encode`. Send `rulesFor(text)` right before the data. It covers every feature the text uses. The static `RULES` constant covers only the oldest tables, so pin `format: "1.4"` when you send `RULES` alone in a cached system prompt:
+Always use `encode`. Send `rulesFor(text)` before each result or cache `staticRules()` once (`static_rules` in Python and Rust). Match the encoder options. `RULES` is legacy only:
 
 ```text
 Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
@@ -94,6 +95,17 @@ For event logs that grow over a session, use Terset Log. Appending never rewrite
 
 Python and Rust use snake_case: `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`.
 
+For readable tables, cache `staticRules({ profile: "readable" })`. For logs use `logRulesFor` instead.
+
+`appendLog` revalidates the full log on every call. Use it for small or untrusted files. In a trusted growing session validate once on load. Retain the columns and options. Each append takes O(1) time relative to earlier rows. `formatLogRow` omits the newline.
+
+```js
+const { columns, options } = readLog(text);
+for (const row of turns) await file.appendFile(formatLogRow(columns, row, options) + "\n");
+```
+
+Treat `readRowsStream` and `iter_rows` output as provisional. Stage rows, validate fields and commit only after EOF confirms the end marker and any closing code fence. Discard the batch on error.
+
 ## Short handles
 
 When ids are long, your code can swap them for 1, 2, 3 before the prompt and map them back after. Flag any handle the input never had. This is a technique, not a package feature.
@@ -101,7 +113,7 @@ When ids are long, your code can swap them for 1, 2, 3 before the prompt and map
 ## When to keep something else
 
 - Compact JSON can tie Terset on tiny data, such as a short mixed-type array.
-- Decoders older than 0.10.0 reject format 1.7 syntax. For them, pass format "1.6" to encode.
+- Decoders older than 0.10.0 reject format 1.7 syntax. Pin format "1.6" for 0.9.x readers, or the newest format your oldest decoder supports.
 
 ## The numbers
 

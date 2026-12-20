@@ -6,6 +6,8 @@ import type { Corruption, Dataset, Format, JsonRoot, Question, TersetFormat } fr
 
 // JSON and TOON primers are copied verbatim from the upstream benchmark.
 export const PRIMERS = {
+  'markdown-table': 'Markdown table: The first row names the columns. Pipes separate cells. A backslash escapes a pipe or a backslash, and <br> marks a line break.',
+  csv: 'CSV: The first row names the columns. Commas separate fields. Quoted fields use doubled quotes for literal quotes. Empty fields are blank or null.',
   'json-compact': 'JSON (compact): Strict JSON without extra whitespace.',
   'json-pretty': 'JSON: Strict JSON objects/arrays with repeated keys per row.',
   toon: 'TOON: Indentation-based. Arrays declare length and fields (e.g., items[N]{f1,f2}:). Rows use single delimiter. Values may be quoted. Keyed maps use key[N:]{fields}: with one `entrykey: values` row per entry. A tabular field may carry sub-fields, e.g. users[N]{name,address{city,country}}:.',
@@ -17,8 +19,39 @@ export function primerFor(format: Format, validText: string): string {
   return PRIMERS[format];
 }
 
+function tableCells(data: JsonRoot): [string[], ...string[][]] {
+  const lists = Object.values(data);
+  const rows = lists[0];
+  const error = new Error('Table formats require a single list of flat records with columns');
+  if (Array.isArray(data) || lists.length !== 1 || !Array.isArray(rows)) throw error;
+  const columns = new Set<string>();
+  const records = rows.map(row => {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw error;
+    const cells = new Map<string, string>();
+    for (const [key, value] of Object.entries(row)) {
+      if (value !== null && typeof value === 'object') throw error;
+      columns.add(key);
+      cells.set(key, String(value ?? ''));
+    }
+    return cells;
+  });
+  if (!columns.size) throw error;
+  const header = [...columns];
+  return [header, ...records.map(record => header.map(key => record.get(key) ?? ''))];
+}
+
+function csvField(value: string): string {
+  return /[,"\r\n]/u.test(value) ? '"' + value.replaceAll('"', '""') + '"' : value;
+}
+
 export function encode(format: Format, data: JsonRoot, tersetFormat: TersetFormat = DEFAULT_TERSET_FORMAT): string {
   switch (format) {
+    case 'markdown-table': {
+      const [header, ...rows] = tableCells(data);
+      const escapeCell = (value: string) => value.replaceAll('\\', '\\\\').replaceAll('|', '\\|').replace(/\r\n?|\n/gu, '<br>');
+      return [header, header.map(() => '---'), ...rows].map(row => `| ${row.map(escapeCell).join(' | ')} |`).join('\n');
+    }
+    case 'csv': return tableCells(data).map(row => row.map(csvField).join(',')).join('\r\n');
     case 'json-compact': return JSON.stringify(data);
     case 'json-pretty': return JSON.stringify(data, null, 2);
     case 'toon': return encodeToon(data);
@@ -28,6 +61,8 @@ export function encode(format: Format, data: JsonRoot, tersetFormat: TersetForma
 
 export function decode(format: Format, text: string): JsonRoot {
   switch (format) {
+    case 'csv':
+    case 'markdown-table': throw new Error(`Decoding ${format} is unsupported because JSON types are lost`);
     case 'json-compact':
     case 'json-pretty': return jsonRootSchema.parse(JSON.parse(text) as unknown);
     case 'toon': return jsonRootSchema.parse(decodeToon(text));
@@ -94,8 +129,12 @@ function corruptJson(data: Dataset['data'], corruption: Corruption): Dataset['da
 // Keep table headers intact while editing the encoded record rows. This mirrors
 // the upstream corruption seam. JSON keeps valid framing after the edit.
 export function encodeDataset(format: Format, dataset: Dataset, tersetFormat: TersetFormat = DEFAULT_TERSET_FORMAT): string {
-  const text = encode(format, dataset.data, tersetFormat);
   const corruption = dataset.corruption;
+  if ((format === 'csv' || format === 'markdown-table')
+    && (!dataset.metadata.supportsCSV || (corruption && corruption.kind !== 'control'))) {
+    throw new Error(`${format} requires an undamaged flat dataset: ${dataset.name}`);
+  }
+  const text = encode(format, dataset.data, tersetFormat);
   if (!corruption || corruption.kind === 'control') return text;
   const damaged = corruptJson(dataset.data, corruption);
   if (format === 'json-compact' || format === 'json-pretty') return encode(format, damaged);

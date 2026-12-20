@@ -128,6 +128,7 @@ function formatOf(value: unknown, name: string): string {
 /** Accuracy files with a format, and the section id that shows each one on a page. */
 const ACCURACY_FILES = [
   { name: 'accuracy-results.json', anchor: 'accuracy' },
+  { name: 'flat-baselines-results.json', anchor: 'flat-baselines' },
   { name: 'budgets-accuracy-results.json', anchor: 'budgets' },
   { name: 'weather-15-accuracy-results.json', anchor: 'weather15' },
   { name: 'weather-12-accuracy-results.json', anchor: 'weather12' },

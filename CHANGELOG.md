@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+- Added `staticRules` and `static_rules` for cached prompts in JavaScript, Python and Rust. The CLI accepts `--static-rules`, `--profile` and `--format`.
+- Added an MCP client and server recipe that verifies reservation IDs locally. Documented incremental log appends and how to stage provisional rows until streaming validation finishes.
+- Added `EncodeProfile` (`"compact"` and `"readable"`) in JavaScript, Python and Rust. The default `"compact"` keeps Format 1.7 output unchanged. Choose `"readable"` (Format 1.5 plain and child tables) when a model struggles with compressed tables, or pin a specific `format` for older decoders. Decoding and fitted rules are unchanged.
+- Added a Node.js CLI (`npx @stackdeck/terset`) to encode JSON from files or stdin, include prompt rules with `--rules`, and decode raw Terset with `-d`.
+- Added an MCP TypeScript SDK v2 recipe for a warehouse inventory tool that returns Terset in one text block.
+
 ## 0.10.0
 
 - JavaScript, Python, and Rust write format 1.7 by default and read formats 1.0 through 1.7 automatically. Pass `format: "1.6"` in JavaScript, `format="1.6"` in Python, or `FormatVersion::V1_6` in Rust to pin 1.6 output (or `"1.5"` through `"1.0"` for earlier versions). Format 1.7 adds inline bare framing for nested objects and lists, packed ISO-8601 digit columns (`col@mask`), a document dictionary (`@dict [...]` with base-36 `^0` to `^z` references), majority-only column defaults (at least 60% and 3 rows across root and child tables), and token-aware candidate selection.

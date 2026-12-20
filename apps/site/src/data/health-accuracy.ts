@@ -51,7 +51,10 @@ function questions(count: number): string {
 
 function pairedLine(file: HealthAccuracyFile): string {
   return file.paired
-    .map((item) => `${FORMAT_LABELS[item.comparisonFormat]} was right on ${questions(item.otherOnly)} Terset missed, and Terset on ${countWord(item.tersetOnly)} it missed.`)
+    .map((item) => {
+      const tersetPart = item.tersetOnly === 0 ? 'and Terset on none.' : `and Terset on ${questions(item.tersetOnly)} it missed.`;
+      return `${FORMAT_LABELS[item.comparisonFormat]} was right on ${questions(item.otherOnly)} Terset missed, ${tersetPart}`;
+    })
     .join(' ');
 }
 

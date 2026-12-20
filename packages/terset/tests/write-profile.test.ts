@@ -16,6 +16,25 @@ interface Answer {
 interface Case extends Answer { records: JsonObject[] }
 interface Rejection extends Answer { invalidColumns?: true }
 
+it("matches boolean prompts and accepted cells for every option pair", () => {
+  const prompts = read("boolean-prompts.json") as { full: string; compact: string };
+  const columns = [{ path: "active", type: "boolean", default: false }] as const;
+  for (const compact of [false, true]) {
+    for (const shortBooleans of [false, true]) {
+      const options = { compact, shortBooleans };
+      const template = compact ? prompts.compact : prompts.full;
+      assert.equal(writePrompt(columns, options), template.replace("{boolean}", shortBooleans ? "1/0" : "true or false"));
+      const readCell = (cell: string) => readRows(cell + "\n" + (compact ? "---" : "END_ROWS"), columns, options);
+      for (const active of [true, false]) {
+        assert.deepEqual(readCell(String(active)), [{ active }]);
+        const digit = active ? "1" : "0";
+        if (shortBooleans) assert.deepEqual(readCell(digit), [{ active }]);
+        else assert.throws(() => readCell(digit), SyntaxError);
+      }
+    }
+  }
+});
+
 it("identifies the write profile suite", () => {
   assert.deepEqual(read("manifest.json"), { profile: "write" });
 });

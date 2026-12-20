@@ -5,19 +5,13 @@ This folder holds the Format 1.0 suite. The versioned folders hold the
 suites for [Format 1.1](#format-11), [Format 1.2](#format-12),
 [Format 1.3](#format-13), [Format 1.4](#format-14), [Format 1.5](#format-15),
 [Format 1.6](#format-16) and [Format 1.7](#format-17).
-The [write profile](#write-profile) has its own suite. JavaScript and
-Python are two separate implementations, each with its own encoder and
-decoder. Both run every format and write profile encode, decode and
-rejection case here in CI, from 1.0 through 1.6. Format 1.7 is opt-in,
-and each implementation runs its suite once it supports 1.7. The tests use
-only their language's standard library.
+JavaScript, Python and Rust run the shared cases for canonical documents,
+the [write profile](#write-profile) and [Log](#log).
 
-The [Log](#log) suite in `log/` is frozen ahead of the package runtimes.
-No package exports a Log API yet. In CI, the JavaScript package test runs
-every Log case and rejection through a reference oracle that is written
-from SPEC.md alone and lives with the package tests. The JavaScript,
-Python and Rust runtimes will run the same files once they ship the Log
-API.
+`static-rules.json` maps every format and both profile names to the exact
+UTF-8 prompt returned by `staticRules` or `static_rules`, without a trailing
+newline. The default matches `compact`. All three implementations check
+these strings independently of the fitted rules for individual documents.
 
 ## Files and JSON shapes
 
@@ -284,6 +278,11 @@ it as `{ "profile": "write" }`.
 - `rejections.json` has the same `name`, `columns` and `text` fields.
   The row reader must refuse each pair. If `"invalidColumns": true`
   appears, the prompt helper must also refuse the columns.
+- `boolean-prompts.json` holds `full` and `compact` prompt templates for
+  one boolean column `active` (`default: false`). Replacing `{boolean}`
+  with `1/0` when `shortBooleans` is true or `true or false` when false
+  must match `writePrompt` byte for byte for all four `(compact,
+  shortBooleans)` combinations.
 
 In a valid case, `columns` is an array of `{ "path": string, "type":
 "string" | "number" | "boolean" }`. The answer starts with the first

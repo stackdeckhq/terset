@@ -70,7 +70,11 @@ by date. The current guidance below is dated 2026-12-03, and the Format
 1.7 sentences are dated 2026-12-08. The 1.7 encoder prices its candidates
 with those sentences, so the frozen 1.7 choice uses the 2026-12-08 wording
 and the token estimate in "Candidate selection (format 1.7)". Performance
-and package APIs are also outside the freeze. In the current packages, use
+and package APIs are also outside the freeze. The `profile` option expresses
+intent. The default `"compact"` currently selects format 1.7. The `"readable"`
+profile selects canonical format 1.5 with plain tables and child tables.
+Neither adds wire syntax. These choices may change in future releases.
+Use `format` alone to pin an exact version for an older decoder. For example, use
 `encode(value, { format: "1.6" })` in JavaScript or
 `encode(value, format="1.6")` in Python to pin 1.6 text. Use `"1.5"`,
 `"1.4"`, `"1.3"`, `"1.2"`, `"1.1"` or `"1.0"` to write an earlier version.
@@ -1311,15 +1315,39 @@ finite numbers keep their IEEE-754 value. Precision lost before encoding
 cannot come back. NFC and NFD text stay different code units, in values and
 in keys. Available memory and runtime stack limits also constrain input size.
 
+## Cached reading rules
+
+Use JavaScript `staticRules(options)`, Python `static_rules(**options)` or
+Rust `static_rules(options)` once in a cached system prompt. Match the
+encoder's options on each call. Choose a profile or pin a format. Validation
+and defaults match the encoder. Send each document without a rules prefix.
+Log headers have separate rules. Exact strings live in
+`conformance/static-rules.json`.
+
+| Format | Profile | Prompt |
+| --- | --- | --- |
+| 1.0 through 1.4 | | Unchanged `RULES` baseline |
+| 1.5 | readable | Baseline plus both child table rules |
+| 1.6 | | All fitted rules with the blank and break row changes below |
+| 1.7 | compact (default) | Current rules with both template forms, inline in place of JSON, and scoped dictionary references |
+
+For 1.6 and 1.7 the empty cell rule also describes column defaults,
+including template defaults. Omit the separate default sentence. The
+break row rule applies only when every cell lists a field by name.
+Dictionary references and caret escaping apply only to a document that
+starts with `@dict`. Fitted rules still depend on each individual document.
+
 ## Rules guidance, 2026-11-29
 
 This section is outside the format freeze. No legend is written into the
-data. The package exports `RULES` for the default format in a shared
-system prompt. Use the fitted rules for child tables.
+data. Send the fitted rules from `rulesFor(text)` (`rules_for(text)` in
+Python and Rust) for default output. The static `RULES` export covers
+only the legacy 1.0 to 1.4 baseline (pin format 1.4 when sending `RULES`
+alone in a shared system prompt).
 
 > Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 
-`rulesFor(text)` in JavaScript and `rules_for(text)` in Python return only
+`rulesFor(text)` in JavaScript and `rules_for(text)` in Python and Rust return only
 the sentences whose constructs appear in canonical encoded text. Sentences
 keep this order and join with single spaces:
 
@@ -1355,8 +1383,9 @@ unless a default column fills it. Text with no trigger returns
 the empty string `""`. Invalid format text raises the same error as
 `decode`. Text whose first line ends with a Log marker follows "Log rules
 guidance" instead.
-A sender may use `RULES` for default output or send the fitted line
-returned for any encoded text. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
+Send the fitted line from `rulesFor(text)` (`rules_for(text)` in Python and Rust)
+for default output; the static `RULES` constant covers only the legacy 1.0 to 1.4
+baseline. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
 and are separate from the frozen conformance suite.
 
 ## Format 1.7 rules guidance, 2026-12-08

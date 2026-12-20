@@ -32,14 +32,14 @@ Zero-dependency core:
 
 ```toml
 [dependencies]
-terset = "0.10"
+terset = "0.11"
 ```
 
 With `serde_json::Value` and `Serialize`/`Deserialize` support:
 
 ```toml
 [dependencies]
-terset = { version = "0.10", features = ["serde"] }
+terset = { version = "0.11", features = ["serde"] }
 ```
 
 ## Quick start
@@ -60,6 +60,20 @@ fn main() -> Result<(), terset::Error> {
     println!("{rules}\n{text}");
     Ok(())
 }
+```
+
+### Choosing an encoding profile
+
+`EncodeProfile::Compact` is the default. Try `EncodeProfile::Readable` when your
+model struggles with compressed tables. It keeps repeated values explicit and can
+use more tokens. Compare both on your own questions. Profiles follow that goal
+across releases. Use `with_format` to pin a wire version.
+
+```rust
+use terset::{encode_with, EncodeOptions, EncodeProfile, JsonValue};
+
+let input = JsonValue::parse_json(r#"[{"name":"Ada"},{"name":"Ben"}]"#)?;
+let text = encode_with(&input, EncodeOptions::with_profile(EncodeProfile::Readable))?;
 ```
 
 ### Pinning an earlier format version
@@ -89,9 +103,27 @@ let v16 = encode_with(&input, EncodeOptions::with_format(FormatVersion::V1_6))?;
 }
 ```
 
+## Cached prompts and growing logs
+
+Cache `static_rules(EncodeOptions::default())` once for default data. For readable tables, use `static_rules(EncodeOptions::with_profile(EncodeProfile::Readable))`. Match the options passed to `encode_with` and send only the data each turn.
+
+`append_log` revalidates the full log on every call. Use it for small or untrusted files. For a trusted growing session, call `read_log` once on load. Keep its columns and options. Appending takes O(1) time relative to prior rows. `format_log_row` omits the newline, so use `writeln!` on a file opened for append.
+
+```rust
+use std::io::Write;
+use terset::{format_log_row, read_log};
+
+let log = read_log(&text)?;
+for row in turns {
+    writeln!(file, "{}", format_log_row(&log.columns, &row, Some(&log.options))?)?;
+}
+```
+
 ## Write profile (v1, v2, and streaming)
 
 Use the write profile when your code defines the columns and a language model writes the rows.
+
+Rows from `iter_rows` are provisional until EOF confirms the end marker and any closing code fence. Stage rows locally and validate application fields before committing. On truncation, `?` returns an `Error` with `ErrorKind::WriteProfile` and drops the staged rows.
 
 ```rust
 use terset::{iter_rows, read_rows, write_prompt, WriteColumn, WriteColumnType, WriteDefault, WriteOptions};
@@ -113,9 +145,11 @@ assert_eq!(rows.len(), 2);
 
 // Incremental streaming parse from LLM token chunks
 let chunks = ["100\t\t", "1\n101\tclosed\t0\n", "---"];
-let streamed: Vec<_> = iter_rows(chunks, &cols, Some(&opts))?
+let staged: Vec<_> = iter_rows(chunks, &cols, Some(&opts))?
     .collect::<Result<Vec<_>, _>>()?;
-assert_eq!(streamed, rows);
+assert_eq!(staged, rows);
+validate_fields(&staged)?;
+commit(staged)?;
 ```
 
 ## Throughput benchmark
@@ -129,6 +163,28 @@ Measured on Apple Silicon (`cargo run --release --example bench`, default format
 | USGS Earthquakes | 157,389 | 50,809 | 32.4 | 80.3 | 618.1 | 30.5 | 78.5 | 623.2 | 0.15 / 0.60 | 2.5x | 19.1x |
 
 Note: Terset decode runs full canonical validation (including re-encoding verification) on every call, whereas `serde_json` performs raw JSON parsing only.
+
+## Benchmarks and agents
+
+<!-- docs:rust-benchmarks -->
+On 244 questions and seven models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
+
+With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more. Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer.
+
+Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables); Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos); Haiku (-6 on nested orders, -2 on keyed objects); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
+
+The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate.
+
+The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
+
+Some models included working before their answer. The benchmark page also shows how scores change when the same final-line check is applied to every format.
+
+Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
+
+- **Full token counts and answer accuracy:** [terset.dev/benchmark](https://terset.dev/benchmark)
+- **Format spec and API docs:** [terset.dev/format](https://terset.dev/format) and [docs.rs/terset](https://docs.rs/terset)
+- **Agent skill:** This crate ships `SKILL.md` at the crate root (`terset/SKILL.md`), synced with [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md) and [terset.dev/agents](https://terset.dev/agents).
+<!-- /docs:rust-benchmarks -->
 
 ## Verification
 

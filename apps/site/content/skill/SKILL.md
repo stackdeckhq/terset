@@ -17,8 +17,9 @@ Terset writes a set of JSON records as one terse table, so a prompt carries the 
 
 ## Encode
 
-The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `write_prompt` and `read_rows`.
+The package exports `encode`, `decode`, `RULES`, `rulesFor`, `staticRules`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `static_rules`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
+`"compact"` is the default encoding profile. Try `profile: "readable"` (Python `profile="readable"`, Rust `EncodeOptions::with_profile(EncodeProfile::Readable)`) when a model struggles with compressed tables; it keeps repeated values explicit and can use more tokens. Use `format` alone to pin an exact wire version.
 
 ```js
 {{USAGE}}
@@ -32,7 +33,7 @@ The package exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `
 {{RSUSAGE}}
 ```
 
-Never write Terset by hand. Always use `encode`. Send `rulesFor(text)` right before the data. It covers every feature the text uses. The static `RULES` constant covers only the oldest tables, so pin `format: "1.4"` when you send `RULES` alone in a cached system prompt:
+Always use `encode`. Send `rulesFor(text)` before each result or cache `staticRules()` once (`static_rules` in Python and Rust). Match the encoder options. `RULES` is legacy only:
 
 ```text
 {{RULES}}
@@ -70,6 +71,17 @@ For event logs that grow over a session, use Terset Log. Appending never rewrite
 - `logRulesFor(header)` gives the log rules from the header line alone.
 
 Python and Rust use snake_case: `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`.
+
+For readable tables, cache `staticRules({ profile: "readable" })`. For logs use `logRulesFor` instead.
+
+`appendLog` revalidates the full log on every call. Use it for small or untrusted files. In a trusted growing session validate once on load. Retain the columns and options. Each append takes O(1) time relative to earlier rows. `formatLogRow` omits the newline.
+
+```js
+const { columns, options } = readLog(text);
+for (const row of turns) await file.appendFile(formatLogRow(columns, row, options) + "\n");
+```
+
+Treat `readRowsStream` and `iter_rows` output as provisional. Stage rows, validate fields and commit only after EOF confirms the end marker and any closing code fence. Discard the batch on error.
 
 ## Short handles
 

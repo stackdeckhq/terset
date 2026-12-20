@@ -18,6 +18,7 @@ const TersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.
 export const AccuracyRowSchema = z.strictObject({
   format: AccuracyFormatSchema,
   correct: Count,
+  lastLineCorrect: Count.optional(),
   total: Count.min(1),
   /** Wilson 95% interval of correct / total. */
   low: Share,
@@ -26,31 +27,56 @@ export const AccuracyRowSchema = z.strictObject({
   outputTokens: Count,
   /** US dollars at API list price: input and output tokens times list price. */
   totalCost: Usd,
-}).refine((row) => row.correct <= row.total && row.low <= row.correct / row.total && row.correct / row.total <= row.high, 'Inconsistent score');
+}).refine(
+  (row) => row.correct <= row.total
+    && row.low <= row.correct / row.total
+    && row.correct / row.total <= row.high
+    && (row.lastLineCorrect === undefined || (row.correct <= row.lastLineCorrect && row.lastLineCorrect <= row.total)),
+  'Inconsistent score',
+);
 
 export const AccuracyModelSchema = z.strictObject({
   /** The model id the requests named. */
   id: z.string().min(1),
   /** The model as the vendor names it. */
   name: z.string().min(1),
+  /** How the run collected answers: direct HTTP API or a subscription CLI. */
+  via: z.enum(['http', 'codex', 'agy', 'claude']),
+  /** Reasoning effort recorded by the runner, when the transport specifies one. */
+  reasoningEffort: z.string().min(1).optional(),
   /**
    * How input tokens were counted: as the model API reported them, or as exact
-   * o200k_base counts of the submitted prompt (runs through the Codex CLI).
+   * o200k_base counts of the submitted prompt (subscription CLI runs).
    */
   inputTokensFrom: z.enum(['model-report', 'o200k_base']),
-  inputPerMillion: z.number().positive(),
-  outputPerMillion: z.number().positive(),
+  inputPerMillion: Usd,
+  outputPerMillion: Usd,
   priceSource: z.url({ protocol: /^https$/u }),
   priceReadOn: z.iso.date(),
   /** One row per format, Terset first. */
   rows: z.array(AccuracyRowSchema).length(ACCURACY_FORMATS.length),
-}).refine((model) => model.rows.every((row, index) => row.format === ACCURACY_FORMATS[index]), 'Rows must be in format order, Terset first');
+  /** Terset versus compact JSON on matching questions, with exact two-sided McNemar p. */
+  paired: z.strictObject({ tersetOnlyWins: Count, compactOnlyWins: Count, bothRight: Count, bothWrong: Count, pValue: Share }),
+}).refine((model) => model.inputTokensFrom === 'o200k_base' || (model.inputPerMillion > 0 && model.outputPerMillion > 0), 'HTTP prices must be positive')
+  .refine((model) => (model.via === 'http') === (model.inputTokensFrom === 'model-report'), 'via must agree with inputTokensFrom')
+  .refine((model) => model.rows.every((row, index) => row.format === ACCURACY_FORMATS[index]), 'Rows must be in format order, Terset first')
+  .refine((model) => {
+    const terset = model.rows.find((row) => row.format === 'terset');
+    const compact = model.rows.find((row) => row.format === 'json-compact');
+    if (!terset || !compact) return false;
+    const { tersetOnlyWins, compactOnlyWins, bothRight, bothWrong } = model.paired;
+    return tersetOnlyWins + compactOnlyWins + bothRight + bothWrong === terset.total
+      && bothRight + tersetOnlyWins === terset.correct
+      && bothRight + compactOnlyWins === compact.correct;
+  }, 'Paired counts must agree with terset and json-compact rows');
 
 export const AccuracyKindIdSchema = z.enum(ACCURACY_KINDS);
 
 /** Input tokens one model reported for one kind of data, summed per format over its rows. */
 export const AccuracyKindModelSchema = z.strictObject({
   id: z.string().min(1),
+  /** Correct answers with Terset minus those with compact JSON. */
+  correctDelta: z.number().int(),
   inputTokens: z.strictObject({ terset: Count.min(1), 'json-compact': Count.min(1), 'json-pretty': Count.min(1), toon: Count.min(1) }),
 });
 
@@ -70,7 +96,7 @@ export const AccuracyFileSchema = z.strictObject({
     publishedPath: z.string().regex(/^bench\/published\/[\w./-]+$/u),
     /** The model the run holds. */
     model: z.string().min(1),
-    /** Failed attempts, each retried in the same run. One request can fail more than once. The file keeps each one. */
+    /** Failed or interrupted attempts, each retried in the same run. */
     failedRequests: Count,
   })).min(1),
   /** Earlier runs of the same questions with an earlier format. The site links them and shows no table for them. */

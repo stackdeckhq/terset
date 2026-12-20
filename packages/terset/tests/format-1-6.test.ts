@@ -247,3 +247,22 @@ it("streams Write Profile v2 rows incrementally via readRowsStream", async () =>
     for await (const row of readRowsStream(["1\t10\n"], columns, { compact: true })) seen.push(row);
   }, SyntaxError);
 });
+
+it("yields provisional rows before EOF then rejects truncated streams", async () => {
+  for (const compact of [false, true]) {
+    for (const fenced of [false, true]) {
+      let eof = false;
+      function* chunks() {
+        if (fenced) yield "```tsv\n";
+        yield "pear\n";
+        if (fenced) yield compact ? "---\n" : "END_ROWS\n";
+        eof = true;
+      }
+      const rows = readRowsStream(chunks(), [{ path: "label", type: "string" }], { compact });
+      assert.deepEqual(await rows.next(), { value: { label: "pear" }, done: false });
+      assert.equal(eof, false);
+      await assert.rejects(rows.next(), SyntaxError);
+      assert.equal(eof, true);
+    }
+  }
+});

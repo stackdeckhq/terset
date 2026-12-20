@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decode, encode, rulesFor, writePrompt } from '@stackdeck/terset';
+import { decode, encode, rulesFor, staticRules, writePrompt } from '@stackdeck/terset';
 import type { WriteColumn } from '@stackdeck/terset';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import npmPackage from '../../../packages/terset/package.json' with { type: 'json' };
@@ -90,6 +90,42 @@ const rows = await extract(model, ${JSON.stringify(SOURCE)});
 console.log(JSON.stringify({ calls, answer, rows }));`;
 }
 
+// Stand-in types for @modelcontextprotocol/server v2; --checkJs proves agreement with this stub.
+const MCP_STUB = `export const tools = new Map();
+export class McpServer {
+  registerTool(name, { inputSchema }, handler) {
+    tools.set(name, { fields: Object.keys(inputSchema.shape), lookup: input => handler(inputSchema.parse(input)) });
+  }
+}`;
+const MCP_TYPES = `export class McpServer {
+  constructor(info: { name: string; version: string });
+  registerTool<T>(name: string, options: { description: string; inputSchema: { parse(input: unknown): T } },
+    handler: (args: T) => Promise<{ content: { type: "text"; text: string }[] }> | { content: { type: "text"; text: string }[] }): void;
+}`;
+const ZOD_STUB = `export function number() {
+  return { int() { return this; }, positive() { return this; }, parse(value) { return value; } };
+}
+export function string() {
+  const schema = {
+    describe: () => schema,
+    parse: value => value,
+  };
+  return schema;
+}
+export function object(shape) {
+  return {
+    shape,
+    parse: input => Object.fromEntries(
+      Object.entries(shape).map(([key, field]) => [key, field.parse(input[key])]),
+    ),
+  };
+}`;
+const ZOD_TYPES = `interface Schema<T> { parse(input: unknown): T }
+interface StringSchema extends Schema<string> { describe(text: string): StringSchema }
+export function string(): StringSchema;
+export function number(): { int(): { positive(): Schema<number> } };
+export function object<T>(shape: { [K in keyof T]: Schema<T[K]> }): Schema<T>;`;
+
 const PY_STUB = `class Reply:
     def __init__(self, text: str) -> None:
         self.text = text
@@ -142,13 +178,11 @@ class FastMCP:
 
 function pyFastMcpRunner(module: string): string {
   return `import json
-from ${module} import get_records, mcp
+from inspect import signature
+from ${module} import inventory, mcp
 
-with open(${JSON.stringify(DATA_FILE)}, encoding="utf-8") as file:
-    data = json.load(file)
-terset_text = get_records(data)
-raw_json = get_records(data, "json")
-print(json.dumps({"tools": mcp.tools, "terset": terset_text, "json": raw_json}))`;
+print(json.dumps({"tools": mcp.tools, "fields": list(signature(inventory).parameters),
+                  "terset": inventory("east"), "empty": inventory("unknown")}))`;
 }
 
 beforeAll(() => {
@@ -157,6 +191,50 @@ beforeAll(() => {
   write(join(ROOT, 'package.json'), JSON.stringify({ type: 'module' }));
   write(join(pkg, 'package.json'), JSON.stringify({ type: npmPackage.type, exports: npmPackage.publishConfig.exports }));
   buildTerset(join(pkg, 'dist'));
+  const mcpDir = join(ROOT, 'node_modules', '@modelcontextprotocol/server');
+  write(join(mcpDir, 'package.json'), JSON.stringify({ type: 'module', main: './index.js', types: './index.d.ts' }));
+  write(join(mcpDir, 'index.js'), MCP_STUB);
+  write(join(mcpDir, 'index.d.ts'), MCP_TYPES);
+  const sdk = join(ROOT, 'node_modules', '@modelcontextprotocol/sdk');
+  write(join(sdk, 'package.json'), JSON.stringify({ type: 'module' }));
+  write(join(sdk, 'inMemory.js'), `export class InMemoryTransport {
+    static createLinkedPair() { const link = new Map(); return [link, link]; }
+  }`);
+  write(join(sdk, 'inMemory.d.ts'), 'export class InMemoryTransport { static createLinkedPair(): [unknown, unknown] }');
+  write(join(sdk, 'server/mcp.js'), `export class McpServer {
+    tools = new Map();
+    registerTool(name, options, handler) { this.tools.set(name, handler); }
+    async connect(link) { link.set("tools", this.tools); }
+    async close() {}
+  }`);
+  write(join(sdk, 'server/mcp.d.ts'), `export class McpServer {
+    constructor(info: { name: string; version: string });
+    registerTool<T>(name: string, options: { inputSchema: { [K in keyof T]: { parse(input: unknown): T[K] } } },
+      handler: (args: T) => Promise<{ content: { type: "text"; text: string }[] }>): void;
+    connect(link: unknown): Promise<void>;
+    close(): Promise<void>;
+  }`);
+  write(join(sdk, 'client/index.js'), `export const calls = [];
+  export class Client {
+    async connect(link) { this.tools = link.get("tools"); }
+    async callTool(call) { calls.push(call); return this.tools.get(call.name)(call.arguments); }
+    async close() {}
+  }`);
+  write(join(sdk, 'client/index.d.ts'), `export class Client {
+    constructor(info: { name: string; version: string });
+    connect(link: unknown): Promise<void>;
+    callTool(call: { name: string; arguments: Record<string, unknown> }): Promise<{ content: unknown; isError?: boolean }>;
+    close(): Promise<void>;
+  }`);
+  const zodDir = join(ROOT, 'node_modules', 'zod');
+  write(join(zodDir, 'package.json'), JSON.stringify({
+    type: 'module',
+    exports: { '.': { types: './index.d.ts', default: './index.js' }, './v4': { types: './v4.d.ts', default: './v4.js' } },
+  }));
+  write(join(zodDir, 'v4.js'), ZOD_STUB);
+  write(join(zodDir, 'v4.d.ts'), ZOD_TYPES);
+  write(join(zodDir, 'index.js'), `export * as z from "./v4.js";`);
+  write(join(zodDir, 'index.d.ts'), `export * as z from "./v4.js";`);
   const ai = join(ROOT, 'node_modules', 'ai');
   write(join(ai, 'package.json'), JSON.stringify({ type: 'module', exports: { '.': { types: './index.d.ts', default: './index.js' } } }));
   write(join(ai, 'index.js'), AI_STUB);
@@ -215,6 +293,64 @@ describe('recipes', () => {
     expectRoundTrip(parse(run.stdout));
   });
 
+  it('registers the MCP inventory tool and returns one text block per lookup', () => {
+    const runner = join(ROOT, 'run-mcp.mjs');
+    write(runner, `import { createServer } from "./${recipe('mcp-sdk-js').filename}";
+import { tools } from "@modelcontextprotocol/server";
+createServer();
+const { fields, lookup } = tools.get("inventory");
+console.log(JSON.stringify({
+  names: [...tools.keys()],
+  fields,
+  terset: await lookup({ warehouse: "east" }),
+  empty: await lookup({ warehouse: "unknown" }),
+}));`);
+    const run = spawnSync(process.execPath, [runner], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    const output = JSON.parse(run.stdout) as { terset: { content: [{ text: string }] } };
+    const text = encode(ROWS);
+    const prefix = `${rulesFor(text)}\n`;
+    expect(output).toEqual({
+      names: ['inventory'],
+      fields: ['warehouse'],
+      terset: { content: [{ type: 'text', text: prefix + text }] },
+      empty: { content: [{ type: 'text', text: '[]' }] },
+    });
+    expect(decode(output.terset.content[0].text.slice(prefix.length))).toEqual(ROWS);
+  });
+
+  it('caches one prompt, keeps exact IDs and blocks untrusted reservations', () => {
+    const runner = join(ROOT, 'run-agent.mjs');
+    write(runner, `import { run } from "./${recipe('mcp-client-js').filename}";
+import { calls } from "@modelcontextprotocol/sdk/client/index.js";
+import assert from "node:assert/strict";
+const prompts = [];
+const model = async prompt => {
+  prompts.push(prompt);
+  return { name: "reserve", arguments: { sku: "0007", qty: 1 } };
+};
+const result = await run("east", model);
+const empty = await run("missing", model);
+await assert.rejects(run("east", async () => ({
+  name: "reserve", arguments: { sku: "7", qty: 1 }
+})), /Invalid reservation/);
+console.log(JSON.stringify({ prompts, calls, result, empty }));`);
+    const run = spawnSync(process.execPath, [runner], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    const stock = [{ sku: '0007', qty: 2 }, { sku: 'B-220', qty: 5 }];
+    expect(JSON.parse(run.stdout)).toEqual({
+      prompts: [{ system: staticRules(), text: encode(stock) }],
+      calls: [
+        { name: 'inventory', arguments: { warehouse: 'east' } },
+        { name: 'reserve', arguments: { sku: '0007', qty: 1 } },
+        { name: 'inventory', arguments: { warehouse: 'missing' } },
+        { name: 'inventory', arguments: { warehouse: 'east' } },
+      ],
+      result: { rows: stock, receipt: 'Reserved 1 of 0007' },
+      empty: { rows: [], receipt: null },
+    });
+  });
+
   it('type checks the JavaScript recipes with strict TypeScript', { timeout: 30_000 }, () => {
     const files = RECIPES.filter((item) => item.lang === 'js').map((item) => join(ROOT, item.filename));
     const check = spawnSync(process.execPath, [
@@ -240,13 +376,11 @@ describe('recipes', () => {
       env: { PATH: process.env.PATH ?? '', PYTHONPATH: [ROOT, PY_SRC, STUBS_PY].join(':') },
     });
     expect(run.status, run.stderr).toBe(0);
-    const output = JSON.parse(run.stdout) as { readonly tools: readonly string[]; readonly terset: string; readonly json: unknown };
-    const text = encode(COMPARE_EXAMPLE);
+    const output = JSON.parse(run.stdout) as { readonly terset: string };
+    const text = encode(ROWS);
     const before = `${rulesFor(text)}\n`;
-    expect(output.tools).toEqual(['get_records']);
-    expect(output.terset).toBe(`${before}${text}`);
-    expect(decode(output.terset.slice(before.length))).toEqual(COMPARE_EXAMPLE);
-    expect(output.json).toEqual(COMPARE_EXAMPLE);
+    expect(output).toEqual({ tools: ['inventory'], fields: ['warehouse'], terset: before + text, empty: '[]' });
+    expect(decode(output.terset.slice(before.length))).toEqual(ROWS);
   });
 
   it.skipIf(!process.env.CI && mypyMissing)(

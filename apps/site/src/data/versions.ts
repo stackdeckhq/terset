@@ -165,7 +165,7 @@ export const CHILD_MARGIN_BYTES = 256;
 export const CHILD_MARGIN_LINE = `Lists of records inside rows stay JSON unless child tables save at least ${String(CHILD_MARGIN_BYTES)} UTF-8 bytes.`;
 
 /** The caveat for readers on an older package, with the option that keeps them working. */
-export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject format ${DEFAULT_FORMAT} syntax. For them, pass format "${PREVIOUS_FORMAT}" to encode.`;
+export const OLD_READER_LINE = `Decoders older than ${DEFAULT_FORMAT_SINCE} reject format ${DEFAULT_FORMAT} syntax. Pin format "${PREVIOUS_FORMAT}" for 0.9.x readers, or the newest format your oldest decoder supports.`;
 
 const VERSION_STATUS: Readonly<Record<(typeof FORMAT_VERSIONS)[number], string>> = {
   '1.0': 'The first version. Later versions do not change what its text means.',

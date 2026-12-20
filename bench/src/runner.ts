@@ -1,14 +1,14 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Client } from './clients.ts';
-import { CodexTurnError } from './codex-client.ts';
+import { SubscriptionTurnError } from './subscription.ts';
 import { loadSuite } from './data.ts';
 import type { SuiteRecord } from './data.ts';
 import { fingerprint, key, reserveInput } from './plan.ts';
 import type { Task } from './plan.ts';
 import { markdown, summaries } from './report.ts';
-import { budgetsSchema, codexCollectionSchema, DEFAULT_TERSET_FORMAT, encodersSchema, inputReservationSchema, modelSchema, responseSchema, resultSchema, runIdSchema } from './schema.ts';
-import type { Budgets, CodexCollection, Encoders, Failure, InputReservation, Response, Result, Row, TersetFormat, TersetRules, Usage } from './schema.ts';
+import { budgetsSchema, collectionSchema, DEFAULT_TERSET_FORMAT, encodersSchema, inputReservationSchema, modelSchema, responseSchema, resultSchema, runIdSchema } from './schema.ts';
+import type { Budgets, Collection, Encoders, Failure, InputReservation, Response, Result, Row, TersetFormat, TersetRules, Usage } from './schema.ts';
 import { score } from './scoring.ts';
 
 async function installedVersion(name: keyof Encoders): Promise<string> {
@@ -54,7 +54,7 @@ export async function readSavedRun(directory: string, runId: string): Promise<Re
 export async function run(options: {
   runId: string; directory: string; tasks: Task[]; client: Client; mode: Result['mode']; budgets: Budgets;
   inputReservation?: InputReservation; suite?: SuiteRecord;
-  collection?: CodexCollection; concurrency?: number; signal?: AbortSignal;
+  collection?: Collection; concurrency?: number; signal?: AbortSignal;
   onProgress?: (recorded: number, planned: number) => void;
   /** The Terset format the tasks were planned with. The fingerprint already covers the prompts. */
   tersetFormat?: TersetFormat;
@@ -64,8 +64,9 @@ export async function run(options: {
   for (const task of options.tasks) modelSchema.parse(task.model);
   const budgets = budgetsSchema.parse(options.budgets);
   const inputReservation = inputReservationSchema.parse(options.inputReservation ?? {});
-  const collection = codexCollectionSchema.optional().parse(options.collection);
-  if ((options.mode === 'codex') !== (collection !== undefined)) throw new Error('Codex mode requires collection metadata');
+  const collection = collectionSchema.optional().parse(options.collection);
+  const transport = options.mode === 'fake' || options.mode === 'http' ? undefined : `${options.mode}-cli-subscription`;
+  if (collection?.transport !== transport) throw new Error('Collection metadata must match the benchmark mode');
   const concurrency = options.concurrency ?? 1;
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new Error('Concurrency must be a positive integer');
   if (options.client.maxOutputTokens !== budgets.perCallMaxOutputTokens) throw new Error('Client output cap must equal the run per-call output limit');
@@ -112,7 +113,7 @@ export async function run(options: {
       if (!task || done.has(id) || task.question.groundTruth !== row.expected
         || score(row.text, task.question) !== row.correct) throw new Error('Result rows do not match the plan');
       if (collection && (row.toolInvocations !== 0 || row.inputTokens !== task.estimatedInputTokens || row.outputTokens === 0)) {
-        throw new Error('Codex rows do not match the collection settings');
+        throw new Error('Subscription rows do not match the collection settings');
       }
       done.add(id);
     }
@@ -185,7 +186,7 @@ export async function run(options: {
       try {
         const answer = responseSchema.parse(await options.client.ask(task.model, task.prompt));
         if (collection && (answer.toolInvocations !== 0 || answer.inputTokens !== task.estimatedInputTokens || answer.outputTokens === 0)) {
-          throw new CodexTurnError('Codex answer does not match the collection settings');
+          throw new SubscriptionTurnError('Subscription answer does not match the collection settings');
         }
         return { attempt, task, answer };
       } catch (error) { return { attempt, task, error }; }
@@ -229,7 +230,7 @@ export async function run(options: {
       active.delete(attempt);
       if ('error' in settlement) {
         attempt.status = 'failed';
-        if (settlement.error instanceof CodexTurnError) attempt.diagnostic = settlement.error.message;
+        if (settlement.error instanceof SubscriptionTurnError) attempt.diagnostic = settlement.error.message;
         failureReason ??= attempt.diagnostic ? `request failed: ${attempt.diagnostic}; usage reserved` : reservedReason;
       } else {
         const { answer } = settlement;

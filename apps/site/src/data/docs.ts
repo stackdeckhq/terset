@@ -6,7 +6,7 @@
 import type { JsonRoot } from '../lib/format.ts';
 import { RUST_INSTALL, RUST_LANG_NOTES, RUST_QUICK_START } from './docs-rust.ts';
 import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
-import { CONFORMANCE_SUITES, DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT, VERSIONS_TEXT } from './versions.ts';
+import { DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT } from './versions.ts';
 
 export const DOC_LANGS = ['js', 'py', 'rs'] as const;
 export type DocLang = (typeof DOC_LANGS)[number];
@@ -28,6 +28,7 @@ export interface CodeSample {
 
 /** The public names that differ between the two packages. */
 export const NAMES: PerLang<{
+  readonly staticRules: string;
   readonly rulesFor: string;
   readonly encode: string;
   readonly decode: string;
@@ -37,9 +38,9 @@ export const NAMES: PerLang<{
   /** The error a rejected write-profile answer raises. */
   readonly answerError: string;
 }> = {
-  js: { rulesFor: 'rulesFor', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'writePrompt', readRows: 'readRows', answerError: 'SyntaxError' },
-  py: { rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'ValueError' },
-  rs: { rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'Error' },
+  js: { staticRules: 'staticRules', rulesFor: 'rulesFor', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'writePrompt', readRows: 'readRows', answerError: 'SyntaxError' },
+  py: { staticRules: 'static_rules', rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'ValueError' },
+  rs: { staticRules: 'static_rules', rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'Error' },
 };
 
 // Head of the page and the READMEs
@@ -81,9 +82,9 @@ export const QUICK_START_INTRO = 'Encode the data and send its rules line right 
 export const CHEAT_INTRO = 'Common shapes, as JSON and as the text `encode` writes for them. The Terset side is made by the encoder when the site builds. The gaps are tabs.';
 export const API_INTRO = 'Every public name across all three packages. Pick a language to see its signatures, errors and examples.';
 export const EXPORTS_LINE: PerLang<string> = {
-  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`RULES\`, \`writePrompt\`, \`readRows\`, \`readRowsStream\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeOptions\`, \`WriteColumn\` and \`WriteOptions\`.`,
-  py: '`terset` exports `encode`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot` and `FormatVersion`, and the `WriteColumn` typed dict.',
-  rs: '`terset` exports `encode`, `encode_with`, `decode`, `rules_for`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, `JsonValue`, `JsonObject`, `JsonString`, `FormatVersion`, `EncodeOptions`, `WriteColumn`, `WriteColumnType`, `WriteDefault`, `WriteOptions`, `RowStream`, `Error` and `ErrorKind` (plus `serde` helpers behind the `serde` feature).',
+  js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`staticRules\`, \`RULES\`, \`writePrompt\`, \`readRows\`, \`readRowsStream\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeProfile\`, \`EncodeOptions\`, \`WriteColumn\` and \`WriteOptions\`.`,
+  py: '`terset` exports `encode`, `decode`, `rules_for`, `static_rules`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot`, `EncodeProfile` and `FormatVersion`, and the `WriteColumn` typed dict.',
+  rs: '`terset` exports `encode`, `encode_with`, `decode`, `rules_for`, `static_rules`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, `JsonValue`, `JsonObject`, `JsonString`, `FormatVersion`, `EncodeProfile`, `EncodeOptions`, `WriteColumn`, `WriteColumnType`, `WriteDefault`, `WriteOptions`, `RowStream`, `Error` and `ErrorKind` (plus `serde` helpers behind the `serde` feature).',
 };
 
 /** The first line of each package README. */
@@ -167,10 +168,9 @@ export const IMPLEMENTATIONS: readonly Implementation[] = DOC_LANGS.map(implemen
 
 export const IMPLEMENTATIONS_CAPTION = 'Implementations';
 export const IMPLEMENTATIONS_HEAD: readonly string[] = ['Language', 'Package', 'Install', 'Conformance'];
-export const IMPLEMENTATIONS_ROWS: readonly (readonly string[])[] = IMPLEMENTATIONS.map((row) => [row.language, `[${row.packageName}](${row.href})`, `\`${row.install}\``, `Passes the ${VERSIONS_TEXT} suites`]);
+export const IMPLEMENTATIONS_ROWS: readonly (readonly string[])[] = IMPLEMENTATIONS.map((row) => [row.language, `[${row.packageName}](${row.href})`, `\`${row.install}\``, `Passes the ${DEFAULT_FORMAT} suite`]);
 
-/** Where the suites live, with a link to each. */
-export const IMPLEMENTATIONS_NOTE = `All three packages run the shared test suites at ${new Intl.ListFormat('en').format(CONFORMANCE_SUITES.map((suite) => `[${suite.path}](${suite.url}) for ${suite.version}`))}.`;
+export const IMPLEMENTATIONS_NOTE = `All three packages also run the shared suites for earlier formats. See [versions and conformance suites](${SITE_URL}/format#versions).`;
 
 /** The list as Markdown, for /docs.md and the READMEs. */
 export function implementationsMarkdown(): string {
@@ -245,7 +245,7 @@ export function quickStartSteps(lang: DocLang): readonly string[] {
   const name = NAMES[lang];
   return [
     `\`${name.encode}(value)\` turns a JSON object or array into Terset text.`,
-    `Send \`${name.rulesFor}(text)\` right before the data. It holds the exact rules that text needs across all versions including 1.5 child tables, 1.6 modifiers and 1.7 syntax. The static \`${name.rules}\` constant covers only the 1.0 to 1.4 baseline (pin format 1.4 when using \`${name.rules}\` alone in a static cached prompt).`,
+    `Send \`${name.rulesFor}(text)\` right before the data. For a cached system prompt, call \`${name.staticRules}\` once with the same encoder options.`,
     `\`${name.decode}(text)\` gives back the same value. For records a model writes, use \`${name.writePrompt}\` and \`${name.readRows}\`.`,
   ];
 }
@@ -255,12 +255,16 @@ export const NEVER_BY_HAND = 'Never write Terset by hand. Always use `encode`.';
 /** The few lines where each language behaves its own way. */
 export const LANG_NOTES: PerLang<readonly string[]> = {
   js: [
+    '`"compact"` is the default. Try `encode(value, { profile: "readable" })` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Use `format` alone to pin a wire version.',
+    `On Node.js 20 or later, pipe JSON through \`cat records.json | npx ${PACKAGE_NAME} > records.terset\`. Decode it with \`npx ${PACKAGE_NAME} -d records.terset\`. Keep final tabs and newlines intact because they can mark absent cells.`,
+    `For a prompt, run \`npx ${PACKAGE_NAME} --rules records.json\`. This adds reading rules when needed. Leave off \`--rules\` for files you plan to decode.`,
     `Terset ships as an ES module. In a CommonJS project, use \`await import("${PACKAGE_NAME}")\` inside an async function.`,
     '`decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.',
     'Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.',
     'Numbers are JavaScript numbers. Numeric `-0`, `NaN` and infinities throw `TypeError`.',
   ],
   py: [
+    '`"compact"` is the default. Try `encode(value, profile="readable")` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Use `format` alone to pin a wire version.',
     '`decode` and `rules_for` raise `ValueError` on any text they reject, and `TypeError` when the input is not a string.',
     'Numbers follow JavaScript, so `1.0` writes as `1`. Decoded whole numbers within `[-2**53, 2**53]` become `int`. Others become `float`.',
     'An `int` that a binary64 float cannot hold exactly, such as `9007199254740993`, raises `TypeError` instead of rounding.',
@@ -307,7 +311,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
   {
     id: 'breaks',
     title: 'Break rows',
-    about: 'Since 1.4, a short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
+    about: 'A short break row can list all its fields as `name=value`. The break shares `index`, so index cells carry that label. Every filled `seq` cell holds a number, so those cells carry a label too. The first column stays unlabeled. The header drops `pause` because only the break uses it and the break still has fewer cells than the header.',
     value: {
       log: [
         { ref: 'a', seq: 1, index: 1, note: 'index=9' },
@@ -370,7 +374,7 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
 export const RULES_INTRO: readonly string[] = [
   'For one text, send `rulesFor(text)` right before the data. The data itself carries no legend.',
   '`rulesFor(text)` returns only the sentences that text needs. In Python and Rust it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
-  '`RULES` holds the legacy 1.0 to 1.4 baseline sentences only. Use it alone in a shared or cached system prompt only when encoding with `format: "1.4"` (or earlier). For default 1.7 text (as well as 1.5 child tables and 1.6 modifiers), always use `rulesFor(text)`. `RULES` is the same string in all three packages.',
+  'For a shared or cached system prompt, use `staticRules()` once. For readable tables use `staticRules({ profile: "readable" })`. Match the encoder options each turn. Python and Rust call this `static_rules`. The `RULES` constant covers only legacy tables.',
 ];
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
@@ -410,6 +414,8 @@ export const ERROR_KINDS: readonly { readonly call: string; readonly js: string;
 ];
 
 export const ERROR_MESSAGES: readonly { readonly message: string; readonly cause: string }[] = [
+  { message: 'Pass either format or profile, not both.', cause: 'The call selects a profile and pins a version.' },
+  { message: 'profile must be "compact" or "readable".', cause: 'The profile name is invalid.' },
   { message: 'Row count mismatch.', cause: 'A table has more or fewer rows than its count.' },
   { message: 'Wrong cell count.', cause: 'A row has more or fewer cells than its header.' },
   { message: 'Noncanonical Terset text.', cause: 'No supported format version writes the value this way.' },
@@ -456,7 +462,7 @@ export const COMPARE_CSV = 'It has no types and cannot tell null, a missing fiel
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
 export const FAQ_STABLE = `**Is it stable?** It is a young format, first published in ${FIRST_PUBLISHED}. Text written in format ${FROZEN_FORMAT} still decodes, and so does text in every later format up to ${DEFAULT_FORMAT}. Each newer format needs a decoder at least as new. When some readers run an older package, pin \`format\` when you encode. The encoder writes format ${DEFAULT_FORMAT} by default. The rules text sent to the model may still change. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
-export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a static cached system prompt using the `RULES` constant alone, pin `format: "1.4"` because `RULES` covers only the legacy 1.0 to 1.4 baseline and omits 1.5 child tables, 1.6 modifiers and 1.7 syntax.';
+export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a cached system prompt, use `staticRules()` or `static_rules` with matching encoder options.';
 
 /** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
 export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
@@ -472,7 +478,7 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
   { label: 'Format spec', href: '/format', about: 'Every rule of the format, with examples.' },
   { label: 'Benchmark', href: '/benchmark', about: 'Token counts per case, a seed sweep, real files, the method and the limits.' },
   { label: 'Compare', href: '/compare', about: 'Terset, TOON and compact JSON on the same records, side by side.' },
-  { label: 'Recipes', href: '/recipes', about: 'Copy-paste code for the AI SDK, LangChain JS, LangChain Python and FastMCP Python.' },
+  { label: 'Recipes', href: '/recipes', about: 'Examples for the AI SDK, LangChain JS and Python, the MCP TypeScript SDK and FastMCP Python.' },
   { label: 'Real files', href: '/workload', about: `Terset ${DEFAULT_FORMAT} input tokens on two real public files, next to compact JSON and TOON.` },
   { label: 'Agents', href: '/agents', about: 'Plain files an agent can read, and a prompt to paste.' },
   { label: 'npm', href: NPM_URL, about: `The ${PACKAGE_NAME} package.` },

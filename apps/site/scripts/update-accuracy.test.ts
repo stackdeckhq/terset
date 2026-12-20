@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PUBLISHED_17_RUNS, auditPublishedRuns } from '../../../bench/src/audit-last-line.ts';
+import { DEFAULT_FORMAT } from '../src/data/versions.ts';
 import { EARLIER_RUNS, KIND_DATASETS, OUTPUT, PUBLISHED_RUNS, accuracyText, buildAccuracy, wilson95 } from './update-accuracy.ts';
 import type { EarlierSource, PublishedSource } from './update-accuracy.ts';
 import { REAL_PUBLISHED_RUNS } from './accuracy-real.ts';
@@ -14,11 +16,14 @@ import { BUDGETS_PUBLISHED_RUNS } from './accuracy-budgets.ts';
 import { WRITE_PROFILE_PUBLISHED_RUN } from './write-profile.ts';
 import { READ_BACK_PUBLISHED_RUN } from './read-back.ts';
 import { HEALTH_PUBLISHED_RUNS } from './accuracy-health.ts';
+import { FLAT_BASELINES_SOURCES } from './accuracy-flat-baselines.ts';
 import { HEALTH_ACCURACY } from '../src/data/health-accuracy.ts';
+import { FLAT_BASELINES } from '../src/data/flat-baselines.ts';
+import { pairedCompact } from './accuracy-runs.ts';
 import type { RunFile } from './accuracy-runs.ts';
 import type { TersetFormat } from '../../../bench/src/schema.ts';
 import { StressAccuracyFileSchema } from '../src/data/accuracy-stress-schema.ts';
-import { ACCURACY_FORMATS } from '../src/data/accuracy-schema.ts';
+import { ACCURACY_FORMATS, AccuracyModelSchema } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile } from '../src/data/accuracy-schema.ts';
 import { REAL_ACCURACY } from '../src/data/real-accuracy.ts';
 import { REAL_400_ACCURACY } from '../src/data/real-400-accuracy.ts';
@@ -81,7 +86,7 @@ function freshRuns(): [FixtureRun] {
 
 /** The same run answered through the Codex CLI: every row records zero tool invocations. */
 function codexRun(): FixtureRun {
-  const run = fixtureRun(SOURCE, '1.7');
+  const run = fixtureRun(SOURCE, DEFAULT_FORMAT);
   return { ...run, mode: 'codex', rows: run.rows.map((row) => ({ ...row, toolInvocations: 0 as const })) };
 }
 
@@ -104,7 +109,7 @@ describe('every published run', () => {
     .sort();
 
   it('lists one main run and one stress run per model', () => {
-    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([SOL]);
+    expect(PUBLISHED_RUNS.map((source) => source.model)).toEqual([SOL, 'gemini-helium', OPUS, 'claude-sonnet-5-5', 'claude-haiku-5-5', 'gpt-6.1-terra', 'gpt-6-luna']);
     expect(STRESS_PUBLISHED_RUNS.map((source) => source.model)).toEqual([OPUS, OLD_SOL, 'claude-haiku-5-5']);
   });
 
@@ -117,7 +122,7 @@ describe('every published run', () => {
       ...PUBLISHED_RUNS, ...EARLIER_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
       ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
       ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS), WRITE_PROFILE_PUBLISHED_RUN,
-      READ_BACK_PUBLISHED_RUN, ...HEALTH_PUBLISHED_RUNS,
+      READ_BACK_PUBLISHED_RUN, ...HEALTH_PUBLISHED_RUNS, { path: FLAT_BASELINES_SOURCES.csvMd },
     ];
     expect(sources.map((source) => source.path).sort()).toEqual(runFiles);
   });
@@ -128,16 +133,113 @@ describe('every published run', () => {
     const [sharedMixedRun, ...otherMixedRuns] = MIXED_ROWS_ACCURACY.models.map(({ runs }) => runs['1.5']);
     if (sharedMixedRun === undefined) throw new Error('No Terset 1.5 deploy log run');
     for (const run of otherMixedRuns) expect(run).toEqual(sharedMixedRun);
+    const csvMdRun = FLAT_BASELINES.publishedRuns[1];
+    if (csvMdRun === undefined) throw new Error('No CSV/Markdown published run');
     const runs = [
       ...site.publishedRuns, ...site.earlierRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
       ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
       sharedMixedRun, ...Object.values(BUDGETS_ACCURACY.publishedRuns), WRITE_PROFILE_RUN, READ_BACK_RUN,
-      HEALTH_ACCURACY.publishedRun,
+      HEALTH_ACCURACY.publishedRun, csvMdRun,
     ];
     expect(runs.map((run) => `${run.publishedPath}/${run.runId}.json`).sort()).toEqual(runFiles);
   });
+});
+
+const CLI_SOURCES = [
+  SOURCE,
+  { model: 'gpt-6.1-terra', path: 'bench/published/2099-01-01/terra.json' },
+  { model: 'gemini-helium', path: 'bench/published/2099-01-01/helium.json' },
+  { model: 'claude-sonnet-5-5', path: 'bench/published/2099-01-01/sonnet.json' },
+] as const;
+
+function subscriptionRuns(): FixtureRun[] {
+  return CLI_SOURCES.map((source) => {
+    if (source.model === SOL) return codexRun();
+    const run = fixtureRun(source, DEFAULT_FORMAT);
+    run.mode = source.model === 'gemini-helium' ? 'agy' : source.model === 'claude-sonnet-5-5' ? 'claude' : 'codex';
+    run.budgets.perCallMaxOutputTokens = 8192;
+    for (const row of run.rows) row.toolInvocations = 0;
+    for (const { price } of run.models) {
+      price.inputPerMillion = 0;
+      price.outputPerMillion = 0;
+    }
+    run.summary = summaryOf(run);
+    return run;
+  });
+}
+
+it('combines subscription runs with different reservations and missing list prices', () => {
+  const file = buildAccuracy(subscriptionRuns(), CLI_SOURCES);
+  expect(file.models.map((model) => [model.name, model.via, model.inputTokensFrom, model.inputPerMillion, model.outputPerMillion])).toEqual([
+    ['GPT 6.2 Sol', 'codex', 'o200k_base', 2, 10],
+    ['GPT 6.1 Terra', 'codex', 'o200k_base', 0, 0],
+    ['Gemini Helium', 'agy', 'o200k_base', 0, 0],
+    ['Claude Sonnet 5.5', 'claude', 'o200k_base', 0, 0],
+  ]);
+  const badCap = subscriptionRuns();
+  const terra = badCap[1];
+  if (!terra) throw new Error('Missing terra fixture');
+  terra.budgets.perCallMaxOutputTokens = 0;
+  expect(() => buildAccuracy(badCap, CLI_SOURCES)).toThrow(/invalid CLI per-call output reservation/u);
+});
+
+it.each(['agy', 'claude'] as const)('requires recorded zero tool invocations for %s', (mode) => {
+  const runs = subscriptionRuns();
+  const run = runs.find((item) => item.mode === mode);
+  if (!run) throw new Error('Missing subscription fixture');
+  const row = firstRow(run);
+  delete row.toolInvocations;
+  expect(() => buildAccuracy(runs, CLI_SOURCES)).toThrow(/zero tool invocations/u);
+  Object.assign(row, { toolInvocations: 1 });
+  expect(() => buildAccuracy(runs, CLI_SOURCES)).toThrow(/toolInvocations/u);
+});
+
+it('requires positive HTTP prices and compares HTTP caps even after a CLI run', () => {
+  const sources = CLI_SOURCES.slice(0, 3);
+  const runs = sources.map((source) => fixtureRun(source, DEFAULT_FORMAT));
+  runs[0] = codexRun();
+  const [, first, second] = runs;
+  if (!first || !second) throw new Error('Missing HTTP fixtures');
+  first.budgets.perCallMaxOutputTokens = 4096;
+  expect(() => buildAccuracy(runs, sources)).toThrow(/per-call output cap/u);
+  second.budgets.perCallMaxOutputTokens = 4096;
+  expect(buildAccuracy(runs, sources).models.map((m) => m.inputTokensFrom)).toEqual(['o200k_base', 'model-report', 'model-report']);
+  for (const { price } of second.models) price.inputPerMillion = 0;
+  second.summary = summaryOf(second);
+  expect(() => buildAccuracy(runs, sources)).toThrow(/positive/u);
+});
+
+it('pairs by question and sums both binomial tails against compact JSON', () => {
+  const run = codexRun();
+  for (const row of run.rows) {
+    if (row.format === 'terset') row.correct = !['q0', 'q1'].includes(row.questionId);
+    if (row.format === 'json-compact') row.correct = !['q0', 'q2', 'q3', 'q4', 'q5', 'q6'].includes(row.questionId);
+  }
+  run.rows.push(...run.rows.splice(0, 3));
+  run.summary = summaryOf(run);
+  const paired = build([run]).models[0]?.paired;
+  expect(paired).toMatchObject({ tersetOnlyWins: 5, compactOnlyWins: 1, bothRight: 6, bothWrong: 1 });
+  expect(paired?.pValue).toBeCloseTo(14 / 64, 14);
+  for (const row of run.rows) row.correct = true;
+  run.summary = summaryOf(run);
+  expect(build([run]).models[0]?.paired.pValue).toBe(1);
+  // 4 vs 3 discordant pairs should store exact 1 without float tail noise.
+  for (const row of run.rows) {
+    if (row.format === 'terset') row.correct = !['q0', 'q1', 'q2'].includes(row.questionId);
+    if (row.format === 'json-compact') row.correct = !['q3', 'q4', 'q5', 'q6'].includes(row.questionId);
+  }
+  run.summary = summaryOf(run);
+  expect(build([run]).models[0]?.paired.pValue).toBe(1);
+  // Missing a json-compact pair must fail loudly.
+  const droppedCompact = run.rows.filter((row) => !(row.format === 'json-compact' && row.questionId === 'q0'));
+  expect(() => pairedCompact(droppedCompact, SOL)).toThrow(/incomplete compact JSON pairs/u);
+  // Schema rejects mismatched paired counts and zero HTTP prices.
+  const builtModel = build([run]).models[0];
+  if (!builtModel) throw new Error('Missing built model');
+  expect(() => AccuracyModelSchema.parse({ ...builtModel, paired: { ...builtModel.paired, bothRight: builtModel.paired.bothRight + 1 } })).toThrow(/Paired counts must agree/u);
+  expect(() => AccuracyModelSchema.parse({ ...builtModel, via: 'http', inputTokensFrom: 'model-report', inputPerMillion: 0 })).toThrow(/HTTP prices must be positive/u);
 });
 
 describe('accuracy results', () => {
@@ -184,18 +286,18 @@ describe('accuracy results', () => {
     }
   });
 
-  it('keeps every failed request that was retried, and counts them', () => {
+  it.each(['reserved', 'failed'] as const)('counts a retried %s request', (status) => {
     const runs = freshRuns();
     const row = firstRow(runs[0]);
-    runs[0].failures.push({ model: row.model, format: row.format, dataset: row.dataset, questionId: row.questionId, status: 'failed' });
+    runs[0].failures.push({ model: row.model, format: row.format, dataset: row.dataset, questionId: row.questionId, status });
     const file = build(runs);
     expect(file.failedCalls).toBe(1);
     expect(file.publishedRuns.map((run) => run.failedRequests)).toEqual([1]);
   });
 
-  it('refuses a failed request that was never answered', () => {
+  it.each(['reserved', 'failed'] as const)('refuses an unanswered %s request', (status) => {
     const runs = freshRuns();
-    runs[0].failures.push({ model: SOL, format: 'toon', dataset: 'keyed', questionId: 'not-asked', status: 'failed' });
+    runs[0].failures.push({ model: SOL, format: 'toon', dataset: 'keyed', questionId: 'not-asked', status });
     expect(() => build(runs)).toThrow(/a failed request was never answered/u);
   });
 
@@ -290,5 +392,29 @@ describe('accuracy results', () => {
     expect(wilson95(30, 30).high).toBe(1);
     expect(wilson95(0, 30).low).toBe(0);
     expect(() => wilson95(3, 2)).toThrow();
+  });
+
+  it('throws explicitly when final-line scoring is required and a row lacks text or has an unknown question', () => {
+    const missingTextRuns = freshRuns();
+    expect(() => buildAccuracy(missingTextRuns, SOURCES, [], true)).toThrow(/missing answer text/u);
+
+    const unknownQuestionRuns = freshRuns();
+    for (const row of unknownQuestionRuns[0].rows) Object.assign(row, { text: '1' });
+    expect(() => buildAccuracy(unknownQuestionRuns, SOURCES, [], true)).toThrow(/unknown question/u);
+  });
+
+  it('keeps the last-line audit manifest in sync with PUBLISHED_RUNS and matches recomputed scores', () => {
+    expect(PUBLISHED_17_RUNS.map((entry) => `bench/${entry.path}`)).toEqual(PUBLISHED_RUNS.map((entry) => entry.path));
+    const generated = JSON.parse(accuracyText()) as { models: { id: string; rows: { format: string; lastLineCorrect?: number }[] }[] };
+    const audits = auditPublishedRuns();
+    expect(generated.models).toHaveLength(audits.length);
+    for (const [index, audit] of audits.entries()) {
+      const model = generated.models[index];
+      expect(model?.id).toBe(audit.model);
+      for (const fmt of audit.formats) {
+        const row = model?.rows.find((item) => item.format === fmt.format);
+        expect(row?.lastLineCorrect, `${audit.label} ${fmt.format}`).toBe(fmt.lastLineCorrect);
+      }
+    }
   });
 });

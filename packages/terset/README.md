@@ -141,8 +141,7 @@ Zero dependencies. Node 20 and up. Types are included.
 ## Use it
 
 <!-- docs:use -->
-The API exports `encode`, `decode`, `RULES`, `rulesFor`, `writePrompt` and `readRows`.
-`rulesFor(text)` gives the exact rules sentences that text needs across all versions (1.0 through 1.7). `RULES` covers only the legacy 1.0 to 1.4 baseline.
+Use `rulesFor(text)` for one result. For a cached system prompt, call `staticRules` once with the same options as `encode`. The `RULES` constant covers only legacy tables.
 
 Save this as `example.mjs`.
 
@@ -188,13 +187,16 @@ true
 ```
 
 1. `encode(value)` turns a JSON object or array into Terset text.
-2. Send `rulesFor(text)` right before the data. It holds the exact rules that text needs across all versions including 1.5 child tables, 1.6 modifiers and 1.7 syntax. The static `RULES` constant covers only the 1.0 to 1.4 baseline (pin format 1.4 when using `RULES` alone in a static cached prompt).
+2. Send `rulesFor(text)` right before the data. For a cached system prompt, call `staticRules` once with the same encoder options.
 3. `decode(text)` gives back the same value. For records a model writes, use `writePrompt` and `readRows`.
 
 Never write Terset by hand. Always use `encode`.
 
 **JavaScript details**
 
+- `"compact"` is the default. Try `encode(value, { profile: "readable" })` when your model struggles with compressed tables. It keeps repeated values explicit and can use more tokens. Compare both on your own questions. Use `format` alone to pin a wire version.
+- On Node.js 20 or later, pipe JSON through `cat records.json | npx @stackdeck/terset > records.terset`. Decode it with `npx @stackdeck/terset -d records.terset`. Keep final tabs and newlines intact because they can mark absent cells.
+- For a prompt, run `npx @stackdeck/terset --rules records.json`. This adds reading rules when needed. Leave off `--rules` for files you plan to decode.
 - Terset ships as an ES module. In a CommonJS project, use `await import("@stackdeck/terset")` inside an async function.
 - `decode` and `rulesFor` throw `SyntaxError` on any text they reject, and `TypeError` when the input is not a string.
 - Values must be plain objects, arrays and JSON scalars. Class instances, symbol keys and sparse arrays throw `TypeError`.
@@ -233,6 +235,23 @@ Output:
 - **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so a damaged table fails instead of decoding to the wrong data. The write profile is the part built for model output.
 - **Errors.** `readRows` throws `SyntaxError` on any answer that breaks the rules, such as a missing `END_ROWS` line or a cell that does not fit its type.
 - **Measured.** On 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol each wrote 60 sets of invented records as JSON, TOON and the write profile. Every format got all 60 exactly right on both models. The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer than TOON on Claude Opus 5.5, and 46.5% and 37.5% fewer on GPT 6.2 Sol. This is one run on synthetic records, with six record shapes and 5 to 100 records per set.
+
+Cache `staticRules()` once for default data or `staticRules({ profile: "readable" })` for readable data. Match the encoder options.
+
+`appendLog` validates the full log every call, useful for small or untrusted files. For a trusted growing session, call `readLog` once on load. Retain the columns and options. Each append takes O(1) time relative to prior rows. Add the newline yourself.
+
+```js
+const { columns, options } = readLog(text);
+for (const row of turns) await file.appendFile(formatLogRow(columns, row, options) + "\n");
+```
+
+`readRowsStream` yields provisional rows. EOF confirms the end marker and any closing code fence. Stage and validate fields locally. Discard the batch on `SyntaxError` or failed validation.
+
+```js
+const staged = [];
+for await (const row of readRowsStream(chunks, columns)) staged.push(validate(row));
+commit(staged);
+```
 <!-- /docs:use -->
 
 **Format versions.** The encoder writes Terset 1.7 by default. The decoder reads
@@ -250,6 +269,7 @@ to `encode`. For older readers, pin the newest format your oldest decoder suppor
 
 ## How it works
 
+<!-- docs:how-it-works -->
 - **Lists become counted tables.** A list of two or more objects becomes a tab-separated header and one row per record. A named list starts with `name[N]:`. A root table starts with `[N]` on its own line.
 - **Table size.** Compare a list table's header and rows with compact JSON in UTF-8 bytes, then add the count. A tie keeps JSON.
 - **Maps can become keyed tables.** An object entry can use `name{N}:`. The first column, `@key`, holds each row's key. The complete named block must be shorter than the entry with compact JSON.
@@ -264,6 +284,7 @@ to `encode`. For older readers, pin the newest format your oldest decoder suppor
 - **Where tables go.** Tables can appear at the root, under a field or under a path such as `a/b[3]:`. The encoder keeps key and column order.
 
 Full rules: [terset.dev/format](https://terset.dev/format).
+<!-- /docs:how-it-works -->
 
 ## Benchmark
 
@@ -335,7 +356,7 @@ How it was measured:
 - All 11 case inputs are made-up data in this repository: `apps/site/src/data/count-cases.json`, built by `pnpm cases` from seed 20261117. `pnpm numbers` recounts them with o200k_base.
 - The seed sweep is `pnpm sweep`. It draws each case shape from seeds 20261117 to 20262116 with the same generator, counts each draw with o200k_base as above, and writes `apps/site/src/data/seed-sweep.json`. A range is the 5th to the 95th percentile by nearest rank. A tie is not smaller.
 - Every format gets the same input, root arrays included.
-- Compact JSON is `JSON.stringify(value)`, with no spaces and no line breaks. It is the main baseline: every headline percentage is against it.
+- Compact JSON is `JSON.stringify(value)`, with no spaces and no line breaks. It is the main baseline for sample-case headline percentages unless another format is named.
 - Pretty JSON is `JSON.stringify(value, null, 2)`, with a 2-space indent.
 - YAML is the `yaml` package, version 2.9.1, `stringify` with default options.
 - TOON is the `@toon-format/toon` package, version 4.4.0, the smaller of its comma and tab forms for each case.
@@ -361,7 +382,11 @@ Token counts say nothing about answer quality. Terset is about fewer tokens. Oth
 
 ### Answer accuracy
 
-On 244 questions with GPT 6.2 Sol, Terset 1.7 used fewer input tokens than compact JSON. The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol.
+On 244 questions and seven models, Terset 1.7 used 46.2% fewer input tokens than compact JSON.
+
+With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more. Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer.
+
+Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); Helium (-1 on GitHub repos); Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables); Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos); Haiku (-6 on nested orders, -2 on keyed objects); Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables); Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check).
 
 #### GPT 6.2 Sol
 
@@ -372,16 +397,86 @@ On 244 questions with GPT 6.2 Sol, Terset 1.7 used fewer input tokens than compa
 | Pretty JSON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,698,348 | $3.53 | 61.2% |
 | TOON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,022,824 | $2.16 | 36.6% |
 
+Only Terset was right on 4 questions, only compact JSON on 3 (exact two-sided McNemar p = 1, unadjusted).
+
+#### Gemini Helium
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 242 of 244 | 99.2% | 97.1% to 99.8% | 623,850 | n/a | n/a |
+| Compact JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,698,348 | n/a | n/a |
+| TOON | 243 of 244 | 99.6% | 97.7% to 99.9% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 3 questions, only compact JSON on 1 (exact two-sided McNemar p = 0.625, unadjusted).
+
+#### Claude Opus 5.5
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 217 of 244 | 88.9% | 84.4% to 92.3% | 623,850 | n/a | n/a |
+| Compact JSON | 236 of 244 | 96.7% | 93.7% to 98.3% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 239 of 244 | 98.0% | 95.3% to 99.1% | 1,698,348 | n/a | n/a |
+| TOON | 237 of 244 | 97.1% | 94.2% to 98.6% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 3 questions, only compact JSON on 22 (exact two-sided McNemar p = 0.0002, unadjusted).
+
+#### Claude Sonnet 5.5
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 227 of 244 | 93.0% | 89.1% to 95.6% | 623,850 | n/a | n/a |
+| Compact JSON | 234 of 244 | 95.9% | 92.6% to 97.8% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 234 of 244 | 95.9% | 92.6% to 97.8% | 1,698,348 | n/a | n/a |
+| TOON | 233 of 244 | 95.5% | 92.1% to 97.5% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 7 questions, only compact JSON on 14 (exact two-sided McNemar p = 0.1892, unadjusted).
+
+#### Claude Haiku 5.5
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 202 of 244 | 82.8% | 77.6% to 87.0% | 623,850 | n/a | n/a |
+| Compact JSON | 201 of 244 | 82.4% | 77.1% to 86.6% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 189 of 244 | 77.5% | 71.8% to 82.3% | 1,698,348 | n/a | n/a |
+| TOON | 170 of 244 | 69.7% | 63.6% to 75.1% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 32 questions, only compact JSON on 31 (exact two-sided McNemar p = 1, unadjusted).
+
+#### GPT 6.1 Terra
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 225 of 244 | 92.2% | 88.2% to 95.0% | 623,850 | n/a | n/a |
+| Compact JSON | 235 of 244 | 96.3% | 93.1% to 98.0% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 231 of 244 | 94.7% | 91.1% to 96.9% | 1,698,348 | n/a | n/a |
+| TOON | 230 of 244 | 94.3% | 90.6% to 96.6% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 7 questions, only compact JSON on 17 (exact two-sided McNemar p = 0.0639, unadjusted).
+
+#### GPT 6 Luna
+
+| Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Terset | 148 of 244 | 60.7% | 54.4% to 66.6% | 623,850 | n/a | n/a |
+| Compact JSON | 162 of 244 | 66.4% | 60.3% to 72.0% | 1,160,425 | n/a | n/a |
+| Pretty JSON | 164 of 244 | 67.2% | 61.1% to 72.8% | 1,698,348 | n/a | n/a |
+| TOON | 163 of 244 | 66.8% | 60.7% to 72.4% | 1,022,824 | n/a | n/a |
+
+Only Terset was right on 15 questions, only compact JSON on 29 (exact two-sided McNemar p = 0.0488, unadjusted).
+
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 
-GPT 6.2 Sol ran once, with every format, on 2026-12-09. The table shows that one run.
+The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2026-12-09 and 2026-12-20. All seven runs used low reasoning effort. Seven paired tests. One stays below 0.05 after Holm adjustment.
 
-The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol. That does not prove the formats are equally accurate.
+Some models included working before their answer. The benchmark page also shows how scores change when the same final-line check is applied to every format.
+
+The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate.
 Against compact JSON, Terset cost 43.9% less on GPT 6.2 Sol.
 
-Cost is at public API list price: input and output tokens times list prices read on 2026-12-09. Input tokens are exact o200k_base counts of the submitted prompt, without the CLI harness context. Output tokens are as Codex reported them. Answers ran through the Codex CLI subscription with zero tool invocations, scored by fixed rules with no model judge. This run used Terset 1.7 with a rules line for each text.
+Cost is at public API list price: input and output tokens times list prices read on 2026-12-09. Input tokens are exact o200k_base counts of the submitted prompt, without the CLI harness context. Answers ran through subscription CLIs with zero tool invocations, scored by fixed rules with no model judge. These runs used Terset 1.7 with a rules line for each text.
 
-Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-12-09](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-09).
+Method and limits: [terset.dev/benchmark](https://terset.dev/benchmark#accuracy). Every answer and its score: [2026-12-09](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-09) and [2026-12-20](https://github.com/stackdeckhq/terset/tree/main/bench/published/2026-12-20).
 
 Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
 <!-- /docs:bench-details -->
@@ -403,13 +498,13 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 <!-- docs:faq -->
 **Is it stable?** It is a young format, first published in November 2026. Text written in format 1.0 still decodes, and so does text in every later format up to 1.7. Each newer format needs a decoder at least as new. When some readers run an older package, pin `format` when you encode. The encoder writes format 1.7 by default. The rules text sent to the model may still change. The packages are at 0.x, so their API can still change.
 
-**Does it change answer accuracy?** GPT 6.2 Sol answered the same 244 questions in each format. The 95% accuracy ranges of all four formats overlap on GPT 6.2 Sol. That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
+**Does it change answer accuracy?** With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more. Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer. The 95% accuracy ranges of all four formats overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku). That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
 
 **What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
-**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a static cached system prompt using the `RULES` constant alone, pin `format: "1.4"` because `RULES` covers only the legacy 1.0 to 1.4 baseline and omits 1.5 child tables, 1.6 modifiers and 1.7 syntax.
+**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a cached system prompt, use `staticRules()` or `static_rules` with matching encoder options.
 
 **Where does the name come from?** TERse SETs: a set of records, written tersely.
 <!-- /docs:faq -->
@@ -431,11 +526,11 @@ For append-only logs and lazy row streams without re-encoding old rows, use `cre
 <!-- docs:implementations -->
 | Language | Package | Install | Conformance |
 | --- | --- | --- | --- |
-| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
-| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
-| Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7 suites |
+| JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.7 suite |
+| Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.7 suite |
+| Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.7 suite |
 
-All three packages run the shared test suites at [conformance/](https://github.com/stackdeckhq/terset/tree/main/conformance) for 1.0, [conformance/1.1/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.1) for 1.1, [conformance/1.2/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.2) for 1.2, [conformance/1.3/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.3) for 1.3, [conformance/1.4/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.4) for 1.4, [conformance/1.5/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.5) for 1.5, [conformance/1.6/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.6) for 1.6, and [conformance/1.7/](https://github.com/stackdeckhq/terset/tree/main/conformance/1.7) for 1.7.
+All three packages also run the shared suites for earlier formats. See [versions and conformance suites](https://terset.dev/format#versions).
 <!-- /docs:implementations -->
 
 ## For agents

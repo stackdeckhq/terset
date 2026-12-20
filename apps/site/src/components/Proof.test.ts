@@ -6,6 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ACCURACY_FIXTURE } from '../data/accuracy-fixtures.ts';
+import { ACCURACY as LIVE_ACCURACY } from '../data/accuracy.ts';
 import type { AccuracyFile } from '../data/accuracy.ts';
 import { BENCH_TABLE_NOTE, COUNTERS, counterList } from '../data/numbers.ts';
 import { datasetFoldAbout } from '../data/proof.ts';
@@ -59,7 +60,7 @@ describe('big numbers', () => {
 
   it('splits each card into two equal columns with a thin line between them', () => {
     expect(BENCH_CSS).toMatch(/\.big-v \{ [^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
-    expect(BENCH_CSS).toMatch(/\.big-c \+ \.big-c \{ [^}]*border-left: 1px solid var\(--line\);/u);
+    expect(BENCH_CSS).toMatch(/\.big-c:nth-child\(even\) \{ [^}]*border-left: 1px solid var\(--line\);/u);
     expect(BENCH_CSS).toMatch(/\.big-c b \{ [^}]*font-variant-numeric: tabular-nums;[^}]*white-space: nowrap;/u);
     expect(BENCH_CSS).toMatch(/\.big-n\.win \.big-c b \{ color: var\(--accent\); \}/u);
   });
@@ -124,6 +125,13 @@ describe('accuracy and sample tables', () => {
     for (const model of ACCURACY.models) expect(accuracy).toContain(`<h3>${model.name}</h3>`);
     expect(accuracy).not.toContain('<h3>By data set</h3>');
     expect(kind).toContain('<h3>By data set</h3>');
+    const liveAccuracy = renderToStaticMarkup(createElement(AccuracyTables, { file: LIVE_ACCURACY }));
+    expect(liveAccuracy).toContain('All seven runs used low reasoning effort.');
+    expect(liveAccuracy).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
+    const liveKind = renderToStaticMarkup(createElement(KindTable, { file: LIVE_ACCURACY }));
+    expect(liveKind).toContain('vs compact JSON (o200k_base)');
+    expect(liveKind).toContain('vs TOON (o200k_base)');
+    expect(liveKind).not.toContain('<th>Sol</th>');
   });
 
   it('holds both counters, with no toggle of its own and the reading note above each token table', () => {

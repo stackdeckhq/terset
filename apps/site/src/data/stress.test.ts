@@ -249,7 +249,8 @@ describe('stress section on the committed data', () => {
   });
 
   it('has the tuning note point at the stress test, which is no longer in progress', () => {
-    expect(TUNING_DETAIL).toContain(stressHeldOutNote(STRESS));
+    expect(TUNING_DETAIL).toContain('stress test is not a held-out check');
+    expect(TUNING_DETAIL).not.toContain(stressHeldOutNote(STRESS));
     expect(TUNING_DETAIL).not.toContain('in progress');
   });
 });

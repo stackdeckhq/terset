@@ -86,6 +86,49 @@ impl FromStr for FormatVersion {
     }
 }
 
+/// Select an encoding by intent. Pin a format for exact wire compatibility.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum EncodeProfile {
+    /// Favor compact text.
+    #[default]
+    Compact,
+    /// Favor plain tables without compact column modifiers.
+    Readable,
+}
+
+impl EncodeProfile {
+    /// The public profile name.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Compact => "compact",
+            Self::Readable => "readable",
+        }
+    }
+
+    /// The wire format selected by this release.
+    pub const fn format(self) -> FormatVersion {
+        match self {
+            Self::Compact => FormatVersion::V1_7,
+            Self::Readable => FormatVersion::V1_5,
+        }
+    }
+}
+
+impl FromStr for EncodeProfile {
+    type Err = Error;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "compact" => Ok(Self::Compact),
+            "readable" => Ok(Self::Readable),
+            _ => Err(Error::new(
+                ErrorKind::InvalidFormat,
+                r#"profile must be "compact" or "readable"."#,
+            )),
+        }
+    }
+}
+
 /// Options for [`encode_with`].
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EncodeOptions {
@@ -94,6 +137,13 @@ pub struct EncodeOptions {
 }
 
 impl EncodeOptions {
+    /// Selects the format for a profile.
+    pub const fn with_profile(profile: EncodeProfile) -> Self {
+        Self {
+            format: profile.format(),
+        }
+    }
+
     /// Creates options targeting a specific [`FormatVersion`].
     pub const fn with_format(format: FormatVersion) -> Self {
         Self { format }
@@ -1007,4 +1057,38 @@ fn read_canonical(text: &str) -> Result<(ParsedDocument, bool), Error> {
         return Err(Error::syntax("Noncanonical Terset text."));
     }
     Ok((parsed, v17))
+}
+
+#[test]
+fn encode_profile_names_and_default() {
+    assert_eq!(EncodeProfile::default(), EncodeProfile::Compact);
+    let err = "small".parse::<EncodeProfile>().unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::InvalidFormat);
+    assert_eq!(
+        err.to_string(),
+        r#"profile must be "compact" or "readable"."#
+    );
+    assert_eq!(EncodeProfile::Compact.as_str(), "compact");
+    assert_eq!(EncodeProfile::Readable.as_str(), "readable");
+}
+
+/// Reusable reading rules for documents encoded with these options.
+pub fn static_rules(options: EncodeOptions) -> &'static str {
+    use crate::cell_syntax::{RuleFeatures as F, RULES};
+    use crate::format17_rules::static_compact_rules;
+    use std::sync::LazyLock;
+
+    static READABLE: LazyLock<String> = LazyLock::new(|| {
+        let mut children = F::default();
+        children.add(F::CHILD | F::CHILD_TAG);
+        format!("{RULES} {}", children.to_rules_string())
+    });
+    static V16: LazyLock<String> = LazyLock::new(|| static_compact_rules(false));
+    static V17: LazyLock<String> = LazyLock::new(|| static_compact_rules(true));
+    match options.format {
+        FormatVersion::V1_7 => &V17,
+        FormatVersion::V1_6 => &V16,
+        FormatVersion::V1_5 => &READABLE,
+        _ => RULES,
+    }
 }

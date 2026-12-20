@@ -1,5 +1,10 @@
 [
   {
+    "name": "missing closing code fence",
+    "columns": [{"path":"label","type":"string"}],
+    "text": "```tsv\npear\nEND_ROWS\n"
+  },
+  {
     "name": "missing end line",
     "columns": [{"path":"label","type":"string"}],
     "text": "pear\n"

@@ -2,24 +2,16 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import type { Client } from './clients.ts';
-import { estimateInputTokens } from './formats.ts';
+import { estimateSubscriptionInputTokens as estimateCodexInputTokens, subscriptionPrompt as codexPrompt, SubscriptionTurnError } from './subscription.ts';
 import type { Prompt } from './formats.ts';
 import type { CodexCollection, Response } from './schema.ts';
 
 const REASONING_EFFORT = 'low';
-const NO_TOOLS = 'Do NOT use any tools, shell commands, or files. Answer ONLY from the prompt text.';
 const eventSchema = z.looseObject({ type: z.string() });
 const usageSchema = z.object({ output_tokens: z.number().int().positive() });
 
-export class CodexTurnError extends Error {}
-
-export function codexPrompt(prompt: Prompt): string {
-  return [NO_TOOLS, prompt.system, prompt.user].join('\n\n');
-}
-
-export function estimateCodexInputTokens(prompt: Prompt): number {
-  return estimateInputTokens({ system: '', user: codexPrompt(prompt) });
-}
+export class CodexTurnError extends SubscriptionTurnError {}
+export { codexPrompt, estimateCodexInputTokens };
 
 function providerFailure(detail: string): CodexTurnError {
   if (/\b429\b|rate limit|usage limit|too many requests/i.test(detail)) {
@@ -56,6 +48,10 @@ export function parseCodexTurn(stdout: string, prompt: Prompt): Response {
       case 'item.updated':
       case 'item.completed': {
         const item = eventSchema.safeParse(data.item);
+        if (phase === 'thread' && data.type === 'item.completed' && item.success
+          && item.data.type === 'error' && typeof item.data.message === 'string' && /deprecated/i.test(item.data.message)) {
+          break;
+        }
         // Allow only the two item types a tool-free answer can produce.
         if (!item.success || !['reasoning', 'agent_message'].includes(item.data.type)) {
           throw new CodexTurnError('Codex tool activity or unknown item type');
@@ -113,9 +109,10 @@ export function codexClient(options: { maxOutputTokens: number; cwd: string }): 
     ask(model, prompt) {
       if (model.api !== 'openai') throw new CodexTurnError('Codex mode requires an OpenAI model');
       const args = ['exec', '--json', '--skip-git-repo-check', '--sandbox', 'read-only', '--ephemeral',
-        '--ignore-user-config', '--disable', 'shell_tool', '--disable', 'hooks',
-        '-c', 'features.plugins=false', '-c', 'web_search="disabled"', '-c', 'mcp_servers={}',
-        '-c', `model_reasoning_effort="${REASONING_EFFORT}"`, '-c', 'forced_login_method="chatgpt"',
+        '--disable', 'shell_tool', '--disable', 'hooks',
+        '-c', 'features.plugins=false', '-c', 'agents.enabled=false', '-c', 'approval_policy="never"',
+        '-c', 'web_search="disabled"', '-c', 'mcp_servers={}',
+        '-c', `model_reasoning_effort="${REASONING_EFFORT}"`,
         '-c', 'service_tier="default"', '-c', 'project_doc_max_bytes=0', '-m', model.id, '-'];
       return new Promise<Response>((resolve, reject) => {
         const child = execFile('codex', args, {

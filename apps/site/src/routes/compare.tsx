@@ -13,6 +13,7 @@ import {
   compareInputLine,
   compareIntroLine,
   compareOverlapLine,
+  comparePairedLine,
   compareKeepLines,
   compareLabels,
   compareSampleLines,
@@ -112,6 +113,7 @@ function ComparePage() {
             <Text>
               <p>{compareIntroLine(ACCURACY)}</p>
               <p>{compareScoresLine(ACCURACY)}</p>
+              <p>{comparePairedLine(ACCURACY)}</p>
               <p>{compareOverlapLine(ACCURACY)}</p>
               <p>{compareInputLine(ACCURACY)}</p>
               <p>

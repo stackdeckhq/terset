@@ -7,12 +7,15 @@ describe('tuning notes', () => {
   it('says the full note is not an independent or held-out check', () => {
     expect(TUNING_DETAIL).toContain('not independent checks');
     expect(TUNING_DETAIL).toContain('questions were frozen on 2026-11-17 before any model call');
-    expect(TUNING_DETAIL).toContain('not a held-out check of format 1.1');
+    expect(TUNING_DETAIL).toContain('not a held-out check');
+    for (const note of [TUNING_DETAIL, TUNING_NOTE]) {
+      expect(note).not.toMatch(/format \d|top score|answer behind/iu);
+    }
   });
 
   it('gives the short tuning note the same facts, with counts from the data', () => {
     expect(TUNING_NOTE).toBe(
-      'The rules line was tuned with the 11 sample case shapes and the TOON question set behind this 244-question test in view. So these results are not independent checks of it. The stress questions were frozen on 2026-11-17 before any model call. Format 1.1 came after that. Its named cells were designed to fix sparse-record misses seen in an earlier stress run, and were checked on new data from the same stress generator. So the stress test is not a held-out check of format 1.1. Terset tied for the top score on two of the three models and was one answer behind TOON on Claude Opus 5.5.',
+      'The rules line was tuned with the 11 sample case shapes and the TOON question set behind this 244-question test in view. So these results are not independent checks of it.',
     );
     // Each fact is the full note's, or one the frozen data folders record in their own README.
     expect(TUNING_DETAIL).toContain('the TOON question set in view');

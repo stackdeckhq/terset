@@ -6,6 +6,48 @@
       "publishedPath": "bench/published/2026-12-09",
       "model": "gpt-6.2-sol",
       "failedRequests": 2
+    },
+    {
+      "runId": "accuracy17-helium-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "model": "gemini-helium",
+      "failedRequests": 0
+    },
+    {
+      "runId": "accuracy17-opus-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "model": "claude-opus-5-5",
+      "failedRequests": 2
+    },
+    {
+      "runId": "accuracy17-sonnet-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "model": "claude-sonnet-5-5",
+      "failedRequests": 3
+    },
+    {
+      "runId": "accuracy17-haiku-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "model": "claude-haiku-5-5",
+      "failedRequests": 0
+    },
+    {
+      "runId": "accuracy17-terra-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "model": "gpt-6.1-terra",
+      "failedRequests": 8
+    },
+    {
+      "runId": "accuracy17-luna-2026-12-20",
+      "runOn": "2026-12-20",
+      "publishedPath": "bench/published/2026-12-20",
+      "model": "gpt-6-luna",
+      "failedRequests": 6
     }
   ],
   "earlierRuns": [
@@ -56,12 +98,14 @@
   "upstreamSha": "22caca377f08d737789a2ca60ab02c425a3aa947",
   "questions": 244,
   "datasets": 13,
-  "calls": 976,
-  "failedCalls": 2,
+  "calls": 6832,
+  "failedCalls": 21,
   "models": [
     {
       "id": "gpt-6.2-sol",
       "name": "GPT 6.2 Sol",
+      "via": "codex",
+      "reasoningEffort": "low",
       "inputTokensFrom": "o200k_base",
       "inputPerMillion": 2,
       "outputPerMillion": 10,
@@ -71,6 +115,7 @@
         {
           "format": "terset",
           "correct": 240,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9586147210280338,
           "high": 0.9936069174458542,
@@ -81,6 +126,7 @@
         {
           "format": "json-compact",
           "correct": 239,
+          "lastLineCorrect": 239,
           "total": 244,
           "low": 0.9529358324479501,
           "high": 0.9912161311236168,
@@ -91,6 +137,7 @@
         {
           "format": "json-pretty",
           "correct": 238,
+          "lastLineCorrect": 238,
           "total": 244,
           "low": 0.9473998127592713,
           "high": 0.9886824759099744,
@@ -101,6 +148,7 @@
         {
           "format": "toon",
           "correct": 240,
+          "lastLineCorrect": 240,
           "total": 244,
           "low": 0.9586147210280338,
           "high": 0.9936069174458542,
@@ -108,7 +156,398 @@
           "outputTokens": 10987,
           "totalCost": 2.155518
         }
-      ]
+      ],
+      "paired": {
+        "tersetOnlyWins": 4,
+        "compactOnlyWins": 3,
+        "bothRight": 236,
+        "bothWrong": 1,
+        "pValue": 1
+      }
+    },
+    {
+      "id": "gemini-helium",
+      "name": "Gemini Helium",
+      "via": "agy",
+      "reasoningEffort": "low",
+      "inputTokensFrom": "o200k_base",
+      "inputPerMillion": 0,
+      "outputPerMillion": 0,
+      "priceSource": "https://ai.google.dev/gemini-api/docs/pricing",
+      "priceReadOn": "2026-12-20",
+      "rows": [
+        {
+          "format": "terset",
+          "correct": 242,
+          "lastLineCorrect": 242,
+          "total": 244,
+          "low": 0.9706117105007331,
+          "high": 0.9977492777777971,
+          "inputTokens": 623850,
+          "outputTokens": 143113,
+          "totalCost": 0
+        },
+        {
+          "format": "json-compact",
+          "correct": 240,
+          "lastLineCorrect": 240,
+          "total": 244,
+          "low": 0.9586147210280338,
+          "high": 0.9936069174458542,
+          "inputTokens": 1160425,
+          "outputTokens": 151214,
+          "totalCost": 0
+        },
+        {
+          "format": "json-pretty",
+          "correct": 240,
+          "lastLineCorrect": 240,
+          "total": 244,
+          "low": 0.9586147210280338,
+          "high": 0.9936069174458542,
+          "inputTokens": 1698348,
+          "outputTokens": 152957,
+          "totalCost": 0
+        },
+        {
+          "format": "toon",
+          "correct": 243,
+          "lastLineCorrect": 243,
+          "total": 244,
+          "low": 0.9771544911855791,
+          "high": 0.9992761719952722,
+          "inputTokens": 1022824,
+          "outputTokens": 145162,
+          "totalCost": 0
+        }
+      ],
+      "paired": {
+        "tersetOnlyWins": 3,
+        "compactOnlyWins": 1,
+        "bothRight": 239,
+        "bothWrong": 1,
+        "pValue": 0.625
+      }
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "via": "claude",
+      "reasoningEffort": "low",
+      "inputTokensFrom": "o200k_base",
+      "inputPerMillion": 0,
+      "outputPerMillion": 0,
+      "priceSource": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "priceReadOn": "2026-12-20",
+      "rows": [
+        {
+          "format": "terset",
+          "correct": 217,
+          "lastLineCorrect": 241,
+          "total": 244,
+          "low": 0.8437905043483725,
+          "high": 0.9228286113721306,
+          "inputTokens": 623850,
+          "outputTokens": 32290,
+          "totalCost": 0
+        },
+        {
+          "format": "json-compact",
+          "correct": 236,
+          "lastLineCorrect": 239,
+          "total": 244,
+          "low": 0.9366484070383405,
+          "high": 0.9832945318262631,
+          "inputTokens": 1160425,
+          "outputTokens": 33534,
+          "totalCost": 0
+        },
+        {
+          "format": "json-pretty",
+          "correct": 239,
+          "lastLineCorrect": 241,
+          "total": 244,
+          "low": 0.9529358324479501,
+          "high": 0.9912161311236168,
+          "inputTokens": 1698348,
+          "outputTokens": 33165,
+          "totalCost": 0
+        },
+        {
+          "format": "toon",
+          "correct": 237,
+          "lastLineCorrect": 243,
+          "total": 244,
+          "low": 0.94197743468984,
+          "high": 0.9860351790770849,
+          "inputTokens": 1022824,
+          "outputTokens": 29259,
+          "totalCost": 0
+        }
+      ],
+      "paired": {
+        "tersetOnlyWins": 3,
+        "compactOnlyWins": 22,
+        "bothRight": 214,
+        "bothWrong": 5,
+        "pValue": 0.00015652179718
+      }
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "via": "claude",
+      "reasoningEffort": "low",
+      "inputTokensFrom": "o200k_base",
+      "inputPerMillion": 0,
+      "outputPerMillion": 0,
+      "priceSource": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "priceReadOn": "2026-12-20",
+      "rows": [
+        {
+          "format": "terset",
+          "correct": 227,
+          "lastLineCorrect": 238,
+          "total": 244,
+          "low": 0.8912674402363023,
+          "high": 0.9560484245074115,
+          "inputTokens": 623850,
+          "outputTokens": 52303,
+          "totalCost": 0
+        },
+        {
+          "format": "json-compact",
+          "correct": 234,
+          "lastLineCorrect": 240,
+          "total": 244,
+          "low": 0.9262149211658895,
+          "high": 0.9775886678940718,
+          "inputTokens": 1160425,
+          "outputTokens": 47849,
+          "totalCost": 0
+        },
+        {
+          "format": "json-pretty",
+          "correct": 234,
+          "lastLineCorrect": 240,
+          "total": 244,
+          "low": 0.9262149211658895,
+          "high": 0.9775886678940718,
+          "inputTokens": 1698348,
+          "outputTokens": 47414,
+          "totalCost": 0
+        },
+        {
+          "format": "toon",
+          "correct": 233,
+          "lastLineCorrect": 243,
+          "total": 244,
+          "low": 0.9210906306372891,
+          "high": 0.9746432835203512,
+          "inputTokens": 1022824,
+          "outputTokens": 43252,
+          "totalCost": 0
+        }
+      ],
+      "paired": {
+        "tersetOnlyWins": 7,
+        "compactOnlyWins": 14,
+        "bothRight": 220,
+        "bothWrong": 3,
+        "pValue": 0.189247131348
+      }
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "via": "claude",
+      "reasoningEffort": "low",
+      "inputTokensFrom": "o200k_base",
+      "inputPerMillion": 0,
+      "outputPerMillion": 0,
+      "priceSource": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "priceReadOn": "2026-12-20",
+      "rows": [
+        {
+          "format": "terset",
+          "correct": 202,
+          "lastLineCorrect": 216,
+          "total": 244,
+          "low": 0.7755158809357559,
+          "high": 0.870058111249931,
+          "inputTokens": 623850,
+          "outputTokens": 126030,
+          "totalCost": 0
+        },
+        {
+          "format": "json-compact",
+          "correct": 201,
+          "lastLineCorrect": 204,
+          "total": 244,
+          "low": 0.7710519390282984,
+          "high": 0.8664523782550673,
+          "inputTokens": 1160425,
+          "outputTokens": 86839,
+          "totalCost": 0
+        },
+        {
+          "format": "json-pretty",
+          "correct": 189,
+          "lastLineCorrect": 201,
+          "total": 244,
+          "low": 0.7181387193810016,
+          "high": 0.8225294990745111,
+          "inputTokens": 1698348,
+          "outputTokens": 79605,
+          "totalCost": 0
+        },
+        {
+          "format": "toon",
+          "correct": 170,
+          "lastLineCorrect": 197,
+          "total": 244,
+          "low": 0.6363626268595248,
+          "high": 0.7509817684518871,
+          "inputTokens": 1022824,
+          "outputTokens": 78342,
+          "totalCost": 0
+        }
+      ],
+      "paired": {
+        "tersetOnlyWins": 32,
+        "compactOnlyWins": 31,
+        "bothRight": 170,
+        "bothWrong": 11,
+        "pValue": 1
+      }
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT 6.1 Terra",
+      "via": "codex",
+      "reasoningEffort": "low",
+      "inputTokensFrom": "o200k_base",
+      "inputPerMillion": 0,
+      "outputPerMillion": 0,
+      "priceSource": "https://developers.openai.com/api/docs/pricing",
+      "priceReadOn": "2026-12-20",
+      "rows": [
+        {
+          "format": "terset",
+          "correct": 225,
+          "lastLineCorrect": 225,
+          "total": 244,
+          "low": 0.8815916812360499,
+          "high": 0.9495848337030218,
+          "inputTokens": 623850,
+          "outputTokens": 17027,
+          "totalCost": 0
+        },
+        {
+          "format": "json-compact",
+          "correct": 235,
+          "lastLineCorrect": 235,
+          "total": 244,
+          "low": 0.9313979552211248,
+          "high": 0.9804753087411578,
+          "inputTokens": 1160425,
+          "outputTokens": 12943,
+          "totalCost": 0
+        },
+        {
+          "format": "json-pretty",
+          "correct": 231,
+          "lastLineCorrect": 231,
+          "total": 244,
+          "low": 0.9109919664893638,
+          "high": 0.9686025978636346,
+          "inputTokens": 1698348,
+          "outputTokens": 17018,
+          "totalCost": 0
+        },
+        {
+          "format": "toon",
+          "correct": 230,
+          "lastLineCorrect": 230,
+          "total": 244,
+          "low": 0.9060073683267299,
+          "high": 0.9655175211239474,
+          "inputTokens": 1022824,
+          "outputTokens": 14291,
+          "totalCost": 0
+        }
+      ],
+      "paired": {
+        "tersetOnlyWins": 7,
+        "compactOnlyWins": 17,
+        "bothRight": 218,
+        "bothWrong": 2,
+        "pValue": 0.0639146566391
+      }
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT 6 Luna",
+      "via": "codex",
+      "reasoningEffort": "low",
+      "inputTokensFrom": "o200k_base",
+      "inputPerMillion": 0,
+      "outputPerMillion": 0,
+      "priceSource": "https://developers.openai.com/api/docs/pricing",
+      "priceReadOn": "2026-12-20",
+      "rows": [
+        {
+          "format": "terset",
+          "correct": 148,
+          "lastLineCorrect": 148,
+          "total": 244,
+          "low": 0.5440645643804969,
+          "high": 0.6657469830798513,
+          "inputTokens": 623850,
+          "outputTokens": 1567,
+          "totalCost": 0
+        },
+        {
+          "format": "json-compact",
+          "correct": 162,
+          "lastLineCorrect": 162,
+          "total": 244,
+          "low": 0.6025307238045134,
+          "high": 0.7202562722883299,
+          "inputTokens": 1160425,
+          "outputTokens": 1469,
+          "totalCost": 0
+        },
+        {
+          "format": "json-pretty",
+          "correct": 164,
+          "lastLineCorrect": 164,
+          "total": 244,
+          "low": 0.6109585403162824,
+          "high": 0.7279678055812032,
+          "inputTokens": 1698348,
+          "outputTokens": 1473,
+          "totalCost": 0
+        },
+        {
+          "format": "toon",
+          "correct": 163,
+          "lastLineCorrect": 163,
+          "total": 244,
+          "low": 0.6067421751080888,
+          "high": 0.7241144958870758,
+          "inputTokens": 1022824,
+          "outputTokens": 1477,
+          "totalCost": 0
+        }
+      ],
+      "paired": {
+        "tersetOnlyWins": 15,
+        "compactOnlyWins": 29,
+        "bothRight": 133,
+        "bothWrong": 67,
+        "pValue": 0.0487667659045
+      }
     }
   ],
   "kinds": [
@@ -121,6 +560,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 85312,
+            "json-compact": 166082,
+            "json-pretty": 264769,
+            "toon": 109625
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 85312,
+            "json-compact": 166082,
+            "json-pretty": 264769,
+            "toon": 109625
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": -1,
+          "inputTokens": {
+            "terset": 85312,
+            "json-compact": 166082,
+            "json-pretty": 264769,
+            "toon": 109625
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 85312,
+            "json-compact": 166082,
+            "json-pretty": 264769,
+            "toon": 109625
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 85312,
+            "json-compact": 166082,
+            "json-pretty": 264769,
+            "toon": 109625
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": -1,
+          "inputTokens": {
+            "terset": 85312,
+            "json-compact": 166082,
+            "json-pretty": 264769,
+            "toon": 109625
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": -3,
           "inputTokens": {
             "terset": 85312,
             "json-compact": 166082,
@@ -139,6 +639,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 37151,
+            "json-compact": 73991,
+            "json-pretty": 113801,
+            "toon": 51281
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 37151,
+            "json-compact": 73991,
+            "json-pretty": 113801,
+            "toon": 51281
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": -3,
+          "inputTokens": {
+            "terset": 37151,
+            "json-compact": 73991,
+            "json-pretty": 113801,
+            "toon": 51281
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 37151,
+            "json-compact": 73991,
+            "json-pretty": 113801,
+            "toon": 51281
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 3,
+          "inputTokens": {
+            "terset": 37151,
+            "json-compact": 73991,
+            "json-pretty": 113801,
+            "toon": 51281
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 37151,
+            "json-compact": 73991,
+            "json-pretty": 113801,
+            "toon": 51281
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": -1,
           "inputTokens": {
             "terset": 37151,
             "json-compact": 73991,
@@ -157,6 +718,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 199069,
+            "json-compact": 388159,
+            "json-pretty": 510259,
+            "toon": 301237
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": -1,
+          "inputTokens": {
+            "terset": 199069,
+            "json-compact": 388159,
+            "json-pretty": 510259,
+            "toon": 301237
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": -3,
+          "inputTokens": {
+            "terset": 199069,
+            "json-compact": 388159,
+            "json-pretty": 510259,
+            "toon": 301237
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": -1,
+          "inputTokens": {
+            "terset": 199069,
+            "json-compact": 388159,
+            "json-pretty": 510259,
+            "toon": 301237
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 199069,
+            "json-compact": 388159,
+            "json-pretty": 510259,
+            "toon": 301237
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": -7,
+          "inputTokens": {
+            "terset": 199069,
+            "json-compact": 388159,
+            "json-pretty": 510259,
+            "toon": 301237
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 3,
           "inputTokens": {
             "terset": 199069,
             "json-compact": 388159,
@@ -175,6 +797,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": -1,
+          "inputTokens": {
+            "terset": 75403,
+            "json-compact": 148063,
+            "json-pretty": 207043,
+            "toon": 178663
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 75403,
+            "json-compact": 148063,
+            "json-pretty": 207043,
+            "toon": 178663
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": -8,
+          "inputTokens": {
+            "terset": 75403,
+            "json-compact": 148063,
+            "json-pretty": 207043,
+            "toon": 178663
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": -3,
+          "inputTokens": {
+            "terset": 75403,
+            "json-compact": 148063,
+            "json-pretty": 207043,
+            "toon": 178663
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 75403,
+            "json-compact": 148063,
+            "json-pretty": 207043,
+            "toon": 178663
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": -5,
+          "inputTokens": {
+            "terset": 75403,
+            "json-compact": 148063,
+            "json-pretty": 207043,
+            "toon": 178663
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": -9,
           "inputTokens": {
             "terset": 75403,
             "json-compact": 148063,
@@ -193,6 +876,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 166624,
+            "json-compact": 291756,
+            "json-pretty": 457150,
+            "toon": 310001
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 166624,
+            "json-compact": 291756,
+            "json-pretty": 457150,
+            "toon": 310001
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": -5,
+          "inputTokens": {
+            "terset": 166624,
+            "json-compact": 291756,
+            "json-pretty": 457150,
+            "toon": 310001
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": -6,
+          "inputTokens": {
+            "terset": 166624,
+            "json-compact": 291756,
+            "json-pretty": 457150,
+            "toon": 310001
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": -6,
+          "inputTokens": {
+            "terset": 166624,
+            "json-compact": 291756,
+            "json-pretty": 457150,
+            "toon": 310001
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 166624,
+            "json-compact": 291756,
+            "json-pretty": 457150,
+            "toon": 310001
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": -7,
           "inputTokens": {
             "terset": 166624,
             "json-compact": 291756,
@@ -211,6 +955,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 25628,
+            "json-compact": 44888,
+            "json-pretty": 74714,
+            "toon": 28274
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 25628,
+            "json-compact": 44888,
+            "json-pretty": 74714,
+            "toon": 28274
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 25628,
+            "json-compact": 44888,
+            "json-pretty": 74714,
+            "toon": 28274
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 25628,
+            "json-compact": 44888,
+            "json-pretty": 74714,
+            "toon": 28274
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 25628,
+            "json-compact": 44888,
+            "json-pretty": 74714,
+            "toon": 28274
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 25628,
+            "json-compact": 44888,
+            "json-pretty": 74714,
+            "toon": 28274
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 2,
           "inputTokens": {
             "terset": 25628,
             "json-compact": 44888,
@@ -229,6 +1034,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 12878,
+            "json-compact": 23554,
+            "json-pretty": 33907,
+            "toon": 17910
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 12878,
+            "json-compact": 23554,
+            "json-pretty": 33907,
+            "toon": 17910
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 12878,
+            "json-compact": 23554,
+            "json-pretty": 33907,
+            "toon": 17910
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 12878,
+            "json-compact": 23554,
+            "json-pretty": 33907,
+            "toon": 17910
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": -2,
+          "inputTokens": {
+            "terset": 12878,
+            "json-compact": 23554,
+            "json-pretty": 33907,
+            "toon": 17910
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 12878,
+            "json-compact": 23554,
+            "json-pretty": 33907,
+            "toon": 17910
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 0,
           "inputTokens": {
             "terset": 12878,
             "json-compact": 23554,
@@ -247,6 +1113,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 19025,
+            "json-compact": 19431,
+            "json-pretty": 29784,
+            "toon": 22389
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 19025,
+            "json-compact": 19431,
+            "json-pretty": 29784,
+            "toon": 22389
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 19025,
+            "json-compact": 19431,
+            "json-pretty": 29784,
+            "toon": 22389
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 19025,
+            "json-compact": 19431,
+            "json-pretty": 29784,
+            "toon": 22389
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 3,
+          "inputTokens": {
+            "terset": 19025,
+            "json-compact": 19431,
+            "json-pretty": 29784,
+            "toon": 22389
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 19025,
+            "json-compact": 19431,
+            "json-pretty": 29784,
+            "toon": 22389
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 1,
           "inputTokens": {
             "terset": 19025,
             "json-compact": 19431,
@@ -265,6 +1192,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 556,
+            "json-compact": 907,
+            "json-pretty": 1394,
+            "toon": 694
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 556,
+            "json-compact": 907,
+            "json-pretty": 1394,
+            "toon": 694
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 556,
+            "json-compact": 907,
+            "json-pretty": 1394,
+            "toon": 694
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 556,
+            "json-compact": 907,
+            "json-pretty": 1394,
+            "toon": 694
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 556,
+            "json-compact": 907,
+            "json-pretty": 1394,
+            "toon": 694
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 556,
+            "json-compact": 907,
+            "json-pretty": 1394,
+            "toon": 694
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": -1,
           "inputTokens": {
             "terset": 556,
             "json-compact": 907,
@@ -283,6 +1271,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 503,
+            "json-compact": 794,
+            "json-pretty": 1209,
+            "toon": 624
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 503,
+            "json-compact": 794,
+            "json-pretty": 1209,
+            "toon": 624
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 503,
+            "json-compact": 794,
+            "json-pretty": 1209,
+            "toon": 624
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 503,
+            "json-compact": 794,
+            "json-pretty": 1209,
+            "toon": 624
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 503,
+            "json-compact": 794,
+            "json-pretty": 1209,
+            "toon": 624
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 503,
+            "json-compact": 794,
+            "json-pretty": 1209,
+            "toon": 624
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 1,
           "inputTokens": {
             "terset": 503,
             "json-compact": 794,
@@ -301,6 +1350,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 617,
+            "json-compact": 1028,
+            "json-pretty": 1587,
+            "toon": 770
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 617,
+            "json-compact": 1028,
+            "json-pretty": 1587,
+            "toon": 770
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 617,
+            "json-compact": 1028,
+            "json-pretty": 1587,
+            "toon": 770
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 617,
+            "json-compact": 1028,
+            "json-pretty": 1587,
+            "toon": 770
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 617,
+            "json-compact": 1028,
+            "json-pretty": 1587,
+            "toon": 770
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 617,
+            "json-compact": 1028,
+            "json-pretty": 1587,
+            "toon": 770
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 0,
           "inputTokens": {
             "terset": 617,
             "json-compact": 1028,
@@ -319,6 +1429,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 553,
+            "json-compact": 902,
+            "json-pretty": 1386,
+            "toon": 691
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 553,
+            "json-compact": 902,
+            "json-pretty": 1386,
+            "toon": 691
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 1,
+          "inputTokens": {
+            "terset": 553,
+            "json-compact": 902,
+            "json-pretty": 1386,
+            "toon": 691
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 553,
+            "json-compact": 902,
+            "json-pretty": 1386,
+            "toon": 691
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 553,
+            "json-compact": 902,
+            "json-pretty": 1386,
+            "toon": 691
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 553,
+            "json-compact": 902,
+            "json-pretty": 1386,
+            "toon": 691
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 0,
           "inputTokens": {
             "terset": 553,
             "json-compact": 902,
@@ -337,6 +1508,67 @@
       "models": [
         {
           "id": "gpt-6.2-sol",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 531,
+            "json-compact": 870,
+            "json-pretty": 1345,
+            "toon": 665
+          }
+        },
+        {
+          "id": "gemini-helium",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 531,
+            "json-compact": 870,
+            "json-pretty": 1345,
+            "toon": 665
+          }
+        },
+        {
+          "id": "claude-opus-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 531,
+            "json-compact": 870,
+            "json-pretty": 1345,
+            "toon": 665
+          }
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 531,
+            "json-compact": 870,
+            "json-pretty": 1345,
+            "toon": 665
+          }
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 531,
+            "json-compact": 870,
+            "json-pretty": 1345,
+            "toon": 665
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "correctDelta": 0,
+          "inputTokens": {
+            "terset": 531,
+            "json-compact": 870,
+            "json-pretty": 1345,
+            "toon": 665
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "correctDelta": 0,
           "inputTokens": {
             "terset": 531,
             "json-compact": 870,

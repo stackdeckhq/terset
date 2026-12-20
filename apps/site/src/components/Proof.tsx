@@ -4,6 +4,7 @@
 // Each chart carries real text for screen readers; the drawn bars are hidden from them.
 import type { CSSProperties } from 'react';
 import type { AccuracyFile, AccuracyModel } from '../data/accuracy.ts';
+import { hasListPrice } from '../data/accuracy.ts';
 import { formatCount } from '../data/bench.ts';
 import { DATASET_NOTE, bigNumbers, bigNumbersNote, costBars, costNote, datasetRows, datasetScale, datasetSummary, modelTokenizer } from '../data/proof.ts';
 import type { Comparison, DatasetRow } from '../data/proof.ts';
@@ -72,6 +73,8 @@ function CostModel({ file, model }: { readonly file: AccuracyFile; readonly mode
 
 /** Cost at API list price of each format, one group per model, Terset first. */
 export function CostBars({ file, headingId, title }: { readonly file: AccuracyFile; readonly headingId: string; readonly title?: string }) {
+  const priced = file.models.filter(hasListPrice);
+  if (!priced.length) return null;
   return (
     <figure className="cost" aria-labelledby={headingId}>
       {title === undefined ? null : (
@@ -80,7 +83,7 @@ export function CostBars({ file, headingId, title }: { readonly file: AccuracyFi
         </h3>
       )}
       <div className="cost-grid">
-        {file.models.map((model) => (
+        {priced.map((model) => (
           <CostModel key={model.id} file={file} model={model} />
         ))}
       </div>

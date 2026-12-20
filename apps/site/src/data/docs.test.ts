@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { runInThisContext } from 'node:vm';
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import { describe, expect, it } from 'vitest';
-import { RULES, RULES_PLACEMENT, decode, encode, readRows, rulesFor, writePrompt } from '../lib/format.ts';
+import { RULES, RULES_PLACEMENT, createLog, decode, encode, formatLogRow, readLog, readRows, rulesFor, staticRules, writePrompt } from '../lib/format.ts';
 import type { JsonObject } from '../lib/format.ts';
 import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
 import { API, PUBLIC_EXPORTS, WRITE_PROFILE_URL, exampleFence } from './docs-api.ts';
@@ -17,8 +17,9 @@ import { WRITE_SAMPLE } from './docs-write.ts';
 import { COUNTERS, counterLosses } from './numbers.ts';
 import { SAMPLES } from './samples.ts';
 import type { CodeSample } from './docs.ts';
-import { README_FILES, README_IDS, expectedBlocks, h2Headings, readBlocks, sections } from './docs-readme.ts';
+import { ALL_README_FILES, ALL_README_IDS, README_FILES, README_IDS, expectedBlocks, h2Headings, readBlocks, sections } from './docs-readme.ts';
 import { PACKAGE_VERSION, RAW_FILES } from './site.ts';
+import { DEFAULT_FORMAT } from './versions.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
 
@@ -82,14 +83,14 @@ describe('README blocks', () => {
     expect(saving).toBeGreaterThan(0);
     expect(section).toContain(`Repeat the same record shapes to make 10 users, each with a unique ID. With the rules included, Terset uses ${String(saving)} fewer tokens.`);
   });
-  for (const id of README_IDS) {
-    it(`keeps every docs block in ${README_FILES[id]} equal to the source`, () => {
-      const text = read(README_FILES[id]);
+  for (const id of ALL_README_IDS) {
+    it(`keeps every docs block in ${ALL_README_FILES[id]} equal to the source`, () => {
+      const text = read(ALL_README_FILES[id]);
       const found = readBlocks(text);
       const expected = expectedBlocks(id, text);
-      expect([...found.keys()].sort(), README_FILES[id]).toEqual(Object.keys(expected).sort());
+      expect([...found.keys()].sort(), ALL_README_FILES[id]).toEqual(Object.keys(expected).sort());
       for (const [name, body] of Object.entries(expected)) {
-        expect(found.get(name), `${README_FILES[id]} block "${name}" (run pnpm docs:readme)`).toBe(body);
+        expect(found.get(name), `${ALL_README_FILES[id]} block "${name}" (run pnpm docs:readme)`).toBe(body);
       }
     });
   }
@@ -138,6 +139,28 @@ describe('README blocks', () => {
     for (const id of README_IDS) expect(expectedBlocks(id, read(README_FILES[id])).compare, README_FILES[id]).toContain(line);
   });
 
+  it('keeps every README free of duplicate headings and keeps the Rust README synced', () => {
+    for (const id of ALL_README_IDS) {
+      const file = ALL_README_FILES[id];
+      const headings: string[] = [];
+      let inFence = false;
+      for (const line of read(file).split('\n')) {
+        if (line.startsWith('```')) inFence = !inFence;
+        else if (!inFence && /^#{1,4} /u.test(line)) headings.push(line.trim());
+      }
+      const duplicates = headings.filter((heading, index) => headings.indexOf(heading) !== index);
+      expect(duplicates, `${file} duplicate headings`).toEqual([]);
+    }
+    const rust = read('packages/terset-rs/README.md');
+    const [major, minor] = PACKAGE_VERSION.split('.');
+    expect(rust).toContain(`terset = "${major ?? ''}.${minor ?? ''}"`);
+    expect(rust).toContain(`Format ${DEFAULT_FORMAT}`);
+    expect(rust).toContain('terset/SKILL.md');
+    expect(rust).toContain('https://terset.dev/benchmark');
+    expect(rust).toContain('All seven runs used low reasoning effort.');
+    expect(rust).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
+  });
+
   it('gives both package READMEs the same headings, in the agreed order', () => {
     expect(h2Headings(read(README_FILES.js))).toEqual(PACKAGE_README_HEADINGS);
     expect(h2Headings(read(README_FILES.py))).toEqual(PACKAGE_README_HEADINGS);
@@ -170,11 +193,11 @@ describe('README blocks', () => {
     expect(hits).toEqual([]);
   });
 
-  it('sends the rules line right before the data and keeps RULES for a shared system prompt', () => {
+  it('sends the rules line right before the data and uses static rules for a shared system prompt', () => {
     for (const lang of ['js', 'py', 'rs'] as const) {
       const [, placement] = quickStartSteps(lang);
       expect(placement).toContain('right before the data');
-      expect(placement).toContain('1.0 to 1.4 baseline');
+      expect(placement).toContain(lang === 'js' ? 'staticRules' : 'static_rules');
     }
     expect(RULES_PLACEMENT).toContain('right before the data');
     expect(RULES_INTRO.join(' ')).toContain('shared or cached system prompt');
@@ -275,7 +298,16 @@ describe('package facts', () => {
 
   it('documents every export in the API reference', () => {
     const documented = API.flatMap((entry) => [entry.name.js, entry.name.py, entry.name.rs]);
-    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows']) expect(documented).toContain(name);
+    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'staticRules', 'static_rules', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows']) expect(documented).toContain(name);
+  });
+
+  it('explains provisional rows and incremental appends in every language', () => {
+    for (const lang of ['js', 'py', 'rs'] as const) {
+      const reference = API.map(entry => entry.differs[lang]).join(' ');
+      expect(reference).toContain('provisional');
+      expect(reference).toContain(lang === 'js' ? 'formatLogRow' : 'format_log_row');
+      expect(reference).toContain('O(1)');
+    }
   });
 
   it('gives every heading on /docs its own anchor id', () => {
@@ -287,6 +319,7 @@ describe('package facts', () => {
   it('lists only error messages that both packages raise word for word', () => {
     const js = [
       read('packages/terset/src/terset.ts'),
+      read('packages/terset/src/encode-options.ts'),
       read('packages/terset/src/entry-syntax.ts'),
       read('packages/terset/src/cell-syntax.ts'),
     ];
@@ -306,8 +339,8 @@ function runJs(code: string, typescript: boolean): string {
   const plain = typescript ? stripTypeScriptTypes(body) : body;
   const printed: string[] = [];
   const fakeConsole = { log: (...parts: unknown[]) => printed.push(parts.map(String).join(' ')) };
-  const run = runInThisContext(`(function (encode, decode, rulesFor, RULES, writePrompt, readRows, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
-  run(encode, decode, rulesFor, RULES, writePrompt, readRows, fakeConsole);
+  const run = runInThisContext(`(function (encode, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
+  run(encode, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, fakeConsole);
   return printed.join('\n');
 }
 

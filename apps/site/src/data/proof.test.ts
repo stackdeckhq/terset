@@ -2,8 +2,9 @@
 // The accuracy figures use a small hand-written file; the headline uses the committed counters.
 import { describe, expect, it } from 'vitest';
 import { ACCURACY_FIXTURE } from './accuracy-fixtures.ts';
-import { accuracyOverlapLine } from './accuracy.ts';
+import { ACCURACY, accuracyOverlapLine } from './accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from './accuracy.ts';
+import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH, BENCH_FILE, CLAUDE_FILE, COUNTERS, PRICES, benchHeadline, buildCounters, counterSummary, underJson, underToon } from './numbers.ts';
 import type { CaseRow, Counters } from './numbers.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
@@ -28,6 +29,16 @@ function withOpusKeyed(terset: number): AccuracyFile {
   tokens.inputTokens = { ...tokens.inputTokens, terset };
   return copy;
 }
+
+it('shows one shared token saving, seven accuracy ranges and only the recorded list price', () => {
+  const [tokens, cost, answers] = bigNumbers(ACCURACY);
+  expect(tokens?.values.map((v) => `${v.model} ${v.text}`)).toEqual(['All seven models 46.2%']);
+  expect(cost?.values.map((v) => v.model)).toEqual(['Sol']);
+  expect(answers?.values.map((v) => v.figure)).toEqual(['238 to 240', '240 to 243', '217 to 239', '227 to 234', '170 to 202', '225 to 235', '148 to 164']);
+  const lines = proofLines(ACCURACY, COUNTERS);
+  expect(lines).toContain('All seven models (OpenAI tokenizer): Fewer tokens than TOON on 13 of 13. Fewer than compact JSON on 13 of 13.');
+  expect(lines.filter((line) => line.includes('Fewer tokens than TOON on 13 of 13'))).toHaveLength(1);
+});
 
 describe('cost bars', () => {
   it('gives each format its cost at API list price and its run date, Terset first, scaled from zero', () => {
@@ -78,14 +89,16 @@ describe('big numbers', () => {
     expect(proofHeading({ ...FIXTURE, questions: 1200 })).toBe('Fewer tokens on the 1,200-question test');
   });
 
-  it('says the accuracy ranges overlap, that this proves no equal accuracy, and throws once they stop overlapping', () => {
+  it('says when accuracy ranges overlap or separate, and never claims equal accuracy', () => {
     expect(accuracyOverlapLine(FIXTURE)).toBe('The 95% accuracy ranges of all four formats overlap on both models. That does not prove the formats are equally accurate.');
     const copy = structuredClone(FIXTURE) as AccuracyFile & { models: { rows: { low: number; high: number }[] }[] };
     const first = copy.models[0]?.rows[0];
     if (first === undefined) throw new Error('no row');
     first.low = 0.999;
     first.high = 1;
-    expect(() => accuracyOverlapLine(copy)).toThrow(/every interval overlaps/u);
+    expect(accuracyOverlapLine(copy)).toBe(
+      'The 95% accuracy ranges of all four formats overlap on one of two models (Sol) and do not all overlap on one (Opus). That does not prove the formats are equally accurate.',
+    );
   });
 
   it('names the tokenizer behind each model and how its input tokens were counted', () => {
@@ -144,6 +157,47 @@ describe('data sets', () => {
 });
 
 describe('smaller than TOON', () => {
+  it('renders CLI models sharing a tokenizer without a cost or extra answer card in Markdown', () => {
+    const file = structuredClone(FIXTURE);
+    for (const entry of file.models) {
+      entry.via = entry.id === 'claude-opus-5-5' ? 'claude' : 'codex';
+      entry.inputTokensFrom = 'o200k_base';
+      entry.inputPerMillion = 0;
+      entry.outputPerMillion = 0;
+      for (const row of entry.rows) row.totalCost = 0;
+    }
+    const lines = proofLines(file, COUNTERS).join(' ');
+    expect(lines).toContain('Counted with the OpenAI tokenizer.');
+    expect(lines).toContain('Both the sample cases and the benchmark data sets use o200k_base.');
+    expect(lines).not.toMatch(/cost|own tokenizer|Right answers/u);
+  });
+
+  it('omits smallerThanToon instead of crashing when OpenAI-tokenizer models mix model-report and o200k_base', () => {
+    const file = structuredClone(FIXTURE);
+    const opus = file.models[0];
+    if (!opus) throw new Error('missing fixture model');
+    opus.via = 'claude';
+    opus.inputTokensFrom = 'o200k_base';
+    expect(smallerThanToon(file, COUNTERS)).toBeNull();
+    const md = benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE, { ...file, tersetFormat: DEFAULT_FORMAT });
+    expect(md).toContain('## Answer accuracy');
+    expect(md).not.toContain('Smaller than TOON on');
+  });
+
+  it('keeps cards and proof lines split when CLI models share rounded saving or win counts but differ per kind', () => {
+    const shifted = structuredClone(ACCURACY);
+    const tab = shifted.kinds.find((item) => item.kind === 'tabular')?.models.find((entry) => entry.id === 'gemini-helium');
+    const gh = shifted.kinds.find((item) => item.kind === 'github')?.models.find((entry) => entry.id === 'gemini-helium');
+    if (!tab || !gh) throw new Error('missing Helium kinds');
+    tab.inputTokens = { ...tab.inputTokens, terset: tab.inputTokens.terset + 1000 };
+    gh.inputTokens = { ...gh.inputTokens, terset: gh.inputTokens.terset - 1000 };
+    expect(bigNumbers(shifted)[0]?.values.map((v) => v.model)).toEqual(['Sol', 'Helium', 'Opus', 'Sonnet', 'Haiku', 'Terra', 'Luna']);
+    const lines = proofLines(shifted, COUNTERS);
+    expect(lines.some((line) => line.startsWith('All seven models (OpenAI tokenizer):'))).toBe(false);
+    expect(lines.some((line) => line.startsWith('Gemini Helium (OpenAI tokenizer):'))).toBe(true);
+    expect(smallerThanToon(shifted, COUNTERS)).toBeNull();
+  });
+
   it('counts the 11 sample cases and every Sol data set apart, each with its format, on the OpenAI tokenizer', () => {
     // 11 of the 11 committed sample cases, and 3 of the 3 fixture data sets. They are counted apart and never summed.
     expect(smallerThanToon(FIXTURE, COUNTERS)).toEqual({

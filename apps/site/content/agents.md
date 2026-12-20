@@ -1,6 +1,6 @@
 # Terset for agents
 
-Terset writes a list of JSON records as one table, so a prompt or MCP tool response carries the same data in fewer tokens. `decode` gives the exact JSON back. {{VERDICT}}
+Terset encodes JSON record lists as one table for fewer prompt or MCP tool tokens. `decode` returns exact JSON. {{VERDICT}}
 
 ## Install and use
 
@@ -14,19 +14,19 @@ Terset writes a list of JSON records as one table, so a prompt or MCP tool respo
 {{PYUSAGE}}
 ```
 
-Send the rules right before the data. A shared system prompt takes `RULES`, which skips child tables:
+Send `rulesFor(text)` per result or cache `staticRules()` (`static_rules`) with matching options. Legacy `RULES`:
 
 ```text
 {{RULES}}
 ```
 
-Model-written records: `writePrompt`, `readRows`. Other answers: JSON.
+Model output: `writePrompt`, `readRows`. Other shapes: JSON.
 
-Growing logs: `createLog`, `appendLog`, `readLog`, `sliceLog`. Appends keep the cached prefix.
+Logs: `createLog`, `appendLog`, `readLog`, `sliceLog` (prefix stays cached).
 
 ## How to read it
 
-Tables start with `key[N]:` or `key{N}:`, or `[N]` for a root array. `N` counts rows. Read `a/b: 1` as `{"a":{"b":1}}`. A `field[]` column uses a shared child header.
+Tables use `key[N]:`, `key{N}:`, or `[N]` (`N` rows). `a/b: 1` means `{"a":{"b":1}}`. `field[]` uses a shared child header.
 
 {{EXAMPLE:users}}
 

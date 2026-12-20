@@ -19,7 +19,7 @@ import { WORKED_EXAMPLE } from './worked-example.ts';
 
 const ROOT = new URL('../../../../', import.meta.url);
 const read = (path: string): string => readFileSync(new URL(path, ROOT), 'utf8');
-const JS_SOURCE = read('packages/terset/src/terset.ts');
+const JS_SOURCE = read('packages/terset/src/terset.ts') + read('packages/terset/src/encode-options.ts');
 const PY_SOURCE = read('packages/terset-py/src/terset/_terset.py');
 
 /** Every test file of one package, as one text. */
@@ -33,6 +33,8 @@ function testSources(directory: string): string {
 /** What the Python package does with the worked example: its default text, each version's text read back, and the rejected spelling. */
 interface PythonRun {
   readonly defaultText: string;
+  readonly compact: string;
+  readonly readable: string;
   readonly texts: Readonly<Record<string, string>>;
   readonly decoded: Readonly<Record<string, string>>;
   readonly rejection: { readonly name: string; readonly message: string } | null;
@@ -50,7 +52,8 @@ try:
     rejection = None
 except Exception as error:
     rejection = {"name": type(error).__name__, "message": str(error)}
-print(json.dumps({"defaultText": encode(value), "texts": texts, "decoded": decoded, "rejection": rejection}))
+print(json.dumps({"defaultText": encode(value), "compact": encode(value, profile="compact"),
+                  "readable": encode(value, profile="readable"), "texts": texts, "decoded": decoded, "rejection": rejection}))
 `;
 
 function runPython(): PythonRun {
@@ -74,9 +77,15 @@ describe('format versions', () => {
   it('names as the default the version encode writes with no option, in both packages', () => {
     expect(DEFAULT_FORMAT).toBe('1.7');
     expect(encode(FORMAT_EXAMPLE.input)).toBe(encode(FORMAT_EXAMPLE.input, { format: DEFAULT_FORMAT }));
-    expect(JS_SOURCE).toContain(`const { format = "${DEFAULT_FORMAT}" }`);
-    expect(PY_SOURCE).toContain(`format: FormatVersion = "${DEFAULT_FORMAT}"`);
-    expect(runPython().defaultText).toBe(FORMAT_EXAMPLE.terset);
+    expect(encode(FORMAT_EXAMPLE.input, { profile: 'compact' })).toBe(encode(FORMAT_EXAMPLE.input));
+    expect(encode(FORMAT_EXAMPLE.input, { profile: 'readable' })).toBe(encode(FORMAT_EXAMPLE.input, { format: '1.5' }));
+    expect(JS_SOURCE).toContain(`profile === "readable" ? "1.5" : "${DEFAULT_FORMAT}"`);
+    expect(PY_SOURCE).toContain(`"1.5" if profile == "readable" else "${DEFAULT_FORMAT}"`);
+    const python = runPython();
+    expect(python.defaultText).toBe(FORMAT_EXAMPLE.terset);
+    expect(python.defaultText).toBe(python.texts[DEFAULT_FORMAT]);
+    expect(python.compact).toBe(python.defaultText);
+    expect(python.readable).toBe(python.texts['1.5']);
   });
 
   it('names the release that first reads the default format, the format before it and the child table margin', () => {
@@ -193,7 +202,8 @@ describe('implementations list', () => {
     expect(read('packages/terset-rs/Cargo.toml')).toContain(`name = "${IMPLEMENTATIONS[2]?.packageName ?? ''}"`);
     expect(IMPLEMENTATIONS[2]?.install).toBe('cargo add terset');
     expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7');
-    expect(implementationsMarkdown()).toContain(`Passes the ${VERSIONS_TEXT} suites`);
+    expect(implementationsMarkdown()).toContain(`Passes the ${DEFAULT_FORMAT} suite`);
+    expect(implementationsMarkdown()).not.toContain(VERSIONS_TEXT);
   });
 
   it('shows the list on /docs, in /docs.md and in every README', () => {

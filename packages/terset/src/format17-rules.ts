@@ -39,3 +39,14 @@ export function rules17(features: ReadonlySet<RuleFeature>): string {
   }
   return sentences.join(" ");
 }
+
+export function staticCompactRules(latest: boolean): string {
+  const inventory = latest ? [...fittedRules, ...added17] : fittedRules;
+  return inventory.flatMap(([feature, sentence]) => {
+    if (feature === "defaultCol" || (latest && feature === "json")) return [];
+    if (feature === "empty") return ["Blank cells mean absent, except under col=v, where they mean v (or p+v+s under col~p*s=v)."];
+    if (feature === "breakRow") return ["A break row whose cells are all name=value lists all its fields by name."];
+    if (feature === "dict") return ["In a document starting with @dict, @dict lists text; ^0 to ^z insert entry 0 to 35 and ^^ is ^."];
+    return [latest ? changed17[feature] ?? sentence : sentence];
+  }).join(" ");
+}

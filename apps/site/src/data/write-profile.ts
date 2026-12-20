@@ -119,7 +119,7 @@ export function writeProfileMarkdown(file: WriteProfileFile): readonly string[] 
     ...writeProfileResultLines(file),
     table,
     WRITE_PROFILE_TABLE_NOTE,
-    '### Limits',
+    '### Write profile limits',
     bullets(writeProfileLimits(file)),
     '### How it ran',
     bullets(writeProfileMethod(file)),

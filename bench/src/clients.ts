@@ -97,6 +97,7 @@ export function httpClient(options: {
   return {
     maxOutputTokens: options.maxOutputTokens,
     async ask(model, prompt) {
+      if (model.api === 'google') throw new Error('Google models require --agy');
       const headers = model.api === 'anthropic'
         ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
         : { Authorization: `Bearer ${apiKey}` };

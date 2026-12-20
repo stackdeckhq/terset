@@ -20,8 +20,13 @@ pub enum WriteColumnType {
 }
 
 impl WriteColumnType {
-    fn word(self, compact: bool) -> &'static str {
-        match (self, compact) {
+    fn word(self, opts: &ResolvedOptions) -> &'static str {
+        let short = if self == Self::Boolean {
+            opts.short_booleans
+        } else {
+            opts.compact
+        };
+        match (self, short) {
             (Self::String, false) => "text",
             (Self::Number, false) => "number",
             (Self::Boolean, false) => "true or false",
@@ -259,8 +264,8 @@ fn read_columns(columns: &[WriteColumn]) -> Result<Vec<ParsedColumn>, Error> {
     Ok(out)
 }
 
-fn format_column_spec(col: &ParsedColumn, compact: bool) -> String {
-    let type_word = col.kind.word(compact);
+fn format_column_spec(col: &ParsedColumn, opts: &ResolvedOptions) -> String {
+    let type_word = col.kind.word(opts);
     let mut extras: Vec<String> = Vec::new();
     if col.prefix.is_some() || col.suffix.is_some() {
         extras.push(format!(
@@ -298,12 +303,12 @@ pub fn write_prompt(
         .collect::<Vec<_>>()
         .join("\t");
 
+    let fields = schema
+        .iter()
+        .map(|c| format_column_spec(c, &opts))
+        .collect::<Vec<_>>()
+        .join(", ");
     if opts.compact {
-        let fields = schema
-            .iter()
-            .map(|c| format_column_spec(c, true))
-            .collect::<Vec<_>>()
-            .join(", ");
         let reserved = if schema.len() == 1 && schema[0].kind == WriteColumnType::String {
             format!(" Quote \"{}\" or fence lines.", opts.end_line)
         } else {
@@ -320,11 +325,6 @@ pub fn write_prompt(
         ));
     }
 
-    let fields = schema
-        .iter()
-        .map(|c| format_column_spec(c, false))
-        .collect::<Vec<_>>()
-        .join(", ");
     let reserved = if schema.len() == 1 && schema[0].kind == WriteColumnType::String {
         format!(
             " Quote a one-column text value if it is {} or a fence line like ``` or ```tsv.",

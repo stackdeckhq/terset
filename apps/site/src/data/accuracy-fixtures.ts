@@ -14,7 +14,7 @@ function accuracyRow(format: AccuracyFormat, correct: number, inputTokens: numbe
 
 function accuracyKind(kind: AccuracyKind['kind'], questions: number, terset: number, compact: number, toon: number): AccuracyKind {
   const inputTokens = { terset, 'json-compact': compact, 'json-pretty': compact * 2, toon };
-  return { kind, datasets: [kind], questions, models: [{ id: 'claude-opus-5-5', inputTokens: { ...inputTokens } }, { id: 'gpt-6.2-sol', inputTokens: { ...inputTokens } }] };
+  return { kind, datasets: [kind], questions, models: [{ id: 'claude-opus-5-5', correctDelta: 0, inputTokens: { ...inputTokens } }, { id: 'gpt-6.2-sol', correctDelta: 0, inputTokens: { ...inputTokens } }] };
 }
 
 /** Two models, one run each. Terset costs less than compact JSON on both, and every interval overlaps. */
@@ -35,7 +35,8 @@ export const ACCURACY_FIXTURE: AccuracyFile = {
   failedCalls: 2,
   models: [
     {
-      id: 'claude-opus-5-5', name: 'Claude Opus 5.5', inputTokensFrom: 'model-report', inputPerMillion: 4, outputPerMillion: 20,
+      id: 'claude-opus-5-5', name: 'Claude Opus 5.5', via: 'http', inputTokensFrom: 'model-report', inputPerMillion: 4, outputPerMillion: 20,
+      paired: { tersetOnlyWins: 2, compactOnlyWins: 0, bothRight: 241, bothWrong: 1, pValue: 0.5 },
       priceSource: 'https://platform.claude.com/docs/en/about-claude/pricing', priceReadOn: '2026-11-17',
       rows: [
         accuracyRow('terset', 243, 1_000_000, 40_000, [4, 20]),
@@ -45,7 +46,8 @@ export const ACCURACY_FIXTURE: AccuracyFile = {
       ],
     },
     {
-      id: 'gpt-6.2-sol', name: 'GPT 6.2 Sol', inputTokensFrom: 'model-report', inputPerMillion: 2, outputPerMillion: 10,
+      id: 'gpt-6.2-sol', name: 'GPT 6.2 Sol', via: 'http', inputTokensFrom: 'model-report', inputPerMillion: 2, outputPerMillion: 10,
+      paired: { tersetOnlyWins: 6, compactOnlyWins: 0, bothRight: 236, bothWrong: 2, pValue: 0.03125 },
       priceSource: 'https://developers.openai.com/api/docs/pricing', priceReadOn: '2026-11-17',
       rows: [
         accuracyRow('terset', 242, 800_000, 20_000, [2, 10]),

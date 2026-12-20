@@ -8,13 +8,16 @@ import {
   ACCURACY_TABLE_HEAD,
   KIND_BASE_LABELS,
   KIND_BASES,
-  accuracyRunsNote,
+  accuracyRunsFooter,
   accuracyTableMarks,
   accuracyTableRows,
+  hasListPrice,
   kindColumns,
   kindTableRows,
+  pairedLine,
   publishedRunsNote,
   publishedRunsRows,
+  sharedKindTokens,
   shortModelName,
   signMark,
 } from '../data/accuracy.ts';
@@ -23,6 +26,8 @@ import type { AccuracyFile, AccuracyModel } from '../data/accuracy.ts';
 /** Input tokens by data set: the data set chart as a table. /benchmark puts it in the data set fold. */
 export function KindTable({ file }: { readonly file: AccuracyFile }) {
   const columns = kindColumns(file);
+  const shared = sharedKindTokens(file);
+  const groupSize = shared ? 1 : file.models.length;
   return (
     <div className="acc-model">
       <h3>By data set</h3>
@@ -31,25 +36,27 @@ export function KindTable({ file }: { readonly file: AccuracyFile }) {
           <caption className="sr">{`Terset input tokens against compact JSON and against TOON, per data set and model. Minus means Terset used fewer tokens.`}</caption>
           <thead>
             <tr>
-              <th scope="col" rowSpan={2}>
+              <th scope="col" rowSpan={shared ? 1 : 2}>
                 Data
               </th>
-              <th scope="col" rowSpan={2}>
+              <th scope="col" rowSpan={shared ? 1 : 2}>
                 Questions
               </th>
               {KIND_BASES.map((base) => (
-                <th key={base} scope="colgroup" colSpan={file.models.length} className="grp">
-                  {KIND_BASE_LABELS[base]}
+                <th key={base} scope={shared ? 'col' : 'colgroup'} colSpan={groupSize} className={shared ? 'grp-start' : 'grp'}>
+                  {shared ? `${KIND_BASE_LABELS[base]} (o200k_base)` : KIND_BASE_LABELS[base]}
                 </th>
               ))}
             </tr>
-            <tr>
-              {columns.map(({ base, model }, index) => (
-                <th key={`${base}-${model.id}`} scope="col" className={index % file.models.length === 0 ? 'grp-start' : undefined}>
-                  {shortModelName(model)}
-                </th>
-              ))}
-            </tr>
+            {!shared && (
+              <tr>
+                {columns.map(({ base, model }, index) => (
+                  <th key={`${base}-${model.id}`} scope="col" className={index % groupSize === 0 ? 'grp-start' : undefined}>
+                    {shortModelName(model)}
+                  </th>
+                ))}
+              </tr>
+            )}
           </thead>
           <tbody>
             {kindTableRows(file).map(([label, questions, ...cells]) => (
@@ -58,7 +65,7 @@ export function KindTable({ file }: { readonly file: AccuracyFile }) {
                 <td>{questions}</td>
                 {cells.map((cell, index) => {
                   const column = columns[index];
-                  const classes = [index % file.models.length === 0 ? 'grp-start' : '', signMark(cell) ?? ''].filter(Boolean).join(' ');
+                  const classes = [index % groupSize === 0 ? 'grp-start' : '', signMark(cell) ?? ''].filter(Boolean).join(' ');
                   return (
                     <td key={column === undefined ? index : `${column.base}-${column.model.id}`} className={classes === '' ? undefined : classes}>
                       {cell}
@@ -108,7 +115,8 @@ function ModelTable({ file, model }: { readonly file: AccuracyFile; readonly mod
         </table>
       </div>
       <p className="tbl-note">
-        {model.name} at ${model.inputPerMillion} per million input tokens and ${model.outputPerMillion} per million output tokens, list price read on {model.priceReadOn}.
+        {pairedLine(model)}{' '}
+        {hasListPrice(model) ? <>{model.name} at ${model.inputPerMillion} per million input tokens and ${model.outputPerMillion} per million output tokens, list price read on {model.priceReadOn}.</> : 'No API list price was recorded for this subscription run.'}
       </p>
     </div>
   );
@@ -120,7 +128,7 @@ export function PublishedRunsTable({ file }: { readonly file: AccuracyFile }) {
     <>
       <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label="Published runs table, scrolls sideways on small screens">
         <table className="bt bt-text">
-          <caption className="sr">The published accuracy run of each model, with its date and its failed requests</caption>
+          <caption className="sr">The published accuracy run of each model, with its date and its failed or interrupted attempts</caption>
           <thead>
             <tr>
               {ACCURACY_RUNS_HEAD.map((cell) => (
@@ -154,7 +162,7 @@ export function AccuracyTables({ file }: { readonly file: AccuracyFile }) {
         <ModelTable key={model.id} file={file} model={model} />
       ))}
       <p className="tbl-note">{ACCURACY_FORMAT_NOTE}</p>
-      <p className="tbl-note">{accuracyRunsNote(file)}</p>
+      <p className="tbl-note">{accuracyRunsFooter(file)}</p>
     </div>
   );
 }

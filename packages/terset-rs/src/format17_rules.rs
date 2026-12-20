@@ -46,3 +46,22 @@ pub(crate) fn rules17(features: F) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+
+pub(crate) fn static_compact_rules(latest: bool) -> String {
+    let extra = if latest { ADDED_RULES } else { &[] };
+    FITTED_RULES.iter().chain(extra).filter_map(|&(flag, sentence)| {
+        match flag {
+            F::DEFAULT_COL => None,
+            F::JSON if latest => None,
+            F::EMPTY => Some("Blank cells mean absent, except under col=v, where they mean v (or p+v+s under col~p*s=v).".to_owned()),
+            F::BREAK_ROW => Some("A break row whose cells are all name=value lists all its fields by name.".to_owned()),
+            F::DICT => Some("In a document starting with @dict, @dict lists text; ^0 to ^z insert entry 0 to 35 and ^^ is ^.".to_owned()),
+            _ if latest => {
+                let mut features = F::default();
+                features.add(flag | F::TEMPLATE_ONE);
+                Some(rules17(features))
+            }
+            _ => Some(sentence.to_owned()),
+        }
+    }).collect::<Vec<_>>().join(" ")
+}

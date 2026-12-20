@@ -7,6 +7,42 @@ import { plan } from './plan.ts';
 import fakeModel from '../fixtures/fake-model.json' with { type: 'json' };
 import { FORMATS, formatSchema, modelSchema, tersetFormatSchema } from './schema.ts';
 
+it('quotes CSV headers and fields and preserves scalar values', () => {
+  const data = { rows: [
+    { 'a,b': 'x,y', note: 'say "hi"', count: 0, flag: false, other: null },
+    { note: 'a\nb', 'a,b': 'c\rd', count: 2, flag: true, extra: 'ok' },
+  ] };
+  expect(encode('csv', data)).toBe('"a,b",note,count,flag,other,extra\r\n"x,y","say ""hi""",0,false,,\r\n"c\rd","a\nb",2,true,,ok');
+  expect(primerFor('csv', '')).toMatch(/^CSV: .+$/u);
+});
+
+it('escapes Markdown table headers, pipes, backslashes and line breaks', () => {
+  const data = { rows: [{ 'a|b': 'x\\|y\r\nz\nw\rt', note: null }] };
+  expect(encode('markdown-table', data)).toBe('| a\\|b | note |\n| --- | --- |\n| x\\\\\\|y<br>z<br>w<br>t |  |');
+  expect(primerFor('markdown-table', '')).toMatch(/^Markdown table: .+$/u);
+});
+
+describe.each(['csv', 'markdown-table'] as const)('%s eligibility', format => {
+  it.each(DATASETS)('checks $name before encoding', dataset => {
+    if (!dataset.metadata.supportsCSV || dataset.corruption && dataset.corruption.kind !== 'control') {
+      expect(() => encodeDataset(format, dataset)).toThrow(`${format} requires an undamaged flat dataset: ${dataset.name}`);
+    } else {
+      expect(encodeDataset(format, dataset)).toBe(encode(format, dataset.data));
+    }
+  });
+
+  it('rejects nested cells and multiple lists even with eligible metadata', () => {
+    const metadata = { supportsCSV: true, structureClass: 'flat', tabularEligibility: 1 };
+    for (const data of [{ rows: [{ child: {} }] }, { rows: [{ id: 1 }], extra: [] }]) {
+      expect(() => encodeDataset(format, { data, metadata, name: 'invalid', description: '' })).toThrow(/single list of flat records/u);
+    }
+  });
+});
+
+it.each(['csv', 'markdown-table'] as const)('refuses lossy decoding of %s', format => {
+  expect(() => decode(format, '')).toThrow(`Decoding ${format} is unsupported`);
+});
+
 describe('Terset package integration', () => {
   it.each(DATASETS)('uses the package and round trips $name before damage', dataset => {
     const text = encode('terset', dataset.data);
@@ -39,14 +75,14 @@ describe('Terset package integration', () => {
     expect(encode('terset', data, tersetFormatSchema.parse('1.1'))).toBe(legacy);
   });
 
-  it('uses the fitted package primer and supports only the four formats', () => {
+  it('uses the fitted package primer and keeps table formats opt-in', () => {
     expect(primerFor('terset', encodeTerset({ value: 'SAME-DATA' }))).toBe('');
     for (const dataset of DATASETS) {
       const text = encodeTerset(dataset.data);
       expect(primerFor('terset', text)).toBe(rulesFor(text));
     }
     expect(FORMATS).toEqual(['json-compact', 'json-pretty', 'toon', 'terset']);
-    expect(formatSchema.options).toEqual(FORMATS);
+    expect(formatSchema.options).toEqual([...FORMATS, 'csv', 'markdown-table']);
   });
 
   it('fits rules to the valid text before structural damage', () => {

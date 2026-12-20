@@ -8,6 +8,7 @@ import {
   ACCURACY_KIND_NOTE,
   ACCURACY_RUNS_HEAD,
   ACCURACY_TABLE_HEAD,
+  accuracyComparison,
   accuracyEarlierRunsLine,
   accuracyHomeLine,
   accuracyIntro,
@@ -22,13 +23,18 @@ import {
   accuracyTableRows,
   costLessCell,
   failedCallsLine,
+  holmNote,
   intervalsOverlap,
   kindMarkdownHead,
   kindMarkdownTable,
   kindTableRows,
   overTersetMark,
+  packedDataLine,
+  pairedLine,
   publishedRunsMarkdownTable,
   publishedRunsRows,
+  reasoningEffortLine,
+  sharedSaving,
   signMark,
   wholePct,
 } from './accuracy.ts';
@@ -37,6 +43,7 @@ import type { AccuracyFormat } from './accuracy-schema.ts';
 import { benchmarkMarkdown } from './benchmark-doc.ts';
 import { BENCH_FILE, CLAUDE_FILE } from './numbers.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
+import { bigNumbers, costBars, modelTokenizer } from './proof.ts';
 
 type MutableRow = AccuracyModel['rows'][number];
 type MutableFile = AccuracyFile & { models: (AccuracyModel & { rows: MutableRow[] })[] };
@@ -50,6 +57,33 @@ function model(file: AccuracyFile, id: string): AccuracyModel {
 }
 
 const OPUS = model(FIXTURE, 'claude-opus-5-5');
+
+it('keeps unpriced CLI answers in mixed tables without claiming API savings', () => {
+  const file = structuredClone(FIXTURE);
+  const cli = model(file, OPUS.id);
+  cli.via = 'claude';
+  cli.inputTokensFrom = 'o200k_base';
+  cli.inputPerMillion = 0;
+  cli.outputPerMillion = 0;
+  for (const row of cli.rows) row.totalCost = 0;
+  for (const row of accuracyTableRows(cli)) expect(row.slice(-2)).toEqual(['n/a', 'n/a']);
+  expect(accuracyTableMarks(cli).every((row) => row.slice(-2).every((mark) => mark === null))).toBe(true);
+  expect(accuracyMarkdownTable(cli)).not.toMatch(/\$|NaN/u);
+  expect(accuracyReadmeBlock(file)).toContain('25.0% less on GPT 6.2 Sol.');
+  expect(accuracyReadmeBlock(file)).not.toMatch(/\$0\.00|NaN|Codex/u);
+  expect(costBars(file, cli)).toEqual([]);
+  expect(modelTokenizer(cli)).toBe('OpenAI tokenizer');
+  expect(bigNumbers(file).find((n) => n.id === 'cost')?.values.map((v) => v.model)).toEqual(['Sol']);
+  for (const entry of file.models) {
+    entry.via = entry.id === 'claude-opus-5-5' ? 'claude' : 'codex';
+    entry.inputTokensFrom = 'o200k_base';
+    entry.inputPerMillion = 0;
+    entry.outputPerMillion = 0;
+    for (const row of entry.rows) row.totalCost = 0;
+  }
+  expect(accuracyReadmeBlock(file)).not.toMatch(/\$|NaN|Codex|less on/u);
+  expect(bigNumbers(file).some((n) => n.id === 'cost')).toBe(false);
+});
 
 /** A copy of the fixture with the first model's rows changed. */
 function withRows(change: (rows: MutableRow[]) => void): MutableFile {
@@ -68,9 +102,63 @@ function rowOf(rows: readonly MutableRow[], format: AccuracyFormat): MutableRow 
 
 describe('accuracy', () => {
   it('names the format the committed runs used', () => {
-    expect(accuracyIntro(ACCURACY)).toBe('GPT 6.2 Sol answered the same 244 questions about the same data, sent in each of four formats. This run used Terset 1.7.');
-    expect(accuracyIntro(ACCURACY, 'unnamed')).toBe('The model answered the same 244 questions about the same data, sent in each of four formats. This run used Terset 1.7.');
+    expect(accuracyIntro(ACCURACY)).toBe(`Each model answered the same 244 questions about the same data, sent in each of four formats. These runs used Terset ${DEFAULT_FORMAT}.`);
+    expect(accuracyIntro(ACCURACY, 'unnamed')).toBe(accuracyIntro(ACCURACY));
     expect(accuracyIntro(FIXTURE)).toMatch(/^Each model answered .+ These runs used Terset /u);
+  });
+
+  it('reports both directions of the score differences alongside the overlapping intervals', () => {
+    expect(ACCURACY.models.map(intervalsOverlap)).toEqual([true, true, false, true, false, true, true]);
+    for (const text of [accuracyReadmeBlock(ACCURACY), benchmarkMarkdown(BENCH_FILE, CLAUDE_FILE)]) {
+      expect(text).toContain('46.2% fewer input tokens');
+      expect(text).toContain('Sol got 1 more answer right, Helium got 2 more and Haiku got 1 more');
+      expect(text).toContain('Opus got 19 fewer answers right, Sonnet got 7 fewer, Terra got 10 fewer and Luna got 14 fewer');
+      expect(text).toContain('Sol (-1 on event logs)');
+      expect(text).toContain('Helium (-1 on GitHub repos)');
+      expect(text).toContain('Opus (-8 on event logs, -5 on nested orders, -3 on analytics, -3 on GitHub repos, -1 on flat tables)');
+      expect(text).toContain('Sonnet (-6 on nested orders, -3 on event logs, -1 on GitHub repos)');
+      expect(text).toContain('Haiku (-6 on nested orders, -2 on keyed objects)');
+      expect(text).toContain('Terra (-7 on GitHub repos, -5 on event logs, -1 on flat tables)');
+      expect(text).toContain('Luna (-9 on event logs, -7 on nested orders, -3 on flat tables, -1 on analytics, -1 on the control structure check)');
+      expect(text).toContain('All seven runs used low reasoning effort.');
+      expect(text).toContain('Seven paired tests. One stays below 0.05 after Holm adjustment.');
+      expect(text.match(/All seven runs used low reasoning effort\./gu)).toHaveLength(1);
+      expect(text.match(/Seven paired tests\. One stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
+      expect(text).toContain('overlap on five of seven models (Sol, Helium, Sonnet, Terra and Luna) and do not all overlap on two (Opus and Haiku)');
+      expect(text).toContain('Only Terset was right on 3 questions, only compact JSON on 22 (exact two-sided McNemar p = 0.0002, unadjusted).');
+      expect(text).not.toContain('21 attempts failed');
+    }
+  });
+
+  it('covers zero, negative, single-model, small-p, null-packed, effort, and Holm helper branches', () => {
+    const single = { ...FIXTURE, models: [OPUS], publishedRuns: FIXTURE.publishedRuns.slice(0, 1) };
+    expect(accuracyComparison(single)).toBe('With Terset instead of compact JSON, Opus got 2 more answers right.');
+    expect(holmNote(single)).toBeNull();
+    expect(reasoningEffortLine(single)).toBeNull();
+    expect(packedDataLine(FIXTURE)).toBeNull();
+    expect(sharedSaving(FIXTURE)).toBeNull();
+    const tied = structuredClone(FIXTURE);
+    for (const entry of tied.models) entry.paired = { tersetOnlyWins: 1, compactOnlyWins: 1, bothRight: 240, bothWrong: 2, pValue: 1 };
+    expect(accuracyComparison(tied)).toBe('With Terset instead of compact JSON, Opus got the same number right and Sol got the same number right.');
+    expect(pairedLine({ ...OPUS, paired: { tersetOnlyWins: 1, compactOnlyWins: 16, bothRight: 220, bothWrong: 7, pValue: 0.00005 } }))
+      .toBe('Only Terset was right on 1 question, only compact JSON on 16 (exact two-sided McNemar p < 0.0001, unadjusted).');
+    const neg = structuredClone(FIXTURE);
+    for (const entry of neg.models) entry.paired = { tersetOnlyWins: 0, compactOnlyWins: 12, bothRight: 230, bothWrong: 2, pValue: 0.0005 };
+    expect(accuracyComparison(neg)).toBe('With Terset instead of compact JSON, Opus got 12 fewer answers right and Sol got 12 fewer.');
+    expect(holmNote(neg)).toBe('Two paired tests. Two stay below 0.05 after Holm adjustment.');
+    const mixedEffort = structuredClone(FIXTURE);
+    if (mixedEffort.models[0]) mixedEffort.models[0].reasoningEffort = 'low';
+    if (mixedEffort.models[1]) mixedEffort.models[1].reasoningEffort = 'medium';
+    expect(reasoningEffortLine(mixedEffort)).toBe('Reasoning effort: Opus low and Sol medium.');
+    // Model ahead overall still appears in packedDataLine even when every model is ahead overall.
+    const mixedDrop = structuredClone(FIXTURE);
+    mixedDrop.tersetFormat = DEFAULT_FORMAT;
+    const keyedKind = mixedDrop.kinds.find((item) => item.kind === 'keyed');
+    if (keyedKind?.models[0]) keyedKind.models[0].correctDelta = -1;
+    expect(packedDataLine(mixedDrop)).toBe('Data sets where Terset scored lower than compact JSON: Opus (-1 on keyed objects).');
+    if (mixedDrop.models[1]) mixedDrop.models[1].paired = { tersetOnlyWins: 0, compactOnlyWins: 3, bothRight: 235, bothWrong: 6, pValue: 0.25 };
+    if (keyedKind?.models[1]) keyedKind.models[1].correctDelta = -3;
+    expect(packedDataLine(mixedDrop)).toBe('Data sets where Terset scored lower than compact JSON: Opus (-1 on keyed objects); Sol (-3 on keyed objects).');
   });
 
   it('names the earlier runs, their format and models, and links each answer file', () => {
@@ -104,15 +192,15 @@ describe('accuracy', () => {
   });
 
   it('says each model ran once, and throws once a model has more runs or none', () => {
-    expect(accuracyRunsNote(FIXTURE)).toBe('Each model ran once, with every format, on 2099-01-01. Each table shows that one run.');
+    expect(accuracyRunsNote(FIXTURE)).toBe('The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2099-01-01.');
     const [first, second] = FIXTURE.publishedRuns;
     if (first === undefined || second === undefined) throw new Error('no runs');
-    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first, { ...first, runId: 'again' }, second] })).toThrow(/ran once/u);
-    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first] })).toThrow(/ran once/u);
+    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first, { ...first, runId: 'again' }, second] })).toThrow(/one complete four-format run/u);
+    expect(() => accuracyRunsNote({ ...FIXTURE, publishedRuns: [first] })).toThrow(/one complete four-format run/u);
   });
 
   it('lists the one published run of each model', () => {
-    expect(ACCURACY_RUNS_HEAD).toEqual(['Run', 'Date', 'Model', 'Failed attempts']);
+    expect(ACCURACY_RUNS_HEAD).toEqual(['Run', 'Date', 'Model', 'Failed or interrupted attempts']);
     expect(publishedRunsRows(FIXTURE)).toEqual([
       ['fixture-opus', '2099-01-01', 'Claude Opus 5.5', '0'],
       ['fixture-sol', '2099-01-01', 'GPT 6.2 Sol', '2, retried'],
@@ -120,9 +208,9 @@ describe('accuracy', () => {
   });
 
   it('says how many attempts failed and that they stay in the run files', () => {
-    expect(failedCallsLine(FIXTURE)).toBe('Two attempts failed and were retried in the same run. Each stays in its run file.');
-    expect(failedCallsLine({ ...FIXTURE, failedCalls: 0 })).toBe('None failed.');
-    expect(failedCallsLine({ ...FIXTURE, failedCalls: 1 })).toBe('One attempt failed and was retried in the same run. It stays in the run file.');
+    expect(failedCallsLine(FIXTURE)).toBe('Two failed or interrupted attempts were retried. Each stays in its run file.');
+    expect(failedCallsLine({ ...FIXTURE, failedCalls: 0 })).toBe('No retries were needed.');
+    expect(failedCallsLine({ ...FIXTURE, failedCalls: 1 })).toBe('One failed or interrupted attempt was retried and remains in the run file.');
   });
 
   it('works out what Terset saves from the unrounded costs, and says so in words when a format is cheaper', () => {
@@ -179,13 +267,15 @@ describe('accuracy', () => {
     expect([signMark('−25.0%'), signMark('+26.4%'), signMark('Baseline'), signMark('0.0%')]).toEqual(['is-less', 'is-more', null, null]);
   });
 
-  it('says the accuracy ranges overlap only while every interval overlaps', () => {
+  it('reports non-overlapping accuracy ranges honestly instead of claiming overlap', () => {
     expect(FIXTURE.models.every(intervalsOverlap)).toBe(true);
     const apart = withRows((rows) => {
       rowOf(rows, 'toon').low = rowOf(rows, 'terset').high + 0.001;
     });
-    expect(() => accuracySummary(apart)).toThrow(/every interval overlaps/u);
-    expect(() => accuracyHomeLine(apart)).toThrow(/every interval overlaps/u);
+    expect(accuracySummary(apart)[0]).toBe(
+      'The 95% accuracy ranges of all four formats overlap on one of two models (Sol) and do not all overlap on one (Opus). That does not prove the formats are equally accurate.',
+    );
+    expect(accuracyHomeLine(apart)).toContain('do not all overlap on one (Opus)');
   });
 
   it('claims fewer tokens and a lower cost only while the data says so', () => {
@@ -212,6 +302,7 @@ describe('accuracy', () => {
 
   it('shows Terset input tokens against compact JSON and TOON per kind of data, losses included', () => {
     expect(kindMarkdownHead(FIXTURE)).toEqual(['Data', 'Questions', 'vs compact JSON, Opus', 'vs compact JSON, Sol', 'vs TOON, Opus', 'vs TOON, Sol']);
+    expect(kindMarkdownHead(ACCURACY)).toEqual(['Data', 'Questions', 'vs compact JSON (o200k_base)', 'vs TOON (o200k_base)']);
     expect(kindTableRows(FIXTURE)).toEqual([
       ['Flat tables', '41', '−40%', '−40%', '−8%', '−8%'],
       ['Nested groups', '18', '−40%', '−40%', '−6%', '−6%'],
@@ -257,7 +348,7 @@ describe('accuracy', () => {
     // and the link carries the full one.
     expect(method).toContain(`commit [0123456](https://github.com/toon-format/toon/commit/${FIXTURE.upstreamSha})`);
     expect(method).toContain('Cost is at public API list price: input and output tokens times list prices read on 2026-11-17. Input tokens are as each model reported them.');
-    expect(method).toContain('Tables use 1,952 answered calls from runs on 2099-01-01. Two attempts failed and were retried in the same run.');
+    expect(method).toContain('The main four-format tables use 1,952 answered calls from runs on 2099-01-01. Two failed or interrupted attempts were retried.');
     expect(method).toContain('no model judge');
     // A reader can rerun it: the harness folder holds the frozen questions and the commands.
     expect(method).toContain('The questions and the steps to run it yourself: [bench](https://github.com/stackdeckhq/terset/tree/main/bench).');

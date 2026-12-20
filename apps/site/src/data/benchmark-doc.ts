@@ -2,14 +2,16 @@
 // and every number comes from the bench file and the Claude counts passed in.
 // A pending bench file gives a marked pending document with no counts in it.
 // A pending Claude file gives the o200k_base document alone.
-import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, accuracyIntro, accuracyTag, accuracyLines, accuracyOverlapLine, accuracyMarkdownTable, accuracyMethod, accuracyRunsNote, kindMarkdownTable, publishedRunsMarkdownTable, publishedRunsNote } from './accuracy.ts';
+import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, accuracyComparison, accuracyIntro, accuracyTag, accuracyLines, accuracyMarkdownTable, accuracyMethod, accuracyRunsFooter, kindMarkdownTable, packedDataLine, pairedLine, publishedRunsMarkdownTable, publishedRunsNote, shortModelName } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
+import { lastLineMarkdown } from './accuracy-last-line.ts';
 import { BENCH_TABLE_HEAD, BENCH_TABLE_NOTE, CASE_SOURCE_NOTE, CSV_LIMITS_LINE, PENDING_NOTE, TOKENS_NOTE, TOON_BEST_NOTE, TOON_VERSION, PENDING_TITLE, QUALITY_NOTE, benchSummary, benchTableRows, benchTotals, benchTotalsRow, csvSizeNote, formatCount, jsonKeepNote, lossesLine, toonKeepNote, totalsNote, tsvSizeNote } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
 import { COST_TABLE_HEAD, buildCounters, claudeMethod, costCaption, costMethod, costTableRows, costTotalsRow, counterList, counterLosses, counterSummary, counterTotals } from './counters.ts';
 import type { Counter, Counters } from './counters.ts';
 import { BYTES, bytesLine } from './bytes.ts';
+import { FLAT_BASELINES, flatBaselinesMarkdown } from './flat-baselines.ts';
 import { HEALTH, HEALTH_ACCURACY_NOTE, HEALTH_TABLE_HEAD, healthIntro, healthLines, healthMethod, healthTableRows, healthTotalsRow } from './health.ts';
 import { HEALTH_ACCURACY, HEALTH_ACCURACY_TABLE_HEAD, healthAccuracyLines, healthAccuracyMethod, healthAccuracyRows } from './health-accuracy.ts';
 import { PRICES } from './prices.ts';
@@ -101,7 +103,7 @@ export function benchmarkMethod(bench: BenchFile, claude: ClaudeCounts = NO_CLAU
     ...(bench.status === 'ready' ? claudeMethod(claude) : []),
     ...(bench.status === 'ready' ? [CASE_SOURCE_NOTE, sweepMethod(SWEEP, paired)] : []),
     'Every format gets the same input, root arrays included.',
-    'Compact JSON is `JSON.stringify(value)`, with no spaces and no line breaks. It is the main baseline: every headline percentage is against it.',
+    'Compact JSON is `JSON.stringify(value)`, with no spaces and no line breaks. It is the main baseline for sample-case headline percentages unless another format is named.',
     'Pretty JSON is `JSON.stringify(value, null, 2)`, with a 2-space indent.',
     bench.status === 'ready'
       ? `YAML is the \`yaml\` package, version ${bench.yamlVersion}, \`stringify\` with default options.`
@@ -142,7 +144,7 @@ export function benchmarkMethodShort(bench: BenchFile): readonly string[] {
   const tokenizer = bench.status === 'ready' ? `\`${bench.tokenizer}\`` : 'one named tokenizer';
   return [
     `Counts use ${tokenizer}, run locally. Each Terset count includes \`rulesFor(text)\` once per prompt.`,
-    `Compact JSON is \`JSON.stringify(value)\`, the baseline for every percentage. TOON is \`@toon-format/toon\` ${TOON_VERSION}, the smaller of its comma and tab forms.`,
+    `Compact JSON is \`JSON.stringify(value)\`, the main baseline unless a table or line names TOON, CSV or Markdown. TOON is \`@toon-format/toon\` ${TOON_VERSION}, the smaller of its comma and tab forms.`,
     'Each Terset output is decoded and compared with its input before it is counted.',
     QUALITY_NOTE,
     'Other tokenizers give other counts, and fewer tokens is not proof of lower cost or faster replies on every model.',
@@ -218,23 +220,34 @@ function countSections(counters: Counters): readonly string[] {
 /** The answer accuracy section: intro, one table per model, the kind table, the result and the method. */
 function accuracyMarkdown(file: AccuracyFile, counters: Counters | null): readonly string[] {
   const tag = accuracyTag(file);
+  const packed = packedDataLine(file);
   return [
     '## Answer accuracy',
     ...(tag === null ? [] : [`${tag}.`]),
     accuracyIntro(file),
     bullets(proofLines(file, counters)),
-    accuracyOverlapLine(file),
+    accuracyComparison(file),
+    ...(packed ? [packed] : []),
     TUNING_NOTE,
-    ...file.models.flatMap((model) => [`### ${model.name}`, accuracyMarkdownTable(model)]),
+    ...file.models.flatMap((model) => [`### ${model.name}`, accuracyMarkdownTable(model), pairedLine(model)]),
     ACCURACY_FORMAT_NOTE,
-    accuracyRunsNote(file),
+    accuracyRunsFooter(file),
+    ...lastLineMarkdown(file, shortModelName),
     '### By data set',
     kindMarkdownTable(file),
     ACCURACY_KIND_NOTE,
     bullets(accuracyLines(file)),
+    ...(isCurrentFormat(FLAT_BASELINES.tersetFormat) ? flatBaselinesMarkdown(FLAT_BASELINES) : []),
     '## Accuracy method',
     // Earlier runs used older formats; the archive note at the end points to them.
-    bullets(accuracyMethod(file, 'without-earlier')),
+    bullets([
+      ...accuracyMethod(file, 'without-earlier'),
+      ...(isCurrentFormat(FLAT_BASELINES.tersetFormat)
+        ? [
+            `The flat-table CSV and Markdown table adds ${formatCount(FLAT_BASELINES.questions * 2)} answered calls (${formatCount(file.calls + FLAT_BASELINES.questions * 2)} answered calls total across all ${formatCount(file.publishedRuns.length + 1)} runs) and reuses ${formatCount(FLAT_BASELINES.questions * 4)} rows from ${FLAT_BASELINES.model.name}'s main four-format run.`,
+          ]
+        : []),
+    ]),
     TUNING_DETAIL,
     '### Published runs',
     publishedRunsMarkdownTable(file),

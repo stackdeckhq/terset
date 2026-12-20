@@ -1,11 +1,12 @@
 {
   "name": "@stackdeck/terset",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "A compact text format for JSON records in LLM prompts. Same data, fewer input tokens.",
   "type": "module",
   "license": "MIT",
   "author": "StackDeck",
   "sideEffects": false,
+  "bin": { "terset": "./dist/cli.js" },
   "engines": {
     "node": ">=20"
   },
@@ -32,7 +33,7 @@
   },
   "files": ["dist", "SPEC.md", "SKILL.md", "README.md", "LICENSE"],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.cli.json",
     "test": "node --test tests/*.test.ts",
     "prepublishOnly": "pnpm build && pnpm test"
   },

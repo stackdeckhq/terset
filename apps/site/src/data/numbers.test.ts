@@ -321,7 +321,7 @@ describe('bench numbers', () => {
     if (claude === null || claude === undefined) throw new Error('the committed Claude file should be ready');
     for (const path of READMES) {
       const text = readme(path);
-      expect(text, path).not.toContain(`### ${claude.label}`);
+      expect(text, path).not.toContain(`\n### ${claude.label}\n`);
       expect(text, path).not.toContain(readmeCostTable(claude));
       expect(flat(text), path).not.toContain('on the Claude counts:');
       expect(text, path).toContain(readmeCostTable(COUNTERS.o200k));

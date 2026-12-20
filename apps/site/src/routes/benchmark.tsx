@@ -4,14 +4,18 @@ import { AccuracyTables } from '../components/AccuracyTables.tsx';
 import { BenchChart } from '../components/BenchChart.tsx';
 import { CodeBlock, colorize } from '../components/CodeBlock.tsx';
 import { DocPage, docHead } from '../components/DocPage.tsx';
+import { FlatBaselinesTable } from '../components/FlatBaselinesTable.tsx';
 import { HealthAccuracyTable } from '../components/HealthAccuracyTable.tsx';
 import { HealthTable } from '../components/HealthTable.tsx';
+import { LastLineTable } from '../components/LastLineTable.tsx';
 import { RealTable } from '../components/RealTable.tsx';
 import { WriteProfileSection } from '../components/WriteProfile.tsx';
 import { BigNumbers } from '../components/Proof.tsx';
-import { ACCURACY, accuracyIntro, accuracyOverlapLine } from '../data/accuracy.ts';
+import { ACCURACY, accuracyComparison, accuracyIntro, accuracyOverlapLine, packedDataLine } from '../data/accuracy.ts';
+import { LAST_LINE_NOTE, LAST_LINE_TITLE, hasLastLineScores } from '../data/accuracy-last-line.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { benchmarkKeepElseAll, benchmarkLosses, benchmarkMethodShort, sampleTotalsLine } from '../data/benchmark-doc.ts';
+import { FLAT_BASELINES, FLAT_BASELINES_TITLE, flatBaselinesIntro, flatBaselinesLines, flatBaselinesLinks } from '../data/flat-baselines.ts';
 import { HEALTH, healthIntro, healthLines } from '../data/health.ts';
 import { HEALTH_ACCURACY, healthAccuracyLines, healthAccuracyMethod } from '../data/health-accuracy.ts';
 import { BENCH, BENCH_FILE, COUNTERS, countersHeadline, countersNamed, countersPageNote } from '../data/numbers.ts';
@@ -74,17 +78,43 @@ function WorkedExampleSection() {
  */
 function AccuracySection() {
   if (!isCurrentFormat(ACCURACY.tersetFormat)) return null;
+  const packed = packedDataLine(ACCURACY);
   return (
     <section className="doc-section bench-sec" id="accuracy" aria-labelledby="acc-h">
       <h2 id="acc-h">{proofHeading(ACCURACY)}</h2>
       <Text>
         <p>{accuracyIntro(ACCURACY)}</p>
+        <p>{accuracyComparison(ACCURACY)}</p>
+        {packed && <p>{packed}</p>}
       </Text>
       <BigNumbers file={ACCURACY} />
       <AccuracyTables file={ACCURACY} />
       <Text>
         <p>{accuracyOverlapLine(ACCURACY)}</p>
       </Text>
+      {hasLastLineScores(ACCURACY) && (
+        <div id="final-line-check">
+          <h3>{LAST_LINE_TITLE}</h3>
+          <Text>
+            <p>{LAST_LINE_NOTE}</p>
+            <p>{`Counts are out of ${String(ACCURACY.questions)} questions.`}</p>
+          </Text>
+          <LastLineTable file={ACCURACY} />
+        </div>
+      )}
+      {isCurrentFormat(FLAT_BASELINES.tersetFormat) && (
+        <div id="flat-baselines">
+          <h3>{FLAT_BASELINES_TITLE}</h3>
+          <Text>
+            <p>{flatBaselinesIntro(FLAT_BASELINES)}</p>
+          </Text>
+          <FlatBaselinesTable file={FLAT_BASELINES} />
+          <Text>
+            <Lines lines={flatBaselinesLines(FLAT_BASELINES)} />
+            <p dangerouslySetInnerHTML={{ __html: inline(flatBaselinesLinks(FLAT_BASELINES)) }} />
+          </Text>
+        </div>
+      )}
     </section>
   );
 }

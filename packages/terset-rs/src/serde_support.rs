@@ -13,6 +13,14 @@ impl TryFrom<&serde_json::Value> for JsonValue {
                 let f = n.as_f64().ok_or_else(|| {
                     Error::invalid_input("Numbers must be finite binary64 values.")
                 })?;
+                // Widen before comparing so rounded values cannot saturate at a 64-bit limit.
+                if n.as_i64().is_some_and(|i| f as i128 != i128::from(i))
+                    || n.as_u64().is_some_and(|u| f as u128 != u128::from(u))
+                {
+                    return Err(Error::invalid_input(
+                        "Integers must be exactly representable as binary64 numbers.",
+                    ));
+                }
                 if !f.is_finite() || (f == 0.0 && f.is_sign_negative()) {
                     return Err(Error::invalid_input(
                         "Numbers must be finite and must not be negative zero.",
@@ -47,9 +55,15 @@ impl TryFrom<JsonValue> for serde_json::Value {
             JsonValue::Null => Ok(serde_json::Value::Null),
             JsonValue::Bool(b) => Ok(serde_json::Value::Bool(b)),
             JsonValue::Number(n) => {
-                if n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0 {
+                if n.fract() == 0.0
+                    && (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&n)
+                {
                     Ok(serde_json::Value::Number(serde_json::Number::from(
                         n as i64,
+                    )))
+                } else if n.fract() == 0.0 && (0.0..18_446_744_073_709_551_616.0).contains(&n) {
+                    Ok(serde_json::Value::Number(serde_json::Number::from(
+                        n as u64,
                     )))
                 } else {
                     let num = serde_json::Number::from_f64(n)

@@ -7,8 +7,8 @@ import { CRATE_NAME, PACKAGE_NAME, PYPI_NAME } from '../data/site.ts';
 import { hlJson, NUM, span } from './highlight.ts';
 import { esc } from './text.ts';
 
-export { RULES, decode, encode, readRows, rulesFor, writePrompt } from '@stackdeck/terset';
-export type { FormatVersion, JsonObject, JsonRoot, JsonValue, WriteColumn } from '@stackdeck/terset';
+export { RULES, createLog, decode, encode, formatLogRow, readLog, readRows, rulesFor, staticRules, writePrompt } from '@stackdeck/terset';
+export type { EncodeProfile, FormatVersion, JsonObject, JsonRoot, JsonValue, WriteColumn } from '@stackdeck/terset';
 
 /** The package's import line, as the docs and the prompt step show it. */
 export const IMPORT_LINE = `import { encode, decode, rulesFor } from "${PACKAGE_NAME}";`;
@@ -25,7 +25,7 @@ export const RS_IMPORT_LINE = `use ${CRATE_NAME}::{decode, encode, rules_for};`;
 export const RS_USAGE_LINES: readonly string[] = ['let text = encode(&data)?; // the data, in the user message', 'let rules = rules_for(&text)?; // right before the data'];
 
 /** Where the rules go, in one line. */
-export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. For a static cached system prompt using RULES alone, pin format: "1.4" (RULES covers only the 1.0 to 1.4 baseline).';
+export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. For a cached system prompt, use staticRules() once with the same options as encode.';
 
 // Syntax
 

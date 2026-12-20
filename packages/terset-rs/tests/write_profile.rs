@@ -34,6 +34,43 @@ fn parse_columns(val: &JsonValue) -> Result<Vec<WriteColumn>, ()> {
 }
 
 #[test]
+fn boolean_options() {
+    let prompts: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../conformance/write-profile/boolean-prompts.json"
+    ))
+    .unwrap();
+    let cols = [WriteColumn::new("active", WriteColumnType::Boolean)
+        .with_default(WriteDefault::Boolean(false))];
+    for compact in [false, true] {
+        let template = prompts[if compact { "compact" } else { "full" }]
+            .as_str()
+            .unwrap();
+        let end = if compact { "---" } else { "END_ROWS" };
+        for short in [false, true] {
+            let opts = WriteOptions {
+                compact,
+                short_booleans: Some(short),
+                ..Default::default()
+            };
+            let word = if short { "1/0" } else { "true or false" };
+            assert_eq!(
+                write_prompt(&cols, Some(&opts)).unwrap(),
+                template.replace("{boolean}", word)
+            );
+            let read = |cell: &str| read_rows(&format!("{cell}\n{end}"), &cols, Some(&opts));
+            for (literal, digit) in [("true", "1"), ("false", "0")] {
+                let rows = read(literal).unwrap();
+                if short {
+                    assert_eq!(read(digit).unwrap(), rows);
+                } else {
+                    assert!(read(digit).is_err());
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn write_profile_conformance_cases() {
     let dir = repo_root().join("conformance/write-profile");
     let raw = fs::read_to_string(dir.join("cases.json")).unwrap();
@@ -184,4 +221,36 @@ fn serde_json_roundtrip() {
     let encoded = encode_serde(&input, EncodeOptions::default()).unwrap();
     let decoded = decode_serde(&encoded).unwrap();
     assert_eq!(decoded, input);
+}
+
+#[test]
+fn provisional_rows_before_truncation() {
+    let cols = [WriteColumn::new("label", WriteColumnType::String)];
+    for compact in [false, true] {
+        let opts = WriteOptions {
+            compact,
+            ..Default::default()
+        };
+        for fenced in [false, true] {
+            let eof = std::cell::Cell::new(false);
+            let chunks = fenced
+                .then_some("```tsv\n")
+                .into_iter()
+                .chain(["pear\n"])
+                .chain(fenced.then_some(if compact { "---\n" } else { "END_ROWS\n" }))
+                .chain(std::iter::from_fn(|| {
+                    eof.set(true);
+                    None
+                }));
+            let mut rows = iter_rows(chunks, &cols, Some(&opts)).unwrap();
+            let row = rows.next().unwrap().unwrap();
+            assert_eq!(row.get("label").unwrap().as_str(), Some("pear"));
+            assert!(!eof.get());
+            assert_eq!(
+                rows.next().unwrap().unwrap_err().kind(),
+                terset::ErrorKind::WriteProfile
+            );
+            assert!(eof.get());
+        }
+    }
 }

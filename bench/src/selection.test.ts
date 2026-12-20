@@ -1,7 +1,8 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import fakeModel from '../fixtures/fake-model.json' with { type: 'json' };
 import { main } from './cli.ts';
 import { fakeClient } from './clients.ts';
@@ -22,6 +23,29 @@ afterEach(async () => {
 });
 
 describe('selected benchmark formats and datasets', () => {
+  it.each(['json-compact,csv,markdown-table,toon,terset', 'csv,markdown-table'])('reports flat baselines for %s', async selection => {
+    const directory = await mkdtemp(join(tmpdir(), 'terset-flat-'));
+    directories.push(directory);
+    const runId = 'fake-flat-baselines';
+    await main(['--fake', '--datasets', 'tabular,analytics,github', '--formats', selection, '--limit', '2', '--run-id', runId], vi.fn(), directory);
+    const report = await readFile(join(directory, runId + '.md'), 'utf8');
+    const result = z.object({
+      status: z.string(), plannedCalls: z.number(),
+      summary: z.array(z.object({ format: z.string(), dataset: z.string(),
+        metrics: z.object({ total: z.number(), savingVsCompactJson: z.number().nullable() }) })),
+    }).parse(JSON.parse(await readFile(join(directory, runId + '.json'), 'utf8')));
+    const baseline = selection.includes('json-compact');
+    expect(result).toMatchObject({ status: 'complete', plannedCalls: selection.split(',').length * 6 });
+    for (const format of ['csv', 'markdown-table']) {
+      const metrics = result.summary.find(row => row.format === format && row.dataset === 'ALL')?.metrics;
+      expect(metrics?.total).toBe(6);
+      if (baseline) expect(metrics?.savingVsCompactJson).toBeGreaterThan(0);
+      else expect(metrics?.savingVsCompactJson).toBeNull();
+      const line = report.split('\n').find(row => row.startsWith(`| fake | ${format} | ALL |`));
+      expect(line).toMatch(baseline ? /\$[\d.]+ \|$/u : /\| {2}\|$/u);
+    }
+  });
+
   it('selects only allowed datasets and preserves upstream question order', () => {
     const selected = selectQuestions(undefined, datasets);
     expect(selected).toEqual(QUESTIONS.filter(question => datasets.some(name => name === question.dataset)));

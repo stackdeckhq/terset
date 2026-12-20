@@ -8,7 +8,7 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal, TypeAlias, TypeGuard, cast
+from typing import Final, Literal, TypeAlias, TypeGuard, cast, overload
 
 from . import _format17
 from ._compact_table import (
@@ -50,6 +50,7 @@ _CHILD_TAG = "\t "
 _DEPTH_ERROR = "Maximum JSON depth is 500."
 _HeaderTrie: TypeAlias = "dict[str, _HeaderTrie | None]"
 
+EncodeProfile: TypeAlias = Literal["compact", "readable"]
 FormatVersion: TypeAlias = Literal["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"]
 
 _RULES_1_4 = [
@@ -964,15 +965,78 @@ def _encode_compact(root: JsonRoot, *, profile17: bool = False, javascript: bool
     return text16 if utf8_bytes(text15) - utf8_bytes(text16) >= _MIN_COMPACT_SAVINGS_BYTES else text15
 
 
-def encode(value: JsonInputRoot, *, format: FormatVersion = "1.7") -> str:
+class _UnsetType:
+    def __repr__(self) -> str:
+        return "<unset>"
+
+
+_UNSET: Final = _UnsetType()
+
+
+def _target_format(format: object, profile: object) -> FormatVersion:
+    if format is not _UNSET and profile is not _UNSET:
+        raise TypeError("Pass either format or profile, not both.")
+    if profile is not _UNSET and (not isinstance(profile, str) or profile not in ("compact", "readable")):
+        raise TypeError('profile must be "compact" or "readable".')
+    if format is _UNSET:
+        format = "1.5" if profile == "readable" else "1.7"
+    elif not isinstance(format, str) or format not in ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"):
+        raise TypeError('format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6" or "1.7".')
+    return cast(FormatVersion, format)
+
+
+@overload
+def static_rules() -> str: ...
+
+
+@overload
+def static_rules(*, format: FormatVersion) -> str: ...
+
+
+@overload
+def static_rules(*, profile: EncodeProfile) -> str: ...
+
+
+def static_rules(*, format: object = _UNSET, profile: object = _UNSET) -> str:
+    """Return reusable reading rules for the selected encoder options."""
+    target = _target_format(format, profile)
+    if target == "1.5":
+        return RULES + " " + _legacy_rules({"child", "childTag"})
+    if target not in ("1.6", "1.7"):
+        return RULES
+    latest = target == "1.7"
+    inventory = [*_FITTED_RULES, *_format17._ADDED_RULES] if latest else _FITTED_RULES
+    overrides = {
+        **(_format17._CHANGED_RULES if latest else {}),
+        "empty": "Blank cells mean absent, except under col=v, where they mean v (or p+v+s under col~p*s=v).",
+        "breakRow": "A break row whose cells are all name=value lists all its fields by name.",
+        "dict": "In a document starting with @dict, @dict lists text; ^0 to ^z insert entry 0 to 35 and ^^ is ^.",
+    }
+    return " ".join(overrides.get(key, sentence) for key, sentence in inventory
+                    if key != "defaultCol" and not (latest and key == "json"))
+
+
+@overload
+def encode(value: JsonInputRoot) -> str: ...
+
+
+@overload
+def encode(value: JsonInputRoot, *, format: FormatVersion) -> str: ...
+
+
+@overload
+def encode(value: JsonInputRoot, *, profile: EncodeProfile) -> str: ...
+
+
+def encode(value: JsonInputRoot, *, format: object = _UNSET, profile: object = _UNSET) -> str:
     """Encode a JSON object or list. Invalid data raises TypeError.
 
     The read-only sequence and mapping types let type checkers accept narrower
     list and dict types. Every runtime container must be a built-in list or dict.
     Tuples, other sequences, other mappings and container subclasses raise TypeError.
 
-    Format "1.7" adds inline framing, ISO packing, a dictionary and majority-only
-    defaults. Format "1.7" (default) adds inline bare framing, ISO-8601 digit packing,
+    Choose a profile ("compact" or "readable") or pin a format.
+    Format "1.7" (default) adds inline bare framing, ISO-8601 digit packing,
     a document dictionary, majority-only defaults and token-aware candidate selection.
     Format "1.6" adds column constants, sequences, templates, defaults and
     nullable flattening. Format "1.5" adds child tables. Format "1.4" adds break rows
@@ -983,8 +1047,7 @@ def encode(value: JsonInputRoot, *, format: FormatVersion = "1.7") -> str:
     Numbers use JavaScript binary64 semantics. Integers must be exactly
     representable as binary64; negative zero and non-finite values fail.
     """
-    if not isinstance(format, str) or format not in ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"):
-        raise TypeError('format must be "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6" or "1.7".')
+    format = _target_format(format, profile)
     _validate(value)
     # Validation restricts the read-only input interface to JSON's concrete
     # built-in containers. The decoder always returns those concrete types.
