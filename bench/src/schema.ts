@@ -117,8 +117,13 @@ export type CodexCollection = z.infer<typeof codexCollectionSchema>;
 export const agyCollectionSchema = codexCollectionSchema.extend({
   transport: z.literal('agy-cli-subscription'), outputTokens: z.literal('agy-turn-usage'),
 });
+export const claudeReasoningEffortSchema = z.enum(['low', 'medium', 'high']);
+export type ClaudeReasoningEffort = z.infer<typeof claudeReasoningEffortSchema>;
 export const claudeCollectionSchema = codexCollectionSchema.extend({
-  transport: z.literal('claude-cli-subscription'), outputTokens: z.literal('claude-turn-usage'), toolPolicy: z.literal('tools-disabled'),
+  transport: z.literal('claude-cli-subscription'),
+  reasoningEffort: claudeReasoningEffortSchema,
+  outputTokens: z.literal('claude-turn-usage'),
+  toolPolicy: z.literal('tools-disabled'),
 });
 export type AgyCollection = z.infer<typeof agyCollectionSchema>;
 export type ClaudeCollection = z.infer<typeof claudeCollectionSchema>;

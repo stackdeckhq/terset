@@ -10,15 +10,15 @@ describe('secondary final-line scoring table', () => {
     expect(rows).toEqual([
       ['Sol', '240 -> 240', '239 -> 239', '238 -> 238', '240 -> 240'],
       ['Helium', '242 -> 242', '240 -> 240', '240 -> 240', '243 -> 243'],
-      ['Opus', '217 -> 241', '236 -> 239', '239 -> 241', '237 -> 243'],
-      ['Sonnet', '227 -> 238', '234 -> 240', '234 -> 240', '233 -> 243'],
-      ['Haiku', '202 -> 216', '201 -> 204', '189 -> 201', '170 -> 197'],
+      ['Opus', '236 -> 243', '237 -> 240', '240 -> 241', '242 -> 243'],
+      ['Sonnet', '233 -> 239', '237 -> 240', '235 -> 240', '238 -> 243'],
+      ['Haiku', '221 -> 227', '217 -> 219', '208 -> 215', '199 -> 218'],
       ['Terra', '225 -> 225', '235 -> 235', '231 -> 231', '230 -> 230'],
       ['Luna', '148 -> 148', '162 -> 162', '164 -> 164', '163 -> 163'],
     ]);
     const md = lastLineMarkdown(ACCURACY, shortModelName).join('\n');
     expect(md).toContain('### Secondary check: final-line scoring');
-    expect(md).toContain('| Opus | 217 -> 241 | 236 -> 239 | 239 -> 241 | 237 -> 243 |');
+    expect(md).toContain('| Opus | 236 -> 243 | 237 -> 240 | 240 -> 241 | 242 -> 243 |');
     expect(LAST_LINE_NOTE).not.toMatch(/[\u2013\u2014]/u);
     expect(LAST_LINE_README_NOTE).not.toMatch(/[\u2013\u2014]/u);
   });

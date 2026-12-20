@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PUBLISHED_17_RUNS, auditPublishedRuns } from '../../../bench/src/audit-last-line.ts';
 import { DEFAULT_FORMAT } from '../src/data/versions.ts';
-import { EARLIER_RUNS, KIND_DATASETS, OUTPUT, PUBLISHED_RUNS, accuracyText, buildAccuracy, wilson95 } from './update-accuracy.ts';
+import { EARLIER_EFFORT_RUNS, EARLIER_RUNS, KIND_DATASETS, OUTPUT, PUBLISHED_RUNS, accuracyText, buildAccuracy, wilson95 } from './update-accuracy.ts';
 import type { EarlierSource, PublishedSource } from './update-accuracy.ts';
 import { REAL_PUBLISHED_RUNS } from './accuracy-real.ts';
 import { REAL_400_PILOT_RUNS, REAL_400_PUBLISHED_RUNS } from './accuracy-real-400.ts';
@@ -119,7 +119,7 @@ describe('every published run', () => {
 
   it('lists every run file in bench/published in the script, so none is left out', () => {
     const sources = [
-      ...PUBLISHED_RUNS, ...EARLIER_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
+      ...PUBLISHED_RUNS, ...EARLIER_EFFORT_RUNS, ...EARLIER_RUNS, ...STRESS_PUBLISHED_RUNS, ...REAL_PUBLISHED_RUNS,
       ...REAL_400_PUBLISHED_RUNS, ...REAL_400_PILOT_RUNS, ...Object.values(WEATHER_PUBLISHED_RUNS).flat(),
       ...MIXED_ROWS_PUBLISHED_RUNS, ...Object.values(BUDGETS_PUBLISHED_RUNS), WRITE_PROFILE_PUBLISHED_RUN,
       READ_BACK_PUBLISHED_RUN, ...HEALTH_PUBLISHED_RUNS, { path: FLAT_BASELINES_SOURCES.csvMd },
@@ -136,7 +136,7 @@ describe('every published run', () => {
     const csvMdRun = FLAT_BASELINES.publishedRuns[1];
     if (csvMdRun === undefined) throw new Error('No CSV/Markdown published run');
     const runs = [
-      ...site.publishedRuns, ...site.earlierRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
+      ...site.publishedRuns, ...(site.earlierEffortRuns ?? []), ...site.earlierRuns, ...stress.publishedRuns, ...REAL_ACCURACY.publishedRuns,
       ...REAL_400_ACCURACY.publishedRuns, ...REAL_400_ACCURACY.pilotRuns,
       ...[WEATHER_12_ACCURACY, WEATHER_15_ACCURACY].flatMap(({ models }) => models.map(({ runs }) => runs.weather)),
       ...MIXED_ROWS_ACCURACY.models.flatMap(({ runs }) => [runs['1.2'], runs['1.3']]),
@@ -335,6 +335,31 @@ describe('accuracy results', () => {
     sol.tersetFormat = '1.4';
     expect(() => buildAccuracy([sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.4') }])).toThrow(/must use an earlier format than 1.4/u);
     expect(() => buildAccuracy([sol], SOURCES, [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.5') }])).toThrow(/must use an earlier format than 1.4/u);
+  });
+
+  it('tracks archived effort runs and refuses invalid, missing or duplicate cases', () => {
+    const active = codexRun();
+    active.collection = { reasoningEffort: 'medium' };
+    const archivedSource: PublishedSource = { model: SOL, path: 'bench/published/2099-01-01/fixture-sol-low.json' };
+    const makeArchived = (runId: string, effort: string) => {
+      const run = codexRun();
+      run.runId = runId;
+      run.collection = { reasoningEffort: effort };
+      return run;
+    };
+    const archived = makeArchived('fixture-sol-low', 'low');
+    const file = buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: archived }]);
+    expect(file.earlierEffortRuns).toEqual([
+      { runId: 'fixture-sol-low', runOn: '2099-01-01', publishedPath: 'bench/published/2099-01-01', modelName: 'GPT 6.2 Sol', tersetFormat: DEFAULT_FORMAT, reasoningEffort: 'low' },
+    ]);
+    expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: makeArchived('fixture-sol-low', 'medium') }])).toThrow(/differ in reasoningEffort/u);
+    expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: archived }, { source: archivedSource, raw: archived }])).toThrow(/more than once/u);
+    const noActiveEffort = codexRun();
+    delete noActiveEffort.collection;
+    expect(() => buildAccuracy([noActiveEffort], [SOURCE], [], false, [{ source: archivedSource, raw: archived }])).toThrow(/must record a valid reasoningEffort/u);
+    expect(() => buildAccuracy([active], [SOURCE], [], false, [{ source: archivedSource, raw: makeArchived('fixture-sol-low', 'typo') }])).toThrow(/must record a valid reasoningEffort/u);
+    const collideSource: PublishedSource = { model: SOL, path: 'bench/published/2099-01-01/fixture-old-sol.json' };
+    expect(() => buildAccuracy([active], [SOURCE], [{ source: EARLIER_SOL, raw: fixtureRun(EARLIER_SOL, '1.1') }], false, [{ source: collideSource, raw: makeArchived('fixture-old-sol', 'low') }])).toThrow(/more than once/u);
   });
 
   it.each([

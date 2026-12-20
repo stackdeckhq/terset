@@ -14,6 +14,8 @@ export const AccuracyFormatSchema = z.enum(ACCURACY_FORMATS);
 
 const TersetFormatSchema = z.enum(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7']);
 
+export const ReasoningEffortSchema = z.enum(['low', 'medium', 'high']);
+
 /** One format on one model, from that model's run. */
 export const AccuracyRowSchema = z.strictObject({
   format: AccuracyFormatSchema,
@@ -43,7 +45,7 @@ export const AccuracyModelSchema = z.strictObject({
   /** How the run collected answers: direct HTTP API or a subscription CLI. */
   via: z.enum(['http', 'codex', 'agy', 'claude']),
   /** Reasoning effort recorded by the runner, when the transport specifies one. */
-  reasoningEffort: z.string().min(1).optional(),
+  reasoningEffort: ReasoningEffortSchema.optional(),
   /**
    * How input tokens were counted: as the model API reported them, or as exact
    * o200k_base counts of the submitted prompt (subscription CLI runs).
@@ -108,6 +110,15 @@ export const AccuracyFileSchema = z.strictObject({
     modelName: z.string().min(1),
     tersetFormat: TersetFormatSchema,
   })),
+  /** Archived runs of the current format superseded by a different reasoning effort. Linked in the method note. */
+  earlierEffortRuns: z.array(z.strictObject({
+    runId: z.string().min(1),
+    runOn: z.iso.date(),
+    publishedPath: z.string().regex(/^bench\/published\/[\w./-]+$/u),
+    modelName: z.string().min(1),
+    tersetFormat: TersetFormatSchema,
+    reasoningEffort: ReasoningEffortSchema,
+  })).optional(),
   /** The Terset format every published run encoded with. */
   tersetFormat: TersetFormatSchema,
   upstreamSha: z.string().regex(/^[0-9a-f]{40}$/u),
@@ -121,7 +132,15 @@ export const AccuracyFileSchema = z.strictObject({
 }).refine((file) => file.kinds.every((item, index) => item.kind === ACCURACY_KINDS[index]), 'Kinds must be in ACCURACY_KINDS order')
   .refine((file) => file.kinds.every((item) => item.models.map((model) => model.id).join(',') === file.models.map((model) => model.id).join(',')), 'Every kind must list the same models in the same order')
   .refine((file) => file.kinds.reduce((sum, item) => sum + item.questions, 0) === file.questions, 'The kinds must add up to every question')
-  .refine((file) => file.publishedRuns.map((run) => run.model).join(',') === file.models.map((model) => model.id).join(','), 'Each model must have exactly one published run, in model order');
+  .refine((file) => file.publishedRuns.map((run) => run.model).join(',') === file.models.map((model) => model.id).join(','), 'Each model must have exactly one published run, in model order')
+  .refine((file) => {
+    const ids = [...file.publishedRuns, ...file.earlierRuns, ...(file.earlierEffortRuns ?? [])].map((run) => run.runId);
+    return new Set(ids).size === ids.length;
+  }, 'Every runId across published, earlier and archived effort runs must be unique')
+  .refine((file) => (file.earlierEffortRuns ?? []).every((run) => {
+    const model = file.models.find((item) => item.name === run.modelName);
+    return run.tersetFormat === file.tersetFormat && model !== undefined && model.reasoningEffort !== undefined && model.reasoningEffort !== run.reasoningEffort;
+  }), 'Archived effort runs must match the current format and a published model with a different recorded reasoningEffort');
 
 export type AccuracyKindId = z.infer<typeof AccuracyKindIdSchema>;
 export type AccuracyKind = z.infer<typeof AccuracyKindSchema>;

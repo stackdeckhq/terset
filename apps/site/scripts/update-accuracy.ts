@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ACCURACY_FORMATS, ACCURACY_KINDS, AccuracyFileSchema } from '../src/data/accuracy-schema.ts';
+import { ACCURACY_FORMATS, ACCURACY_KINDS, AccuracyFileSchema, ReasoningEffortSchema } from '../src/data/accuracy-schema.ts';
 import type { AccuracyFile, AccuracyFormat, AccuracyKind, AccuracyKindId, AccuracyModel } from '../src/data/accuracy-schema.ts';
 import { HEALTH_ACCURACY_OUTPUT, HEALTH_PUBLISHED_RUNS, healthAccuracyText } from './accuracy-health.ts';
 import { FLAT_BASELINES_OUTPUT, flatBaselinesText } from './accuracy-flat-baselines.ts';
@@ -76,9 +76,9 @@ export interface EarlierSource {
 export const PUBLISHED_RUNS: readonly PublishedSource[] = [
   { path: 'bench/published/2026-12-09/accuracy17-sol-2026-12-09.json', model: 'gpt-6.2-sol' },
   { path: 'bench/published/2026-12-20/accuracy17-helium-2026-12-20.json', model: 'gemini-helium' },
-  { path: 'bench/published/2026-12-20/accuracy17-opus-2026-12-20.json', model: 'claude-opus-5-5' },
-  { path: 'bench/published/2026-12-20/accuracy17-sonnet-2026-12-20.json', model: 'claude-sonnet-5-5' },
-  { path: 'bench/published/2026-12-20/accuracy17-haiku-2026-12-20.json', model: 'claude-haiku-5-5' },
+  { path: 'bench/published/2026-12-20/accuracy17-opus-medium-2026-12-20.json', model: 'claude-opus-5-5' },
+  { path: 'bench/published/2026-12-20/accuracy17-sonnet-medium-2026-12-20.json', model: 'claude-sonnet-5-5' },
+  { path: 'bench/published/2026-12-20/accuracy17-haiku-medium-2026-12-20.json', model: 'claude-haiku-5-5' },
   { path: 'bench/published/2026-12-20/accuracy17-terra-2026-12-20.json', model: 'gpt-6.1-terra' },
   { path: 'bench/published/2026-12-20/accuracy17-luna-2026-12-20.json', model: 'gpt-6-luna' },
 ];
@@ -162,6 +162,19 @@ export interface EarlierRun {
   readonly raw: unknown;
 }
 
+/** One archived run of the current format superseded by a different reasoning effort. */
+export interface EarlierEffortRun {
+  readonly source: PublishedSource;
+  readonly raw: unknown;
+}
+
+/** Archived Format 1.7 runs kept for transparency after re-running Claude at explicit medium effort. */
+export const EARLIER_EFFORT_RUNS: readonly PublishedSource[] = [
+  { path: 'bench/published/2026-12-20/accuracy17-opus-2026-12-20.json', model: 'claude-opus-5-5' },
+  { path: 'bench/published/2026-12-20/accuracy17-sonnet-2026-12-20.json', model: 'claude-sonnet-5-5' },
+  { path: 'bench/published/2026-12-20/accuracy17-haiku-2026-12-20.json', model: 'claude-haiku-5-5' },
+];
+
 /**
  * Builds the file from one run per model, after checking that the runs are comparable.
  * `sources` lists the runs in the same order as `rawRuns`; tests pass their own list.
@@ -172,6 +185,7 @@ export function buildAccuracy(
   sources: readonly PublishedSource[] = PUBLISHED_RUNS,
   earlier: readonly EarlierRun[] = [],
   requireLastLine = false,
+  earlierEffort: readonly EarlierEffortRun[] = [],
 ): AccuracyFile {
   if (rawRuns.length !== sources.length) throw new Error('Expected every published run');
   const modelsRequested = sources.map((source) => source.model);
@@ -218,6 +232,47 @@ export function buildAccuracy(
     if (order.indexOf(run.tersetFormat) >= order.indexOf(reference.run.tersetFormat)) throw new Error(`${run.runId}: an earlier run must use an earlier format than ${reference.run.tersetFormat}`);
     return { runId: run.runId, runOn: basename(dirname(source.path)), publishedPath: dirname(source.path), modelName: MODEL_NAMES[source.model], tersetFormat: run.tersetFormat };
   });
+  const publishedByModel = new Map(runs.map((item) => [item.model, item.run]));
+  const earlierEffortRuns = earlierEffort.map(({ source, raw }) => {
+    const run = AccuracyRunFile.parse(raw);
+    const runId = basename(source.path, '.json');
+    if (run.runId !== runId) throw new Error(`${source.path} holds run ${run.runId}, not ${runId}`);
+    validateRun(run, [source.model]);
+    if (run.models.length !== 1 || run.models[0]?.id !== source.model) throw new Error(`${run.runId}: the run must hold only ${source.model}`);
+    equalField(Object.entries(run.dataHashes).sort(), Object.entries(reference.run.dataHashes).sort(), 'data hashes');
+    equalField(run.upstreamSha, reference.run.upstreamSha, 'upstream commit');
+    equalField(run.tersetFormat, reference.run.tersetFormat, 'Terset format');
+    for (const format of ACCURACY_FORMATS) {
+      equalField(questionSet(run.rows.filter((row) => row.model === source.model && row.format === format)), referenceQuestions, 'question set');
+    }
+    const effortRaw = run.collection?.reasoningEffort;
+    const effortParsed = ReasoningEffortSchema.safeParse(effortRaw);
+    if (!effortParsed.success) throw new Error(`${run.runId}: an archived effort run must record a valid reasoningEffort`);
+    const effort = effortParsed.data;
+    const active = publishedByModel.get(source.model);
+    if (!active) throw new Error(`${run.runId}: no published run for ${source.model}`);
+    const activeEffortRaw = active.collection?.reasoningEffort;
+    const activeEffortParsed = ReasoningEffortSchema.safeParse(activeEffortRaw);
+    if (!activeEffortParsed.success) {
+      throw new Error(`${run.runId}: published run ${active.runId} must record a valid reasoningEffort to archive an earlier effort`);
+    }
+    if (active.runId === run.runId) throw new Error(`${run.runId}: archived effort run duplicates the published run`);
+    if (activeEffortParsed.data === effort) {
+      throw new Error(`${run.runId}: archived effort run must differ in reasoningEffort from ${active.runId}`);
+    }
+    return {
+      runId: run.runId,
+      runOn: basename(dirname(source.path)),
+      publishedPath: dirname(source.path),
+      modelName: MODEL_NAMES[source.model],
+      tersetFormat: run.tersetFormat,
+      reasoningEffort: effort,
+    };
+  });
+  const allIds = [...runs.map((item) => item.run.runId), ...earlierRuns.map((item) => item.runId), ...earlierEffortRuns.map((item) => item.runId)];
+  if (new Set(allIds).size !== allIds.length) {
+    throw new Error('A run id is listed more than once across published, earlier and archived effort runs');
+  }
   const toonQuestions = new Map(loadSuite('toon').questions.map((question) => [question.id, question]));
   const models = runs.map(({ run, model }): AccuracyModel => {
     const settings = modelIn(run, model);
@@ -233,10 +288,13 @@ export function buildAccuracy(
         throw new Error(`${run.runId}: unknown question ${unknownQuestion.questionId} for final-line scoring`);
       }
     }
+    const reasoningEffort = run.collection?.reasoningEffort === undefined
+      ? undefined
+      : ReasoningEffortSchema.parse(run.collection.reasoningEffort);
     return {
       id: model, name: MODEL_NAMES[model],
       via: run.mode,
-      ...(run.collection?.reasoningEffort ? { reasoningEffort: run.collection.reasoningEffort } : {}),
+      ...(reasoningEffort !== undefined ? { reasoningEffort } : {}),
       inputTokensFrom: run.mode === 'http' ? 'model-report' : 'o200k_base',
       inputPerMillion: settings.price.inputPerMillion,
       outputPerMillion: settings.price.outputPerMillion,
@@ -255,6 +313,7 @@ export function buildAccuracy(
       failedRequests: run.failures.length,
     })),
     earlierRuns,
+    ...(earlierEffortRuns.length ? { earlierEffortRuns } : {}),
     tersetFormat: reference.run.tersetFormat,
     upstreamSha: reference.run.upstreamSha,
     questions: models[0]?.rows[0]?.total,
@@ -272,7 +331,8 @@ export function accuracyText(): string {
   const read = (path: string): unknown => JSON.parse(readFileSync(`${REPO}${path}`, 'utf8')) as unknown;
   const runs = PUBLISHED_RUNS.map((source) => read(source.path));
   const earlier = EARLIER_RUNS.map((source): EarlierRun => ({ source, raw: read(source.path) }));
-  return `${JSON.stringify(buildAccuracy(runs, PUBLISHED_RUNS, earlier, true), null, 2)}\n`;
+  const earlierEffort = EARLIER_EFFORT_RUNS.map((source): EarlierEffortRun => ({ source, raw: read(source.path) }));
+  return `${JSON.stringify(buildAccuracy(runs, PUBLISHED_RUNS, earlier, true, earlierEffort), null, 2)}\n`;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

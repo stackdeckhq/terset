@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- Refreshed the npm, PyPI and crates.io package READMEs and bundled `SKILL.md` files with the Format 1.7 medium-effort benchmark runs for Claude Opus 5.5, Claude Sonnet 5.5 and Claude Haiku 5.5.
+- No code, API or wire-format changes from 0.11.0.
+
 ## 0.11.0
 
 - Added `staticRules` and `static_rules` for cached prompts in JavaScript, Python and Rust. The CLI accepts `--static-rules`, `--profile` and `--format`.

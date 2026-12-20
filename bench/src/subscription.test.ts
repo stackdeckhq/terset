@@ -69,3 +69,38 @@ if (agy) {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it('records explicit medium Claude reasoning effort and refuses mismatched effort on resume or dry-run', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'terset-claude-effort-test-'));
+  try {
+    vi.stubEnv('PATH', dir);
+    const answer = selectQuestions(1, ['nested'])[0]?.groundTruth;
+    await writeFile(join(dir, 'claude'), `#!${process.execPath}
+const assert = require('node:assert/strict');
+const args = process.argv.slice(2);
+if (args[0] === '--version') {
+  console.log('2.1.352 (Claude Code)');
+  process.exit(0);
+}
+assert.equal(args[args.indexOf('--effort') + 1], 'medium');
+console.log(JSON.stringify({ type: 'result', is_error: false, result: ${JSON.stringify(answer)}, num_turns: 1, usage: { output_tokens: 9 } }));
+`, { mode: 0o700 });
+    const base = ['--claude', '--config', fileURLToPath(new URL('../models.claude-opus.json', import.meta.url)),
+      '--run-id', 'effort-test', '--datasets', 'nested', '--limit', '1', '--formats', 'terset', '--max-calls', '1',
+      '--max-input-tokens', '100000', '--max-output-tokens', '128', '--per-call-max-output-tokens', '128'];
+    await main([...base, '--reasoning-effort', 'medium'], () => {}, dir);
+    expect(await readSavedRun(dir, 'effort-test')).toMatchObject({
+      mode: 'claude', status: 'complete', collection: { reasoningEffort: 'medium' },
+    });
+    await expect(main([...base, '--dry-run', '--reasoning-effort', 'low'], () => {}, dir)).rejects.toThrow(/Reasoning effort differs/u);
+    await expect(main([...base, '--reasoning-effort', 'low'], () => {}, dir)).rejects.toThrow(/Reasoning effort differs/u);
+    await expect(main([...base, '--dry-run', '--reasoning-effort', 'typo'], () => {}, dir)).rejects.toThrow();
+    await expect(main([...base, '--dry-run', '--reasoning-effort', 'typo', '--reasoning-effort', 'medium'], () => {}, dir)).rejects.toThrow(/at most once/u);
+    await expect(main(['--agy', '--dry-run', '--reasoning-effort', 'medium', '--config', fileURLToPath(new URL('../models.agy-helium.json', import.meta.url)),
+      '--datasets', 'nested', '--limit', '1', '--formats', 'terset', '--max-calls', '1', '--max-input-tokens', '100000',
+      '--max-output-tokens', '128', '--per-call-max-output-tokens', '128'], () => {}, dir)).rejects.toThrow(/only in claude mode/u);
+  } finally {
+    vi.unstubAllEnvs();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
