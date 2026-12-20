@@ -90,6 +90,34 @@ const rows = await extract(model, ${JSON.stringify(SOURCE)});
 console.log(JSON.stringify({ calls, answer, rows }));`;
 }
 
+const MCP_STUB = `export const tools = new Map();
+export class McpServer {
+  registerTool(name, { inputSchema }, handler) {
+    tools.set(name, input => handler(inputSchema.parse(input)));
+  }
+}`;
+const MCP_TYPES = `export class McpServer {
+  constructor(info: { name: string; version: string });
+  registerTool<T>(name: string, options: { description: string; inputSchema: { parse(input: unknown): T } },
+    handler: (args: T) => { content: { type: "text"; text: string }[] }): void;
+}`;
+const ZOD_STUB = `export const z = {
+  string: () => ({ parse: value => value }),
+  enum: choices => ({ default: fallback => ({ parse(value = fallback) {
+    if (!choices.includes(value)) throw new Error("Invalid choice");
+    return value;
+  } }) }),
+  object: shape => ({ parse: input => Object.fromEntries(
+    Object.entries(shape).map(([key, field]) => [key, field.parse(input[key])])
+  ) }),
+};`;
+const ZOD_TYPES = `interface Schema<T> { parse(input: unknown): T }
+export const z: {
+  string(): Schema<string>;
+  enum<T extends string>(values: T[]): { default(value: T): Schema<T> };
+  object<T>(shape: { [K in keyof T]: Schema<T[K]> }): Schema<T>;
+};`;
+
 const PY_STUB = `class Reply:
     def __init__(self, text: str) -> None:
         self.text = text
@@ -157,6 +185,15 @@ beforeAll(() => {
   write(join(ROOT, 'package.json'), JSON.stringify({ type: 'module' }));
   write(join(pkg, 'package.json'), JSON.stringify({ type: npmPackage.type, exports: npmPackage.publishConfig.exports }));
   buildTerset(join(pkg, 'dist'));
+  for (const [name, code, types] of [
+    ['@modelcontextprotocol/server', MCP_STUB, MCP_TYPES],
+    ['zod', ZOD_STUB, ZOD_TYPES],
+  ] as const) {
+    const dir = join(ROOT, 'node_modules', name);
+    write(join(dir, 'package.json'), JSON.stringify({ type: 'module', main: './index.js', types: './index.d.ts' }));
+    write(join(dir, 'index.js'), code);
+    write(join(dir, 'index.d.ts'), types);
+  }
   const ai = join(ROOT, 'node_modules', 'ai');
   write(join(ai, 'package.json'), JSON.stringify({ type: 'module', exports: { '.': { types: './index.d.ts', default: './index.js' } } }));
   write(join(ai, 'index.js'), AI_STUB);
@@ -213,6 +250,31 @@ describe('recipes', () => {
     const run = spawnSync(process.execPath, [join(ROOT, 'run-langchain-js.mjs')], { encoding: 'utf8' });
     expect(run.status, run.stderr).toBe(0);
     expectRoundTrip(parse(run.stdout));
+  });
+
+  it('registers the MCP inventory tool and returns one text block per lookup', () => {
+    const runner = join(ROOT, 'run-mcp.mjs');
+    write(runner, `import "./${recipe('mcp-sdk-js').filename}";
+import { tools } from "@modelcontextprotocol/server";
+const lookup = tools.get("inventory");
+console.log(JSON.stringify({
+  names: [...tools.keys()],
+  terset: await lookup({ warehouse: "east" }),
+  json: await lookup({ warehouse: "east", format: "json" }),
+  empty: await lookup({ warehouse: "unknown", format: "terset" }),
+}));`);
+    const run = spawnSync(process.execPath, [runner], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    const output = JSON.parse(run.stdout) as { terset: { content: [{ text: string }] } };
+    const text = encode(ROWS);
+    const prefix = `${rulesFor(text)}\n`;
+    expect(output).toEqual({
+      names: ['inventory'],
+      terset: { content: [{ type: 'text', text: prefix + text }] },
+      json: { content: [{ type: 'text', text: JSON.stringify(ROWS) }] },
+      empty: { content: [{ type: 'text', text: '[]' }] },
+    });
+    expect(decode(output.terset.content[0].text.slice(prefix.length))).toEqual(ROWS);
   });
 
   it('type checks the JavaScript recipes with strict TypeScript', { timeout: 30_000 }, () => {

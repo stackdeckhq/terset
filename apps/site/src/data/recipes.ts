@@ -5,7 +5,7 @@
 import type { DocLang } from './docs.ts';
 import { PACKAGE_NAME, PYPI_NAME } from './site.ts';
 
-export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'fastmcp-python';
+export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'mcp-sdk-js' | 'fastmcp-python';
 
 export interface RecipeDoc {
   readonly label: string;
@@ -179,6 +179,39 @@ def extract(model: BaseChatModel, source: str) -> list[JsonObject]:
     ])
     return read_rows(reply.text, COLUMNS)`,
     docs: [{ label: 'Models', href: 'https://docs.langchain.com/oss/python/langchain/models' }],
+  },
+  {
+    id: 'mcp-sdk-js',
+    title: 'MCP TypeScript SDK',
+    lang: 'js',
+    filename: 'terset-mcp.mjs',
+    install: `npm install @modelcontextprotocol/server zod ${PACKAGE_NAME}`,
+    about: 'Connect the exported server to your MCP transport. The tool looks up stock by warehouse and returns one text block. Omitting `structuredContent` keeps clients from sending a second copy of the records to the model.',
+    code: `import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { encode, rulesFor } from "${PACKAGE_NAME}";
+
+export const server = new McpServer({ name: "stock", version: "1.0.0" });
+
+/** @type {Map<string, { sku: string, qty: number }[]>} */
+const stock = new Map([
+  ["east", [{ sku: "A-100", qty: 2 }, { sku: "B-220", qty: 5 }]],
+  ["west", [{ sku: "C-310", qty: 0 }]],
+]);
+
+server.registerTool("inventory", {
+  description: "List stock levels for a warehouse.",
+  inputSchema: z.object({
+    warehouse: z.string(),
+    format: z.enum(["terset", "json"]).default("terset"),
+  }),
+}, ({ warehouse, format }) => {
+  const rows = stock.get(warehouse) ?? [];
+  const text = format === "json" ? JSON.stringify(rows) : encode(rows);
+  const rules = format === "json" ? "" : rulesFor(text);
+  return { content: [{ type: "text", text: rules ? rules + "\\n" + text : text }] };
+});`,
+    docs: [{ label: 'MCP TypeScript SDK', href: 'https://ts.sdk.modelcontextprotocol.io/' }],
   },
   {
     id: 'fastmcp-python',
