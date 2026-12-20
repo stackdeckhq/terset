@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import fakeModel from '../fixtures/fake-model.json' with { type: 'json' };
@@ -60,8 +60,11 @@ export async function main(args: string[], log: (text: string) => void = console
     || values['max-output-tokens'] === undefined || values['per-call-max-output-tokens'] === undefined)) {
     throw new Error(`${mode} mode requires --config and all four explicit budget flags`);
   }
-  const config = values.config
-    ? configSchema.parse(JSON.parse(await readFile(values.config, 'utf8')) as unknown)
+  // pnpm bench runs inside bench/. Accept the documented repo-relative path there too.
+  const configPath = process.cwd() === dirname(dirname(fileURLToPath(import.meta.url)))
+    ? values.config?.replace(/^(?:\.\/)?bench\//, '') : values.config;
+  const config = configPath !== undefined
+    ? configSchema.parse(JSON.parse(await readFile(configPath, 'utf8')) as unknown)
     : configSchema.parse({ models: [modelSchema.parse(fakeModel)] });
   if (mode === 'http' && config.models.some(model => model.api === 'google')) throw new Error('Google models require --agy');
   if (subscription && config.models.some(model => model.api !== subscription.api)) {

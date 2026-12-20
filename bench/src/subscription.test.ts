@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +7,13 @@ import { expect, it, vi } from 'vitest';
 import { main } from './cli.ts';
 import { selectQuestions } from './data.ts';
 import { readSavedRun } from './runner.ts';
+
+it('accepts a repo-relative config when pnpm runs inside bench', () => {
+  const output = execFileSync(process.execPath, ['src/cli.ts', '--dry-run', '--agy', '--config', 'bench/models.agy-helium.json',
+    '--datasets', 'nested', '--limit', '1', '--formats', 'terset', '--max-calls', '1', '--max-input-tokens', '100000',
+    '--max-output-tokens', '128', '--per-call-max-output-tokens', '128'], { cwd: new URL('../', import.meta.url), encoding: 'utf8' });
+  expect(output).toContain('Dry run: no calls made');
+});
 
 it.each([
   ['agy', 'agy-helium', 'gemini-helium', 'Antigravity'],
