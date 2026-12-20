@@ -7,8 +7,10 @@ import type { Response } from './schema.ts';
 
 export class SubscriptionTurnError extends Error {}
 
+export const NO_TOOLS_INSTRUCTION = 'Do NOT use any tools, shell commands, or files. Answer ONLY from the prompt text.';
+
 export function subscriptionPrompt(prompt: Prompt): string {
-  return ['Do NOT use any tools, shell commands, or files. Answer ONLY from the prompt text.', prompt.system, prompt.user].join('\n\n');
+  return [NO_TOOLS_INSTRUCTION, prompt.system, prompt.user].join('\n\n');
 }
 
 export function estimateSubscriptionInputTokens(prompt: Prompt): number {

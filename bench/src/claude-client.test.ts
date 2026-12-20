@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseClaudeTurn } from './claude-client.ts';
+import { claudeArgs, parseClaudeTurn } from './claude-client.ts';
 
 const prompt = { system: 'Read the supplied data.', user: 'How many rows?' };
 const turn = (changes = {}) => JSON.stringify({ type: 'result', is_error: false, num_turns: 1,
@@ -8,6 +8,16 @@ const turn = (changes = {}) => JSON.stringify({ type: 'result', is_error: false,
 describe('Claude subscription turns', () => {
   it('preserves output usage and counts only submitted input', () => {
     expect(parseClaudeTurn(turn(), prompt)).toEqual({ text: '42', inputTokens: 28, outputTokens: 17, toolInvocations: 0 });
+  });
+
+  it('isolates benchmark turns from user settings, CLAUDE.md, MCP servers, and default system prompt', () => {
+    const args = claudeArgs('claude-sonnet-5-5', prompt);
+    expect(args).toContain('--setting-sources');
+    expect(args[args.indexOf('--setting-sources') + 1]).toBe('');
+    expect(args).toContain('--strict-mcp-config');
+    expect(args).toContain('--system-prompt');
+    expect(args[args.indexOf('--system-prompt') + 1]).toContain(prompt.system);
+    expect(args[args.indexOf('--system-prompt') + 1]).toContain('Do NOT use any tools');
   });
 
   it.each([

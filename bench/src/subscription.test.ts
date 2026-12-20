@@ -46,8 +46,11 @@ if (agy) {
   console.log(JSON.stringify({ event: 'init', init: { model } }));
   console.log(JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: answer, num_turns: 1, usage } }));
 } else {
-  assert(stdin.startsWith('Do NOT use any tools'));
-  assert.deepEqual(args, ['-p', '--model', model, '--tools', '', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', '--effort', 'low']);
+  const sysIndex = args.indexOf('--system-prompt');
+  assert(sysIndex !== -1 && args[sysIndex + 1].startsWith('Do NOT use any tools'));
+  args.splice(sysIndex, 2);
+  assert(stdin.length > 0);
+  assert.deepEqual(args, ['-p', '--model', model, '--tools', '', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '', '--strict-mcp-config', '--output-format', 'json', '--effort', 'low']);
   console.log(JSON.stringify({ type: 'result', is_error: false, result: answer, num_turns: 1, usage }));
 }
 `, { mode: 0o700 });
