@@ -159,7 +159,7 @@ describe('README blocks', () => {
     expect(rust).toContain('https://terset.dev/benchmark');
     expect(rust).toContain('Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low.');
     expect(rust).toContain('Seven paired tests. None stays below 0.05 after Holm adjustment.');
-    expect(rust).toContain('Earlier Terset 1.7 runs at low reasoning effort on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Haiku 5.5 stay archived');
+    expect(rust).not.toContain('Earlier Terset 1.7 runs at low reasoning effort');
   });
 
   it('gives both package READMEs the same headings, in the agreed order', () => {

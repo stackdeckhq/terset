@@ -177,8 +177,6 @@ The 95% accuracy ranges of all four formats overlap on six of seven models (Sol,
 
 The comparison shows one complete four-format run per model. Scores can vary between runs. Run dates: 2026-12-09 and 2026-12-20. Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low. Seven paired tests. None stays below 0.05 after Holm adjustment.
 
-Earlier Terset 1.7 runs at low reasoning effort on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Haiku 5.5 stay archived: [accuracy17-opus-2026-12-20](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-12-20/accuracy17-opus-2026-12-20.md), [accuracy17-sonnet-2026-12-20](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-12-20/accuracy17-sonnet-2026-12-20.md) and [accuracy17-haiku-2026-12-20](https://github.com/stackdeckhq/terset/blob/main/bench/published/2026-12-20/accuracy17-haiku-2026-12-20.md).
-
 Some models included working before their answer. The benchmark page also shows how scores change when the same final-line check is applied to every format.
 
 Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
