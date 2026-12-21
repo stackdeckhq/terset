@@ -74,7 +74,7 @@ function WorkedExampleSection() {
   );
 }
 
-/** When one cached staticRules() block pays for itself against compact JSON, next to the fitted rulesFor() line. */
+/** When one shared staticRules() block costs less than sending the fitted rulesFor() on every result. */
 function StaticRulesSection() {
   return (
     <section className="doc-section bench-sec" id="static-rules" aria-labelledby="static-rules-h">
