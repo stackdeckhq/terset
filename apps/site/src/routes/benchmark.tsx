@@ -12,7 +12,7 @@ import { RealTable } from '../components/RealTable.tsx';
 import { WriteProfileSection } from '../components/WriteProfile.tsx';
 import { BigNumbers } from '../components/Proof.tsx';
 import { ACCURACY, accuracyComparison, accuracyIntro, accuracyOverlapLine, packedDataLine } from '../data/accuracy.ts';
-import { LAST_LINE_NOTE, LAST_LINE_TITLE, hasLastLineScores } from '../data/accuracy-last-line.ts';
+import { LAST_LINE_NOTE, LAST_LINE_PAIRS_NOTE, LAST_LINE_TITLE, hasLastLineScores } from '../data/accuracy-last-line.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { benchmarkKeepElseAll, benchmarkLosses, benchmarkMethodShort, sampleTotalsLine } from '../data/benchmark-doc.ts';
 import { FLAT_BASELINES, FLAT_BASELINES_TITLE, flatBaselinesIntro, flatBaselinesLines, flatBaselinesLinks } from '../data/flat-baselines.ts';
@@ -100,6 +100,7 @@ function AccuracySection() {
             <p>{`Counts are out of ${String(ACCURACY.questions)} questions.`}</p>
           </Text>
           <LastLineTable file={ACCURACY} />
+          <p className="tbl-note">{LAST_LINE_PAIRS_NOTE}</p>
         </div>
       )}
       {isCurrentFormat(FLAT_BASELINES.tersetFormat) && (

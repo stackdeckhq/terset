@@ -62,11 +62,31 @@ export function hasSharedKindTokens(file: AccuracyFile): boolean {
   });
 }
 
-export function pairedLine(model: AccuracyModel): string {
-  const { tersetOnlyWins, compactOnlyWins, pValue } = model.paired;
-  const p = pValue < 0.0001 ? '< 0.0001' : `= ${String(Number(pValue.toFixed(4)))}`;
-  const unit = tersetOnlyWins === 1 ? 'question' : 'questions';
-  return `Only Terset was right on ${formatCount(tersetOnlyWins)} ${unit}, only compact JSON on ${formatCount(compactOnlyWins)} (exact two-sided McNemar p ${p}, unadjusted).`;
+/** Exact p for a table cell or sentence: four decimals, trailing zeros dropped, or a bound below 0.0001. */
+export function formatPValue(pValue: number): string {
+  return pValue < 0.0001 ? '< 0.0001' : String(Number(pValue.toFixed(4)));
+}
+
+/** A discordant pair cell: questions only Terset got right, then questions only compact JSON got right. */
+export function pairsCell(paired: AccuracyModel['paired']): string {
+  return `${formatCount(paired.tersetOnlyWins)} / ${formatCount(paired.compactOnlyWins)}`;
+}
+
+export const PAIRED_TABLE_TITLE = 'Paired with compact JSON';
+export const PAIRED_TABLE_HEAD = ['Model', 'Only Terset / Only JSON', 'Exact p'] as const;
+export const PAIRED_TABLE_NOTE = 'Each pair is one question answered in both formats. Only Terset / Only JSON counts the questions where exactly one of the two was right. Questions both got right or both got wrong do not change the test. Exact two-sided McNemar p, unadjusted.';
+
+/** One row per model: its discordant pairs against compact JSON and the exact p. */
+export function pairedTableRows(file: AccuracyFile, shortName: (model: AccuracyModel) => string): readonly (readonly string[])[] {
+  return file.models.map((model) => [shortName(model), pairsCell(model.paired), formatPValue(model.paired.pValue)]);
+}
+
+const markdownRow = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
+
+/** The paired table in Markdown under a heading of the given level, for /benchmark.md and the READMEs. */
+export function pairedMarkdown(file: AccuracyFile, shortName: (model: AccuracyModel) => string, heading: '###' | '####'): readonly string[] {
+  const table = [markdownRow(PAIRED_TABLE_HEAD), markdownRow(['---', '---:', '---:']), ...pairedTableRows(file, shortName).map(markdownRow)].join('\n');
+  return [`${heading} ${PAIRED_TABLE_TITLE}`, table, PAIRED_TABLE_NOTE];
 }
 
 /** Reasoning effort recorded by the runs, checked against the data. */

@@ -397,8 +397,6 @@ Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); H
 | Pretty JSON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,698,348 | $3.53 | 61.2% |
 | TOON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,022,824 | $2.16 | 36.6% |
 
-Only Terset was right on 4 questions, only compact JSON on 3 (exact two-sided McNemar p = 1, unadjusted).
-
 #### Gemini Helium
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
@@ -407,8 +405,6 @@ Only Terset was right on 4 questions, only compact JSON on 3 (exact two-sided Mc
 | Compact JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,160,425 | n/a | n/a |
 | Pretty JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,698,348 | n/a | n/a |
 | TOON | 243 of 244 | 99.6% | 97.7% to 99.9% | 1,022,824 | n/a | n/a |
-
-Only Terset was right on 3 questions, only compact JSON on 1 (exact two-sided McNemar p = 0.625, unadjusted).
 
 #### Claude Opus 5.5
 
@@ -419,8 +415,6 @@ Only Terset was right on 3 questions, only compact JSON on 1 (exact two-sided Mc
 | Pretty JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,698,348 | n/a | n/a |
 | TOON | 242 of 244 | 99.2% | 97.1% to 99.8% | 1,022,824 | n/a | n/a |
 
-Only Terset was right on 5 questions, only compact JSON on 6 (exact two-sided McNemar p = 1, unadjusted).
-
 #### Claude Sonnet 5.5
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
@@ -429,8 +423,6 @@ Only Terset was right on 5 questions, only compact JSON on 6 (exact two-sided Mc
 | Compact JSON | 237 of 244 | 97.1% | 94.2% to 98.6% | 1,160,425 | n/a | n/a |
 | Pretty JSON | 235 of 244 | 96.3% | 93.1% to 98.0% | 1,698,348 | n/a | n/a |
 | TOON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,022,824 | n/a | n/a |
-
-Only Terset was right on 6 questions, only compact JSON on 10 (exact two-sided McNemar p = 0.4545, unadjusted).
 
 #### Claude Haiku 5.5
 
@@ -441,8 +433,6 @@ Only Terset was right on 6 questions, only compact JSON on 10 (exact two-sided M
 | Pretty JSON | 208 of 244 | 85.2% | 80.3% to 89.1% | 1,698,348 | n/a | n/a |
 | TOON | 199 of 244 | 81.6% | 76.2% to 85.9% | 1,022,824 | n/a | n/a |
 
-Only Terset was right on 24 questions, only compact JSON on 20 (exact two-sided McNemar p = 0.6516, unadjusted).
-
 #### GPT 6.1 Terra
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
@@ -451,8 +441,6 @@ Only Terset was right on 24 questions, only compact JSON on 20 (exact two-sided 
 | Compact JSON | 235 of 244 | 96.3% | 93.1% to 98.0% | 1,160,425 | n/a | n/a |
 | Pretty JSON | 231 of 244 | 94.7% | 91.1% to 96.9% | 1,698,348 | n/a | n/a |
 | TOON | 230 of 244 | 94.3% | 90.6% to 96.6% | 1,022,824 | n/a | n/a |
-
-Only Terset was right on 7 questions, only compact JSON on 17 (exact two-sided McNemar p = 0.0639, unadjusted).
 
 #### GPT 6 Luna
 
@@ -463,7 +451,19 @@ Only Terset was right on 7 questions, only compact JSON on 17 (exact two-sided M
 | Pretty JSON | 164 of 244 | 67.2% | 61.1% to 72.8% | 1,698,348 | n/a | n/a |
 | TOON | 163 of 244 | 66.8% | 60.7% to 72.4% | 1,022,824 | n/a | n/a |
 
-Only Terset was right on 15 questions, only compact JSON on 29 (exact two-sided McNemar p = 0.0488, unadjusted).
+#### Paired with compact JSON
+
+| Model | Only Terset / Only JSON | Exact p |
+| --- | ---: | ---: |
+| Sol | 4 / 3 | 1 |
+| Helium | 3 / 1 | 0.625 |
+| Opus | 5 / 6 | 1 |
+| Sonnet | 6 / 10 | 0.4545 |
+| Haiku | 24 / 20 | 0.6516 |
+| Terra | 7 / 17 | 0.0639 |
+| Luna | 15 / 29 | 0.0488 |
+
+Each pair is one question answered in both formats. Only Terset / Only JSON counts the questions where exactly one of the two was right. Questions both got right or both got wrong do not change the test. Exact two-sided McNemar p, unadjusted.
 
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 

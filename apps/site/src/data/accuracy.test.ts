@@ -30,7 +30,6 @@ import {
   kindTableRows,
   overTersetMark,
   packedDataLine,
-  pairedLine,
   publishedRunsMarkdownTable,
   publishedRunsRows,
   reasoningEffortLine,
@@ -127,7 +126,8 @@ describe('accuracy', () => {
       expect(text.match(/Reasoning effort: Sol low, Helium low, Opus medium, Sonnet medium, Haiku medium, Terra low and Luna low\./gu)).toHaveLength(1);
       expect(text.match(/Seven paired tests\. None stays below 0\.05 after Holm adjustment\./gu)).toHaveLength(1);
       expect(text).toContain('overlap on six of seven models (Sol, Helium, Opus, Sonnet, Terra and Luna) and do not all overlap on one (Haiku)');
-      expect(text).toContain('Only Terset was right on 5 questions, only compact JSON on 6 (exact two-sided McNemar p = 1, unadjusted).');
+      expect(text).toContain('| Opus | 5 / 6 | 1 |');
+      expect(text).not.toContain('Only Terset was right on');
       expect(text).not.toContain('21 attempts failed');
     }
   });
@@ -142,8 +142,6 @@ describe('accuracy', () => {
     const tied = structuredClone(FIXTURE);
     for (const entry of tied.models) entry.paired = { tersetOnlyWins: 1, compactOnlyWins: 1, bothRight: 240, bothWrong: 2, pValue: 1 };
     expect(accuracyComparison(tied)).toBe('With Terset instead of compact JSON, Opus got the same number right and Sol got the same number right.');
-    expect(pairedLine({ ...OPUS, paired: { tersetOnlyWins: 1, compactOnlyWins: 16, bothRight: 220, bothWrong: 7, pValue: 0.00005 } }))
-      .toBe('Only Terset was right on 1 question, only compact JSON on 16 (exact two-sided McNemar p < 0.0001, unadjusted).');
     const neg = structuredClone(FIXTURE);
     for (const entry of neg.models) entry.paired = { tersetOnlyWins: 0, compactOnlyWins: 12, bothRight: 230, bothWrong: 2, pValue: 0.0005 };
     expect(accuracyComparison(neg)).toBe('With Terset instead of compact JSON, Opus got 12 fewer answers right and Sol got 12 fewer.');

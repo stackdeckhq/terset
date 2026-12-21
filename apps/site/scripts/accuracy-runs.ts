@@ -124,6 +124,16 @@ export function pairedCompact(rows: readonly RunRow[], model: string) {
   return { tersetOnlyWins, compactOnlyWins, bothRight, bothWrong, pValue: Number(pValue.toPrecision(12)) };
 }
 
+/** The rows rescored under final-line scoring, so the paired test can run on them unchanged. */
+export function lastLineRows(rows: readonly RunRow[], questionsById: ReadonlyMap<string, Question>): RunRow[] {
+  return rows.map((row) => {
+    const question = questionsById.get(row.questionId);
+    if (question === undefined) throw new Error(`${row.model} ${row.format}: unknown question ${row.questionId}`);
+    if (row.text === undefined) throw new Error(`${row.model} ${row.format}: missing answer text for ${row.questionId}`);
+    return { ...row, correct: scoreLastLine({ correct: row.correct, text: row.text }, question) };
+  });
+}
+
 export function questionSet(rows: RunFile['rows']): string {
   return JSON.stringify(rows.map((row) => [row.dataset, row.questionId]).sort());
 }

@@ -11,9 +11,9 @@ import { formatCount } from './bench.ts';
 import { REPO_URL, SITE_URL } from './site.ts';
 import { DEFAULT_FORMAT, earlierRunsTag } from './versions.ts';
 import { LAST_LINE_README_NOTE, hasLastLineScores } from './accuracy-last-line.ts';
-import { formatAccuracyComparison, formatHolmNote, formatPackedDataLine, formatReasoningEffortLine, hasSharedKindTokens, pairedLine } from './accuracy-paired.ts';
+import { formatAccuracyComparison, formatHolmNote, formatPackedDataLine, formatReasoningEffortLine, hasSharedKindTokens, pairedMarkdown } from './accuracy-paired.ts';
 
-export { hasSharedKindTokens as sharedKindTokens, pairedLine };
+export { hasSharedKindTokens as sharedKindTokens };
 
 export type { AccuracyFile, AccuracyModel, AccuracyRow };
 
@@ -517,7 +517,8 @@ export function accuracyReadmeBlock(file: AccuracyFile): string {
     tokenSavingLine(file),
     accuracyComparison(file),
     ...(packed ? [packed] : []),
-    ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model), pairedLine(model)]),
+    ...file.models.flatMap((model) => [`#### ${model.name}`, accuracyReadmeTable(model)]),
+    ...pairedMarkdown(file, shortModelName, '####'),
     ACCURACY_FORMAT_NOTE,
     accuracyRunsFooter(file),
     ...(hasLastLineScores(file) ? [LAST_LINE_README_NOTE] : []),
