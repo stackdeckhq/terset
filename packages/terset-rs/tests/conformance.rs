@@ -2,8 +2,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use terset::{
-    decode, encode, encode_with, rules_for, EncodeOptions, EncodeProfile, FormatVersion,
-    JsonObject, JsonString, JsonValue, RULES,
+    decode, encode, encode_with, encode_with_rules, rules_for, EncodeOptions, EncodeProfile,
+    EncodedWithRules, FormatVersion, JsonObject, JsonString, JsonValue, RULES,
 };
 
 fn repo_root() -> PathBuf {
@@ -79,6 +79,37 @@ fn expand_recipe(recipe: &JsonObject) -> (JsonValue, String) {
     }
 }
 
+const ALL_FORMATS: [FormatVersion; 8] = [
+    FormatVersion::V1_0,
+    FormatVersion::V1_1,
+    FormatVersion::V1_2,
+    FormatVersion::V1_3,
+    FormatVersion::V1_4,
+    FormatVersion::V1_5,
+    FormatVersion::V1_6,
+    FormatVersion::V1_7,
+];
+
+/// encode_with_rules must equal encode_with plus rules_for for every option.
+fn assert_single_pass_matches(input: &JsonValue, label: &str) {
+    let options = [
+        EncodeOptions::default(),
+        EncodeOptions::with_profile(EncodeProfile::Compact),
+        EncodeOptions::with_profile(EncodeProfile::Readable),
+    ]
+    .into_iter()
+    .chain(ALL_FORMATS.map(EncodeOptions::with_format));
+    for options in options {
+        let text = encode_with(input, options).unwrap();
+        let rules = rules_for(&text).unwrap();
+        assert_eq!(
+            encode_with_rules(input, options).unwrap(),
+            EncodedWithRules { text, rules },
+            "[{label}] {options:?}"
+        );
+    }
+}
+
 fn run_suite(rel_dir: &str, version: FormatVersion) {
     let dir = repo_root().join(rel_dir);
 
@@ -143,6 +174,7 @@ fn run_suite(rel_dir: &str, version: FormatVersion) {
 
         rules_for(&expected)
             .unwrap_or_else(|e| panic!("[{} / {}] rules_for failed: {}", rel_dir, name, e));
+        assert_single_pass_matches(&input, &format!("{rel_dir} / {name}"));
 
         count += 1;
     }
@@ -247,6 +279,7 @@ fn rules_cases_parity() {
         let actual =
             rules_for(text).unwrap_or_else(|e| panic!("rules_for failed for '{}': {}", name, e));
         assert_eq!(actual, expected, "rules mismatch for '{}'", name);
+        assert_single_pass_matches(&decode(text).unwrap(), name);
     }
 }
 

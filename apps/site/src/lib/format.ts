@@ -7,7 +7,7 @@ import { CRATE_NAME, PACKAGE_NAME, PYPI_NAME } from '../data/site.ts';
 import { hlJson, NUM, span } from './highlight.ts';
 import { esc } from './text.ts';
 
-export { RULES, createLog, decode, encode, formatLogRow, readLog, readRows, rulesFor, staticRules, writePrompt } from '@stackdeck/terset';
+export { RULES, createLog, decode, encode, encodeWithRules, formatLogRow, readLog, readRows, rulesFor, staticRules, writePrompt } from '@stackdeck/terset';
 export type { EncodeProfile, FormatVersion, JsonObject, JsonRoot, JsonValue, WriteColumn } from '@stackdeck/terset';
 
 /** The package's import line, as the docs and the prompt step show it. */

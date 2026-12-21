@@ -372,6 +372,11 @@ def _flat_document(value: core.JsonRoot) -> str:
 
 
 def encode17(value: core.JsonRoot) -> str:
+    return encode17_with_rules(value)[0]
+
+
+def encode17_with_rules(value: core.JsonRoot) -> tuple[str, str]:
+    """Format 1.7 text with its rules, kept from the pricing that chose it."""
     target = core._json(value)
     compact = core._encode_compact(value, profile17=True)
     try:
@@ -379,31 +384,32 @@ def encode17(value: core.JsonRoot) -> str:
     except (ValueError, TypeError, OverflowError, RecursionError):
         inline = compact
 
-    best: str | None = None
+    best: tuple[str, str] | None = None
     best_cost = float("inf")
     for text in dict.fromkeys((compact, inline, _flat_document(value))):
-        cost = _cost(text, target)
-        if cost < best_cost:
-            best, best_cost = text, cost
+        priced = _price(text, target)
+        if priced is not None and priced[0] < best_cost:
+            best, best_cost = (text, priced[1]), priced[0]
     if best is None:
         raise ValueError("No Format 1.7 candidate.")
-    for text in _dict_candidates(best):
-        cost = _cost(text, target)
-        if cost < best_cost:
-            best, best_cost = text, cost
+    for text in _dict_candidates(best[0]):
+        priced = _price(text, target)
+        if priced is not None and priced[0] < best_cost:
+            best, best_cost = (text, priced[1]), priced[0]
     return best
 
 
-def _cost(text: str, target: str) -> float:
+def _price(text: str, target: str) -> tuple[float, str] | None:
+    """Estimated payload plus rule tokens, and those rules. None if the text does not read back."""
     features: set[str] = set()
     try:
         value, extensions = core._read_document(_document_body(text, features), features)
         if core._json(value) == target:
             rules = core._document_rules(text, value, features, extensions)
-            return estimate_tokens(text) + estimate_tokens(rules)
+            return estimate_tokens(text) + estimate_tokens(rules), rules
     except (ValueError, TypeError, OverflowError, RecursionError):
         pass
-    return float("inf")
+    return None
 
 
 def _document_body(text: str, features: set[str]) -> str:

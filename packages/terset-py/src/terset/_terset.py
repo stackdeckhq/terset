@@ -8,7 +8,7 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, Literal, TypeAlias, TypeGuard, cast, overload
+from typing import Final, Literal, NamedTuple, TypeAlias, TypeGuard, cast, overload
 
 from . import _format17
 from ._compact_table import (
@@ -1055,6 +1055,47 @@ def encode(value: JsonInputRoot, *, format: object = _UNSET, profile: object = _
     if not isinstance(root, (list, dict)):
         raise TypeError("Terset requires a root object or array.")
     return _encode_validated(root, format)
+
+
+class EncodedWithRules(NamedTuple):
+    """The text encode() writes and the rules rules_for() returns for it."""
+
+    text: str
+    rules: str
+
+
+@overload
+def encode_with_rules(value: JsonInputRoot) -> EncodedWithRules: ...
+
+
+@overload
+def encode_with_rules(value: JsonInputRoot, *, format: FormatVersion) -> EncodedWithRules: ...
+
+
+@overload
+def encode_with_rules(value: JsonInputRoot, *, profile: EncodeProfile) -> EncodedWithRules: ...
+
+
+def encode_with_rules(value: JsonInputRoot, *, format: object = _UNSET, profile: object = _UNSET) -> EncodedWithRules:
+    """Encode once and return ``(text, rules)``.
+
+    Equal to ``(encode(value, ...), rules_for(text))`` without decoding the
+    text again or re-encoding it for the canonical check. Takes the same
+    options and raises the same errors as encode().
+    """
+    format = _target_format(format, profile)
+    _validate(value)
+    root = cast(JsonRoot, value)
+    if not isinstance(root, (list, dict)):
+        raise TypeError("Terset requires a root object or array.")
+    # Format 1.7 prices every candidate with its rules, so the winner's are kept.
+    if format == "1.7":
+        return EncodedWithRules(*_format17.encode17_with_rules(root))
+    # Older formats only need the features their own output uses.
+    text = _encode_validated(root, format)
+    features: set[str] = set()
+    _read_document(text, features)
+    return EncodedWithRules(text, _legacy_rules(features))
 
 
 def _encode_legacy(root: JsonRoot, format: FormatVersion, compact16: bool = False,

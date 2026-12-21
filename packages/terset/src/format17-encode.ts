@@ -106,36 +106,51 @@ function flatDocument(value: JsonRoot): string {
   return entries.map(([key, child]) => keyText(key) + ": " + (typeof child === "string" ? scalar(child) : inlineText(child))).join("\n");
 }
 
+/** The text encode() writes and the rules rulesFor() returns for it. */
+export interface EncodedWithRules {
+  /** Same as encode(value, options). */
+  text: string;
+  /** Same as rulesFor(text). */
+  rules: string;
+}
+
 // Estimated payload plus rule tokens. A candidate that does not read back to
 // the input value is never chosen.
-function cost(text: string, json: string, steps: Encode17Steps): number {
+function price(text: string, json: string, steps: Encode17Steps): { cost: number; rules: string } | null {
   try {
-    const { value, rules } = steps.read(text);
-    return JSON.stringify(value) === json ? estimateTokens(text) + estimateTokens(rules()) : Infinity;
+    const read = steps.read(text);
+    if (JSON.stringify(read.value) !== json) return null;
+    const rules = read.rules();
+    return { cost: estimateTokens(text) + estimateTokens(rules), rules };
   } catch {
-    return Infinity;
+    return null;
   }
 }
 
-function cheapest(texts: Iterable<string>, json: string, steps: Encode17Steps): string {
-  let best: string | undefined;
+function cheapest(texts: Iterable<string>, json: string, steps: Encode17Steps): EncodedWithRules {
+  let best: EncodedWithRules | undefined;
   let bestCost = Infinity;
   for (const text of texts) {
-    if (text === best) continue;
-    const next = cost(text, json, steps);
-    if (next < bestCost) {
-      best = text;
-      bestCost = next;
+    if (text === best?.text) continue;
+    const next = price(text, json, steps);
+    if (next !== null && next.cost < bestCost) {
+      best = { text, rules: next.rules };
+      bestCost = next.cost;
     }
   }
   if (best === undefined) throw new Error("No Format 1.7 candidate.");
   return best;
 }
 
-/** Format 1.7: pick the cheapest framing by estimated payload plus rule tokens. */
-export function encode17(value: JsonRoot, steps: Encode17Steps): string {
+/** Format 1.7 text with its rules, kept from the pricing that chose it. */
+export function encode17WithRules(value: JsonRoot, steps: Encode17Steps): EncodedWithRules {
   const json = JSON.stringify(value);
   const compact = steps.compact(value);
   const base = cheapest(new Set([compact, inlineOrCompact(compact), flatDocument(value)]), json, steps);
-  return cheapest([base, ...dictCandidates(base)], json, steps);
+  return cheapest([base.text, ...dictCandidates(base.text)], json, steps);
+}
+
+/** Format 1.7: pick the cheapest framing by estimated payload plus rule tokens. */
+export function encode17(value: JsonRoot, steps: Encode17Steps): string {
+  return encode17WithRules(value, steps).text;
 }

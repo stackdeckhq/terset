@@ -50,12 +50,12 @@ export function rulesFor(text: string): string {
   return parseDocument(text, features).v17 ? rules17(features) : legacyRules(features);
 }
 
-const legacyRules = (features: ReadonlySet<RuleFeature>): string =>
+export const legacyRules = (features: ReadonlySet<RuleFeature>): string =>
   fittedRules.flatMap(([feature, sentence]) => features.has(feature) ? [sentence] : []).join(" ");
 
 // Candidates are priced with the rules rulesFor() returns: legacy rules for
 // text that is also canonical legacy output, as readAnyVersion() decides.
-const steps17: Encode17Steps = {
+export const steps17: Encode17Steps = {
   compact: value => encodeCompact(value, true),
   read: text => {
     const features = new Set<RuleFeature>();
@@ -132,7 +132,7 @@ function planEntry(name: Text, value: JsonValue, remaining: number, format: Lega
   return { json, base, entry: path && path.bytes < base.bytes ? path : base };
 }
 
-function encodeValidated(value: JsonRoot, format: FormatVersion): string {
+export function encodeValidated(value: JsonRoot, format: FormatVersion): string {
   if (format === "1.7") return encode17(value, steps17);
   if (format !== "1.5" && format !== "1.6") return encodeLegacy(value, format);
   if (format === "1.5") {
@@ -339,7 +339,7 @@ function readCount(text: string): number {
   return count;
 }
 
-function readDocument(text: string, features?: Set<RuleFeature>, check = true): { value: JsonRoot; legacy: boolean } {
+export function readDocument(text: string, features?: Set<RuleFeature>, check = true): { value: JsonRoot; legacy: boolean } {
   const lines = text.split("\n");
   const rootCount = lines.length > 1 ? /^\[(\d+)\]$/.exec(lines[0] ?? "") : null;
   let result: JsonRoot;

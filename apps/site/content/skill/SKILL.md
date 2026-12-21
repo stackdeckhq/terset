@@ -19,6 +19,7 @@ Terset writes a set of JSON records as one terse table, so a prompt carries the 
 
 The package exports `encode`, `decode`, `RULES`, `rulesFor`, `staticRules`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `static_rules`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
+`encodeWithRules(data)` (`encode_with_rules` in Python and Rust) returns the same text and rules in one pass when you need both.
 `"compact"` is the default encoding profile. Try `profile: "readable"` (Python `profile="readable"`, Rust `EncodeOptions::with_profile(EncodeProfile::Readable)`) when a model struggles with compressed tables; it keeps repeated values explicit and can use more tokens. Use `format` alone to pin an exact wire version.
 
 ```js

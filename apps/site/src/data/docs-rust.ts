@@ -133,6 +133,29 @@ println!("{}", rules_for(&text)?);`,
     },
     differs: 'Named `rules_for` in snake case and returns `Result<String, Error>`.',
   },
+  'encode-with-rules': {
+    name: 'encode_with_rules',
+    signature: 'pub fn encode_with_rules(value: &JsonValue, options: EncodeOptions) -> Result<EncodedWithRules, Error>\npub struct EncodedWithRules { pub text: String, pub rules: String }',
+    params: [
+      { name: 'value', type: '&JsonValue', about: 'A `JsonValue::Object` or `JsonValue::Array` root.' },
+      { name: 'options', type: 'EncodeOptions', about: 'The same options as `encode_with`.' },
+    ],
+    returns: '`Result<EncodedWithRules, Error>`: `text` matches `encode_with` and `rules` matches `rules_for` on that text, in one pass.',
+    errors: [
+      { type: 'Error (InvalidInput)', when: 'The same cases as `encode`.' },
+      { type: 'Error (DepthLimit)', when: 'The data nests deeper than 500 levels.' },
+    ],
+    example: {
+      code: `use terset::{encode_with_rules, EncodeOptions, JsonValue};
+
+let value = JsonValue::parse_json(r#"[{"id":"a1","name":"Ada"},{"id":"b2","name":"Ben"}]"#)?;
+let encoded = encode_with_rules(&value, EncodeOptions::default())?;
+println!("{}", encoded.rules);
+println!("{}", encoded.text);`,
+      output: 'Tables use tab-separated headers and rows. A leading bare id header marks string IDs.\n[2]\nid\tname\na1\tAda\nb2\tBen',
+    },
+    differs: 'Takes an explicit `EncodeOptions` and returns `Result<EncodedWithRules, Error>`.',
+  },
   'static-rules': {
     name: 'static_rules',
     signature: "pub fn static_rules(options: EncodeOptions) -> &'static str",
@@ -260,10 +283,12 @@ export const RUST_PUBLIC_EXPORTS: readonly string[] = [
   'decode',
   'encode',
   'encode_with',
+  'encode_with_rules',
   'rules_for',
   'static_rules',
   'EncodeOptions',
   'EncodeProfile',
+  'EncodedWithRules',
   'FormatVersion',
   'Error',
   'ErrorKind',
