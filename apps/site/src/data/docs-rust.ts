@@ -129,7 +129,7 @@ let data = JsonValue::parse_json(
 )?;
 let text = encode(&data)?;
 println!("{}", rules_for(&text)?);`,
-      output: "Tables use tab-separated headers and rows. name{N} has N entries; the @key column holds each entry's key and is not a field.",
+      output: 'Unquoted words in {} and [] are strings; true, false, null and numbers keep their types.',
     },
     differs: 'Named `rules_for` in snake case and returns `Result<String, Error>`.',
   },
