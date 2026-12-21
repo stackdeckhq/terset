@@ -4,6 +4,7 @@
 import { PACKAGE_NAME, SITE_URL } from './site.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
 import { TYPES_API } from './docs-api-types.ts';
+import { ENCODE_WITH_RULES_API } from './docs-api-encode.ts';
 export { PUBLIC_EXPORTS } from './docs-api-types.ts';
 import { RUST_API } from './docs-rust.ts';
 import { DEFAULT_FORMAT, FORMAT_VERSIONS } from './versions.ts';
@@ -208,6 +209,7 @@ print(rules_for(text))`,
       py: 'The name is `rules_for`, in snake case.',
     },
   },
+  ENCODE_WITH_RULES_API,
   {
     id: 'static-rules',
     name: { js: 'staticRules', py: 'static_rules' },

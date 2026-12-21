@@ -196,7 +196,7 @@ fn column_heading(column: &Column<'_>, typed_id: bool) -> String {
         return parts.join(".");
     }
     let field = &column.path[0];
-    if typed_id || field.as_str().map_or(true, |s| s.contains('.')) {
+    if typed_id || field.as_str().is_none_or(|s| s.contains('.')) {
         stringify_json_string(field)
     } else {
         key_text(field)
@@ -592,7 +592,7 @@ pub(crate) fn plan_table(
         }
     }
 
-    let first_mod_none = modifiers.first().map_or(true, ColumnModifier::is_none);
+    let first_mod_none = modifiers.first().is_none_or(ColumnModifier::is_none);
     let raw_ids = (if lone { lone_ids } else { ids }) && first_mod_none;
     let base_headings: Vec<String> = columns
         .iter()

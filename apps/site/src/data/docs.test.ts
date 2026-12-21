@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { runInThisContext } from 'node:vm';
 import { encode as tokenize } from 'gpt-tokenizer/encoding/o200k_base';
 import { describe, expect, it } from 'vitest';
-import { RULES, RULES_PLACEMENT, createLog, decode, encode, formatLogRow, readLog, readRows, rulesFor, staticRules, writePrompt } from '../lib/format.ts';
+import { RULES, RULES_PLACEMENT, createLog, decode, encode, encodeWithRules, formatLogRow, readLog, readRows, rulesFor, staticRules, writePrompt } from '../lib/format.ts';
 import type { JsonObject } from '../lib/format.ts';
 import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
 import { API, PUBLIC_EXPORTS, WRITE_PROFILE_URL, exampleFence } from './docs-api.ts';
@@ -340,8 +340,8 @@ function runJs(code: string, typescript: boolean): string {
   const plain = typescript ? stripTypeScriptTypes(body) : body;
   const printed: string[] = [];
   const fakeConsole = { log: (...parts: unknown[]) => printed.push(parts.map(String).join(' ')) };
-  const run = runInThisContext(`(function (encode, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
-  run(encode, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, fakeConsole);
+  const run = runInThisContext(`(function (encode, encodeWithRules, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, console) {\n${plain}\n})`) as (...args: unknown[]) => void;
+  run(encode, encodeWithRules, decode, rulesFor, staticRules, RULES, writePrompt, readRows, createLog, readLog, formatLogRow, fakeConsole);
   return printed.join('\n');
 }
 

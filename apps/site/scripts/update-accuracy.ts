@@ -27,7 +27,7 @@ import { REAL_ACCURACY_OUTPUT, realAccuracyText } from './accuracy-real.ts';
 import { REAL_400_ACCURACY_OUTPUT, real400AccuracyText } from './accuracy-real-400.ts';
 import { loadSuite } from '../../../bench/src/data.ts';
 import { tersetFormatSchema } from '../../../bench/src/schema.ts';
-import { RunFile, equalField, pairedCompact, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
+import { RunFile, equalField, lastLineRows, pairedCompact, questionSet, runScores, validateRun, wilson95 } from './accuracy-runs.ts';
 import { WEATHER_RERUN_FORMATS } from '../src/data/weather-accuracy-schema.ts';
 import { WEATHER_ACCURACY_OUTPUTS, weatherAccuracyText } from './accuracy-weather.ts';
 import { MIXED_ROWS_ACCURACY_OUTPUT, mixedRowsAccuracyText } from './accuracy-mixed-rows.ts';
@@ -302,6 +302,7 @@ export function buildAccuracy(
       priceReadOn: settings.price.dateRead,
       rows: runScores(run, settings, ACCURACY_FORMATS, 'ALL', computeLastLine ? toonQuestions : undefined),
       paired: pairedCompact(run.rows, model),
+      ...(computeLastLine ? { pairedLastLine: pairedCompact(lastLineRows(run.rows, toonQuestions), model) } : {}),
     };
   });
   return AccuracyFileSchema.parse({

@@ -9,7 +9,7 @@ const PATH_RULE = 'A path has one or two parts joined by a dot. Each part starts
 
 export const RUST_INSTALL: InstallInfo = {
   commands: [{ label: 'cargo', command: `cargo add ${CRATE_NAME}` }],
-  note: 'Zero runtime dependencies by default. Rust 1.80 and up. Enable the optional `serde` feature for `serde_json` helpers.',
+  note: 'Zero runtime dependencies by default. Rust 1.85 and up. Enable the optional `serde` feature for `serde_json` helpers.',
 };
 
 export const RUST_QUICK_START: CodeSample & { readonly filename: string } = {
@@ -129,9 +129,32 @@ let data = JsonValue::parse_json(
 )?;
 let text = encode(&data)?;
 println!("{}", rules_for(&text)?);`,
-      output: "Tables use tab-separated headers and rows. name{N} has N entries; the @key column holds each entry's key and is not a field.",
+      output: 'Unquoted words in {} and [] are strings; true, false, null and numbers keep their types.',
     },
     differs: 'Named `rules_for` in snake case and returns `Result<String, Error>`.',
+  },
+  'encode-with-rules': {
+    name: 'encode_with_rules',
+    signature: 'pub fn encode_with_rules(value: &JsonValue, options: EncodeOptions) -> Result<EncodedWithRules, Error>\npub struct EncodedWithRules { pub text: String, pub rules: String }',
+    params: [
+      { name: 'value', type: '&JsonValue', about: 'A `JsonValue::Object` or `JsonValue::Array` root.' },
+      { name: 'options', type: 'EncodeOptions', about: 'The same options as `encode_with`.' },
+    ],
+    returns: '`Result<EncodedWithRules, Error>`: `text` matches `encode_with` and `rules` matches `rules_for` on that text, in one pass.',
+    errors: [
+      { type: 'Error (InvalidInput)', when: 'The same cases as `encode`.' },
+      { type: 'Error (DepthLimit)', when: 'The data nests deeper than 500 levels.' },
+    ],
+    example: {
+      code: `use terset::{encode, encode_with_rules, EncodeOptions, JsonValue};
+
+let value = JsonValue::parse_json(r#"[{"id":"a1","name":"Ada"},{"id":"b2","name":"Ben"}]"#)?;
+let encoded = encode_with_rules(&value, EncodeOptions::default())?;
+println!("{}", encoded.rules);
+println!("{}", encoded.text == encode(&value)?); // true`,
+      output: 'Tables use tab-separated headers and rows. A leading bare id header marks string IDs.\ntrue',
+    },
+    differs: 'Takes an explicit `EncodeOptions` and returns `Result<EncodedWithRules, Error>`.',
   },
   'static-rules': {
     name: 'static_rules',
@@ -260,10 +283,12 @@ export const RUST_PUBLIC_EXPORTS: readonly string[] = [
   'decode',
   'encode',
   'encode_with',
+  'encode_with_rules',
   'rules_for',
   'static_rules',
   'EncodeOptions',
   'EncodeProfile',
+  'EncodedWithRules',
   'FormatVersion',
   'Error',
   'ErrorKind',

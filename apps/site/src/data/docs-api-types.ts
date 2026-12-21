@@ -60,6 +60,7 @@ print(encode(data))`,
 export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
   js: [
     'encode', 'decode', 'rulesFor', 'staticRules', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
+    'encodeWithRules', 'EncodedWithRules',
     'FormatVersion', 'EncodeProfile', 'EncodeOptions', 'writePrompt', 'readRows', 'readRowsStream',
     'WriteColumn', 'WriteOptions',
     'LogError', 'appendLog', 'createLog', 'encodeRowsAsyncStream', 'encodeRowsStream',
@@ -68,6 +69,7 @@ export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
   ],
   py: [
     'encode', 'decode', 'rules_for', 'static_rules', 'RULES', 'JsonValue', 'JsonObject', 'JsonRoot',
+    'encode_with_rules', 'EncodedWithRules',
     'JsonInputValue', 'JsonInputRoot', 'FormatVersion', 'EncodeProfile', 'write_prompt', 'read_rows',
     'iter_rows', 'WriteColumn',
     'Log', 'LogError', 'LogOptions', 'append_log', 'create_log', 'encode_rows_stream',

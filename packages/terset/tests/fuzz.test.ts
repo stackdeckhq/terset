@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { decode, encode, rulesFor, type JsonRoot, type JsonValue } from "../src/index.ts";
+import { decode, encode, encodeWithRules, rulesFor, type JsonRoot, type JsonValue } from "../src/index.ts";
 import { HARD_STRINGS } from "./hard-cases.ts";
 import { encoderRules, SENTENCES } from "./rules-truth.ts";
 
@@ -71,6 +71,10 @@ it("round-trips 30,000 seeded JSON object and array roots weighted toward genera
       const rules11 = rulesFor(v11);
       assert.equal(rules11, encoderRules(input));
       const rules = rulesFor(text);
+      if (index % 10 === 0) {
+        assert.deepEqual(encodeWithRules(input), { text, rules });
+        assert.deepEqual(encodeWithRules(input, { format: "1.4" }), { text: v14, rules: rulesFor(v14) });
+      }
       if (v14 !== v13) {
         assert.ok(rulesFor(v14).includes(SENTENCES.breakRow));
         assert.equal(JSON.stringify(decode(v13)), JSON.stringify(input));

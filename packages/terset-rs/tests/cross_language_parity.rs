@@ -4,8 +4,9 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use terset::{
-    decode, encode_with, rules_for, write_prompt, EncodeOptions, EncodeProfile, FormatVersion,
-    JsonObject, JsonString, JsonValue, WriteColumn, WriteColumnType, WriteDefault, WriteOptions,
+    decode, encode_with, encode_with_rules, rules_for, write_prompt, EncodeOptions, EncodeProfile,
+    FormatVersion, JsonObject, JsonString, JsonValue, WriteColumn, WriteColumnType, WriteDefault,
+    WriteOptions,
 };
 
 fn repo_root() -> PathBuf {
@@ -282,7 +283,7 @@ fn generate_fuzz_cases(count: usize) -> Vec<JsonValue> {
 fn run_node_batch(payload: &str) -> String {
     let root = repo_root();
     let script = r#"
-import { encode, rulesFor } from "./packages/terset/src/index.ts";
+import { encode, encodeWithRules, rulesFor } from "./packages/terset/src/index.ts";
 let data = "";
 for await (const chunk of process.stdin) data += chunk;
 const req = JSON.parse(data);
@@ -291,10 +292,13 @@ const out = req.map((val) => {
   const perFmt = {};
   for (const fmt of formats) {
     const enc = encode(val, { format: fmt });
-    perFmt[fmt] = [enc, rulesFor(enc)];
+    const single = encodeWithRules(val, { format: fmt });
+    perFmt[fmt] = [enc, rulesFor(enc), single.text, single.rules];
   }
   for (const profile of ["compact", "readable"]) {
     perFmt[profile] = encode(val, { profile });
+    const single = encodeWithRules(val, { profile });
+    perFmt[`${profile}:single`] = [single.text, single.rules];
   }
   return perFmt;
 });
@@ -339,9 +343,10 @@ for val in req:
     per_fmt = {}
     for fmt in formats:
         enc = terset.encode(val, format=fmt)
-        per_fmt[fmt] = [enc, terset.rules_for(enc)]
+        per_fmt[fmt] = [enc, terset.rules_for(enc), *terset.encode_with_rules(val, format=fmt)]
     for profile in ("compact", "readable"):
         per_fmt[profile] = terset.encode(val, profile=profile)
+        per_fmt[profile + ":single"] = list(terset.encode_with_rules(val, profile=profile))
     out.append(per_fmt)
 sys.stdout.write(json.dumps(out))
 "#;
@@ -392,10 +397,25 @@ fn assert_parity_batch(label: &str, cases: &[JsonValue]) {
         let node_obj = node_arr[idx].as_object().unwrap();
         let py_obj = py_arr[idx].as_object().unwrap();
         for profile in [EncodeProfile::Compact, EncodeProfile::Readable] {
-            let text = encode_with(val, EncodeOptions::with_profile(profile)).unwrap();
+            let options = EncodeOptions::with_profile(profile);
+            let text = encode_with(val, options).unwrap();
+            let single = encode_with_rules(val, options).unwrap();
+            assert_eq!(single.text, text, "{label} #{idx} {profile:?} single text");
+            assert_eq!(
+                single.rules,
+                rules_for(&text).unwrap(),
+                "{label} #{idx} {profile:?} single rules"
+            );
             for result in [node_obj, py_obj] {
                 let other = result.get(profile.as_str()).unwrap().as_str().unwrap();
                 assert_eq!(text, other, "{label} #{idx} {profile:?}");
+                let pair = result
+                    .get(&format!("{}:single", profile.as_str()))
+                    .unwrap()
+                    .as_array()
+                    .unwrap();
+                assert_eq!(pair[0].as_str().unwrap(), single.text, "{label} #{idx}");
+                assert_eq!(pair[1].as_str().unwrap(), single.rules, "{label} #{idx}");
             }
         }
         for &fmt in &formats {
@@ -434,6 +454,28 @@ fn assert_parity_batch(label: &str, cases: &[JsonValue]) {
                 idx,
                 fmt.as_str()
             );
+
+            let single = encode_with_rules(val, EncodeOptions::with_format(fmt)).unwrap();
+            assert_eq!(
+                (single.text.as_str(), single.rules.as_str()),
+                (rust_enc.as_str(), rust_rules.as_str()),
+                "[{} #{} fmt={}] Rust encode_with_rules mismatch",
+                label,
+                idx,
+                fmt.as_str()
+            );
+            for (language, result) in [("JS", node_obj), ("Python", py_obj)] {
+                let pair = result.get(fmt.as_str()).unwrap().as_array().unwrap();
+                assert_eq!(
+                    (pair[2].as_str().unwrap(), pair[3].as_str().unwrap()),
+                    (pair[0].as_str().unwrap(), pair[1].as_str().unwrap()),
+                    "[{} #{} fmt={}] {} single pass mismatch",
+                    label,
+                    idx,
+                    fmt.as_str(),
+                    language
+                );
+            }
 
             let node_pair = node_obj.get(fmt.as_str()).unwrap().as_array().unwrap();
             let node_enc = node_pair[0].as_str().unwrap();

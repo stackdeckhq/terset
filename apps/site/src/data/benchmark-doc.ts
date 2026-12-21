@@ -2,9 +2,10 @@
 // and every number comes from the bench file and the Claude counts passed in.
 // A pending bench file gives a marked pending document with no counts in it.
 // A pending Claude file gives the o200k_base document alone.
-import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, accuracyComparison, accuracyIntro, accuracyTag, accuracyLines, accuracyMarkdownTable, accuracyMethod, accuracyRunsFooter, kindMarkdownTable, packedDataLine, pairedLine, publishedRunsMarkdownTable, publishedRunsNote, shortModelName } from './accuracy.ts';
+import { ACCURACY, ACCURACY_FORMAT_NOTE, ACCURACY_KIND_NOTE, accuracyComparison, accuracyIntro, accuracyTag, accuracyLines, accuracyMarkdownTable, accuracyMethod, accuracyRunsFooter, kindMarkdownTable, packedDataLine, publishedRunsMarkdownTable, publishedRunsNote, shortModelName } from './accuracy.ts';
 import type { AccuracyFile } from './accuracy.ts';
 import { lastLineMarkdown } from './accuracy-last-line.ts';
+import { pairedMarkdown } from './accuracy-paired.ts';
 import { BENCH_TABLE_HEAD, BENCH_TABLE_NOTE, CASE_SOURCE_NOTE, CSV_LIMITS_LINE, PENDING_NOTE, TOKENS_NOTE, TOON_BEST_NOTE, TOON_VERSION, PENDING_TITLE, QUALITY_NOTE, benchSummary, benchTableRows, benchTotals, benchTotalsRow, csvSizeNote, formatCount, jsonKeepNote, lossesLine, toonKeepNote, totalsNote, tsvSizeNote } from './bench.ts';
 import type { BenchFile } from './bench.ts';
 import type { ClaudeCounts } from './claude-counts-schema.ts';
@@ -19,6 +20,7 @@ import { proofLines } from './proof.ts';
 import { REAL, REAL_TABLE_HEAD, realIntro, realKeepElse, realLines, realMethod, realTableRows } from './real.ts';
 import type { RealData } from './real-data-schema.ts';
 import { SIZE_LINE } from './size.ts';
+import { STATIC_RULES, staticRulesMarkdown } from './static-rules.ts';
 import { SWEEP, SWEEP_TABLE_HEAD, SWEEP_TABLE_NOTE, sweepIntro, sweepLines, sweepMethod, sweepTableRows, sweepTitle } from './sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from './tuning.ts';
 import { ARCHIVE_NOTE, isCurrentFormat } from './versions.ts';
@@ -229,7 +231,8 @@ function accuracyMarkdown(file: AccuracyFile, counters: Counters | null): readon
     accuracyComparison(file),
     ...(packed ? [packed] : []),
     TUNING_NOTE,
-    ...file.models.flatMap((model) => [`### ${model.name}`, accuracyMarkdownTable(model), pairedLine(model)]),
+    ...file.models.flatMap((model) => [`### ${model.name}`, accuracyMarkdownTable(model)]),
+    ...pairedMarkdown(file, shortModelName, '###'),
     ACCURACY_FORMAT_NOTE,
     accuracyRunsFooter(file),
     ...lastLineMarkdown(file, shortModelName),
@@ -267,6 +270,7 @@ export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CL
     benchmarkSummary(bench, counters).join(' '),
     bytesLine(BYTES),
     ...workedExampleMarkdown(counters !== null && counters.claude !== null),
+    ...(counters === null ? [] : staticRulesMarkdown(STATIC_RULES)),
     ...counts,
     ...cost,
     ...(keepElse.length > 0 ? ['## When to keep something else', bullets(keepElse)] : []),

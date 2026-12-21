@@ -166,16 +166,22 @@ fn flat_document(value: &JsonValue) -> String {
     }
 }
 
-fn cost(text: &str, json: &str) -> Option<usize> {
+/// Estimated payload plus rule tokens, and those rules. `None` if the text does not read back.
+fn price(text: &str, json: &str) -> Option<(usize, String)> {
     let parsed = read_document(text).ok()?;
     if stringify_json(&parsed.value) != json {
         return None;
     }
     let rules = parsed.rules(parsed.needs_v17(text));
-    Some(estimate_tokens(text) + estimate_tokens(&rules))
+    Some((estimate_tokens(text) + estimate_tokens(&rules), rules))
 }
 
 pub(crate) fn encode17(value: &JsonValue) -> Result<String, Error> {
+    encode17_with_rules(value).map(|(text, _)| text)
+}
+
+/// Format 1.7 text with its rules, kept from the pricing that chose it.
+pub(crate) fn encode17_with_rules(value: &JsonValue) -> Result<(String, String), Error> {
     let json = stringify_json(value);
     let compact = encode_compact(value, CompactProfile::V17);
     let inline = inline_document(&compact).unwrap_or_else(|_| compact.clone());
@@ -188,18 +194,19 @@ pub(crate) fn encode17(value: &JsonValue) -> Result<String, Error> {
         if candidates[..index].contains(&text) {
             continue;
         }
-        if let Some(price) = cost(text, &json).filter(|&price| price < best_cost) {
-            best = Some(text);
-            best_cost = price;
+        if let Some((cost, rules)) = price(text, &json).filter(|(cost, _)| *cost < best_cost) {
+            best = Some((text, rules));
+            best_cost = cost;
         }
     }
-    let base = best.ok_or_else(|| Error::invalid_input("No Format 1.7 candidate."))?;
+    let (base, base_rules) =
+        best.ok_or_else(|| Error::invalid_input("No Format 1.7 candidate."))?;
     let mut best = None;
     for text in dict_candidates(base) {
-        if let Some(price) = cost(&text, &json).filter(|&price| price < best_cost) {
-            best = Some(text);
-            best_cost = price;
+        if let Some((cost, rules)) = price(&text, &json).filter(|(cost, _)| *cost < best_cost) {
+            best = Some((text, rules));
+            best_cost = cost;
         }
     }
-    Ok(best.unwrap_or_else(|| base.clone()))
+    Ok(best.unwrap_or_else(|| (base.clone(), base_rules)))
 }

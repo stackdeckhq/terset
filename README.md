@@ -260,7 +260,7 @@ Output:
 ```
 
 - **What it covers.** Flat records and one level of nested objects, such as `address.city`. Each column holds text, a number, or true or false. A record can leave any field out.
-- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so a damaged table fails instead of decoding to the wrong data. The write profile is the part built for model output.
+- **What it does not cover.** Lists inside records, keyed maps, deeper nesting and columns that change type. Ask the model for JSON for those. Do not ask a model to write full Terset tables. In one earlier run on 2026-11-30, the standard decoder read only 41 to 45 of 60 model-written tables exactly. The decoder is strict on purpose. It accepts one exact text for each value, so broken structure, such as a wrong row or cell count, fails to decode. A changed cell that is still valid decodes without an error. The write profile is the part built for model output.
 - **Errors.** `readRows` throws `SyntaxError` on any answer that breaks the rules, such as a missing `END_ROWS` line or a cell that does not fit its type.
 - **Measured.** On 2026-12-01, Claude Opus 5.5 and GPT 6.2 Sol each wrote 60 sets of invented records as JSON, TOON and the write profile. Every format got all 60 exactly right on both models. The write profile used 47.2% fewer output tokens than JSON and 37.7% fewer than TOON on Claude Opus 5.5, and 46.5% and 37.5% fewer on GPT 6.2 Sol. This is one run on synthetic records, with six record shapes and 5 to 100 records per set.
 
@@ -407,7 +407,7 @@ commit(staged)
 ## Rust
 
 <!-- docs:rust -->
-The official Rust crate is [`terset`](https://crates.io/crates/terset) (Rust 1.80+, zero runtime dependencies by default, optional `serde` feature):
+The official Rust crate is [`terset`](https://crates.io/crates/terset) (Rust 1.85+, zero runtime dependencies by default, optional `serde` feature):
 
 ```sh
 cargo add terset
@@ -557,8 +557,6 @@ Data sets where Terset scored lower than compact JSON: Sol (-1 on event logs); H
 | Pretty JSON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,698,348 | $3.53 | 61.2% |
 | TOON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,022,824 | $2.16 | 36.6% |
 
-Only Terset was right on 4 questions, only compact JSON on 3 (exact two-sided McNemar p = 1, unadjusted).
-
 #### Gemini Helium
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
@@ -567,8 +565,6 @@ Only Terset was right on 4 questions, only compact JSON on 3 (exact two-sided Mc
 | Compact JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,160,425 | n/a | n/a |
 | Pretty JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,698,348 | n/a | n/a |
 | TOON | 243 of 244 | 99.6% | 97.7% to 99.9% | 1,022,824 | n/a | n/a |
-
-Only Terset was right on 3 questions, only compact JSON on 1 (exact two-sided McNemar p = 0.625, unadjusted).
 
 #### Claude Opus 5.5
 
@@ -579,8 +575,6 @@ Only Terset was right on 3 questions, only compact JSON on 1 (exact two-sided Mc
 | Pretty JSON | 240 of 244 | 98.4% | 95.9% to 99.4% | 1,698,348 | n/a | n/a |
 | TOON | 242 of 244 | 99.2% | 97.1% to 99.8% | 1,022,824 | n/a | n/a |
 
-Only Terset was right on 5 questions, only compact JSON on 6 (exact two-sided McNemar p = 1, unadjusted).
-
 #### Claude Sonnet 5.5
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
@@ -589,8 +583,6 @@ Only Terset was right on 5 questions, only compact JSON on 6 (exact two-sided Mc
 | Compact JSON | 237 of 244 | 97.1% | 94.2% to 98.6% | 1,160,425 | n/a | n/a |
 | Pretty JSON | 235 of 244 | 96.3% | 93.1% to 98.0% | 1,698,348 | n/a | n/a |
 | TOON | 238 of 244 | 97.5% | 94.7% to 98.9% | 1,022,824 | n/a | n/a |
-
-Only Terset was right on 6 questions, only compact JSON on 10 (exact two-sided McNemar p = 0.4545, unadjusted).
 
 #### Claude Haiku 5.5
 
@@ -601,8 +593,6 @@ Only Terset was right on 6 questions, only compact JSON on 10 (exact two-sided M
 | Pretty JSON | 208 of 244 | 85.2% | 80.3% to 89.1% | 1,698,348 | n/a | n/a |
 | TOON | 199 of 244 | 81.6% | 76.2% to 85.9% | 1,022,824 | n/a | n/a |
 
-Only Terset was right on 24 questions, only compact JSON on 20 (exact two-sided McNemar p = 0.6516, unadjusted).
-
 #### GPT 6.1 Terra
 
 | Format | Correct | Accuracy | 95% interval | Input tokens | Cost | Terset costs less by |
@@ -611,8 +601,6 @@ Only Terset was right on 24 questions, only compact JSON on 20 (exact two-sided 
 | Compact JSON | 235 of 244 | 96.3% | 93.1% to 98.0% | 1,160,425 | n/a | n/a |
 | Pretty JSON | 231 of 244 | 94.7% | 91.1% to 96.9% | 1,698,348 | n/a | n/a |
 | TOON | 230 of 244 | 94.3% | 90.6% to 96.6% | 1,022,824 | n/a | n/a |
-
-Only Terset was right on 7 questions, only compact JSON on 17 (exact two-sided McNemar p = 0.0639, unadjusted).
 
 #### GPT 6 Luna
 
@@ -623,7 +611,19 @@ Only Terset was right on 7 questions, only compact JSON on 17 (exact two-sided M
 | Pretty JSON | 164 of 244 | 67.2% | 61.1% to 72.8% | 1,698,348 | n/a | n/a |
 | TOON | 163 of 244 | 66.8% | 60.7% to 72.4% | 1,022,824 | n/a | n/a |
 
-Only Terset was right on 15 questions, only compact JSON on 29 (exact two-sided McNemar p = 0.0488, unadjusted).
+#### Paired with compact JSON
+
+| Model | Only Terset / Only JSON | Exact p |
+| --- | ---: | ---: |
+| Sol | 4 / 3 | 1 |
+| Helium | 3 / 1 | 0.625 |
+| Opus | 5 / 6 | 1 |
+| Sonnet | 6 / 10 | 0.4545 |
+| Haiku | 24 / 20 | 0.6516 |
+| Terra | 7 / 17 | 0.0639 |
+| Luna | 15 / 29 | 0.0488 |
+
+Each pair is one question answered in both formats. Only Terset / Only JSON counts the questions where exactly one of the two was right. Questions both got right or both got wrong do not change the test. Exact two-sided McNemar p, unadjusted.
 
 Pretty JSON is indented with 2 spaces. Compact JSON has no spaces or line breaks.
 
@@ -660,7 +660,7 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 
 **Does it change answer accuracy?** With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 4 more. Opus got 1 fewer answer right, Sonnet got 4 fewer, Terra got 10 fewer and Luna got 14 fewer. The 95% accuracy ranges of all four formats overlap on six of seven models (Sol, Helium, Opus, Sonnet, Terra and Luna) and do not all overlap on one (Haiku). That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
 
-**What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count, so a cut-off table fails to decode. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
+**What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count and the syntax is strict, so a table missing rows or a broken row fails to decode. These checks cover structure only. An edited cell that is still valid, a truncated final value that stays valid text, or fields cut from the end of the root object decode without an error. When integrity matters, check the length or add a checksum in transport. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 

@@ -189,6 +189,13 @@
         "bothRight": 236,
         "bothWrong": 1,
         "pValue": 1
+      },
+      "pairedLastLine": {
+        "tersetOnlyWins": 4,
+        "compactOnlyWins": 3,
+        "bothRight": 236,
+        "bothWrong": 1,
+        "pValue": 1
       }
     },
     {
@@ -248,6 +255,13 @@
         }
       ],
       "paired": {
+        "tersetOnlyWins": 3,
+        "compactOnlyWins": 1,
+        "bothRight": 239,
+        "bothWrong": 1,
+        "pValue": 0.625
+      },
+      "pairedLastLine": {
         "tersetOnlyWins": 3,
         "compactOnlyWins": 1,
         "bothRight": 239,
@@ -317,6 +331,13 @@
         "bothRight": 231,
         "bothWrong": 2,
         "pValue": 1
+      },
+      "pairedLastLine": {
+        "tersetOnlyWins": 3,
+        "compactOnlyWins": 0,
+        "bothRight": 240,
+        "bothWrong": 1,
+        "pValue": 0.25
       }
     },
     {
@@ -381,6 +402,13 @@
         "bothRight": 227,
         "bothWrong": 1,
         "pValue": 0.454498291016
+      },
+      "pairedLastLine": {
+        "tersetOnlyWins": 3,
+        "compactOnlyWins": 4,
+        "bothRight": 236,
+        "bothWrong": 1,
+        "pValue": 1
       }
     },
     {
@@ -445,6 +473,13 @@
         "bothRight": 197,
         "bothWrong": 3,
         "pValue": 0.651587827209
+      },
+      "pairedLastLine": {
+        "tersetOnlyWins": 23,
+        "compactOnlyWins": 15,
+        "bothRight": 204,
+        "bothWrong": 2,
+        "pValue": 0.255875079543
       }
     },
     {
@@ -509,6 +544,13 @@
         "bothRight": 218,
         "bothWrong": 2,
         "pValue": 0.0639146566391
+      },
+      "pairedLastLine": {
+        "tersetOnlyWins": 7,
+        "compactOnlyWins": 17,
+        "bothRight": 218,
+        "bothWrong": 2,
+        "pValue": 0.0639146566391
       }
     },
     {
@@ -568,6 +610,13 @@
         }
       ],
       "paired": {
+        "tersetOnlyWins": 15,
+        "compactOnlyWins": 29,
+        "bothRight": 133,
+        "bothWrong": 67,
+        "pValue": 0.0487667659045
+      },
+      "pairedLastLine": {
         "tersetOnlyWins": 15,
         "compactOnlyWins": 29,
         "bothRight": 133,

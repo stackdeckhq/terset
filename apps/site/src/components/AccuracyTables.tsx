@@ -14,7 +14,6 @@ import {
   hasListPrice,
   kindColumns,
   kindTableRows,
-  pairedLine,
   publishedRunsNote,
   publishedRunsRows,
   sharedKindTokens,
@@ -22,6 +21,7 @@ import {
   signMark,
 } from '../data/accuracy.ts';
 import type { AccuracyFile, AccuracyModel } from '../data/accuracy.ts';
+import { PAIRED_TABLE_HEAD, PAIRED_TABLE_NOTE, PAIRED_TABLE_TITLE, pairedTableRows } from '../data/accuracy-paired.ts';
 
 /** Input tokens by data set: the data set chart as a table. /benchmark puts it in the data set fold. */
 export function KindTable({ file }: { readonly file: AccuracyFile }) {
@@ -115,9 +115,42 @@ function ModelTable({ file, model }: { readonly file: AccuracyFile; readonly mod
         </table>
       </div>
       <p className="tbl-note">
-        {pairedLine(model)}{' '}
         {hasListPrice(model) ? <>{model.name} at ${model.inputPerMillion} per million input tokens and ${model.outputPerMillion} per million output tokens, list price read on {model.priceReadOn}.</> : 'No API list price was recorded for this subscription run.'}
       </p>
+    </div>
+  );
+}
+
+/** Discordant pairs against compact JSON for every model in one table, so the counts sit side by side. */
+function PairedTable({ file }: { readonly file: AccuracyFile }) {
+  return (
+    <div className="acc-model" id="paired-pairs">
+      <h3>{PAIRED_TABLE_TITLE}</h3>
+      <div className="tablewrap scroll-x on-light" tabIndex={0} role="region" aria-label="Paired answers against compact JSON, scrolls sideways on small screens">
+        <table className="bt">
+          <caption className="sr">Questions only Terset got right and questions only compact JSON got right, with exact two-sided McNemar p, per model</caption>
+          <thead>
+            <tr>
+              {PAIRED_TABLE_HEAD.map((cell) => (
+                <th key={cell} scope="col">
+                  {cell}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {pairedTableRows(file, shortModelName).map(([name, ...cells]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                {cells.map((cell, index) => (
+                  <td key={PAIRED_TABLE_HEAD[index + 1]}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="tbl-note">{PAIRED_TABLE_NOTE}</p>
     </div>
   );
 }
@@ -161,6 +194,7 @@ export function AccuracyTables({ file }: { readonly file: AccuracyFile }) {
       {file.models.map((model) => (
         <ModelTable key={model.id} file={file} model={model} />
       ))}
+      <PairedTable file={file} />
       <p className="tbl-note">{ACCURACY_FORMAT_NOTE}</p>
       <p className="tbl-note">{accuracyRunsFooter(file)}</p>
     </div>

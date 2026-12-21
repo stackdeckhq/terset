@@ -16,7 +16,7 @@ use crate::entry_syntax::{
 };
 use crate::error::{Error, ErrorKind};
 use crate::format17_dict::{expand_dict, DICT_PREFIX};
-use crate::format17_encode::encode17;
+use crate::format17_encode::{encode17, encode17_with_rules};
 use crate::format17_rules::rules17;
 use crate::json::{stringify_json, stringify_json_string};
 use crate::table_encode::{encode_table, Compact16Stats, LegacyFormat};
@@ -170,6 +170,40 @@ pub fn encode_with(value: &JsonValue, options: EncodeOptions) -> Result<String, 
     }
 }
 
+/// The text [`encode_with`] writes and the rules [`rules_for`] returns for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EncodedWithRules {
+    /// Same as `encode_with(value, options)`.
+    pub text: String,
+    /// Same as `rules_for(&text)`.
+    pub rules: String,
+}
+
+/// Encodes once and returns the text with its fitted rules.
+///
+/// Equal to `encode_with` followed by [`rules_for`] on its output, without
+/// decoding the text again or re-encoding it for the canonical check.
+pub fn encode_with_rules(
+    value: &JsonValue,
+    options: EncodeOptions,
+) -> Result<EncodedWithRules, Error> {
+    validate_value(value, 0, false)?;
+    if !matches!(value, JsonValue::Object(_) | JsonValue::Array(_)) {
+        return Err(Error::invalid_input(
+            "Terset requires a root object or array.",
+        ));
+    }
+    // Format 1.7 prices every candidate with its rules, so the winner's are kept.
+    if options.format == FormatVersion::V1_7 {
+        let (text, rules) = encode17_with_rules(value)?;
+        return Ok(EncodedWithRules { text, rules });
+    }
+    // Older formats only need the features their own output uses.
+    let text = encode_legacy_version(value, options.format);
+    let rules = read_document(&text)?.rules(false);
+    Ok(EncodedWithRules { text, rules })
+}
+
 /// Strictly decodes canonical Terset text (formats `1.0` through `1.7`) into a [`JsonValue`].
 pub fn decode(text: &str) -> Result<JsonValue, Error> {
     Ok(read_canonical(text)?.0.value)
@@ -264,7 +298,7 @@ fn entry_form(
     let mut keys: Vec<&JsonString> = Vec::with_capacity(ordered.len());
     let mut rows: Vec<&JsonObject> = Vec::with_capacity(ordered.len());
     for (k, v) in ordered {
-        if !safe_id_json(k) || k.as_str().map_or(true, is_entry_lookalike) {
+        if !safe_id_json(k) || k.as_str().is_none_or(is_entry_lookalike) {
             return fallback;
         }
         let JsonValue::Object(row_obj) = v else {

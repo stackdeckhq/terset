@@ -44,7 +44,7 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Check the tag and both package versions
+      - name: Check the tag and all three package versions
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -56,8 +56,11 @@ jobs:
 
           python_version = tomllib.loads(Path("packages/terset-py/pyproject.toml").read_text())["project"]["version"]
           npm_version = json.loads(Path("packages/terset/package.json").read_text())["version"]
-          if python_version != npm_version or os.environ["TAG"] != f"v{python_version}":
-              raise SystemExit("Tag, Python version and npm version must match.")
+          rust_version = tomllib.loads(Path("packages/terset-rs/Cargo.toml").read_text())["package"]["version"]
+          if len({python_version, npm_version, rust_version}) != 1 or os.environ["TAG"] != f"v{python_version}":
+              raise SystemExit(
+                  f"Tag {os.environ['TAG']}, Python {python_version}, npm {npm_version} and Rust {rust_version} must match."
+              )
           PY
 
       - name: Check the tagged commit is on main
@@ -104,6 +107,23 @@ jobs:
 
       - name: Strict Python type check
         run: python -B -m mypy --strict --python-version 3.10 --cache-dir "$RUNNER_TEMP/mypy" packages/terset-py/src
+
+      # The Rust crate shares the tag, so it must pass on this exact commit too.
+      - name: Set up Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      # All features includes serde and the three-language parity test against Node and Python.
+      - name: Test the Rust crate
+        run: cargo test --manifest-path packages/terset-rs/Cargo.toml --all-features
+
+      - name: Check Rust crate packing
+        run: |
+          cargo package --manifest-path packages/terset-rs/Cargo.toml --list
+          cargo package --manifest-path packages/terset-rs/Cargo.toml
 
   publish:
     name: publish

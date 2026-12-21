@@ -9,10 +9,11 @@ import { HealthAccuracyTable } from '../components/HealthAccuracyTable.tsx';
 import { HealthTable } from '../components/HealthTable.tsx';
 import { LastLineTable } from '../components/LastLineTable.tsx';
 import { RealTable } from '../components/RealTable.tsx';
+import { StaticRulesTable } from '../components/StaticRulesTable.tsx';
 import { WriteProfileSection } from '../components/WriteProfile.tsx';
 import { BigNumbers } from '../components/Proof.tsx';
 import { ACCURACY, accuracyComparison, accuracyIntro, accuracyOverlapLine, packedDataLine } from '../data/accuracy.ts';
-import { LAST_LINE_NOTE, LAST_LINE_TITLE, hasLastLineScores } from '../data/accuracy-last-line.ts';
+import { LAST_LINE_NOTE, LAST_LINE_PAIRS_NOTE, LAST_LINE_TITLE, hasLastLineScores } from '../data/accuracy-last-line.ts';
 import { BYTES, bytesLine } from '../data/bytes.ts';
 import { benchmarkKeepElseAll, benchmarkLosses, benchmarkMethodShort, sampleTotalsLine } from '../data/benchmark-doc.ts';
 import { FLAT_BASELINES, FLAT_BASELINES_TITLE, flatBaselinesIntro, flatBaselinesLines, flatBaselinesLinks } from '../data/flat-baselines.ts';
@@ -21,6 +22,7 @@ import { HEALTH_ACCURACY, healthAccuracyLines, healthAccuracyMethod } from '../d
 import { BENCH, BENCH_FILE, COUNTERS, countersHeadline, countersNamed, countersPageNote } from '../data/numbers.ts';
 import { proofHeading } from '../data/proof.ts';
 import { REAL, realIntro, realLines } from '../data/real.ts';
+import { STATIC_RULES, STATIC_RULES_TABLE_NOTE, STATIC_RULES_TITLE, staticRulesIntro, staticRulesLines, staticRulesNotes } from '../data/static-rules.ts';
 import { SWEEP, sweepIntro, sweepLines, sweepTitle } from '../data/sweep.ts';
 import { ARCHIVE_NOTE, DEFAULT_FORMAT, isCurrentFormat } from '../data/versions.ts';
 import { WRITE_PROFILE_RUN } from '../data/write-profile-run.ts';
@@ -72,6 +74,29 @@ function WorkedExampleSection() {
   );
 }
 
+/** When one shared staticRules() block costs less than sending the fitted rulesFor() on every result. */
+function StaticRulesSection() {
+  return (
+    <section className="doc-section bench-sec" id="static-rules" aria-labelledby="static-rules-h">
+      <h2 id="static-rules-h" className="with-tag">
+        {STATIC_RULES_TITLE}
+        <span className="tok">{STATIC_RULES.tokenizer}</span>
+      </h2>
+      <Text>
+        <p>{staticRulesIntro(STATIC_RULES)}</p>
+      </Text>
+      <StaticRulesTable file={STATIC_RULES} />
+      <Text>
+        <p className="tbl-note">{STATIC_RULES_TABLE_NOTE}</p>
+        <Lines lines={staticRulesLines(STATIC_RULES)} />
+        {staticRulesNotes(STATIC_RULES).map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </Text>
+    </section>
+  );
+}
+
 /**
  * Answer accuracy, shown only while its run uses the default format. Older runs stay in
  * bench/published/; a Format 1.7 run turns this section back on with no page change.
@@ -100,6 +125,7 @@ function AccuracySection() {
             <p>{`Counts are out of ${String(ACCURACY.questions)} questions.`}</p>
           </Text>
           <LastLineTable file={ACCURACY} />
+          <p className="tbl-note">{LAST_LINE_PAIRS_NOTE}</p>
         </div>
       )}
       {isCurrentFormat(FLAT_BASELINES.tersetFormat) && (
@@ -163,6 +189,7 @@ function BenchmarkPage() {
           </section>
         )}
         <WorkedExampleSection />
+        {BENCH.status === 'ready' && <StaticRulesSection />}
         <AccuracySection />
         <section className="doc-section bench-sec" id="real-data" aria-labelledby="real-h">
           <h2 id="real-h" className="with-tag">

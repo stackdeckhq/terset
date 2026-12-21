@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import pkg from '../package.json' with { type: 'json' };
 import { encode, rulesFor, staticRules } from '../src/index.ts';
+import type { JsonRoot } from '../src/index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'terset-cli-'));
 after(() => { rmSync(root, { recursive: true, force: true }); });
@@ -77,6 +78,31 @@ test('distinguishes usage errors from data and file errors', () => {
   for (const json of ['{', '[-0]', '[1e999]', '[9007199254740993]', '{"id":-9007199254740993}']) run([], json, 1);
   run(['missing'], '', 1);
   run(['-d'], '[2]\na\n1', 1);
+});
+
+test('refuses JSON whose numbers or keys would change before encoding', () => {
+  const refused = (json: string, message: RegExp) => {
+    const result = spawnSync(process.execPath, [cli], { cwd: root, input: json, encoding: 'utf8' });
+    assert.equal(result.status, 1, `${json} should be refused`);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /^terset: [^\r\n]+\n$/u);
+    assert.match(result.stderr, message);
+  };
+  // An exponent or a fraction no longer hides a value JavaScript cannot hold.
+  refused('{"id":9007199254740993e0}', /9007199254740993e0 would become 9007199254740992/u);
+  refused('[9007199254740993.0]', /would become 9007199254740992/u);
+  refused('[0.10000000000000000001]', /would become 0\.1\b/u);
+  refused('[1e-400]', /1e-400 would become 0\b/u);
+  refused('[0.1000000000000000055511151231257827021181583404541015625]', /would print as 0\.1\b/u);
+  // JSON.parse keeps only the last value of a repeated key, so the pasted text and the output differ.
+  refused('{"a":1,"a":2}', /repeated key "a"/u);
+  refused('[{"x":{"k":1,"\\u006b":1}}]', /repeated key "k"/u);
+  refused('{"a":1,\n"b":2,\n"b":3}', /Line 3/u);
+
+  // Forms that only print differently keep their value, and the same key may appear in separate objects.
+  for (const json of ['[1.50,1e2,0.1,-0.5e-3,1E+2,5e-324]', '[{"a":1},{"a":2}]', '{"a":{"a":1},"b":"\\"a\\""}', '[9007199254740991]']) {
+    assert.equal(run([], json), encode(JSON.parse(json) as JsonRoot));
+  }
 });
 
 test('strips UTF-8 BOM on JSON input, preserves quoted large IDs and hints common decode mistakes', () => {

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { decode, encode, rulesFor, staticRules } from './index.js';
 import { targetFormat } from './encode-options.js';
+import { losslessJsonProblem } from './cli-json.js';
 import type { EncodeOptions, JsonRoot } from './index.js';
 
 const help = `Usage: npx @stackdeck/terset [options] [--] [file]
@@ -54,18 +55,6 @@ async function readInput(file: string | undefined): Promise<string> {
     input += chunk;
   }
   return input;
-}
-
-function assertSafeJsonIntegers(raw: string): void {
-  const token = /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/gu;
-  for (const match of raw.matchAll(token)) {
-    const literal = match[0];
-    if (literal.startsWith('"') || literal.includes('.') || literal.includes('e') || literal.includes('E')) continue;
-    const value = Number(literal);
-    if (!Number.isSafeInteger(value) || BigInt(literal).toString() !== String(value)) {
-      throw new RangeError('Integer exceeds IEEE-754 safe range; quote large IDs as strings');
-    }
-  }
 }
 
 function decodeHint(input: string): string | null {
@@ -133,7 +122,8 @@ async function main(options: ReturnType<typeof argumentsForCli>): Promise<void> 
   } else {
     const raw = input.startsWith('\uFEFF') ? input.slice(1) : input;
     const data = JSON.parse(raw) as JsonRoot;
-    assertSafeJsonIntegers(raw);
+    const problem = losslessJsonProblem(raw);
+    if (problem !== null) throw new RangeError(problem);
     const text = encode(data, options.encoding);
     const rules = options.rules && rulesFor(text);
     process.stdout.write(rules ? `${rules}\n${text}` : text);

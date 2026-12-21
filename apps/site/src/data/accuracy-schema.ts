@@ -37,6 +37,17 @@ export const AccuracyRowSchema = z.strictObject({
   'Inconsistent score',
 );
 
+/** Terset versus compact JSON on matching questions: discordant and concordant counts, and exact two-sided McNemar p. */
+const PairedSchema = z.strictObject({ tersetOnlyWins: Count, compactOnlyWins: Count, bothRight: Count, bothWrong: Count, pValue: Share });
+
+/** True when the pairs add up to the question count and to each side's correct answers. */
+function pairsAgree(paired: z.infer<typeof PairedSchema>, total: number, tersetCorrect: number, compactCorrect: number): boolean {
+  const { tersetOnlyWins, compactOnlyWins, bothRight, bothWrong } = paired;
+  return tersetOnlyWins + compactOnlyWins + bothRight + bothWrong === total
+    && bothRight + tersetOnlyWins === tersetCorrect
+    && bothRight + compactOnlyWins === compactCorrect;
+}
+
 export const AccuracyModelSchema = z.strictObject({
   /** The model id the requests named. */
   id: z.string().min(1),
@@ -58,7 +69,9 @@ export const AccuracyModelSchema = z.strictObject({
   /** One row per format, Terset first. */
   rows: z.array(AccuracyRowSchema).length(ACCURACY_FORMATS.length),
   /** Terset versus compact JSON on matching questions, with exact two-sided McNemar p. */
-  paired: z.strictObject({ tersetOnlyWins: Count, compactOnlyWins: Count, bothRight: Count, bothWrong: Count, pValue: Share }),
+  paired: PairedSchema,
+  /** The same pairs under final-line scoring, present when every row has a final-line score. */
+  pairedLastLine: PairedSchema.optional(),
 }).refine((model) => model.inputTokensFrom === 'o200k_base' || (model.inputPerMillion > 0 && model.outputPerMillion > 0), 'HTTP prices must be positive')
   .refine((model) => (model.via === 'http') === (model.inputTokensFrom === 'model-report'), 'via must agree with inputTokensFrom')
   .refine((model) => model.rows.every((row, index) => row.format === ACCURACY_FORMATS[index]), 'Rows must be in format order, Terset first')
@@ -66,11 +79,15 @@ export const AccuracyModelSchema = z.strictObject({
     const terset = model.rows.find((row) => row.format === 'terset');
     const compact = model.rows.find((row) => row.format === 'json-compact');
     if (!terset || !compact) return false;
-    const { tersetOnlyWins, compactOnlyWins, bothRight, bothWrong } = model.paired;
-    return tersetOnlyWins + compactOnlyWins + bothRight + bothWrong === terset.total
-      && bothRight + tersetOnlyWins === terset.correct
-      && bothRight + compactOnlyWins === compact.correct;
-  }, 'Paired counts must agree with terset and json-compact rows');
+    return pairsAgree(model.paired, terset.total, terset.correct, compact.correct);
+  }, 'Paired counts must agree with terset and json-compact rows')
+  .refine((model) => {
+    const terset = model.rows.find((row) => row.format === 'terset');
+    const compact = model.rows.find((row) => row.format === 'json-compact');
+    if (!terset || !compact) return false;
+    if (terset.lastLineCorrect === undefined || compact.lastLineCorrect === undefined) return model.pairedLastLine === undefined;
+    return model.pairedLastLine !== undefined && pairsAgree(model.pairedLastLine, terset.total, terset.lastLineCorrect, compact.lastLineCorrect);
+  }, 'Final-line paired counts must agree with terset and json-compact final-line scores');
 
 export const AccuracyKindIdSchema = z.enum(ACCURACY_KINDS);
 
