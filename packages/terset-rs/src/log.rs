@@ -229,7 +229,7 @@ fn valid_number(value: f64) -> bool {
 fn valid_column(column: &LogColumn) -> bool {
     let mut parts = column.path.split('.');
     parts.next().is_some_and(is_simple_segment)
-        && parts.next().map_or(true, is_simple_segment)
+        && parts.next().is_none_or(is_simple_segment)
         && parts.next().is_none()
         && (column.kind == WriteColumnType::String
             || (column.prefix.is_none() && column.suffix.is_none()))

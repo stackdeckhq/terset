@@ -127,15 +127,15 @@ function price(text: string, json: string, steps: Encode17Steps): { cost: number
   }
 }
 
-function cheapest(texts: Iterable<string>, json: string, steps: Encode17Steps): EncodedWithRules {
-  let best: EncodedWithRules | undefined;
-  let bestCost = Infinity;
+type PricedCandidate = EncodedWithRules & { readonly cost: number };
+
+function cheapest(texts: Iterable<string>, json: string, steps: Encode17Steps, initial?: PricedCandidate): PricedCandidate {
+  let best = initial;
   for (const text of texts) {
     if (text === best?.text) continue;
     const next = price(text, json, steps);
-    if (next !== null && next.cost < bestCost) {
-      best = { text, rules: next.rules };
-      bestCost = next.cost;
+    if (next !== null && (best === undefined || next.cost < best.cost)) {
+      best = { text, rules: next.rules, cost: next.cost };
     }
   }
   if (best === undefined) throw new Error("No Format 1.7 candidate.");
@@ -147,7 +147,8 @@ export function encode17WithRules(value: JsonRoot, steps: Encode17Steps): Encode
   const json = JSON.stringify(value);
   const compact = steps.compact(value);
   const base = cheapest(new Set([compact, inlineOrCompact(compact), flatDocument(value)]), json, steps);
-  return cheapest([base.text, ...dictCandidates(base.text)], json, steps);
+  const winner = cheapest(dictCandidates(base.text), json, steps, base);
+  return { text: winner.text, rules: winner.rules };
 }
 
 /** Format 1.7: pick the cheapest framing by estimated payload plus rule tokens. */

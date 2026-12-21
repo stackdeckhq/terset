@@ -9,7 +9,7 @@ const PATH_RULE = 'A path has one or two parts joined by a dot. Each part starts
 
 export const RUST_INSTALL: InstallInfo = {
   commands: [{ label: 'cargo', command: `cargo add ${CRATE_NAME}` }],
-  note: 'Zero runtime dependencies by default. Rust 1.80 and up. Enable the optional `serde` feature for `serde_json` helpers.',
+  note: 'Zero runtime dependencies by default. Rust 1.85 and up. Enable the optional `serde` feature for `serde_json` helpers.',
 };
 
 export const RUST_QUICK_START: CodeSample & { readonly filename: string } = {

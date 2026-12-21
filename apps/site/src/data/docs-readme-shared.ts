@@ -68,7 +68,7 @@ export function sessionExamples(id: 'js' | 'py'): string {
 /** Root README "## Rust" block, keeping crate links and format-version guidance in sync. */
 export function rustReadmeSection(): string {
   return [
-    `The official Rust crate is [\`${CRATE_NAME}\`](${CRATES_URL}) (Rust 1.80+, zero runtime dependencies by default, optional \`serde\` feature):`,
+    `The official Rust crate is [\`${CRATE_NAME}\`](${CRATES_URL}) (Rust 1.85+, zero runtime dependencies by default, optional \`serde\` feature):`,
     '',
     '```sh',
     `cargo add ${CRATE_NAME}`,

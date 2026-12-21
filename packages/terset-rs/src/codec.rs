@@ -298,7 +298,7 @@ fn entry_form(
     let mut keys: Vec<&JsonString> = Vec::with_capacity(ordered.len());
     let mut rows: Vec<&JsonObject> = Vec::with_capacity(ordered.len());
     for (k, v) in ordered {
-        if !safe_id_json(k) || k.as_str().map_or(true, is_entry_lookalike) {
+        if !safe_id_json(k) || k.as_str().is_none_or(is_entry_lookalike) {
             return fallback;
         }
         let JsonValue::Object(row_obj) = v else {
