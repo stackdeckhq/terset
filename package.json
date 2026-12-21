@@ -22,6 +22,7 @@
     "accuracy": "node apps/site/scripts/update-accuracy.ts",
     "accuracy:budgets": "node apps/site/scripts/accuracy-budgets.ts",
     "bytes": "node apps/site/scripts/update-bytes.ts",
+    "static-rules": "node apps/site/scripts/update-static-rules.ts",
     "bundle:sizes": "node apps/site/scripts/measure-bundle-sizes.ts",
     "docs:readme": "node apps/site/scripts/update-readmes.ts",
     "docs:skill": "pnpm --dir apps/site run generate && pnpm --dir apps/site run docs --package-skill",

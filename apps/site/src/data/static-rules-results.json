@@ -1,0 +1,75 @@
+{
+  "tokenizer": "o200k_base",
+  "staticRules": {
+    "default": 346,
+    "readable": 183
+  },
+  "cases": [
+    {
+      "name": "UI text, uneven rows",
+      "json": 697,
+      "tersetData": 459,
+      "rulesFor": 34
+    },
+    {
+      "name": "UI text, uniform rows",
+      "json": 737,
+      "tersetData": 430,
+      "rulesFor": 21
+    },
+    {
+      "name": "Translation batch",
+      "json": 1448,
+      "tersetData": 806,
+      "rulesFor": 39
+    },
+    {
+      "name": "File list, short",
+      "json": 12808,
+      "tersetData": 5020,
+      "rulesFor": 32
+    },
+    {
+      "name": "File list, long",
+      "json": 19969,
+      "tersetData": 9417,
+      "rulesFor": 67
+    },
+    {
+      "name": "200 users",
+      "json": 9051,
+      "tersetData": 3531,
+      "rulesFor": 63
+    },
+    {
+      "name": "Metrics, numbers and booleans",
+      "json": 4798,
+      "tersetData": 1590,
+      "rulesFor": 57
+    },
+    {
+      "name": "Deep nested config",
+      "json": 251,
+      "tersetData": 250,
+      "rulesFor": 0
+    },
+    {
+      "name": "Mixed-type array",
+      "json": 63,
+      "tersetData": 63,
+      "rulesFor": 0
+    },
+    {
+      "name": "Reviews, long text",
+      "json": 4308,
+      "tersetData": 3421,
+      "rulesFor": 39
+    },
+    {
+      "name": "Orders with line items",
+      "json": 4678,
+      "tersetData": 2283,
+      "rulesFor": 120
+    }
+  ]
+}

@@ -20,6 +20,7 @@ import { proofLines } from './proof.ts';
 import { REAL, REAL_TABLE_HEAD, realIntro, realKeepElse, realLines, realMethod, realTableRows } from './real.ts';
 import type { RealData } from './real-data-schema.ts';
 import { SIZE_LINE } from './size.ts';
+import { STATIC_RULES, staticRulesMarkdown } from './static-rules.ts';
 import { SWEEP, SWEEP_TABLE_HEAD, SWEEP_TABLE_NOTE, sweepIntro, sweepLines, sweepMethod, sweepTableRows, sweepTitle } from './sweep.ts';
 import { TUNING_DETAIL, TUNING_NOTE } from './tuning.ts';
 import { ARCHIVE_NOTE, isCurrentFormat } from './versions.ts';
@@ -269,6 +270,7 @@ export function benchmarkMarkdown(bench: BenchFile, claude: ClaudeCounts = NO_CL
     benchmarkSummary(bench, counters).join(' '),
     bytesLine(BYTES),
     ...workedExampleMarkdown(counters !== null && counters.claude !== null),
+    ...(counters === null ? [] : staticRulesMarkdown(STATIC_RULES)),
     ...counts,
     ...cost,
     ...(keepElse.length > 0 ? ['## When to keep something else', bullets(keepElse)] : []),

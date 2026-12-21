@@ -40,6 +40,8 @@ import { READ_BACK_RUN } from './read-back-run.ts';
 import { ReadBackFileSchema } from './read-back-schema.ts';
 import { STRESS } from './stress.ts';
 import { SizesSchema } from './sizes-schema.ts';
+import { STATIC_RULES } from './static-rules.ts';
+import { StaticRulesFileSchema } from './static-rules-schema.ts';
 import { SWEEP } from './sweep.ts';
 import { WEATHER_12_ACCURACY, WEATHER_15_ACCURACY } from './weather-accuracy.ts';
 import { WeatherAccuracyFileSchema } from './weather-accuracy-schema.ts';
@@ -76,6 +78,7 @@ export const DATA_CHECKS: readonly DataCheck[] = [
   check('src/data/real-accuracy-results.json', RealAccuracyFileSchema, REAL_ACCURACY),
   check('src/data/real-data.json', RealDataSchema, REAL),
   check('src/data/seed-sweep.json', SeedSweepSchema, SWEEP),
+  check('src/data/static-rules-results.json', StaticRulesFileSchema, STATIC_RULES),
   check('src/data/weather-12-accuracy-results.json', WeatherAccuracyFileSchema, WEATHER_12_ACCURACY),
   check('src/data/weather-15-accuracy-results.json', WeatherAccuracyFileSchema, WEATHER_15_ACCURACY),
   check('src/data/write-profile-results.json', WriteProfileFileSchema, WRITE_PROFILE_RUN),
