@@ -146,13 +146,13 @@ println!("{}", rules_for(&text)?);`,
       { type: 'Error (DepthLimit)', when: 'The data nests deeper than 500 levels.' },
     ],
     example: {
-      code: `use terset::{encode_with_rules, EncodeOptions, JsonValue};
+      code: `use terset::{encode, encode_with_rules, EncodeOptions, JsonValue};
 
 let value = JsonValue::parse_json(r#"[{"id":"a1","name":"Ada"},{"id":"b2","name":"Ben"}]"#)?;
 let encoded = encode_with_rules(&value, EncodeOptions::default())?;
 println!("{}", encoded.rules);
-println!("{}", encoded.text);`,
-      output: 'Tables use tab-separated headers and rows. A leading bare id header marks string IDs.\n[2]\nid\tname\na1\tAda\nb2\tBen',
+println!("{}", encoded.text == encode(&value)?); // true`,
+      output: 'Tables use tab-separated headers and rows. A leading bare id header marks string IDs.\ntrue',
     },
     differs: 'Takes an explicit `EncodeOptions` and returns `Result<EncodedWithRules, Error>`.',
   },

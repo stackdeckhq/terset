@@ -3,7 +3,7 @@
 import { PACKAGE_NAME } from './site.ts';
 import type { JsPyApiEntry } from './docs-api.ts';
 
-const OUTPUT = 'Tables use tab-separated headers and rows. A leading bare id header marks string IDs.\n[2]\nid\tname\na1\tAda\nb2\tBen';
+const RULES_LINE = 'Tables use tab-separated headers and rows. A leading bare id header marks string IDs.';
 
 export const ENCODE_WITH_RULES_API: JsPyApiEntry = {
   id: 'encode-with-rules',
@@ -34,26 +34,28 @@ export const ENCODE_WITH_RULES_API: JsPyApiEntry = {
   jsFence: 'js',
   example: {
     js: {
-      code: `import { encodeWithRules } from "${PACKAGE_NAME}";
+      code: `import { encode, encodeWithRules } from "${PACKAGE_NAME}";
 
-const { text, rules } = encodeWithRules([
+const rows = [
   { id: "a1", name: "Ada" },
   { id: "b2", name: "Ben" },
-]);
+];
+const { text, rules } = encodeWithRules(rows);
 console.log(rules);
-console.log(text);`,
-      output: OUTPUT,
+console.log(text === encode(rows)); // true`,
+      output: `${RULES_LINE}\ntrue`,
     },
     py: {
-      code: `from terset import encode_with_rules
+      code: `from terset import encode, encode_with_rules
 
-text, rules = encode_with_rules([
+rows = [
     {"id": "a1", "name": "Ada"},
     {"id": "b2", "name": "Ben"},
-])
+]
+text, rules = encode_with_rules(rows)
 print(rules)
-print(text)`,
-      output: OUTPUT,
+print(text == encode(rows))  # True`,
+      output: `${RULES_LINE}\nTrue`,
     },
   },
   differs: {
