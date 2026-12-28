@@ -3,7 +3,7 @@
 // package. When the format changes, this file and the generated samples are
 // what change. Everything below "Syntax" mirrors packages/terset/SPEC.md.
 import type { JsonValue } from '@stackdeck/terset';
-import { CRATE_NAME, PACKAGE_NAME, PYPI_NAME } from '../data/site.ts';
+import { CRATE_NAME, GO_MODULE_PATH, PACKAGE_NAME, PYPI_NAME } from '../data/site.ts';
 import { hlJson, NUM, span } from './highlight.ts';
 import { esc } from './text.ts';
 
@@ -23,6 +23,9 @@ export const PY_USAGE_LINES: readonly string[] = ['text = encode(data)  # the da
 /** The same import and two lines in Rust, for docs and agent files. */
 export const RS_IMPORT_LINE = `use ${CRATE_NAME}::{decode, encode, rules_for};`;
 export const RS_USAGE_LINES: readonly string[] = ['let text = encode(&data)?; // the data, in the user message', 'let rules = rules_for(&text)?; // right before the data'];
+
+export const GO_IMPORT_LINE = `import terset "${GO_MODULE_PATH}"`;
+export const GO_USAGE_LINES: readonly string[] = ['text, err := terset.Encode(data) // the data, in the user message', 'rules, err := terset.RulesFor(text) // right before the data'];
 
 /** Where the rules go, in one line. */
 export const RULES_PLACEMENT = 'Send rulesFor(text) right before the data. For a cached system prompt, use staticRules() once with the same options as encode.';

@@ -11,15 +11,17 @@ Terset writes a set of JSON records as one terse table, so a prompt carries the 
 
 ## Install
 
-{{RELEASE}}. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.85 or later (zero dependencies by default).
+{{RELEASE}}. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.85 or later (zero dependencies by default). The Go module requires Go 1.22+ and has zero runtime dependencies.
 
 {{INSTALL}}
+
+Install with {{COMMANDS}}.
 
 ## Encode
 
 The package exports `encode`, `decode`, `RULES`, `rulesFor`, `staticRules`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `static_rules`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
-`encodeWithRules(data)` (`encode_with_rules` in Python and Rust) returns the same text and rules in one pass when you need both.
+`encodeWithRules(data)` (`encode_with_rules` in Python and Rust, `EncodeWithRules` in Go) returns the same text and rules in one pass when you need both.
 `"compact"` is the default encoding profile. Try `profile: "readable"` (Python `profile="readable"`, Rust `EncodeOptions::with_profile(EncodeProfile::Readable)`) when a model struggles with compressed tables; it keeps repeated values explicit and can use more tokens. Use `format` alone to pin an exact wire version.
 
 ```js
@@ -34,7 +36,13 @@ The package exports `encode`, `decode`, `RULES`, `rulesFor`, `staticRules`, `wri
 {{RSUSAGE}}
 ```
 
-Always use `encode`. Send `rulesFor(text)` before each result or cache `staticRules()` once (`static_rules` in Python and Rust). Match the encoder options. `RULES` is legacy only:
+```go
+{{GOUSAGE}}
+```
+
+Check each Go error before continuing. Go also exports `Decode`, `StaticRules`, `WritePrompt`, `ReadRows` and `NewRowScanner`. The [Go MCP server recipe](https://terset.dev/recipes#mcp-sdk-go) needs Go 1.25+ for the SDK.
+
+Always use `encode` or `Encode`. Send `rulesFor(text)` before each result or cache `staticRules()` once (`static_rules` in Python and Rust, `StaticRules` in Go). Match the encoder options. `RULES` is legacy only:
 
 ```text
 {{RULES}}
@@ -71,7 +79,7 @@ For event logs that grow over a session, use Terset Log. Appending never rewrite
 - `formatLogRow` and `encodeRowsStream` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in one pass.
 - `logRulesFor(header)` gives the log rules from the header line alone.
 
-Python and Rust use snake_case: `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`.
+Python and Rust use snake_case: `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`. Go uses `CreateLog`, `AppendLog`, `SliceLog`, `ReadLog`, `LogRulesFor`, `FormatLogRow` and `EncodeRowsStream`.
 
 For readable tables, cache `staticRules({ profile: "readable" })`. For logs use `logRulesFor` instead.
 

@@ -2,7 +2,7 @@
 // The "For agents" column puts every plain text route in the HTML of every page, so an
 // agent that reads any page without script can find the text versions.
 import { Link } from '@tanstack/react-router';
-import { CRATES_URL, MORE_NAV, NAV, NPM_URL, PACKAGE_LICENSE, PYPI_URL, RAW_FILES, REPO_URL, TAGLINE } from '../data/site.ts';
+import { CRATES_URL, GO_PKG_URL, MORE_NAV, NAV, NPM_URL, PACKAGE_LICENSE, PYPI_URL, RAW_FILES, REPO_URL, TAGLINE } from '../data/site.ts';
 import type { RawFile } from '../data/site.ts';
 import { BrandLockup } from './BrandMark.tsx';
 
@@ -10,6 +10,7 @@ const PROJECT_LINKS: readonly { readonly label: string; readonly href: string }[
   { label: 'npm package', href: NPM_URL },
   { label: 'PyPI package', href: PYPI_URL },
   { label: 'crates.io package', href: CRATES_URL },
+  { label: 'Go package', href: GO_PKG_URL },
   { label: 'GitHub repository', href: REPO_URL },
 ];
 

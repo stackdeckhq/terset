@@ -38,7 +38,7 @@ import { RULES, highlight } from '../../lib/format.ts';
 import { useDocLang } from '../../lib/language.ts';
 import { CodeBlock, colorize } from '../CodeBlock.tsx';
 import { CopyButton } from '../CopyButton.tsx';
-import { InstallLine } from '../InstallLine.tsx';
+import { InstallCommand, InstallLine } from '../InstallLine.tsx';
 import { ApiEntry } from './ApiEntry.tsx';
 import { Anchored, DataTable, Inline, LangSwitch } from './parts.tsx';
 
@@ -59,7 +59,7 @@ function SingleInstallLine({ command }: { readonly command: string }) {
   return (
     <div className="install">
       <span className="install-cmd">
-        <code id={id}>{command}</code>
+        <code id={id}><InstallCommand command={command} /></code>
         <CopyButton getText={() => command} describedBy={id} onLight />
       </span>
     </div>
@@ -177,7 +177,7 @@ export function RulesSection() {
 export function ErrorsSection() {
   return (
     <Section id="errors">
-      <DataTable caption="Error types by call" head={['Call', 'JavaScript', 'Python', 'Rust']} rows={ERROR_KINDS.map((kind) => [kind.call, kind.js, kind.py, kind.rs])} />
+      <DataTable caption="Error types by call" head={['Call', 'JavaScript', 'Python', 'Rust', 'Go']} rows={ERROR_KINDS.map((kind) => [kind.call, kind.js, kind.py, kind.rs, kind.go])} />
       <h3>Messages</h3>
       <DataTable caption="Error messages" head={['Message', 'Cause']} rows={ERROR_MESSAGES.map((item) => [item.message, item.cause])} />
       <h3>Limits</h3>

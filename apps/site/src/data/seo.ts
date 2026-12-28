@@ -21,7 +21,7 @@ export interface PageSeo {
 export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   '/': {
     title: 'Terset: JSON for LLM prompts in fewer tokens',
-    description: 'Terset writes JSON records as one compact table, so an LLM reads the same data in fewer tokens. Try the converter, or install it for JS, Python or Rust.',
+    description: 'Terset writes JSON records as one compact table, so an LLM reads the same data in fewer tokens. Try the converter, or install it for JS, Python, Rust or Go.',
   },
   '/try': {
     title: 'Try Terset: convert JSON for LLM prompts',
@@ -29,7 +29,7 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   },
   '/docs': {
     title: 'Terset docs: encode JSON for LLM prompts, install and API',
-    description: 'Install Terset for JavaScript, Python or Rust, encode JSON for an LLM prompt, read records a model writes, and look up every function and limit.',
+    description: 'Install Terset for JavaScript, Python, Rust or Go, encode JSON for an LLM prompt, read records a model writes, and look up every function and limit.',
   },
   '/format': {
     title: 'Terset format spec: compact tables for JSON data',
@@ -53,7 +53,7 @@ export const PAGE_SEO: Readonly<Record<PagePath, PageSeo>> = {
   },
   '/recipes': {
     title: 'JSON records with AI SDK, LangChain and MCP',
-    description: 'Send JSON records as Terset with the AI SDK or LangChain in JavaScript and Python. Build tools with the MCP TypeScript SDK or FastMCP.',
+    description: 'Send JSON records as Terset with the AI SDK or LangChain in JavaScript and Python. Build MCP tools with TypeScript, Go or FastMCP.',
   },
 };
 

@@ -4,19 +4,20 @@
 // docs.test.ts fails when a README drifts or an example's output changes.
 // Inline text may use `code`, **bold** and [links](https://terset.dev).
 import type { JsonRoot } from '../lib/format.ts';
+import { GO_INSTALL, GO_LANG_NOTES, GO_PUBLIC_EXPORTS, GO_QUICK_START } from './docs-go.ts';
 import { RUST_INSTALL, RUST_LANG_NOTES, RUST_QUICK_START } from './docs-rust.ts';
-import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
-import { DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT } from './versions.ts';
+import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, GO_MODULE_PATH, GO_PKG_URL, GO_REPO_URL, INSTALL_COMMANDS, NPM_URL, PACKAGE_MANAGERS, PACKAGE_NAME, PACKAGE_VERSION, PYPI_NAME, PYPI_URL, SITE_URL } from './site.ts';
+import { DEFAULT_FORMAT, FIRST_PUBLISHED, FROZEN_FORMAT, PREVIOUS_FORMAT } from './versions.ts';
 
-export const DOC_LANGS = ['js', 'py', 'rs'] as const;
+export const DOC_LANGS = ['js', 'py', 'rs', 'go'] as const;
 export type DocLang = (typeof DOC_LANGS)[number];
 export type PerLang<T> = Readonly<Record<DocLang, T>>;
 export type ReadmeLang = 'js' | 'py';
 
 /** The switch label for each language. */
-export const LANG_LABELS: PerLang<string> = { js: 'JavaScript', py: 'Python', rs: 'Rust' };
+export const LANG_LABELS: PerLang<string> = { js: 'JavaScript', py: 'Python', rs: 'Rust', go: 'Go' };
 /** The fence tag each language's code uses. */
-export const LANG_FENCE: PerLang<string> = { js: 'js', py: 'python', rs: 'rust' };
+export const LANG_FENCE: PerLang<string> = { js: 'js', py: 'python', rs: 'rust', go: 'go' };
 
 export const DOCS_URL = `${SITE_URL}/docs`;
 
@@ -26,7 +27,7 @@ export interface CodeSample {
   readonly output: string;
 }
 
-/** The public names that differ between the two packages. */
+/** The public names that differ across packages. */
 export const NAMES: PerLang<{
   readonly staticRules: string;
   readonly rulesFor: string;
@@ -41,13 +42,14 @@ export const NAMES: PerLang<{
   js: { staticRules: 'staticRules', rulesFor: 'rulesFor', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'writePrompt', readRows: 'readRows', answerError: 'SyntaxError' },
   py: { staticRules: 'static_rules', rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'ValueError' },
   rs: { staticRules: 'static_rules', rulesFor: 'rules_for', encode: 'encode', decode: 'decode', rules: 'RULES', writePrompt: 'write_prompt', readRows: 'read_rows', answerError: 'Error' },
+  go: { staticRules: 'StaticRules', rulesFor: 'RulesFor', encode: 'Encode', decode: 'Decode', rules: 'RULES', writePrompt: 'WritePrompt', readRows: 'ReadRows', answerError: '*terset.Error' },
 };
 
 // Head of the page and the READMEs
 
 export const DOCS_TITLE = 'Terset docs';
-export const DOCS_DESCRIPTION = 'Install Terset for JavaScript, Python or Rust, encode your first table, read records a model writes, and look up every function, error and limit.';
-export const DOCS_LEAD = 'Terset has packages for JavaScript, Python and Rust that encode JSON for an LLM prompt and decode it back. This page has the install steps, a quick start, a cheat sheet and the full API.';
+export const DOCS_DESCRIPTION = 'Install Terset for JavaScript, Python, Rust or Go, encode your first table, read records a model writes, and look up every function, error and limit.';
+export const DOCS_LEAD = 'Terset has packages for JavaScript, Python, Rust and Go that encode JSON for an LLM prompt and decode it back. This page has the install steps, a quick start, a cheat sheet and the full API.';
 
 /** "0.x". The lines that use it say the API can still change, which holds only before 1.0. */
 const PACKAGE_SERIES = ((): string => {
@@ -56,8 +58,8 @@ const PACKAGE_SERIES = ((): string => {
   return `${major}.x`;
 })();
 
-export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does text from 1.1 through 1.6. For readers on 0.9.x decoders, pin format 1.6 (\`encode(value, { format: "1.6" })\` in JavaScript, \`encode(value, format="1.6")\` in Python, or \`FormatVersion::V1_6\` in Rust). For older readers, pin the newest format your oldest decoder supports.`;
-export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript, Python and Rust. ${FORMAT_LINE}`;
+export const FORMAT_LINE = `The encoder writes format version ${DEFAULT_FORMAT} by default. Text written in format ${FROZEN_FORMAT} still decodes, as does every later format. For readers on 0.9.x decoders, pin format ${PREVIOUS_FORMAT} (\`encode(value, { format: "${PREVIOUS_FORMAT}" })\` in JavaScript, \`encode(value, format="${PREVIOUS_FORMAT}")\` in Python, \`FormatVersion::V${PREVIOUS_FORMAT.replace('.', '_')}\` in Rust, or \`EncodeWith(value, EncodeOptions{Format: Format${PREVIOUS_FORMAT.replace('.', '')}})\` in Go). For older readers, pin the newest format your oldest decoder supports.`;
+export const VERSION_LINE = `Version ${PACKAGE_VERSION} for JavaScript, Python, Rust and Go. ${FORMAT_LINE}`;
 
 /** The sections of /docs, in order. The page, its contents list and /docs.md share them. */
 export const DOCS_SECTIONS = [
@@ -80,11 +82,12 @@ export function sectionTitle(id: DocsSectionId): string {
 
 export const QUICK_START_INTRO = 'Encode the data and send its rules line right before it. Decode the text to check that you get the same JSON back.';
 export const CHEAT_INTRO = 'Common shapes, as JSON and as the text `encode` writes for them. The Terset side is made by the encoder when the site builds. The gaps are tabs.';
-export const API_INTRO = 'Every public name across all three packages. Pick a language to see its signatures, errors and examples.';
+export const API_INTRO = 'Every public name across all four packages. Pick a language to see its signatures, errors and examples.';
 export const EXPORTS_LINE: PerLang<string> = {
   js: `\`${PACKAGE_NAME}\` exports \`encode\`, \`decode\`, \`rulesFor\`, \`staticRules\`, \`RULES\`, \`writePrompt\`, \`readRows\`, \`readRowsStream\` and the types \`JsonValue\`, \`JsonObject\`, \`JsonRoot\`, \`FormatVersion\`, \`EncodeProfile\`, \`EncodeOptions\`, \`WriteColumn\` and \`WriteOptions\`.`,
   py: '`terset` exports `encode`, `decode`, `rules_for`, `static_rules`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, the type aliases `JsonValue`, `JsonObject`, `JsonRoot`, `JsonInputValue`, `JsonInputRoot`, `EncodeProfile` and `FormatVersion`, and the `WriteColumn` typed dict.',
   rs: '`terset` exports `encode`, `encode_with`, `decode`, `rules_for`, `static_rules`, `RULES`, `write_prompt`, `read_rows`, `iter_rows`, `JsonValue`, `JsonObject`, `JsonString`, `FormatVersion`, `EncodeProfile`, `EncodeOptions`, `WriteColumn`, `WriteColumnType`, `WriteDefault`, `WriteOptions`, `RowStream`, `Error` and `ErrorKind` (plus `serde` helpers behind the `serde` feature).',
+  go: `\`terset\` exports ${GO_PUBLIC_EXPORTS.map((name) => `\`${name}\``).join(', ')}.`,
 };
 
 /** The first line of each package README. */
@@ -143,11 +146,12 @@ export const INSTALL: PerLang<InstallInfo> = {
     note: 'Zero dependencies. Python 3.10 and up. Type hints are included.',
   },
   rs: RUST_INSTALL,
+  go: GO_INSTALL,
 };
 
 /** Each language's package name and its registry page. */
-export const PACKAGE_NAMES: PerLang<string> = { js: PACKAGE_NAME, py: PYPI_NAME, rs: CRATE_NAME };
-export const REGISTRY_URLS: PerLang<string> = { js: NPM_URL, py: PYPI_URL, rs: CRATES_URL };
+export const PACKAGE_NAMES: PerLang<string> = { js: PACKAGE_NAME, py: PYPI_NAME, rs: CRATE_NAME, go: GO_MODULE_PATH };
+export const REGISTRY_URLS: PerLang<string> = { js: NPM_URL, py: PYPI_URL, rs: CRATES_URL, go: GO_PKG_URL };
 
 export interface Implementation {
   readonly language: string;
@@ -163,14 +167,14 @@ function implementation(lang: DocLang): Implementation {
   return { language: LANG_LABELS[lang], packageName: PACKAGE_NAMES[lang], href: REGISTRY_URLS[lang], install };
 }
 
-/** One row per package. versions.test.ts checks that each package's tests run every conformance suite. */
+/** One install command and registry link per official package. */
 export const IMPLEMENTATIONS: readonly Implementation[] = DOC_LANGS.map(implementation);
 
 export const IMPLEMENTATIONS_CAPTION = 'Implementations';
 export const IMPLEMENTATIONS_HEAD: readonly string[] = ['Language', 'Package', 'Install', 'Conformance'];
 export const IMPLEMENTATIONS_ROWS: readonly (readonly string[])[] = IMPLEMENTATIONS.map((row) => [row.language, `[${row.packageName}](${row.href})`, `\`${row.install}\``, `Passes the ${DEFAULT_FORMAT} suite`]);
 
-export const IMPLEMENTATIONS_NOTE = `All three packages also run the shared suites for earlier formats. See [versions and conformance suites](${SITE_URL}/format#versions).`;
+export const IMPLEMENTATIONS_NOTE = `All four packages also run the shared suites for earlier formats. See [versions and conformance suites](${SITE_URL}/format#versions).`;
 
 /** The list as Markdown, for /docs.md and the READMEs. */
 export function implementationsMarkdown(): string {
@@ -233,11 +237,12 @@ print(decode(text) == data)  # True`,
     output: 'team: core\nusers[3]:\nid\tname\trole\nu1\tAda\tadmin\nu2\tBen\tops\nu3\tChen\t\nTrue',
   },
   rs: RUST_QUICK_START,
+  go: GO_QUICK_START,
 };
 
 export function quickStartCommand(lang: DocLang): string {
-  if (lang === 'rs') return 'cargo run';
-  return `${lang === 'js' ? 'node' : 'python3'} ${QUICK_START[lang].filename}`;
+  const commands: PerLang<string> = { js: `node ${QUICK_START.js.filename}`, py: `python3 ${QUICK_START.py.filename}`, rs: 'cargo run', go: 'go run main.go' };
+  return commands[lang];
 }
 
 /** The three steps under the quick start, with each language's names. */
@@ -250,7 +255,7 @@ export function quickStartSteps(lang: DocLang): readonly string[] {
   ];
 }
 
-export const NEVER_BY_HAND = 'Never write Terset by hand. Always use `encode`.';
+export const NEVER_BY_HAND = 'Never write Terset by hand. Use the package encoder (`Encode` in Go, `encode` elsewhere).';
 
 /** The few lines where each language behaves its own way. */
 export const LANG_NOTES: PerLang<readonly string[]> = {
@@ -273,6 +278,7 @@ export const LANG_NOTES: PerLang<readonly string[]> = {
     '`encode` takes the read-only `JsonInputRoot` type, so type checkers accept narrower `dict` and `list` types. At run time, every container must be a built-in `dict` or `list`. A tuple, another mapping or a subclass raises `TypeError`. `decode` returns `JsonRoot`. The package ships `py.typed`.',
   ],
   rs: RUST_LANG_NOTES,
+  go: GO_LANG_NOTES,
 };
 
 // 3. Cheat sheet. The Terset side is encoded at build time by scripts/samples-build.ts.
@@ -373,8 +379,8 @@ export const CHEAT_SHEET: readonly CheatInput[] = [
 
 export const RULES_INTRO: readonly string[] = [
   'For one text, send `rulesFor(text)` right before the data. The data itself carries no legend.',
-  '`rulesFor(text)` returns only the sentences that text needs. In Python and Rust it is `rules_for(text)`. It checks the text like `decode` does, so it rejects the same input.',
-  'For a shared or cached system prompt, use `staticRules()` once. For readable tables use `staticRules({ profile: "readable" })`. Match the encoder options each turn. Python and Rust call this `static_rules`. The `RULES` constant covers only legacy tables.',
+  '`rulesFor(text)` returns only the sentences that text needs. In Python and Rust it is `rules_for(text)`. Go uses `RulesFor(text)`. It checks the text like `decode` does, so it rejects the same input.',
+  'For a shared or cached system prompt, use `staticRules()` once. For readable tables use `staticRules({ profile: "readable" })`. Match the encoder options each turn. Python and Rust call this `static_rules`. Go uses `StaticRules`. The `RULES` constant covers only legacy tables.',
 ];
 
 export const RULES_PARTS: readonly { readonly when: string; readonly adds: string }[] = [
@@ -406,11 +412,11 @@ export const LIMITS: readonly { readonly limit: string; readonly value: string }
   { limit: 'Python integers', value: 'Exactly representable as a binary64 float.' },
 ];
 
-export const ERROR_KINDS: readonly { readonly call: string; readonly js: string; readonly py: string; readonly rs: string }[] = [
-  { call: 'encode with data that is not JSON', js: '`TypeError`', py: '`TypeError`', rs: '`Err(Error)` (`InvalidInput`)' },
-  { call: 'decode or the rules call with rejected text', js: '`SyntaxError`', py: '`ValueError`', rs: '`Err(Error)` (`Syntax`)' },
-  { call: 'decode or the rules call with a value that is not a string', js: '`TypeError`', py: '`TypeError`', rs: 'Compile error (`&str`)' },
-  { call: 'the write profile calls with bad columns, or a rejected or non-string answer', js: '`SyntaxError`', py: '`ValueError`', rs: '`Err(Error)` (`InvalidColumn` / `WriteProfile`)' },
+export const ERROR_KINDS: readonly { readonly call: string; readonly js: string; readonly py: string; readonly rs: string; readonly go: string }[] = [
+  { call: 'encode with data that is not JSON', js: '`TypeError`', py: '`TypeError`', rs: '`Err(Error)` (`InvalidInput`)', go: '`ErrInvalidInput`' },
+  { call: 'decode or the rules call with rejected text', js: '`SyntaxError`', py: '`ValueError`', rs: '`Err(Error)` (`Syntax`)', go: '`ErrSyntax`' },
+  { call: 'decode or the rules call with a value that is not a string', js: '`TypeError`', py: '`TypeError`', rs: 'Compile error (`&str`)', go: 'Compile error (`string`)' },
+  { call: 'the write profile calls with bad columns, or a rejected or non-string answer', js: '`SyntaxError`', py: '`ValueError`', rs: '`Err(Error)` (`InvalidColumn` / `WriteProfile`)', go: '`ErrInvalidColumn` / `ErrWriteProfile`' },
 ];
 
 export const ERROR_MESSAGES: readonly { readonly message: string; readonly cause: string }[] = [
@@ -450,7 +456,7 @@ export const PITCH_INTRO =
 export const PITCH_HIGHLIGHTS: readonly { readonly title: string; readonly text: string }[] = [
   { title: 'Lossless.', text: '`decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.' },
   { title: 'Uneven records keep their table.', text: 'A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.' },
-  { title: 'Same text from JavaScript, Python and Rust.', text: 'All three packages pass the same format tests.' },
+  { title: 'Same text from JavaScript, Python, Rust and Go.', text: 'All four packages pass the same format tests.' },
   { title: 'Zero dependencies.', text: 'None of the packages installs anything else by default.' },
 ];
 
@@ -462,10 +468,10 @@ export const COMPARE_CSV = 'It has no types and cannot tell null, a missing fiel
 /** The FAQ answers that need no numbers. The accuracy answer is built from the data. */
 export const FAQ_STABLE = `**Is it stable?** It is a young format, first published in ${FIRST_PUBLISHED}. Text written in format ${FROZEN_FORMAT} still decodes, and so does text in every later format up to ${DEFAULT_FORMAT}. Each newer format needs a decoder at least as new. When some readers run an older package, pin \`format\` when you encode. The encoder writes format ${DEFAULT_FORMAT} by default. The rules text sent to the model may still change. The packages are at ${PACKAGE_SERIES}, so their API can still change.`;
 
-export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a cached system prompt, use `staticRules()` or `static_rules` with matching encoder options.';
+export const FAQ_RULES = '**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust, `RulesFor` in Go) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a cached system prompt, use `staticRules()`, `static_rules` or `StaticRules` with matching encoder options.';
 
 /** What Terset adds over TSV. docs-readme.ts puts the TSV token counts in front of it. */
-export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count and the syntax is strict, so a table missing rows or a broken row fails to decode. These checks cover structure only. An edited cell that is still valid, a truncated final value that stays valid text, or fields cut from the end of the root object decode without an error. When integrity matters, check the length or add a checksum in transport. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
+export const TSV_ADDS = 'Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count and the syntax is strict, so a table missing rows or a broken row fails to decode. These checks cover structure only. An edited cell that is still valid, a truncated final value that stays valid text, or fields cut from the end of the root object decode without an error. When integrity matters, check the length or add a checksum in transport. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python, Rust and Go packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.';
 
 /** Structured outputs, in fair terms. docs-readme.ts adds the measured write result after it. */
 export const FAQ_STRUCTURED = '**Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs.';
@@ -478,20 +484,22 @@ export const DOC_LINKS: readonly { readonly label: string; readonly href: string
   { label: 'Format spec', href: '/format', about: 'Every rule of the format, with examples.' },
   { label: 'Benchmark', href: '/benchmark', about: 'Token counts per case, a seed sweep, real files, the method and the limits.' },
   { label: 'Compare', href: '/compare', about: 'Terset, TOON and compact JSON on the same records, side by side.' },
-  { label: 'Recipes', href: '/recipes', about: 'Examples for the AI SDK, LangChain JS and Python, the MCP TypeScript SDK and FastMCP Python.' },
+  { label: 'Recipes', href: '/recipes', about: 'Examples for the AI SDK, LangChain JS and Python, the TypeScript and Go MCP SDKs, and FastMCP Python.' },
   { label: 'Real files', href: '/workload', about: `Terset ${DEFAULT_FORMAT} input tokens on two real public files, next to compact JSON and TOON.` },
   { label: 'Agents', href: '/agents', about: 'Plain files an agent can read, and a prompt to paste.' },
   { label: 'npm', href: NPM_URL, about: `The ${PACKAGE_NAME} package.` },
   { label: 'PyPI', href: PYPI_URL, about: `The ${PYPI_NAME} package.` },
   { label: 'crates.io', href: CRATES_URL, about: `The ${CRATE_NAME} Rust crate.` },
+  { label: 'pkg.go.dev', href: GO_PKG_URL, about: 'Go API reference.' },
+  { label: 'terset-go', href: GO_REPO_URL, about: 'Go module source.' },
   { label: 'docs.rs', href: DOCS_RS_URL, about: 'Rust API reference.' },
 ];
 
 /** The short Reference section both package READMEs carry. */
 export const README_REFERENCE = [
-  `Every function, parameter, error and limit for JavaScript, Python and Rust is at [terset.dev/docs](${DOCS_URL}) (Rust crate docs also on [docs.rs/${CRATE_NAME}](${DOCS_RS_URL})).`,
+  `Every function, parameter, error and limit for JavaScript, Python, Rust and Go is at [terset.dev/docs](${DOCS_URL}) (Rust crate docs also on [docs.rs/${CRATE_NAME}](${DOCS_RS_URL}), Go docs on [pkg.go.dev](${GO_PKG_URL})).`,
   FORMAT_LINE,
   'In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.',
   'Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.',
-  'For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust).',
+  'For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust, PascalCase in Go).',
 ].join('\n\n');

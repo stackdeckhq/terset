@@ -112,5 +112,6 @@ describe('agent prompt card', () => {
     expect(html).toContain(`<code>${PACKAGED_SKILL.js}</code>`);
     expect(html).toContain(`<code>${PACKAGED_SKILL.py.replaceAll('"', '&quot;')}</code>`);
     expect(html).toContain(`<code>${PACKAGED_SKILL.rs}</code>`);
+    expect(html).toContain(`<code>${PACKAGED_SKILL.go}</code>`);
   });
 });

@@ -1,5 +1,6 @@
 import type { JsPyApiEntry } from './docs-api.ts';
 import type { PerLang } from './docs.ts';
+import { GO_PUBLIC_EXPORTS } from './docs-go.ts';
 import { RUST_PUBLIC_EXPORTS } from './docs-rust.ts';
 import { PACKAGE_NAME } from './site.ts';
 import { FORMAT_VERSIONS } from './versions.ts';
@@ -76,4 +77,5 @@ export const PUBLIC_EXPORTS: PerLang<readonly string[]> = {
     'format_log_row', 'log_rules_for', 'read_log', 'slice_log',
   ],
   rs: RUST_PUBLIC_EXPORTS,
+  go: GO_PUBLIC_EXPORTS,
 };

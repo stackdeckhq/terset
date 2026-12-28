@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { COUNTERS, benchTotals, compareTokens, formatCount } from '../../data/numbers.ts';
-import { CRATE_NAME, INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
+import { CRATE_NAME, GO_MODULE_PATH, INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
 import { SIZES } from '../../data/sizes.ts';
 import { WORKED_EXAMPLE } from '../../data/worked-example.ts';
 import { plain } from '../../lib/format.ts';
@@ -59,10 +59,12 @@ describe('the hero in the server HTML', () => {
     expect(TEXT.indexOf('Terset sends JSON records')).toBeLessThan(TEXT.indexOf(INSTALL_COMMANDS.pnpm));
   });
 
-  it('carries the install line for all three languages, pnpm first', () => {
+  it('carries the install line for all four languages, pnpm first', () => {
     expect(TEXT).toContain(INSTALL_COMMANDS.pnpm);
     expect(TEXT).toContain(`pip install ${PYPI_NAME}`);
     expect(TEXT).toContain(`cargo add ${CRATE_NAME}`);
+    expect(TEXT).toContain(`go get ${GO_MODULE_PATH}`);
+    expect(HTML).toContain('go get github.com/<wbr/>stackdeckhq/<wbr/>terset-go');
     expect(TEXT.indexOf(INSTALL_COMMANDS.pnpm)).toBeLessThan(TEXT.indexOf(`pip install ${PYPI_NAME}`));
   });
 
@@ -106,7 +108,7 @@ describe('the hero in the server HTML', () => {
       const name = /name="([^"]+)"/u.exec(radio)?.[1] ?? '';
       groups.set(name, [...(groups.get(name) ?? []), radio]);
     }
-    expect([...groups.values()].map((group) => group.length)).toEqual([3, 2]);
+    expect([...groups.values()].map((group) => group.length)).toEqual([4, 2]);
     for (const group of groups.values()) expect(group.filter((radio) => radio.includes('checked'))).toHaveLength(1);
     expect(HTML).toContain('<legend class="sr">Install for</legend>');
     expect(HTML).toContain('<legend class="sr">Show the users as</legend>');

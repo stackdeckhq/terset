@@ -64,7 +64,8 @@ describe('share image text follows the data', () => {
 
   it('says every word in the alt text, which uses the same constant', () => {
     for (const words of [...OG_TEXT.headline, ...OG_TEXT.stats.flatMap((item) => [item.value, item.label])]) expect(OG_IMAGE_ALT).toContain(words);
-    expect(OG_IMAGE_PATH).toBe('/og-v17.png');
+    expect(OG_IMAGE_PATH).toBe('/og-v18.png');
+    expect(OG_TEXT.sub).toBe('Open source. On npm, PyPI, crates.io and Go.');
   });
 });
 

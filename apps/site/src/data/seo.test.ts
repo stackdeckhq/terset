@@ -13,6 +13,10 @@ const OTHER_FORMATS = /\b(?:TOON|YAML|CSV|XML|TSV)\b/iu;
 const COMPARE_PAGE: PagePath = '/compare';
 
 describe('page titles and descriptions', () => {
+  it('names Go on the home, docs and recipes pages', () => {
+    for (const path of ['/', '/docs', '/recipes'] as const) expect(PAGE_SEO[path].description).toMatch(/\bGo\b/u);
+  });
+
   it('has a title and a description for every page, each within its limit', () => {
     for (const path of PAGE_PATHS) {
       const { title, description } = PAGE_SEO[path];

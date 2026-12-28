@@ -58,12 +58,13 @@ const bugForm = join(SITE, '../../.github/ISSUE_TEMPLATE/bug_report.yml');
 for (const [name, text] of [
   ['agents.md', agents],
   ['SKILL.md', skill],
+  ['llms.txt', llms],
   ['Agent prompt', AGENT_PROMPT],
   ['bug_report.yml', read(bugForm)],
 ] as const) {
   const plain = text.replaceAll('`', '');
-  if (!plain.includes('@stackdeck/terset on npm') || !plain.includes('terset on PyPI') || !plain.includes('terset on crates.io')) {
-    failures.push(`${name} must name all three official packages and their registries`);
+  if (!plain.includes('@stackdeck/terset on npm') || !plain.includes('terset on PyPI') || !plain.includes('terset on crates.io') || !plain.includes('github.com/stackdeckhq/terset-go for Go')) {
+    failures.push(`${name} must name all four official packages and their registries`);
   }
   if (/only real package/iu.test(plain)) failures.push(`${name} says there is only one official package`);
 }

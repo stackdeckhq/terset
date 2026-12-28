@@ -30,12 +30,12 @@ function headlineLines(bench: BenchFile): readonly string[] {
 export const OG_TEXT = {
   name: 'terset',
   headline: headlineLines(raw as BenchFile),
-  sub: 'Open source. On npm, PyPI and crates.io.',
+  sub: 'Open source. On npm, PyPI, crates.io and Go.',
   stats: offlineStats(raw as BenchFile),
 } as const;
 
 /** The file name changes with the content, so link previews never show a cached old image. */
-export const OG_IMAGE_PATH = '/og-v17.png';
+export const OG_IMAGE_PATH = '/og-v18.png';
 
 export const OG_IMAGE_ALT = [
   `${OG_TEXT.name.charAt(0).toUpperCase()}${OG_TEXT.name.slice(1)}.`,

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BANNED_NAMES, RANK_TABLE_MARKER, bannedIn, isBuiltOutput, isTracked, loadAgentFileBannedNames, loadBannedNames, rankTableText, scanBanned } from './banned.ts';
+import { withoutPackageNames, BANNED_NAMES, RANK_TABLE_MARKER, bannedIn, isBuiltOutput, isTracked, loadAgentFileBannedNames, loadBannedNames, rankTableText, scanBanned } from './banned.ts';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -19,6 +19,13 @@ afterAll(() => {
 });
 
 describe('banned name loader', () => {
+  it('exempts only official package references from the agent name check', () => {
+    const module = 'github.com/stackdeckhq/terset-go';
+    const org = /stackdeck/iu;
+    expect(withoutPackageNames(`${module}. https://${module} https://pkg.go.dev/${module} node_modules/@stackdeck/terset/SKILL.md https://github.com/stackdeckhq/terset.`)).not.toMatch(org);
+    for (const other of ['StackDeck', 'stackdeckhq', `${module}-other`, `${module}.evil`, `not${module}`, '@stackdeck/terset-other']) expect(withoutPackageNames(other)).toMatch(org);
+  });
+
   it('gives an empty list and says so when the local file is missing', () => {
     const list = loadBannedNames(join(TEMP, 'missing.json'));
     expect(list.names).toEqual([]);

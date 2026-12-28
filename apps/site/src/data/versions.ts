@@ -194,7 +194,7 @@ function versionsMarkdown(): string {
   return [
     '## Versions',
     ['| Format | Status | Conformance suite |', '| --- | --- | --- |', ...rows].join('\n'),
-    `Packages ${PACKAGE_VERSION}, for JavaScript, Python and Rust. All three read ${VERSIONS_TEXT} text.`,
+    `Packages ${PACKAGE_VERSION}, for JavaScript, Python, Rust and Go. All four read ${VERSIONS_TEXT} text.`,
   ].join('\n\n');
 }
 

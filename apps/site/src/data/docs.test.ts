@@ -12,7 +12,7 @@ import { RULES, RULES_PLACEMENT, createLog, decode, encode, encodeWithRules, for
 import type { JsonObject } from '../lib/format.ts';
 import { parseMarkdown, withoutTitle } from '../lib/markdown.ts';
 import { API, PUBLIC_EXPORTS, WRITE_PROFILE_URL, exampleFence } from './docs-api.ts';
-import { CHEAT_SHEET, DOCS_SECTIONS, ERROR_MESSAGES, INSTALL, OFFICIAL_LINE, PACKAGE_README_HEADINGS, RULES_INTRO, WHEN_NOT, quickStartSteps } from './docs.ts';
+import { CHEAT_SHEET, DOC_LANGS, DOCS_SECTIONS, ERROR_MESSAGES, EXPORTS_LINE, INSTALL, OFFICIAL_LINE, PACKAGE_README_HEADINGS, RULES_INTRO, WHEN_NOT, quickStartSteps } from './docs.ts';
 import { WRITE_SAMPLE } from './docs-write.ts';
 import { COUNTERS, counterLosses } from './numbers.ts';
 import { SAMPLES } from './samples.ts';
@@ -97,7 +97,7 @@ describe('README blocks', () => {
 
   it('puts install, the two calls and the agent files right under the pitch in every README', () => {
     const wanted: Readonly<Record<(typeof README_IDS)[number], readonly string[]>> = {
-      root: ['npm install @stackdeck/terset', 'rulesFor(text)', 'pip install terset', 'rules_for(text)', 'cargo add terset', 'rules_for(&text)?'],
+      root: ['npm install @stackdeck/terset', 'rulesFor(text)', 'pip install terset', 'rules_for(text)', 'cargo add terset', 'rules_for(&text)?', 'go get github.com/stackdeckhq/terset-go', 'terset.RulesFor(text)'],
       js: ['npm install @stackdeck/terset', 'rulesFor(text)'],
       py: ['pip install terset', 'rules_for(text)'],
     };
@@ -195,10 +195,10 @@ describe('README blocks', () => {
   });
 
   it('sends the rules line right before the data and uses static rules for a shared system prompt', () => {
-    for (const lang of ['js', 'py', 'rs'] as const) {
+    for (const lang of DOC_LANGS) {
       const [, placement] = quickStartSteps(lang);
       expect(placement).toContain('right before the data');
-      expect(placement).toContain(lang === 'js' ? 'staticRules' : 'static_rules');
+      expect(placement).toContain(lang === 'js' ? 'staticRules' : lang === 'go' ? 'StaticRules' : 'static_rules');
     }
     expect(RULES_PLACEMENT).toContain('right before the data');
     expect(RULES_INTRO.join(' ')).toContain('shared or cached system prompt');
@@ -287,6 +287,7 @@ describe('package facts', () => {
     expect(INSTALL.py.note).toContain(`Python ${python ?? 'unknown'} and up`);
     const rust = /rust-version = "(\d+\.\d+)"/u.exec(cargo)?.[1];
     expect(INSTALL.rs.note).toContain(`Rust ${rust ?? 'unknown'} and up`);
+    expect(INSTALL.go.note).toContain('Go 1.22 and up');
 
     const index = read('packages/terset/src/index.ts');
     const jsNames = [...index.matchAll(/export (?:type )?\{([^}]+)\}/gu)].flatMap((match) => (match[1] ?? '').split(',').map((name) => name.trim()));
@@ -298,15 +299,17 @@ describe('package facts', () => {
   });
 
   it('documents every export in the API reference', () => {
-    const documented = API.flatMap((entry) => [entry.name.js, entry.name.py, entry.name.rs]);
-    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'staticRules', 'static_rules', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows']) expect(documented).toContain(name);
+    for (const name of PUBLIC_EXPORTS.go) expect(EXPORTS_LINE.go).toContain(`\`${name}\``);
+    expect(PUBLIC_EXPORTS.go).toEqual(expect.arrayContaining(['NewRowScanner', 'AppendLogAnswer', 'EncodeRowsStream', 'LogSliceKind', 'ErrWriteProfile']));
+    const documented = API.flatMap((entry) => [entry.name.js, entry.name.py, entry.name.rs, entry.name.go]);
+    for (const name of ['encode', 'decode', 'rulesFor', 'rules_for', 'staticRules', 'static_rules', 'RULES', 'writePrompt', 'write_prompt', 'readRows', 'read_rows', 'Encode', 'Decode', 'RulesFor', 'EncodeWithRules', 'StaticRules', 'WritePrompt', 'ReadRows', 'FormatLogRow']) expect(documented).toContain(name);
   });
 
   it('explains provisional rows and incremental appends in every language', () => {
-    for (const lang of ['js', 'py', 'rs'] as const) {
+    for (const lang of DOC_LANGS) {
       const reference = API.map(entry => entry.differs[lang]).join(' ');
       expect(reference).toContain('provisional');
-      expect(reference).toContain(lang === 'js' ? 'formatLogRow' : 'format_log_row');
+      expect(reference).toContain(lang === 'js' ? 'formatLogRow' : lang === 'go' ? 'FormatLogRow' : 'format_log_row');
       expect(reference).toContain('O(1)');
     }
   });

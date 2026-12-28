@@ -56,15 +56,15 @@ nested object flattening (`a?.b`), and trailing empty cell trimming.
 "Document choice (format 1.6)" says when this text replaces the 1.5 text.
 The 1.6 suite lives in `conformance/1.6/`.
 
-Format 1.7 is the default across JavaScript, Python and Rust. It adds
+Format 1.7 is the default across JavaScript, Python, Rust and Go. It adds
 inline framing for nested objects and lists, packed ISO-8601 columns, a
 document dictionary, and column defaults that need a clear majority of
 rows. The encoder writes several canonical candidates and keeps the one
 with the lowest fixed token estimate (see "Format 1.7"). A 1.6 decoder
-rejects the new syntax. All three packages read canonical text from all
+rejects the new syntax. All four packages read canonical text from all
 eight versions. The 1.7 suite lives in `conformance/1.7/`.
 
-The rules line, `RULES`, `rulesFor` and `rules_for` output, and prompt text
+The rules line, `RULES`, `rulesFor`, `rules_for` and `RulesFor` output, and prompt text
 for models are outside this freeze. They remain tunable and are versioned
 by date. The current guidance below is dated 2026-12-03, and the Format
 1.7 sentences are dated 2026-12-08. The 1.7 encoder prices its candidates
@@ -1317,8 +1317,8 @@ in keys. Available memory and runtime stack limits also constrain input size.
 
 ## Cached reading rules
 
-Use JavaScript `staticRules(options)`, Python `static_rules(**options)` or
-Rust `static_rules(options)` once in a cached system prompt. Match the
+Use JavaScript `staticRules(options)`, Python `static_rules(**options)`,
+Rust `static_rules(options)` or Go `StaticRules(options)` once in a cached system prompt. Match the
 encoder's options on each call. Choose a profile or pin a format. Validation
 and defaults match the encoder. Send each document without a rules prefix.
 Log headers have separate rules. Exact strings live in
@@ -1341,13 +1341,13 @@ starts with `@dict`. Fitted rules still depend on each individual document.
 
 This section is outside the format freeze. No legend is written into the
 data. Send the fitted rules from `rulesFor(text)` (`rules_for(text)` in
-Python and Rust) for default output. The static `RULES` export covers
+Python and Rust, `RulesFor(text)` in Go) for default output. The static `RULES` export covers
 only the legacy 1.0 to 1.4 baseline (pin format 1.4 when sending `RULES`
 alone in a shared system prompt).
 
 > Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 
-`rulesFor(text)` in JavaScript and `rules_for(text)` in Python and Rust return only
+`rulesFor(text)` in JavaScript, `rules_for(text)` in Python and Rust, and `RulesFor(text)` in Go return only
 the sentences whose constructs appear in canonical encoded text. Sentences
 keep this order and join with single spaces:
 
@@ -1383,7 +1383,7 @@ unless a default column fills it. Text with no trigger returns
 the empty string `""`. Invalid format text raises the same error as
 `decode`. Text whose first line ends with a Log marker follows "Log rules
 guidance" instead.
-Send the fitted line from `rulesFor(text)` (`rules_for(text)` in Python and Rust)
+Send the fitted line from `rulesFor(text)` (`rules_for(text)` in Python and Rust, `RulesFor(text)` in Go)
 for default output; the static `RULES` constant covers only the legacy 1.0 to 1.4
 baseline. Rules fixtures stay in `packages/terset/tests/rules-cases.json`
 and are separate from the frozen conformance suite.
