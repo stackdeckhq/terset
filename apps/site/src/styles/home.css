@@ -46,11 +46,12 @@
 /* Install: one bar. Language tabs, the command, one copy button. Every command sits in
    the same stacked slot, so a tab switch never changes the bar's size. On a narrow
    column the tabs take their own row above the command. */
-.ib { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tabs tabs" "cmd copy"; align-items: center; gap: 6px; margin-top: var(--s-4); padding: 5px; max-width: 600px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
-@container (min-width: 540px) { .ib { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tabs cmd copy"; } }
+.ib { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tabs tabs" "cmd copy"; align-items: center; gap: 6px; margin-top: var(--s-4); padding: 5px; max-width: 760px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+@container (min-width: 728px) { .ib { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tabs cmd copy"; } }
 .ib-tabs { grid-area: tabs; border: 0; }
 .ib-tabs > span { display: contents; }
 .ib-cmd { grid-area: cmd; display: flex; align-items: center; min-width: 0; min-height: var(--ctl-xs); padding: 0 10px; color: var(--fg); font-size: 14px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ib-cmd .stack { min-width: 0; white-space: normal; }
 .ib-cmd::before { content: "$ "; color: var(--muted-fg); white-space: pre; }
 .ib .mini-btn { grid-area: copy; }
 
@@ -449,4 +450,5 @@ html:not(.js) .tokv { display: none; }
 .end > * { min-width: 0; max-width: 100%; }
 .end h2 { max-width: 18ch; font-size: var(--t-h2); }
 .end .install { margin-top: var(--s-6); }
+.end .pm { flex-wrap: wrap; min-width: 0; max-width: 100%; justify-content: center; }
 .end .actions { justify-content: center; margin-top: var(--s-5); }

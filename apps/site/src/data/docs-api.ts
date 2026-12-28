@@ -3,9 +3,11 @@
 // the full export inventory against both packages.
 import { PACKAGE_NAME, SITE_URL } from './site.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
+import { LANG_FENCE } from './docs.ts';
 import { TYPES_API } from './docs-api-types.ts';
 import { ENCODE_WITH_RULES_API } from './docs-api-encode.ts';
 export { PUBLIC_EXPORTS } from './docs-api-types.ts';
+import { GO_API } from './docs-go.ts';
 import { RUST_API } from './docs-rust.ts';
 import { DEFAULT_FORMAT, FORMAT_VERSIONS } from './versions.ts';
 
@@ -25,6 +27,9 @@ export interface ApiError {
   readonly type: string;
   readonly when: string;
 }
+
+type LocalizedFields = Omit<ApiEntry, 'id' | 'summary' | 'jsFence'>;
+export type LanguageApiSlice = { readonly [K in keyof LocalizedFields]: LocalizedFields[K][DocLang] };
 
 export interface ApiEntry {
   /** The anchor id. */
@@ -248,10 +253,10 @@ print("@dict" in system, "@dict" in readable)`,
   {
     id: 'rules-constant',
     name: { js: 'RULES', py: 'RULES' },
-    summary: 'Legacy baseline only. Use staticRules or static_rules for current documents.',
+    summary: 'Legacy baseline only. Use `staticRules`, `static_rules` or `StaticRules` for current documents.',
     signature: { js: 'const RULES: string', py: 'RULES: str' },
     params: { js: [], py: [] },
-    returns: { js: '`string`: legacy rules without child tables or compact syntax, the same in all three packages.', py: '`str`: legacy rules without child tables or compact syntax, the same in all three packages.' },
+    returns: { js: '`string`: legacy rules without child tables or compact syntax, the same in all four packages.', py: '`str`: legacy rules without child tables or compact syntax, the same in all four packages.' },
     errors: { js: [], py: [] },
     jsFence: 'js',
     example: {
@@ -273,8 +278,8 @@ print(rules_for("name: Ada") == "")  # True, no table means no rules`,
       },
     },
     differs: {
-      js: 'The same string as in Python and Rust.',
-      py: 'The same string as in JavaScript and Rust.',
+      js: 'The same string as in Python, Rust and Go.',
+      py: 'The same string as in JavaScript, Rust and Go.',
     },
   },
   {
@@ -410,22 +415,22 @@ print(repr(line))`,
 
 export const API: readonly ApiEntry[] = CORE_API.map((entry): ApiEntry => {
   const rs = RUST_API[entry.id];
+  const go = GO_API[entry.id];
   return {
     id: entry.id,
-    name: { ...entry.name, rs: rs.name },
+    name: { ...entry.name, rs: rs.name, go: go.name },
     summary: entry.summary,
-    signature: { ...entry.signature, rs: rs.signature },
-    params: { ...entry.params, rs: rs.params },
-    returns: { ...entry.returns, rs: rs.returns },
-    errors: { ...entry.errors, rs: rs.errors },
+    signature: { ...entry.signature, rs: rs.signature, go: go.signature },
+    params: { ...entry.params, rs: rs.params, go: go.params },
+    returns: { ...entry.returns, rs: rs.returns, go: go.returns },
+    errors: { ...entry.errors, rs: rs.errors, go: go.errors },
     jsFence: entry.jsFence,
-    example: { ...entry.example, rs: rs.example },
-    differs: { ...entry.differs, rs: rs.differs },
+    example: { ...entry.example, rs: rs.example, go: go.example },
+    differs: { ...entry.differs, rs: rs.differs, go: go.differs },
   };
 });
 
 /** The fence tag for one entry's example in one language. */
 export function exampleFence(entry: ApiEntry, lang: DocLang): string {
-  if (lang === 'rs') return 'rust';
-  return lang === 'py' ? 'python' : entry.jsFence;
+  return lang === 'js' ? entry.jsFence : LANG_FENCE[lang];
 }

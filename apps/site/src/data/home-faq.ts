@@ -5,7 +5,7 @@
 import raw from './bench-results.json' with { type: 'json' };
 import { benchTotals, formatCount } from './bench.ts';
 import type { BenchFile } from './bench.ts';
-import { CRATE_NAME, PACKAGE_NAME, PYPI_NAME } from './site.ts';
+import { CRATE_NAME, GO_MODULE_PATH, PACKAGE_NAME, PYPI_NAME } from './site.ts';
 import { SWEEP } from './sweep.ts';
 import { sweepVerdictLine } from './verdict.ts';
 import { DEFAULT_FORMAT } from './versions.ts';
@@ -37,7 +37,7 @@ export const HOME_FAQ: readonly FaqItem[] = [
   { question: 'How many tokens does Terset save?', answer: tokensAnswer(raw as BenchFile) },
   {
     question: 'Which languages can use it?',
-    answer: `JavaScript and TypeScript (${PACKAGE_NAME} on npm), Python (${PYPI_NAME} on PyPI) and Rust (${CRATE_NAME} on crates.io). All three read and write the same text.`,
+    answer: `JavaScript and TypeScript (${PACKAGE_NAME} on npm), Python (${PYPI_NAME} on PyPI), Rust (${CRATE_NAME} on crates.io) and Go (${GO_MODULE_PATH}). All four read and write the same text.`,
   },
   {
     question: 'When should I keep JSON?',

@@ -1,9 +1,10 @@
-// Shared generated README blocks for "How it works", the root Rust overview,
+// Shared generated README blocks for "How it works", the root Rust and Go overviews,
 // and the synced benchmark/agent block in packages/terset-rs/README.md.
 import { ACCURACY, accuracyComparison, accuracyOverlapLine, accuracyRunsFooter, packedDataLine, tokenSavingLine } from './accuracy.ts';
 import { LAST_LINE_README_NOTE, hasLastLineScores } from './accuracy-last-line.ts';
-import { FORMAT_LINE } from './docs.ts';
-import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, PACKAGED_SKILL, SITE_URL } from './site.ts';
+import { GO_INSTALL, GO_QUICK_START } from './docs-go.ts';
+import { FORMAT_LINE, quickStartCommand } from './docs.ts';
+import { CRATE_NAME, CRATES_URL, DOCS_RS_URL, GO_MODULE_PATH, GO_PKG_URL, GO_REPO_URL, PACKAGED_SKILL, SITE_URL } from './site.ts';
 import { ARCHIVE_NOTE, DEFAULT_FORMAT, FROZEN_FORMAT, isCurrentFormat } from './versions.ts';
 
 /** Bullet list for "## How it works" across root, JS and Python READMEs. */
@@ -65,6 +66,27 @@ export function sessionExamples(id: 'js' | 'py'): string {
     ]).join('\n');
 }
 
+export function goReadmeSection(): string {
+  return [
+    `The official Go module is [\`${GO_MODULE_PATH}\`](${GO_REPO_URL}). ${GO_INSTALL.note}`,
+    '```sh',
+    `go get ${GO_MODULE_PATH}`,
+    '```',
+    '',
+    `Save this as \`${GO_QUICK_START.filename}\`.`,
+    '```go',
+    GO_QUICK_START.code,
+    '```',
+    '```sh',
+    quickStartCommand('go'),
+    '```',
+    '',
+    'For a trusted session, call `ReadLog` once. Append each `FormatLogRow` result with a newline. Each append takes O(1) time relative to earlier rows. Treat `RowScanner` rows as provisional until the final error check passes.',
+    '',
+    `See [pkg.go.dev](${GO_PKG_URL}) for the Go API and [the Go MCP recipe](${SITE_URL}/recipes#mcp-sdk-go) for a tool server.`,
+  ].join('\n');
+}
+
 /** Root README "## Rust" block, keeping crate links and format-version guidance in sync. */
 export function rustReadmeSection(): string {
   return [
@@ -97,6 +119,7 @@ export function rustBenchmarksBlock(): string {
     ARCHIVE_NOTE,
     [
       `- **Full token counts and answer accuracy:** [terset.dev/benchmark](${SITE_URL}/benchmark)`,
+      `- **Other official packages:** [JavaScript, Python and Go](${SITE_URL}/docs#install)`,
       `- **Format spec and API docs:** [terset.dev/format](${SITE_URL}/format) and [docs.rs/${CRATE_NAME}](${DOCS_RS_URL})`,
       `- **Agent skill:** This crate ships \`SKILL.md\` at the crate root (\`${PACKAGED_SKILL.rs}\`), synced with [terset.dev/skill/SKILL.md](${SITE_URL}/skill/SKILL.md) and [terset.dev/agents](${SITE_URL}/agents).`,
     ].join('\n'),

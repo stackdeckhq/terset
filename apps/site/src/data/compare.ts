@@ -10,6 +10,7 @@ import type { Counter } from './counters.ts';
 import { COMPARE_TOON_SHAPE } from './docs.ts';
 import type { CompareSample } from './generated-schema.ts';
 import { SAMPLE_LABELS } from './samples.ts';
+import { GO_MODULE_PATH } from './site.ts';
 
 export const COMPARE_TITLE = 'Terset, TOON and JSON';
 export const COMPARE_KICKER = 'Compare';
@@ -27,7 +28,7 @@ export const COMPARE_FORMATS: readonly { readonly name: string; readonly about: 
   },
   {
     name: 'Terset',
-    about: 'A text format for prompts, from `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. It writes each list of records as one table: a header row of field names, then one row per record, split by tabs. A short rules line, fitted to the text, goes right before the data.',
+    about: `A text format for prompts, from \`@stackdeck/terset\` on npm, \`terset\` on PyPI, \`terset\` on crates.io and \`${GO_MODULE_PATH}\` for Go. It writes each list of records as one table: a header row of field names, then one row per record, split by tabs. A short rules line, fitted to the text, goes right before the data.`,
   },
 ];
 

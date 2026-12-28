@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/npm/v/@stackdeck/terset" alt="npm version">
   <img src="https://img.shields.io/pypi/v/terset" alt="PyPI version">
   <img src="https://img.shields.io/crates/v/terset" alt="crates.io version">
+  <a href="https://pkg.go.dev/github.com/stackdeckhq/terset-go"><img src="https://pkg.go.dev/badge/github.com/stackdeckhq/terset-go.svg" alt="Go Reference"></a>
   <img src="https://img.shields.io/npm/l/@stackdeck/terset" alt="license MIT">
   <img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="zero dependencies">
 </p>
@@ -22,7 +23,7 @@ Terset is a compact text format for sending lists of JSON records to a language 
 - **Fewer tokens.** Over the 11 benchmark cases, Terset 1.7 used 52.8% fewer tokens than compact JSON and 39.8% fewer than the best form of TOON, another table format for prompts. These counts use the open `o200k_base` tokenizer. [See the benchmark](#benchmark).
 - **Lossless.** `decode` gives back the same JSON, key order included. The benchmark decodes every Terset output and checks it against its input before counting it.
 - **Uneven records keep their table.** A record can skip fields and still sit in the table. A list of records inside a row can become a small table of its own.
-- **Same text from JavaScript, Python and Rust.** All three packages pass the same format tests.
+- **Same text from JavaScript, Python, Rust and Go.** All four packages pass the same format tests.
 - **Zero dependencies.** None of the packages installs anything else by default.
 <!-- /docs:pitch -->
 
@@ -65,12 +66,24 @@ let text = encode(&data)?; // the data, in the user message
 let rules = rules_for(&text)?; // right before the data
 ```
 
-`data` is any JSON object or array. Send the rules right before the data. When the model must write records, see [Let a model write records](#let-a-model-write-records). Full example: [JavaScript](#use-it), [Python](#python), and [Rust](#rust).
+Go:
+
+```sh
+go get github.com/stackdeckhq/terset-go
+```
+
+```go
+import terset "github.com/stackdeckhq/terset-go"
+text, err := terset.Encode(data) // the data, in the user message
+rules, err := terset.RulesFor(text) // right before the data
+```
+
+`data` is any JSON object or array. Send the rules right before the data. When the model must write records, see [Let a model write records](#let-a-model-write-records). Full example: [JavaScript](#use-it), [Python](#python), [Rust](#rust), and [Go](#go).
 
 For agents: [llms.txt](https://terset.dev/llms.txt), [agents.md](https://terset.dev/agents.md), [llms-full.txt](https://terset.dev/llms-full.txt). [All agent files](#for-agents).
 <!-- /docs:quick -->
 
-This repository holds the JavaScript, Python and Rust packages and the site.
+This repository holds the JavaScript, Python and Rust packages and the site. The [Go module](https://github.com/stackdeckhq/terset-go) has its own repository.
 
 <!-- docs:contents -->
 **Contents**
@@ -80,6 +93,7 @@ This repository holds the JavaScript, Python and Rust packages and the site.
 - [Use it](#use-it)
 - [Python](#python)
 - [Rust](#rust)
+- [Go](#go)
 - [How it compares](#how-it-compares)
 - [How it works](#how-it-works)
 - [Benchmark](#benchmark)
@@ -218,7 +232,7 @@ true
 2. Send `rulesFor(text)` right before the data. For a cached system prompt, call `staticRules` once with the same encoder options.
 3. `decode(text)` gives back the same value. For records a model writes, use `writePrompt` and `readRows`.
 
-Never write Terset by hand. Always use `encode`.
+Never write Terset by hand. Use the package encoder (`Encode` in Go, `encode` elsewhere).
 
 **JavaScript details**
 
@@ -344,7 +358,7 @@ True
 2. Send `rules_for(text)` right before the data. For a cached system prompt, call `static_rules` once with the same encoder options.
 3. `decode(text)` gives back the same value. For records a model writes, use `write_prompt` and `read_rows`.
 
-Never write Terset by hand. Always use `encode`.
+Never write Terset by hand. Use the package encoder (`Encode` in Go, `encode` elsewhere).
 
 **Python details**
 
@@ -415,8 +429,55 @@ cargo add terset
 
 See [`packages/terset-rs/README.md`](./packages/terset-rs/README.md) and [docs.rs/terset](https://docs.rs/terset) for usage, `serde` integration, streaming `iter_rows`, and benchmarks.
 
-**Format versions.** The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.6. For readers on 0.9.x decoders, pin format 1.6 (`encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, or `FormatVersion::V1_6` in Rust). For older readers, pin the newest format your oldest decoder supports.
+**Format versions.** The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does every later format. For readers on 0.9.x decoders, pin format 1.6 (`encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, `FormatVersion::V1_6` in Rust, or `EncodeWith(value, EncodeOptions{Format: Format16})` in Go). For older readers, pin the newest format your oldest decoder supports.
 <!-- /docs:rust -->
+
+## Go
+
+<!-- docs:go -->
+The official Go module is [`github.com/stackdeckhq/terset-go`](https://github.com/stackdeckhq/terset-go). Go 1.22 and up. Zero runtime dependencies. Run the command inside a Go module.
+```sh
+go get github.com/stackdeckhq/terset-go
+```
+
+Save this as `main.go`.
+```go
+package main
+
+import (
+    "fmt"
+    "log"
+
+    terset "github.com/stackdeckhq/terset-go"
+)
+
+func main() {
+    raw := []byte(`{"team":"core","users":[{"id":"u1","name":"Ada","role":"admin"},{"id":"u2","name":"Ben","role":"ops"},{"id":"u3","name":"Chen"}]}`)
+    data, err := terset.ParseJSON(raw)
+    if err != nil { log.Fatal(err) }
+    text, err := terset.Encode(data)
+    if err != nil { log.Fatal(err) }
+    rules, err := terset.RulesFor(text)
+    if err != nil { log.Fatal(err) }
+
+    // Send the question, fitted rules and data together in the user message.
+    prompt := "Which users have no role?\n\n" + rules + "\n" + text
+    _ = prompt
+
+    decoded, err := terset.Decode(text)
+    if err != nil { log.Fatal(err) }
+    fmt.Println(text)
+    fmt.Println(decoded.Equal(data))
+}
+```
+```sh
+go run main.go
+```
+
+For a trusted session, call `ReadLog` once. Append each `FormatLogRow` result with a newline. Each append takes O(1) time relative to earlier rows. Treat `RowScanner` rows as provisional until the final error check passes.
+
+See [pkg.go.dev](https://pkg.go.dev/github.com/stackdeckhq/terset-go) for the Go API and [the Go MCP recipe](https://terset.dev/recipes#mcp-sdk-go) for a tool server.
+<!-- /docs:go -->
 
 ## How it compares
 
@@ -660,11 +721,11 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 
 **Does it change answer accuracy?** With Terset instead of compact JSON, Sol got 1 more answer right, Helium got 2 more and Haiku got 4 more. Opus got 1 fewer answer right, Sonnet got 4 fewer, Terra got 10 fewer and Luna got 14 fewer. The 95% accuracy ranges of all four formats overlap on six of seven models (Sol, Helium, Opus, Sonnet, Terra and Luna) and do not all overlap on one (Haiku). That does not prove the formats are equally accurate. See [answer accuracy](https://terset.dev/benchmark#accuracy).
 
-**What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count and the syntax is strict, so a table missing rows or a broken row fails to decode. These checks cover structure only. An edited cell that is still valid, a truncated final value that stays valid text, or fields cut from the end of the root object decode without an error. When integrity matters, check the length or add a checksum in transport. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python and Rust packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
+**What does it add over TSV?**  Terset keeps types, so `42`, `"42"`, `true` and `null` stay apart. It tells an absent field, null and empty text apart. It holds nested objects and lists. Each table states its row count and the syntax is strict, so a table missing rows or a broken row fails to decode. These checks cover structure only. An edited cell that is still valid, a truncated final value that stays valid text, or fields cut from the end of the root object decode without an error. When integrity matters, check the length or add a checksum in transport. `decode` gives back the same JSON. A spec and shared format tests keep the JavaScript, Python, Rust and Go packages in step. If your rows are flat, uniform and plain text, TSV is a fine choice.
 
 **Why not use structured outputs?** Structured outputs make a model return valid JSON that fits your schema. They are a fine choice for model answers. Terset is mainly for the data you send in, where it cuts input tokens. For answers, the write profile is an option when output tokens matter and the records fit its scope: flat records and one level of nested objects. We have not compared it with structured outputs. In one run on invented records, the write profile used fewer output tokens than JSON on both models. See [Writing records](https://terset.dev/benchmark#writing).
 
-**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a cached system prompt, use `staticRules()` or `static_rules` with matching encoder options.
+**Do I have to explain the format to the model?** Yes, once per prompt. Send `rulesFor(text)` (`rules_for` in Python and Rust, `RulesFor` in Go) right before the data. It holds only the rules that text needs, and it is empty when the text needs none. For a cached system prompt, use `staticRules()`, `static_rules` or `StaticRules` with matching encoder options.
 
 **Where does the name come from?** TERse SETs: a set of records, written tersely.
 <!-- /docs:faq -->
@@ -672,15 +733,15 @@ Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/
 ## Reference
 
 <!-- docs:reference -->
-Every function, parameter, error and limit for JavaScript, Python and Rust is at [terset.dev/docs](https://terset.dev/docs) (Rust crate docs also on [docs.rs/terset](https://docs.rs/terset)).
+Every function, parameter, error and limit for JavaScript, Python, Rust and Go is at [terset.dev/docs](https://terset.dev/docs) (Rust crate docs also on [docs.rs/terset](https://docs.rs/terset), Go docs on [pkg.go.dev](https://pkg.go.dev/github.com/stackdeckhq/terset-go)).
 
-The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.6. For readers on 0.9.x decoders, pin format 1.6 (`encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, or `FormatVersion::V1_6` in Rust). For older readers, pin the newest format your oldest decoder supports.
+The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does every later format. For readers on 0.9.x decoders, pin format 1.6 (`encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, `FormatVersion::V1_6` in Rust, or `EncodeWith(value, EncodeOptions{Format: Format16})` in Go). For older readers, pin the newest format your oldest decoder supports.
 
 In a child table, `field[]` marks a list column. Its shared header and child rows are indented one space deeper than the parent. A list can have up to three levels of child tables.
 
 Wide list tables can write short break rows entirely as `name=value`. A column used only by breaks drops out if every break still has fewer cells than the header. In a table with breaks, filled cells after the first column carry their column label if a break shares that column or every filled positional cell in it holds a number.
 
-For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust).
+For append-only logs and lazy row streams without re-encoding old rows, use `createLog`, `appendLog`, `sliceLog`, `readLog`, `logRulesFor`, `formatLogRow`, and `encodeRowsStream` (snake_case in Python and Rust, PascalCase in Go).
 <!-- /docs:reference -->
 
 <!-- docs:implementations -->
@@ -689,8 +750,9 @@ For append-only logs and lazy row streams without re-encoding old rows, use `cre
 | JavaScript | [@stackdeck/terset](https://www.npmjs.com/package/@stackdeck/terset) | `pnpm add @stackdeck/terset` | Passes the 1.7 suite |
 | Python | [terset](https://pypi.org/project/terset/) | `pip install terset` | Passes the 1.7 suite |
 | Rust | [terset](https://crates.io/crates/terset) | `cargo add terset` | Passes the 1.7 suite |
+| Go | [github.com/stackdeckhq/terset-go](https://pkg.go.dev/github.com/stackdeckhq/terset-go) | `go get github.com/stackdeckhq/terset-go` | Passes the 1.7 suite |
 
-All three packages also run the shared suites for earlier formats. See [versions and conformance suites](https://terset.dev/format#versions).
+All four packages also run the shared suites for earlier formats. See [versions and conformance suites](https://terset.dev/format#versions).
 <!-- /docs:implementations -->
 
 Experimental: [terset-blood](https://github.com/stackdeckhq/terset-blood) is a standalone Blood implementation passing the shared conformance suite.
@@ -704,7 +766,7 @@ Plain text files an agent can fetch without running a page. Every page on terset
 - [terset.dev/llms-full.txt](https://terset.dev/llms-full.txt): The agent guide, the reference, the spec and the benchmark in one file.
 - [terset.dev/agents.md](https://terset.dev/agents.md): The agent guide. Install, the encode call, the rules, how to read a table and when to keep JSON.
 - [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md): A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.
-- [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript, Python and Rust. Install, the API, errors and limits.
+- [terset.dev/docs.md](https://terset.dev/docs.md): The reference for JavaScript, Python, Rust and Go. Install, the API, errors and limits.
 - [terset.dev/spec.md](https://terset.dev/spec.md): Every rule of the format, with examples.
 - [terset.dev/benchmark.md](https://terset.dev/benchmark.md): The method, the limits and every token count.
 
@@ -716,6 +778,7 @@ To teach a coding agent Terset, paste the prompt at [terset.dev/agents](https://
 - [`packages/terset`](./packages/terset): the JavaScript and TypeScript package. Zero dependencies.
 - [`packages/terset-py`](./packages/terset-py): the Python package. Zero dependencies.
 - [`packages/terset-rs`](./packages/terset-rs): the Rust crate (`crates.io/crates/terset`). Zero dependencies by default.
+- [Go module](https://github.com/stackdeckhq/terset-go) and [Go API reference](https://pkg.go.dev/github.com/stackdeckhq/terset-go).
 - [`apps/site`](./apps/site): the site at terset.dev, with the docs, the benchmark and the agent files.
 
 Built by Luis Serrano at StackDeck.

@@ -1,8 +1,8 @@
 # Terset for agents
 
-Terset encodes JSON record lists as one table for fewer prompt or MCP tool tokens. `decode` returns exact JSON. {{VERDICT}}
+Terset packs JSON records into one table to save prompt or MCP tokens. `decode` restores the JSON. {{VERDICT}}
 
-## Install and use
+## Packages
 
 {{INSTALL}}
 
@@ -20,7 +20,7 @@ Send `rulesFor(text)` per result or cache `staticRules()` (`static_rules`) with 
 {{RULES}}
 ```
 
-Model output: `writePrompt`, `readRows`. Other shapes: JSON.
+Model output: `writePrompt`, `readRows` (`WritePrompt`, `ReadRows` in Go). Other shapes: JSON.
 
 Logs: `createLog`, `appendLog`, `readLog`, `sliceLog` (prefix stays cached).
 

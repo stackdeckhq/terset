@@ -160,7 +160,7 @@ describe('format worked example', () => {
     expect(html.indexOf('Format version')).toBeLessThan(html.indexOf('id="versions"'));
     for (const suite of CONFORMANCE_SUITES) expect(html).toContain(`<a href="${suite.url}">${suite.path}</a>`);
     for (const shown of [FORMAT_EXAMPLE.json, FORMAT_EXAMPLE.terset, `SyntaxError: ${FORMAT_EXAMPLE.rejection.message}`]) expect(html).toContain(shown);
-    expect(html).toContain(`Packages ${PACKAGE_VERSION}`);
+    expect(html).toContain(`Packages ${PACKAGE_VERSION}, for JavaScript, Python, Rust and Go. All four read ${VERSIONS_TEXT} text.`);
     expect(html).toContain('a/b: 1');
     expect(html).toContain('{&quot;a&quot;:{&quot;b&quot;:1}}');
     expect(read('apps/site/src/routes/format.tsx')).toContain('formatDoc(spec)');
@@ -201,6 +201,8 @@ describe('implementations list', () => {
     expect(read('packages/terset-py/pyproject.toml')).toContain(`name = "${IMPLEMENTATIONS[1]?.packageName ?? ''}"`);
     expect(read('packages/terset-rs/Cargo.toml')).toContain(`name = "${IMPLEMENTATIONS[2]?.packageName ?? ''}"`);
     expect(IMPLEMENTATIONS[2]?.install).toBe('cargo add terset');
+    expect(IMPLEMENTATIONS[3]).toMatchObject({ language: 'Go', packageName: 'github.com/stackdeckhq/terset-go', install: 'go get github.com/stackdeckhq/terset-go', href: 'https://pkg.go.dev/github.com/stackdeckhq/terset-go' });
+    expect(implementationsMarkdown()).toContain('go get github.com/stackdeckhq/terset-go');
     expect(VERSIONS_TEXT).toBe('1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, and 1.7');
     expect(implementationsMarkdown()).toContain(`Passes the ${DEFAULT_FORMAT} suite`);
     expect(implementationsMarkdown()).not.toContain(VERSIONS_TEXT);

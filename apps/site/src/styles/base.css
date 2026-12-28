@@ -209,9 +209,9 @@ details.more[open] > summary { margin-bottom: var(--s-4); }
 .pm-opt { position: relative; display: inline-flex; }
 /* The command box, the manager group and the copy button share one height. */
 .install .mini-btn { min-height: var(--ctl); }
-/* 31ch fits "$ npm install" plus the package name, the longest command. On a narrow
-   screen the box shrinks with the row, never with the command, and scrolls inside. */
-.install code { font-size: 14px; color: var(--fg-2); background: var(--tint); border-radius: 9px; padding: 0 12px; min-height: var(--ctl); flex: 0 1 calc(31ch + 24px); min-width: 0; display: inline-flex; align-items: center; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+/* The Go install command including the prompt takes 41 characters. On a narrow
+   screen the command wraps inside the box. */
+.install code { font-size: 14px; color: var(--fg-2); background: var(--tint); border-radius: 9px; padding: 0 12px; min-height: var(--ctl); flex: 0 1 calc(42ch + 24px); min-width: 0; display: inline-flex; align-items: center; text-align: left; }
 @media (max-width: 479px) { .install code { font-size: 12.5px; } }
 .install code::before { content: "$ "; white-space: pre; color: var(--muted-fg); }
 .pm { display: inline-flex; gap: 2px; padding: 3px; margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--tint); }

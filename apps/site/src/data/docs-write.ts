@@ -2,6 +2,7 @@
 // /docs, docs.md and the READMEs all render it from here.
 import { NAMES, sectionTitle } from './docs.ts';
 import type { CodeSample, DocLang, PerLang } from './docs.ts';
+import { GO_WRITE_SAMPLE } from './docs-go.ts';
 import { RUST_WRITE_SAMPLE } from './docs-rust.ts';
 import { PACKAGE_NAME } from './site.ts';
 
@@ -48,12 +49,14 @@ print(read_rows(answer, columns))`,
     output: "[{'id': 'a1', 'qty': 2, 'address': {'city': 'Lisbon'}}, {'id': 'b2', 'qty': 5}]",
   },
   rs: RUST_WRITE_SAMPLE,
+  go: GO_WRITE_SAMPLE,
 };
 
 /** What the write profile is and how to call it, before the example. */
 export function writeIntro(lang: DocLang): string {
   const name = NAMES[lang];
-  return `Terset is for a model to read. When a model must write records, use the write profile. \`${name.writePrompt}(columns)\` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an \`END_ROWS\` line. \`${name.readRows}(answer, columns)\` checks the answer and gives back typed records.`;
+  const opts = lang === 'go' ? ', nil' : '';
+  return `Terset is for a model to read. When a model must write records, use the write profile. \`${name.writePrompt}(columns${opts})\` gives the instructions and a header for the columns you choose. Send it as the system message. The model answers with one tab-separated row per record and an \`END_ROWS\` line. \`${name.readRows}(answer, columns${opts})\` checks the answer and gives back typed records.`;
 }
 
 /**
