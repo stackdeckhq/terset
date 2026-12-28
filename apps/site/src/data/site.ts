@@ -93,7 +93,7 @@ export const RAW_FILES: readonly RawFile[] = [
   { path: '/llms-full.txt', label: 'llms-full.txt', about: 'The agent guide, the reference, the spec and the benchmark in one file.', contentType: PLAIN, search: { kind: 'noindex' } },
   { path: '/agents.md', label: 'agents.md', about: 'The agent guide. Install, the encode call, the rules, how to read a table and when to keep JSON.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/agents' } },
   { path: '/skill/SKILL.md', label: 'SKILL.md', about: 'A skill file any agent harness can load. It teaches reading Terset, encoding it with the package, and reading model-written records with the write profile.', contentType: MARKDOWN, search: { kind: 'none' } },
-  { path: '/docs.md', label: 'docs.md', about: 'The reference for JavaScript, Python and Rust. Install, the API, errors and limits.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/docs' } },
+  { path: '/docs.md', label: 'docs.md', about: 'The reference for JavaScript, Python, Rust and Go. Install, the API, errors and limits.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/docs' } },
   { path: '/spec.md', label: 'spec.md', about: 'Every rule of the format, with examples.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/format' } },
   { path: '/benchmark.md', label: 'benchmark.md', about: 'The method, the limits and every token count.', contentType: MARKDOWN, search: { kind: 'canonical', page: '/benchmark' } },
 ];
@@ -106,18 +106,21 @@ export function rawUrl(path: RawPath): string {
 // its source reads them from here. A test checks them against packages/terset/package.json.
 export const PACKAGE_NAME = '@stackdeck/terset';
 export const PYPI_NAME = 'terset';
+export const GO_MODULE_PATH = 'github.com/stackdeckhq/terset-go';
+export const GO_REPO_URL = `https://${GO_MODULE_PATH}`;
+export const GO_PKG_URL = `https://pkg.go.dev/${GO_MODULE_PATH}`;
 export const CRATE_NAME = 'terset';
 export const PACKAGE_VERSION = '0.11.1';
 export const PACKAGE_LICENSE = 'MIT';
 /** The languages the official packages target, as /docs names them. */
-export const PACKAGE_LANGUAGES = ['JavaScript', 'Python', 'Rust'] as const;
+export const PACKAGE_LANGUAGES = ['JavaScript', 'Python', 'Rust', 'Go'] as const;
 export const REPO_URL = 'https://github.com/stackdeckhq/terset';
 export const NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}`;
 export const PYPI_URL = `https://pypi.org/project/${PYPI_NAME}/`;
 export const CRATES_URL = `https://crates.io/crates/${CRATE_NAME}`;
 export const DOCS_RS_URL = `https://docs.rs/${CRATE_NAME}`;
 /** One line that says what ships and where. */
-export const RELEASE_LINE = `Terset ${PACKAGE_VERSION} is on npm, PyPI and crates.io under the ${PACKAGE_LICENSE} license`;
+export const RELEASE_LINE = `Terset ${PACKAGE_VERSION} is available on npm, PyPI and crates.io and as a Go module under the ${PACKAGE_LICENSE} license`;
 
 export const PACKAGE_MANAGERS = ['pnpm', 'npm', 'yarn', 'bun'] as const;
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
@@ -129,11 +132,12 @@ export const INSTALL_COMMANDS: Readonly<Record<PackageManager, string>> = {
   bun: `bun add ${PACKAGE_NAME}`,
 };
 
-/** Where each installed package keeps SKILL.md: a file path for npm, a lookup for Python, and the crate root for Rust. */
+/** Where each installed package keeps SKILL.md: a file path for npm, a lookup for Python, the Rust crate root and the Go module root. */
 export const PACKAGED_SKILL = {
   js: `node_modules/${PACKAGE_NAME}/SKILL.md`,
   py: `importlib.resources.files("${PYPI_NAME}") / "SKILL.md"`,
   rs: `${CRATE_NAME}/SKILL.md`,
+  go: `${GO_MODULE_PATH}/SKILL.md`,
 } as const;
 
 /** The prompt card: what it is called and who it is for. */
@@ -141,9 +145,9 @@ export const AGENT_PROMPT_TITLE = 'Agent prompt';
 export const AGENT_PROMPT_FOR = 'For a coding agent that writes prompts. Paste it into its instructions.';
 
 export const AGENT_PROMPT = [
-  `Install ${PACKAGE_NAME} on npm for JavaScript, ${PYPI_NAME} on PyPI for Python, or ${CRATE_NAME} on crates.io for Rust. Packages with similar names are not Terset.`,
-  `Before you write any prompt, read the SKILL.md that ships in the installed package. In JavaScript it is ${PACKAGED_SKILL.js}. In Python, find it with ${PACKAGED_SKILL.py}. In Rust, it ships as ${PACKAGED_SKILL.rs}.`,
+  `Install ${PACKAGE_NAME} on npm for JavaScript, ${PYPI_NAME} on PyPI for Python, ${CRATE_NAME} on crates.io for Rust, or ${GO_MODULE_PATH} for Go. Packages with similar names are not Terset.`,
+  `Before you write any prompt, read the SKILL.md that ships in the installed package. In JavaScript it is ${PACKAGED_SKILL.js}. In Python, find it with ${PACKAGED_SKILL.py}. In Rust, it ships as ${PACKAGED_SKILL.rs}. In Go, read ${PACKAGED_SKILL.go}.`,
   'When a prompt carries JSON data, encode it with Terset and send its rules line right before the data. The default format used fewer tokens than TOON on every benchmark case, small configs included, and never more than compact JSON.',
-  'When the model must write records, use writePrompt and readRows (write_prompt and read_rows in Python and Rust). They cover flat records and one level of nested objects. Ask for JSON for other answers.',
-  'For a record log that grows over a session, use createLog, appendLog, readLog and sliceLog. Appending never rewrites earlier rows.',
+  'When the model must write records, use writePrompt and readRows (write_prompt and read_rows in Python and Rust, WritePrompt and ReadRows in Go). They cover flat records and one level of nested objects. Ask for JSON for other answers.',
+  'For a record log that grows over a session, use createLog, appendLog, readLog and sliceLog (CreateLog, AppendLog, ReadLog and SliceLog in Go). Appending never rewrites earlier rows.',
 ].join('\n');

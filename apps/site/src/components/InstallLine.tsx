@@ -4,6 +4,11 @@ import { INSTALL_COMMANDS, PACKAGE_MANAGERS } from '../data/site.ts';
 import { usePackageManager } from '../lib/packageManager.ts';
 import { CopyButton } from './CopyButton.tsx';
 
+/** Let long module paths wrap after a slash without changing what gets copied. */
+export function InstallCommand({ command }: { readonly command: string }) {
+  return <span>{command.split(/(?<=\/)/u).flatMap((part, index) => index === 0 ? [part] : [<wbr key={index} />, part])}</span>;
+}
+
 export function InstallLine() {
   const [manager, setManager] = usePackageManager();
   const id = useId();

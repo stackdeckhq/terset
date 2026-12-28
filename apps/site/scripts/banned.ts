@@ -13,6 +13,20 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { GO_MODULE_PATH, PACKAGE_NAME, REPO_URL } from '../src/data/site.ts';
+
+// Strip longer identifiers first because the main repository URL prefixes the Go URL.
+const officialNames = [REPO_URL, GO_MODULE_PATH, PACKAGE_NAME].sort((a, b) => b.length - a.length);
+export function withoutPackageNames(text: string): string {
+  for (const name of officialNames) {
+    text = text.replaceAll(name, (match: string, index: number, source: string) => {
+      const before = index > 0 ? source.charAt(index - 1) : '';
+      const after = source.slice(index + match.length);
+      return /[\w.-]/u.test(before) || /^(?:[\w-]|\.\w)/u.test(after) ? match : '';
+    });
+  }
+  return text;
+}
 
 const LOCAL_LIST = '.banned.local.json';
 const AGENT_FILE_LIST = '.banned-agent-files.local.json';

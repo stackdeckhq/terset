@@ -13,12 +13,12 @@ import { ClaudeCountsSchema } from '../src/data/claude-counts-schema.ts';
 import { currentClaude } from '../src/data/counters.ts';
 import { docsMarkdown } from '../src/data/docs-md.ts';
 import { GeneratedSamplesSchema } from '../src/data/generated-schema.ts';
-import { AGENT_PROMPT, PACKAGE_NAME, REPO_URL } from '../src/data/site.ts';
+import { AGENT_PROMPT } from '../src/data/site.ts';
 import { SizesSchema } from '../src/data/sizes-schema.ts';
 import type { Sizes } from '../src/data/sizes-schema.ts';
 import { WORKED_EXAMPLE, rulesAndData } from '../src/data/worked-example.ts';
 import { encode as tokens } from 'gpt-tokenizer/encoding/o200k_base';
-import { BANNED_NAMES, BANNED_NOTE, loadAgentFileBannedNames } from './banned.ts';
+import { BANNED_NAMES, BANNED_NOTE, loadAgentFileBannedNames, withoutPackageNames } from './banned.ts';
 import { renderContent } from './render-content.ts';
 
 const SITE = fileURLToPath(new URL('../', import.meta.url));
@@ -53,10 +53,7 @@ const files: Readonly<Record<string, string>> = {
 
 // The raw files speak only about Terset. No dashes, no other names.
 // Names the raw files must avoid come from the two local lists in banned.ts.
-// The source repo URL and the exact package name are removed before the check,
-// so a list may ban the org name and those two mentions still pass.
-const SOURCE_URL = REPO_URL;
-const PACKAGE = PACKAGE_NAME;
+// Strip official package references before checking the rest of the text.
 const AGENT_FILE_NAMES = loadAgentFileBannedNames();
 const BANNED: readonly (readonly [RegExp, string])[] = [
   [/—/u, 'an em dash'],
@@ -72,7 +69,7 @@ const MAY_NAME_VENDORS = new Set(['benchmark.md', 'llms-full.txt']);
 
 mkdirSync(OUT, { recursive: true });
 for (const [name, text] of Object.entries(files)) {
-  const checked = text.replaceAll(SOURCE_URL, '').replaceAll(PACKAGE, '');
+  const checked = withoutPackageNames(text);
   const banned = MAY_NAME_VENDORS.has(name) ? BANNED : [...BANNED, VENDOR];
   for (const [pattern, what] of banned) {
     if (pattern.test(checked)) throw new Error(`${name} would contain ${what}`);

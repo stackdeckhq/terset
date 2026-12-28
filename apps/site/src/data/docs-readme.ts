@@ -18,6 +18,7 @@ import {
   BADGES,
   COMPARE_CSV,
   COMPARE_TOON_SHAPE,
+  DOC_LANGS,
   FAQ_NAME,
   FAQ_RULES,
   FAQ_STABLE,
@@ -40,13 +41,13 @@ import {
   quickStartSteps,
 } from './docs.ts';
 import { WRITE_HEADING, WRITE_SAMPLE, writeIntro, writeNotes } from './docs-write.ts';
-import { howItWorks, rustBenchmarksBlock, rustReadmeSection, sessionExamples } from './docs-readme-shared.ts';
+import { goReadmeSection, howItWorks, rustBenchmarksBlock, rustReadmeSection, sessionExamples } from './docs-readme-shared.ts';
 import { WRITE_PROFILE_ANCHOR, writeProfileFewerLine, writeProfileReadmeLine } from './write-profile.ts';
 import { WRITE_PROFILE_RUN } from './write-profile-run.ts';
 import type { DocLang, ReadmeLang } from './docs.ts';
 import { PRICES } from './prices.ts';
-import { IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, RS_IMPORT_LINE, RS_USAGE_LINES, USAGE_LINES } from '../lib/format.ts';
-import { CRATE_NAME, INSTALL_COMMANDS, PYPI_NAME, RAW_FILES, rawUrl, SITE_URL, TAGLINE } from './site.ts';
+import { GO_IMPORT_LINE, GO_USAGE_LINES, IMPORT_LINE, PY_IMPORT_LINE, PY_USAGE_LINES, RS_IMPORT_LINE, RS_USAGE_LINES, USAGE_LINES } from '../lib/format.ts';
+import { CRATE_NAME, GO_MODULE_PATH, INSTALL_COMMANDS, PYPI_NAME, RAW_FILES, rawUrl, SITE_URL, TAGLINE } from './site.ts';
 import type { RawPath } from './site.ts';
 import { SWEEP, sweepReadmeLine } from './sweep.ts';
 import { ARCHIVE_NOTE, DEFAULT_FORMAT, PUBLISHED_RUNS_URL, isCurrentFormat } from './versions.ts';
@@ -70,7 +71,7 @@ export const ALL_README_FILES = {
 export type AnyReadmeId = keyof typeof ALL_README_FILES;
 export const ALL_README_IDS: readonly AnyReadmeId[] = ['root', 'js', 'py', 'rs'];
 
-export type BlockName = 'header' | 'pitch' | 'quick' | 'contents' | 'see-it' | 'install' | 'install-py' | 'use' | 'use-py' | 'rust' | 'compare' | 'how-it-works' | 'bench-summary' | 'bench-details' | 'when-not' | 'faq' | 'reference' | 'implementations' | 'agents' | 'rust-benchmarks';
+export type BlockName = 'header' | 'pitch' | 'quick' | 'contents' | 'see-it' | 'install' | 'install-py' | 'use' | 'use-py' | 'rust' | 'go' | 'compare' | 'how-it-works' | 'bench-summary' | 'bench-details' | 'when-not' | 'faq' | 'reference' | 'implementations' | 'agents' | 'rust-benchmarks';
 
 /** The text files an agent reads first, linked from the quick start. */
 const FIRST_AGENT_FILES: readonly RawPath[] = ['/llms.txt', '/agents.md', '/llms-full.txt'];
@@ -125,7 +126,7 @@ function contents(headings: readonly string[]): string {
 
 /** Where each README keeps the full runnable example for a language. */
 const FULL_EXAMPLE_ANCHOR: Readonly<Record<ReadmeId, Partial<Record<DocLang, string>>>> = {
-  root: { js: '#use-it', py: '#python', rs: '#rust' },
+  root: { js: '#use-it', py: '#python', rs: '#rust', go: '#go' },
   js: { js: '#use-it' },
   py: { py: '#use-it' },
 };
@@ -135,6 +136,7 @@ const QUICK_CODE: Readonly<Record<DocLang, { readonly install: string; readonly 
   js: { install: INSTALL_COMMANDS.npm, code: [IMPORT_LINE, ...USAGE_LINES].join('\n') },
   py: { install: `pip install ${PYPI_NAME}`, code: [PY_IMPORT_LINE, ...PY_USAGE_LINES].join('\n') },
   rs: { install: `cargo add ${CRATE_NAME}`, code: [RS_IMPORT_LINE, ...RS_USAGE_LINES].join('\n') },
+  go: { install: `go get ${GO_MODULE_PATH}`, code: [GO_IMPORT_LINE, ...GO_USAGE_LINES].join('\n') },
 };
 
 /**
@@ -142,7 +144,7 @@ const QUICK_CODE: Readonly<Record<DocLang, { readonly install: string; readonly 
  * without scrolling. The full runnable example stays under Use it.
  */
 function quick(id: ReadmeId): string {
-  const langs: readonly DocLang[] = id === 'root' ? ['js', 'py', 'rs'] : [id];
+  const langs: readonly DocLang[] = id === 'root' ? DOC_LANGS : [id];
   const anchors = FULL_EXAMPLE_ANCHOR[id];
   const full = new Intl.ListFormat('en').format(langs.map((lang) => `[${LANG_LABELS[lang]}](${anchors[lang] ?? '#use-it'})`));
   const agentLinks = FIRST_AGENT_FILES.flatMap((path) => RAW_FILES.filter((file) => file.path === path)).map((file) => `[${file.label}](${rawUrl(file.path)})`);
@@ -422,7 +424,7 @@ export function expectedBlocks(id: AnyReadmeId, text: string): Partial<Record<Bl
     implementations: implementationsMarkdown(),
     agents: agents(id),
   };
-  if (id === 'root') return { ...shared, install: install('js'), use: use('js'), 'install-py': install('py'), 'use-py': use('py', true), rust: rustReadmeSection() };
+  if (id === 'root') return { ...shared, install: install('js'), use: use('js'), 'install-py': install('py'), 'use-py': use('py', true), rust: rustReadmeSection(), go: goReadmeSection() };
   return { ...shared, header: header(id), install: install(id), use: use(id) };
 }
 

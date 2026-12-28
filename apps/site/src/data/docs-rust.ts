@@ -1,7 +1,7 @@
 // Rust crate documentation entries for /docs and /docs.md.
 // Kept in its own module so docs.ts and docs-api.ts stay under the line limit.
 import { CRATE_NAME, SITE_URL } from './site.ts';
-import type { ApiError, ApiParam } from './docs-api.ts';
+import type { ApiError, LanguageApiSlice } from './docs-api.ts';
 import type { CodeSample, InstallInfo } from './docs.ts';
 
 const WRITE_RULES_LINK = `[write profile rules](${SITE_URL}/format#write-profile)`;
@@ -61,16 +61,6 @@ fn main() -> Result<(), terset::Error> {
 }`,
   output: '[{"id":"a1","qty":2,"address":{"city":"Lisbon"}},{"id":"b2","qty":5}]',
 };
-
-export interface RustApiSlice {
-  readonly name: string;
-  readonly signature: string;
-  readonly params: readonly ApiParam[];
-  readonly returns: string;
-  readonly errors: readonly ApiError[];
-  readonly example: CodeSample;
-  readonly differs: string;
-}
 
 const RUST_TEXT_ERRORS: readonly ApiError[] = [
   { type: 'Error (Syntax)', when: 'The text is not canonical Terset, for example a wrong row or cell count.' },
@@ -176,7 +166,7 @@ println!("{} {}", system.contains("@dict"), readable.contains("@dict"));`,
     name: 'RULES',
     signature: 'pub const RULES: &str',
     params: [],
-    returns: '`&str`: legacy rules without child tables or compact syntax, identical across JavaScript, Python and Rust.',
+    returns: '`&str`: legacy rules without child tables or compact syntax, identical across JavaScript, Python, Rust and Go.',
     errors: [],
     example: {
       code: `use terset::{rules_for, RULES};
@@ -276,7 +266,7 @@ println!("{}", encode_with(&data, EncodeOptions::with_profile(EncodeProfile::Rea
     },
     differs: 'No runtime dependencies by default. Enable `features = ["serde"]` for `encode_serde`, `decode_serde`, `to_string`, `to_string_with` and `from_str`.',
   },
-} as const satisfies Record<string, RustApiSlice>;
+} as const satisfies Record<string, LanguageApiSlice>;
 
 export const RUST_PUBLIC_EXPORTS: readonly string[] = [
   'RULES',

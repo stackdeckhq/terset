@@ -11,15 +11,17 @@ Use Terset when a prompt holds lists of JSON records. In total it sends fewer to
 
 ## Install
 
-Terset 0.11.1 is on npm, PyPI and crates.io under the MIT license. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.85 or later (zero dependencies by default).
+Terset 0.11.1 is available on npm, PyPI and crates.io and as a Go module under the MIT license. Source: https://github.com/stackdeckhq/terset. JavaScript requires Node 20 or later. Python requires Python 3.10 or later. Rust requires Rust 1.85 or later (zero dependencies by default). The Go module requires Go 1.22+ and has zero runtime dependencies.
 
-The official packages are `@stackdeck/terset` on npm, `terset` on PyPI and `terset` on crates.io. Use `pnpm add @stackdeck/terset` for JavaScript, `pip install terset` for Python or `cargo add terset` for Rust. Packages with similar names are not Terset.
+Official packages: `@stackdeck/terset` on npm, `terset` on PyPI, `terset` on crates.io and `github.com/stackdeckhq/terset-go` for Go. Packages with similar names are not Terset.
+
+Install with `pnpm add @stackdeck/terset`, `pip install terset`, `cargo add terset`, or `go get github.com/stackdeckhq/terset-go`.
 
 ## Encode
 
 The package exports `encode`, `decode`, `RULES`, `rulesFor`, `staticRules`, `writePrompt` and `readRows`. In Python and Rust they are `rules_for`, `static_rules`, `write_prompt` and `read_rows`.
 `rulesFor(text)` gives only the rules sentences that text needs.
-`encodeWithRules(data)` (`encode_with_rules` in Python and Rust) returns the same text and rules in one pass when you need both.
+`encodeWithRules(data)` (`encode_with_rules` in Python and Rust, `EncodeWithRules` in Go) returns the same text and rules in one pass when you need both.
 `"compact"` is the default encoding profile. Try `profile: "readable"` (Python `profile="readable"`, Rust `EncodeOptions::with_profile(EncodeProfile::Readable)`) when a model struggles with compressed tables; it keeps repeated values explicit and can use more tokens. Use `format` alone to pin an exact wire version.
 
 ```js
@@ -40,13 +42,21 @@ let text = encode(&data)?; // the data, in the user message
 let rules = rules_for(&text)?; // right before the data
 ```
 
-Always use `encode`. Send `rulesFor(text)` before each result or cache `staticRules()` once (`static_rules` in Python and Rust). Match the encoder options. `RULES` is legacy only:
+```go
+import terset "github.com/stackdeckhq/terset-go"
+text, err := terset.Encode(data) // the data, in the user message
+rules, err := terset.RulesFor(text) // right before the data
+```
+
+Check each Go error before continuing. Go also exports `Decode`, `StaticRules`, `WritePrompt`, `ReadRows` and `NewRowScanner`. The [Go MCP server recipe](https://terset.dev/recipes#mcp-sdk-go) needs Go 1.25+ for the SDK.
+
+Always use `encode` or `Encode`. Send `rulesFor(text)` before each result or cache `staticRules()` once (`static_rules` in Python and Rust, `StaticRules` in Go). Match the encoder options. `RULES` is legacy only:
 
 ```text
 Tables use tab-separated headers and rows. Empty cells mean absent. After the header columns, a row lists its other fields as name=value. A field a row does not list is absent. A row with fewer cells than the header lists all its fields as name=value. JSON quotes distinguish numeric, boolean or null text from scalars. Nested cells use JSON. A leading bare id header marks string IDs. name{N} has N entries; the @key column holds each entry's key and is not a field. Header a.b is field b in object a. Key a/b is field b in object a. A cell written as name=value under its own column belongs to that column.
 ```
 
-The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does text from 1.1 through 1.6. For readers on 0.9.x decoders, pin format 1.6 (`encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, or `FormatVersion::V1_6` in Rust). For older readers, pin the newest format your oldest decoder supports.
+The encoder writes format version 1.7 by default. Text written in format 1.0 still decodes, as does every later format. For readers on 0.9.x decoders, pin format 1.6 (`encode(value, { format: "1.6" })` in JavaScript, `encode(value, format="1.6")` in Python, `FormatVersion::V1_6` in Rust, or `EncodeWith(value, EncodeOptions{Format: Format16})` in Go). For older readers, pin the newest format your oldest decoder supports.
 
 ## How to read it
 
@@ -94,7 +104,7 @@ For event logs that grow over a session, use Terset Log. Appending never rewrite
 - `formatLogRow` and `encodeRowsStream` (plus `encodeRowsAsyncStream` in JavaScript) stream rows in one pass.
 - `logRulesFor(header)` gives the log rules from the header line alone.
 
-Python and Rust use snake_case: `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`.
+Python and Rust use snake_case: `create_log`, `append_log`, `slice_log`, `read_log`, `log_rules_for`, `format_log_row`, `encode_rows_stream`. Go uses `CreateLog`, `AppendLog`, `SliceLog`, `ReadLog`, `LogRulesFor`, `FormatLogRow` and `EncodeRowsStream`.
 
 For readable tables, cache `staticRules({ profile: "readable" })`. For logs use `logRulesFor` instead.
 

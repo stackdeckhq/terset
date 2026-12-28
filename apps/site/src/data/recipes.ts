@@ -1,11 +1,11 @@
-// Terset with the AI SDK, LangChain JS and Python, the MCP TypeScript SDK and FastMCP Python.
+// Terset with the AI SDK, LangChain JS and Python, the TypeScript and Go MCP SDKs, and FastMCP Python.
 // Each chat recipe takes a chat model the reader already set up, so no recipe names a model or a
 // provider. scripts/recipes.test.ts runs every snippet against a stand-in framework and checks
-// the Terset round trip, and type checks each one with strict TypeScript or strict mypy.
+// the Terset round trip, with TypeScript, mypy and the Go compiler where available.
 import type { DocLang } from './docs.ts';
-import { PACKAGE_NAME, PYPI_NAME } from './site.ts';
+import { GO_MODULE_PATH, PACKAGE_NAME, PYPI_NAME } from './site.ts';
 
-export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'mcp-client-js' | 'mcp-sdk-js' | 'fastmcp-python';
+export type RecipeId = 'ai-sdk' | 'langchain-js' | 'langchain-python' | 'mcp-client-js' | 'mcp-sdk-js' | 'mcp-sdk-go' | 'fastmcp-python';
 
 export interface RecipeDoc {
   readonly label: string;
@@ -28,7 +28,7 @@ export interface Recipe {
 
 export const RECIPES_TITLE = 'Recipes for LLM frameworks';
 export const RECIPES_KICKER = 'Recipes';
-export const RECIPES_LEAD = 'Send JSON records to a model with the AI SDK or LangChain, or return them from a tool with the MCP TypeScript SDK or FastMCP. Send fitted rules with each result or cache the rules once in your own client.';
+export const RECIPES_LEAD = 'Send JSON records to a model with the AI SDK or LangChain, or return them from a tool with the MCP SDKs for TypeScript and Go or with FastMCP. Send fitted rules with each result or cache the rules once in your own client.';
 
 /** The system message for a prompt that holds Terset data, as in the quick start. */
 const READER_SYSTEM = 'You read Terset data.';
@@ -36,14 +36,14 @@ const READER_SYSTEM = 'You read Terset data.';
 /** How every recipe is built, before the code. */
 export const RECIPES_STEPS: readonly string[] = [
   'Each chat recipe has two functions. `ask` sends records with a question. `extract` has the model write records and reads them back.',
-  'For third-party hosts, the MCP server examples return inventory with fitted rules. The client and server example caches `staticRules()` once, decodes stock locally and checks the model’s reservation against the original IDs.',
+  'For third-party hosts, the Go, TypeScript and Python MCP server examples return inventory with fitted rules. The client and server example caches `staticRules()` once, decodes stock locally and checks the model’s reservation against the original IDs.',
   '`model` is the chat model you already set up with the framework, from any provider it supports.',
-  '`encode` turns the records into Terset text. For uncached prompts the rules line, from `rulesFor` (`rules_for` in Python), goes in the same message right before the data, after the question.',
+  '`encode` (or `Marshal` in the Go recipe) turns records into Terset text. For uncached prompts the rules line, from `rulesFor` (`rules_for` in Python, `RulesFor` in Go), goes in the same message right before the data, after the question.',
   'For records the model writes, `writePrompt` (`write_prompt`) is the system message and `readRows` (`read_rows`) turns the answer into JSON objects. It covers flat records and one level of nested objects. Ask for JSON for any other answer.',
 ];
 
 /** What the test proves, in one line under the recipes. */
-export const RECIPES_TESTED = 'Our tests run each recipe with a stand-in framework and model, so the Terset calls and the round trip are checked on every build. The framework calls follow the docs linked under each recipe.';
+export const RECIPES_TESTED = 'Our tests run each recipe with a stand-in framework and scripted answers, so the Terset calls and the round trip stay checked. The framework calls follow the docs linked under each recipe.';
 
 export const RECIPES: readonly Recipe[] = [
   {
@@ -216,6 +216,55 @@ export function createServer() {
   return server;
 }`,
     docs: [{ label: 'MCP TypeScript SDK', href: 'https://ts.sdk.modelcontextprotocol.io/v2/servers/tools.html' }],
+  },
+  {
+    id: 'mcp-sdk-go',
+    title: 'MCP Go SDK',
+    lang: 'go',
+    filename: 'terset_mcp.go',
+    install: `go get github.com/modelcontextprotocol/go-sdk ${GO_MODULE_PATH}`,
+    about: 'Run `go run terset_mcp.go` inside a Go module. The Go MCP SDK requires Go 1.25+. Terset alone needs Go 1.22+. Returning nil for the typed output omits `structuredContent`, so the host gets only one copy of the records.',
+    code: `package main
+
+import (
+    "context"
+    "log"
+
+    "github.com/modelcontextprotocol/go-sdk/mcp"
+    terset "${GO_MODULE_PATH}"
+)
+
+type InventoryInput struct {
+    Warehouse string \`json:"warehouse" jsonschema:"Warehouse name, such as east or west."\`
+}
+
+type Item struct {
+    SKU string \`json:"sku"\`
+    Qty int    \`json:"qty"\`
+}
+
+func main() {
+    stock := map[string][]Item{
+        "east": {{"A-100", 2}, {"B-220", 5}},
+        "west": {{"C-310", 0}},
+    }
+    server := mcp.NewServer(&mcp.Implementation{Name: "stock", Version: "1.0.0"}, nil)
+    mcp.AddTool(server, &mcp.Tool{
+        Name: "inventory", Description: "List stock levels for a warehouse.",
+    }, func(ctx context.Context, req *mcp.CallToolRequest, in InventoryInput) (*mcp.CallToolResult, any, error) {
+        rows := stock[in.Warehouse]
+        if rows == nil { rows = []Item{} }
+        res, err := terset.MarshalWithRules(rows)
+        if err != nil { return nil, nil, err }
+        out := res.Text
+        if res.Rules != "" { out = res.Rules + "\\n" + res.Text }
+        return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: out}}}, nil, nil
+    })
+    if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+        log.Fatal(err)
+    }
+}`,
+    docs: [{ label: 'MCP Go SDK', href: 'https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp' }],
   },
   {
     id: 'mcp-client-js',

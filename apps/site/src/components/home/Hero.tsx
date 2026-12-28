@@ -5,9 +5,10 @@
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { COUNTERS, benchTotals, formatCount, underToon } from '../../data/numbers.ts';
-import { CRATE_NAME, INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
+import { CRATE_NAME, GO_MODULE_PATH, INSTALL_COMMANDS, PYPI_NAME } from '../../data/site.ts';
 import { CopyButton } from '../CopyButton.tsx';
 import { ArrowIcon } from '../Icons.tsx';
+import { InstallCommand } from '../InstallLine.tsx';
 import { Stack } from '../Stack.tsx';
 import { HeroMorph } from './HeroMorph.tsx';
 
@@ -39,11 +40,12 @@ export const HERO_PROOF: HeroProof | null = ((): HeroProof | null => {
   };
 })();
 
-type Lang = 'js' | 'py' | 'rs';
+type Lang = 'js' | 'py' | 'rs' | 'go';
 const HERO_INSTALLS: readonly { readonly key: Lang; readonly lang: string; readonly command: string }[] = [
   { key: 'js', lang: 'JavaScript', command: INSTALL_COMMANDS.pnpm },
   { key: 'py', lang: 'Python', command: `pip install ${PYPI_NAME}` },
   { key: 'rs', lang: 'Rust', command: `cargo add ${CRATE_NAME}` },
+  { key: 'go', lang: 'Go', command: `go get ${GO_MODULE_PATH}` },
 ];
 
 /** One install bar: a radio tab per language and one copy button. Every command is in the server HTML, stacked in one slot, so switching never moves the layout. */
@@ -66,7 +68,7 @@ function HeroInstall() {
         ))}
       </fieldset>
       <code className="ib-cmd" id={`${id}-cmd`}>
-        <Stack current={lang} items={HERO_INSTALLS.map((item) => ({ key: item.key, node: item.command }))} />
+        <Stack current={lang} items={HERO_INSTALLS.map((item) => ({ key: item.key, node: item.key === 'go' ? <InstallCommand command={item.command} /> : item.command }))} />
       </code>
       <CopyButton getText={() => command} describedBy={`${id}-cmd`} onLight />
     </div>

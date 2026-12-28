@@ -3,10 +3,10 @@
 // holds the question, then the rules line, then data that decodes to the records, and the
 // write-profile answer reads back as the expected JSON. Each snippet is also type checked.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode, encode, rulesFor, staticRules, writePrompt } from '@stackdeck/terset';
 import type { WriteColumn } from '@stackdeck/terset';
@@ -15,12 +15,20 @@ import npmPackage from '../../../packages/terset/package.json' with { type: 'jso
 import { RECIPES } from '../src/data/recipes.ts';
 import type { Recipe, RecipeId } from '../src/data/recipes.ts';
 import { COMPARE_EXAMPLE } from '../src/data/samples.ts';
+import { GO_MCP_STUB } from './go-recipe-stub.ts';
+import { GO_MODULE_PATH } from '../src/data/site.ts';
+import { GO_API, GO_QUICK_START, GO_WRITE_SAMPLE } from '../src/data/docs-go.ts';
 import { buildTerset } from './measure-bundle-sizes.ts';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'terset-recipes-'));
 const STUBS_PY = join(ROOT, 'py-stubs');
 const TSC = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 const PY_SRC = fileURLToPath(new URL('../../../packages/terset-py/src', import.meta.url));
+// Resolve the sibling of the main checkout even when the site runs in a worktree.
+const commonDir = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).stdout.trim();
+const goDir = resolve(process.env['TERSET_GO_DIR'] ?? join(commonDir, '../../terset-go'));
+const go = spawnSync('go', ['version']);
+const goMissing = !existsSync(join(goDir, 'go.mod')) || (go.error !== undefined && 'code' in go.error && go.error.code === 'ENOENT');
 const mypy = spawnSync('mypy', ['--version']);
 const mypyMissing = mypy.error !== undefined && 'code' in mypy.error && mypy.error.code === 'ENOENT';
 
@@ -275,10 +283,19 @@ function expectRoundTrip(output: RunOutput): void {
   expect(output.rows).toEqual(ROWS);
 }
 
+function runGo(file: string): string {
+  const run = spawnSync('go', ['run', file], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GOWORK: join(ROOT, 'go.work'), GOPROXY: 'off' } });
+  expect(run.status, run.stderr).toBe(0);
+  return run.stdout.trimEnd();
+}
+
 describe('recipes', () => {
   it('lists each recipe once, with a file name in its language', () => {
     expect(new Set(RECIPES.map((item) => item.id)).size).toBe(RECIPES.length);
-    for (const item of RECIPES) expect(item.filename).toMatch(item.lang === 'js' ? /\.mjs$/u : /^[a-z_]+\.py$/u);
+    expect(recipe('mcp-sdk-go')).toMatchObject({
+      lang: 'go', filename: 'terset_mcp.go', install: 'go get github.com/modelcontextprotocol/go-sdk github.com/stackdeckhq/terset-go',
+    });
+    for (const item of RECIPES) expect(item.filename).toMatch(item.lang === 'js' ? /\.mjs$/u : item.lang === 'go' ? /^[a-z_]+\.go$/u : /^[a-z_]+\.py$/u);
   });
 
   it('runs the AI SDK recipe and keeps the round trip', () => {
@@ -292,6 +309,37 @@ describe('recipes', () => {
     expect(run.status, run.stderr).toBe(0);
     expectRoundTrip(parse(run.stdout));
   });
+
+  beforeAll(() => {
+    if (goMissing) return;
+    const sdk = 'github.com/modelcontextprotocol/go-sdk';
+    write(join(ROOT, 'go.work'), `go 1.25.0\nuse (\n .\n ./sdk\n ${JSON.stringify(goDir)}\n)\n`);
+    write(join(ROOT, 'go.mod'), 'module example.com/stock\ngo 1.25.0\n');
+    write(join(ROOT, 'sdk/go.mod'), `module ${sdk}\ngo 1.25.0\n`);
+    write(join(ROOT, 'sdk/mcp/mcp.go'), GO_MCP_STUB);
+  });
+
+  it.skipIf(goMissing)('runs the Go quick start and write profile against the local module', () => {
+    for (const sample of [GO_QUICK_START, GO_WRITE_SAMPLE]) {
+      write(join(ROOT, 'main.go'), sample.code);
+      expect(runGo('main.go')).toBe(sample.output);
+    }
+  }, 60_000);
+
+  it.skipIf(goMissing)('runs each Go API fragment inside main and checks its output', () => {
+    const fragments = Object.values(GO_API).map(({ example }) => example).filter((sample) => sample !== GO_WRITE_SAMPLE);
+    const body = fragments.map(({ code }) => `{\n${code}\n}`).join('\n');
+    write(join(ROOT, 'api.go'), `package main\nimport ("fmt"; "log"; terset "${GO_MODULE_PATH}")\nfunc main() {\n${body}\n}`);
+    expect(runGo('api.go')).toBe(fragments.map(({ output }) => output).join('\n'));
+  }, 60_000);
+
+  it.skipIf(goMissing)('returns one MCP Go text block with fitted rules and no structured copy', () => {
+    const output = runGo(recipe('mcp-sdk-go').filename);
+    expect(output.split('\n').map((line) => JSON.parse(line) as string)).toEqual([ROWS, [{ sku: 'C-310', qty: 0 }], []].map((rows) => {
+      const text = encode(rows);
+      return [rulesFor(text), text].filter(Boolean).join('\n');
+    }));
+  }, 60_000);
 
   it('registers the MCP inventory tool and returns one text block per lookup', () => {
     const runner = join(ROOT, 'run-mcp.mjs');

@@ -182,6 +182,7 @@ Some models included working before their answer. The benchmark page also shows 
 Every number here uses Terset 1.7. Older runs in earlier formats stay in [bench/published/](https://github.com/stackdeckhq/terset/tree/main/bench/published).
 
 - **Full token counts and answer accuracy:** [terset.dev/benchmark](https://terset.dev/benchmark)
+- **Other official packages:** [JavaScript, Python and Go](https://terset.dev/docs#install)
 - **Format spec and API docs:** [terset.dev/format](https://terset.dev/format) and [docs.rs/terset](https://docs.rs/terset)
 - **Agent skill:** This crate ships `SKILL.md` at the crate root (`terset/SKILL.md`), synced with [terset.dev/skill/SKILL.md](https://terset.dev/skill/SKILL.md) and [terset.dev/agents](https://terset.dev/agents).
 <!-- /docs:rust-benchmarks -->
