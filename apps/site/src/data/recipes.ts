@@ -254,11 +254,10 @@ func main() {
     }, func(ctx context.Context, req *mcp.CallToolRequest, in InventoryInput) (*mcp.CallToolResult, any, error) {
         rows := stock[in.Warehouse]
         if rows == nil { rows = []Item{} }
-        out, err := terset.Marshal(rows)
+        res, err := terset.MarshalWithRules(rows)
         if err != nil { return nil, nil, err }
-        rules, err := terset.RulesFor(out)
-        if err != nil { return nil, nil, err }
-        if rules != "" { out = rules + "\\n" + out }
+        out := res.Text
+        if res.Rules != "" { out = res.Rules + "\\n" + res.Text }
         return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: out}}}, nil, nil
     })
     if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {

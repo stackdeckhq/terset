@@ -87,7 +87,7 @@ const types = [
 ];
 export const GO_PUBLIC_EXPORTS: readonly string[] = [
   'Encode', 'EncodeWith', 'EncodeWithRules', 'Decode', 'RulesFor', 'StaticRules', 'RULES',
-  'ParseJSON', 'EncodeJSON', 'DecodeJSON', 'Marshal', 'Unmarshal', 'WritePrompt', 'ReadRows', 'NewRowScanner',
+  'ParseJSON', 'EncodeJSON', 'EncodeJSONWithRules', 'DecodeJSON', 'Marshal', 'MarshalWithRules', 'Unmarshal', 'WritePrompt', 'ReadRows', 'NewRowScanner',
   'CreateLog', 'ReadLog', 'AppendLog', 'AppendLogAnswer', 'SliceLog', 'LogRulesFor', 'FormatLogRow', 'EncodeRowsStream',
   'StaticRulesWith', 'BoolPtr', 'NewObject', 'Null', 'Bool', 'Number', 'String', 'Array', 'ObjectValue',
   'KindNull', 'KindBool', 'KindNumber', 'KindString', 'KindArray', 'KindObject',
@@ -145,7 +145,7 @@ fmt.Println(text)`,
   },
   'encode-with-rules': {
     name: 'EncodeWithRules',
-    signature: 'func EncodeWithRules(value Value, options EncodeOptions) (EncodedWithRules, error)',
+    signature: 'func EncodeWithRules(value Value, options EncodeOptions) (EncodedWithRules, error)\nfunc MarshalWithRules(v any, options ...EncodeOptions) (EncodedWithRules, error)\nfunc EncodeJSONWithRules(data []byte, options ...EncodeOptions) (EncodedWithRules, error)',
     params: [value, options],
     returns: 'The encoded text and its fitted rules in one pass.',
     errors: inputErrors,
