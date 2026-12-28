@@ -755,6 +755,8 @@ For append-only logs and lazy row streams without re-encoding old rows, use `cre
 All four packages also run the shared suites for earlier formats. See [versions and conformance suites](https://terset.dev/format#versions).
 <!-- /docs:implementations -->
 
+Experimental: [terset-blood](https://github.com/stackdeckhq/terset-blood) is a standalone Blood implementation passing the shared conformance suite.
+
 ## For agents
 
 <!-- docs:agents -->
